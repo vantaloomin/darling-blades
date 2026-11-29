@@ -106,6 +106,10 @@ From 1.5.5 onward, pushing a `v*` tag runs
 attaches `src-tauri/target/release/bundle/nsis/*.exe` to the matching GitHub
 Release. `npm run app:build` remains the manual local build path.
 
+A tag with a hyphen, such as `v2.1.0-rc.1`, is a release candidate: `release.yml` marks its GitHub Release as a prerelease, so the in-game update check (which reads `releases/latest`) never offers it to players. The package version has to match the tag, as for any release.
+
+`update.bat` at the repo root installs the newest build on a Windows PC: it asks the GitHub API for the newest published release that carries a `*_x64-setup.exe` (prerelease or not; `/stable` skips prereleases), stops if that version is already installed (`/force` reinstalls), downloads it with `curl.exe`, checks its size and the SHA-256 digest GitHub lists for it, closes the game if it is running, runs the installer in passive mode (`/P`, a progress bar and no questions; `/interactive` shows the wizard), confirms the new version in the Windows uninstall list, and starts the game (`/nolaunch` skips that). It needs only Windows PowerShell 5.1 and `curl.exe`. The file is one script for both shells: cmd runs the launcher lines at the top, which hand the whole file to PowerShell, where those lines sit inside a `<# ... #>` comment.
+
 ## Configuration (`src-tauri/`)
 
 - **`tauri.conf.json`** — the app manifest. `productName` "Darling Blades",
