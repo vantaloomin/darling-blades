@@ -350,10 +350,12 @@ export interface PoolFilterLayout {
 }
 
 /**
- * The pool's facets in the column (D-PoolFilters), from `top`: Set across the
- * column, then Color and Type, Rarity and Cost two by two, then Sort across
- * it. At the largest text each facet takes its own row, so its value keeps
- * its words.
+ * The pool's facets in the column (D-PoolFilters), from `top`, in the room
+ * `column.height` gives them: Set across the column, then Color and Type,
+ * Rarity and Cost two by two, then Sort across it. Where those four rows are
+ * taller than the room (a phone), Set and Sort share the first row, so every
+ * facet shows without scrolling. At the largest text each facet takes its
+ * own row, so its value keeps its words, and the column scrolls.
  */
 export function poolFilterLayout(column: Rect, top: number, controlH: number, largeText: boolean): PoolFilterLayout {
   const gap = COMPACT.gap;
@@ -363,6 +365,12 @@ export function poolFilterLayout(column: Rect, top: number, controlH: number, la
   }
   const half = (column.width - gap) / 2;
   const pair = (row: number, right: boolean): Rect => ({ ...full(row), x: column.x + (right ? half + gap : 0), width: half });
+  if (4 * controlH + 3 * gap > column.height) {
+    return {
+      set: pair(0, false), sort: pair(0, true), color: pair(1, false), type: pair(1, true), rarity: pair(2, false), cost: pair(2, true),
+      bottom: top + 3 * controlH + 2 * gap,
+    };
+  }
   return { set: full(0), color: pair(1, false), type: pair(1, true), rarity: pair(2, false), cost: pair(2, true), sort: full(3), bottom: top + 4 * controlH + 3 * gap };
 }
 

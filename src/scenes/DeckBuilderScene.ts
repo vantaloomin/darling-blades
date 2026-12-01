@@ -3760,9 +3760,10 @@ export class DeckBuilderScene extends Phaser.Scene {
       });
       searchStyle(ui.search);
     } else {
-      // Folded to an icon (D-Cards130): the field opens at the top of the filter column.
-      ui.searchFold = createSearchInput(this, column.x + column.width / 2, column.y + COMPACT.touch + COMPACT.gap + COMPACT.touch / 2, {
-        width: column.width, placeholder: 'Search your pool…', accessibleName: 'Search your card pool', onChange: onSearch,
+      // Folded to an icon (D-Cards130): the field opens in the filter column's title row, beside its close button.
+      const foldW = column.width - COMPACT.touch - COMPACT.gap;
+      ui.searchFold = createSearchInput(this, column.x + foldW / 2, column.y + COMPACT.touch / 2, {
+        width: foldW, placeholder: 'Search your pool…', accessibleName: 'Search your card pool', onChange: onSearch,
       });
       searchStyle(ui.searchFold);
     }
@@ -5069,11 +5070,11 @@ export class DeckBuilderScene extends Phaser.Scene {
     const title = this.add.text(col.x, 0, '', {
       fontFamily: theme.fonts.display, fontSize: `${type.h2}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
     });
-    ellipsizeText(title, col.width - touch - gap, 'Pool Filters');
+    // A folded search field takes the title's place (its DOM element is placed in buildCompact); its placeholder names the pool.
+    ellipsizeText(title, col.width - touch - gap, ui.searchFold ? '' : 'Pool Filters');
     title.setY(col.y + (touch - title.height) / 2);
     layer.add([title, close.container]);
-    // A folded search field sits under the title (its DOM element is placed in buildCompact).
-    const top = col.y + touch + gap + (ui.searchFold ? touch + gap : 0);
+    const top = col.y + touch + gap;
     const footY = col.y + col.height - touch;
     const half = (col.width - gap) / 2;
     const reset = compactButton(this, { x: col.x, y: footY, width: half, height: touch }, 'Reset filters', {
@@ -5092,7 +5093,7 @@ export class DeckBuilderScene extends Phaser.Scene {
     probe.destroy();
     probeValue.destroy();
     const view = { x: col.x, y: top, width: col.width, height: Math.max(0, footY - gap - top) };
-    const L = poolFilterLayout({ ...col, y: 0 }, 0, controlH, ui.largeText);
+    const L = poolFilterLayout({ ...col, y: 0, height: view.height }, 0, controlH, ui.largeText);
     const block = this.add.container(0, view.y);
     layer.add(block);
     const facets = this.compactFacets();

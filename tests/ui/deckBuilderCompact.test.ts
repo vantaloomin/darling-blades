@@ -168,6 +168,20 @@ describe('the compact Deck Builder (mocks D-Cards, D-Cards130, D-Warchest, D-Dec
     expect(standard.bottom).toBe(standard.sort.y + standard.sort.height);
   });
 
+  it('shows every facet without scrolling on each landscape phone, Set and Sort sharing a row where four rows are too tall', () => {
+    for (const { name, m } of landscape) {
+      const column = compactShell(m.content, { back: true }).column!;
+      // The panel's room: the column less its title row and its Reset and Done row.
+      const room = column.height - 2 * (COMPACT.touch + COMPACT.gap);
+      const L = poolFilterLayout({ ...column, y: 0, height: room }, 0, COMPACT.touch, false);
+      expect(L.bottom, name).toBeLessThanOrEqual(room);
+      disjoint([L.set, L.color, L.type, L.rarity, L.cost, L.sort], name);
+    }
+    const tall = poolFilterLayout({ x: 0, y: 0, width: 240, height: 400 }, 0, 44, false);
+    expect(tall.set.width).toBe(240);
+    expect(tall.sort.width).toBe(240);
+  });
+
   it('writes a deck row\'s detail and splits a Darling\'s name from her title', () => {
     expect(deckRowDetail({ types: ['creature'], subtypes: ['Beastkin', 'Bird'], attack: 2, defense: 2 })).toBe('2/2 · Beastkin Bird');
     expect(deckRowDetail({ types: ['creature'], subtypes: [], attack: 1, defense: 3 })).toBe('1/3');
