@@ -1968,12 +1968,21 @@ export class CollectionScene extends Phaser.Scene {
       parts.columnZones.push(zone);
     };
     const chevron = Math.round(type.body * 0.9);
+    // A facet off its default is drawn in gold, as the Deck Builder's filters draw theirs.
+    const changed: Record<CollectionFilterName, boolean> = {
+      set: this.state.set !== 'all',
+      color: this.state.colors.length > 0,
+      type: this.state.types.length > 0,
+      rarity: this.state.rarities.length > 0,
+      cost: this.state.costs.length > 0,
+      sort: this.sortSelection.key !== DEFAULT_COLLECTION_SORT.key || this.sortSelection.reversed !== DEFAULT_COLLECTION_SORT.reversed,
+    };
     const facet = (name: CollectionFilterName, label: string, r: Rect): void => {
       const g = this.add.graphics();
-      plate(g, r);
+      plate(g, r, changed[name]);
       const caption = this.add.text(r.x + 10, 0, desktop ? `${label}:` : label, desktop ? { ...labelStyle, fontSize: `${type.body}px` } : labelStyle);
       const valueX = desktop ? caption.x + caption.width + 6 : r.x + 10;
-      const value = this.add.text(valueX, 0, '', valueStyle);
+      const value = this.add.text(valueX, 0, '', { ...valueStyle, color: changed[name] ? theme.colors.gold : theme.colors.heading });
       ellipsizeText(value, r.x + r.width - 10 - chevron - COMPACT.gap - valueX, this.compactFacetValue(name));
       if (desktop) {
         caption.setY(r.y + (r.height - caption.height) / 2);

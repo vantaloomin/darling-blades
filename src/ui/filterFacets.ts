@@ -1,6 +1,7 @@
 import type { CardDef, CardType, Rarity } from '../engine/types';
 import {
   COLOR_CHOICES,
+  COST_CAP,
   costChoiceLabel,
   costChoices,
   toggleChoice,
@@ -43,8 +44,10 @@ export interface FacetPickerModel {
   columns: number;
   /** `many` only: untick everything (the picker's Clear button), or null while nothing is ticked. */
   clear?: (() => void) | null;
-  /** Color only: how several ticks read, as a two-way switch with a line saying what the chosen side does. */
-  mode?: { options: FacetChoice[]; note: string };
+  /** Color only: how several ticks read, as a two-way switch. `idle` while no color is ticked, when it changes nothing. */
+  mode?: { options: FacetChoice[]; idle: boolean };
+  /** One line under the choices saying what the ticks do that a player would not guess. */
+  note?: string;
 }
 
 /** Ticks in their list order, however the player tapped them. */
@@ -98,6 +101,8 @@ export function costSummary(state: Pick<CollectionFilterState, 'costs'>): string
     else for (let k = i; k <= j; k++) parts.push(costChoiceLabel(costs[k]));
     i = j + 1;
   }
+  // Every cost ticked still hides lands, so it is not "Any".
+  if (Array.from({ length: COST_CAP }, (_, k) => k + 1).every((cost) => costs.includes(cost))) return 'All costs';
   return parts.length <= 3 ? parts.join(', ') : `${costs.length} costs`;
 }
 
@@ -118,8 +123,8 @@ const COLOR_MODE_LABEL: Record<ColorMode, string> = { including: 'Including thes
 /** What the switch's chosen side does, in the picker's own line under it. */
 export function colorModeNote(mode: ColorMode): string {
   return mode === 'only'
-    ? 'Hides cards with any other color.'
-    : 'Cards may have other colors too.';
+    ? 'Hides cards outside these colors.'
+    : 'Shows cards with any of these colors.';
 }
 
 export function colorPicker(state: CollectionFilterState): FacetPickerModel {
@@ -134,23 +139,27 @@ export function colorPicker(state: CollectionFilterState): FacetPickerModel {
         selected: state.colorMode === mode,
         apply: () => { state.colorMode = mode; },
       })),
-      note: colorModeNote(state.colorMode),
+      idle: state.colors.length === 0,
     },
+    note: state.colors.length === 0 ? undefined : colorModeNote(state.colorMode),
   };
 }
 
 /** `land: false` leaves Land out (a reserve-format pool holds no lands). */
 export function typePicker(state: CollectionFilterState, opts: { land?: boolean } = {}): FacetPickerModel {
   const order = CARD_TYPE_ORDER.filter((t) => t !== 'land' || opts.land !== false);
-  return { kind: 'many', columns: 1, clear: clearOf(state.types), choices: ticks(order, state.types, (t) => CARD_TYPE_LABEL[t]) };
+  return { kind: 'many', columns: 2, clear: clearOf(state.types), choices: ticks(order, state.types, (t) => CARD_TYPE_LABEL[t]) };
 }
 
 export function rarityPicker(state: CollectionFilterState, labels: Record<Rarity, string>): FacetPickerModel {
-  return { kind: 'many', columns: 1, clear: clearOf(state.rarities), choices: ticks(RARITY_CHOICES, state.rarities, (r) => labels[r]) };
+  return { kind: 'many', columns: 2, clear: clearOf(state.rarities), choices: ticks(RARITY_CHOICES, state.rarities, (r) => labels[r]) };
 }
 
 export function costPicker(state: CollectionFilterState, cards: readonly CardDef[]): FacetPickerModel {
-  return { kind: 'many', columns: 4, clear: clearOf(state.costs), choices: ticks(costChoices(cards), state.costs, costChoiceLabel) };
+  return {
+    kind: 'many', columns: 4, clear: clearOf(state.costs), choices: ticks(costChoices(cards), state.costs, costChoiceLabel),
+    note: state.costs.length === 0 ? undefined : 'Lands have no cost, so they are hidden.',
+  };
 }
 
 /** A single-choice facet (Set, Sort) in the same picker. */

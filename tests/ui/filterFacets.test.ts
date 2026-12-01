@@ -43,6 +43,8 @@ describe('what a filter plate says for its ticks', () => {
     expect(costSummary({ costs: [2, 3] })).toBe('2, 3');
     expect(costSummary({ costs: [5, 6, 7] })).toBe('5-7+');
     expect(costSummary({ costs: [1, 3, 5, 7] })).toBe('4 costs');
+    // Every cost ticked still hides lands, so it does not read Any.
+    expect(costSummary({ costs: [1, 2, 3, 4, 5, 6, 7] })).toBe('All costs');
   });
 });
 
@@ -58,13 +60,26 @@ describe('the pickers act on the filter state', () => {
     expect(state.colors).toEqual([]);
   });
 
-  it('the color switch sets how several colors read, and its line follows the chosen side', () => {
+  it('the color switch sets how several colors read; it is idle, with no line under it, until a color is ticked', () => {
     const state = defaultFilterState();
-    const before = colorPicker(state).mode!;
-    expect(before.options.map((option) => option.selected)).toEqual([true, false]);
-    before.options[1].apply();
+    const before = colorPicker(state);
+    expect(before.mode!.idle).toBe(true);
+    expect(before.note).toBeUndefined();
+    expect(before.mode!.options.map((option) => option.selected)).toEqual([true, false]);
+    before.mode!.options[1].apply();
     expect(state.colorMode).toBe('only');
-    expect(colorPicker(state).mode!.note).not.toBe(before.note);
+    state.colors.push('U');
+    const only = colorPicker(state);
+    expect(only.mode!.idle).toBe(false);
+    state.colorMode = 'including';
+    expect(colorPicker(state).note).not.toBe(only.note);
+  });
+
+  it('says lands are hidden once a cost is ticked, and not before', () => {
+    const state = defaultFilterState();
+    expect(costPicker(state, []).note).toBeUndefined();
+    state.costs.push(2);
+    expect(costPicker(state, []).note).toMatch(/Lands/);
   });
 
   it('leaves Land out of the types where the pool holds no lands', () => {

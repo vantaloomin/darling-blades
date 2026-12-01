@@ -20,7 +20,7 @@ export const DEFAULT_COLLECTION_SORT: CollectionSort = { key: 'card-rarity', rev
 export const COLLECTION_SORT_OPTIONS: readonly { value: CollectionSortKey; label: string }[] = [
   { value: 'card-rarity', label: 'Card rarity' },
   { value: 'variant-rarity', label: 'Variant rarity' },
-  { value: 'mana', label: 'Mana cost' },
+  { value: 'mana', label: 'Cost' },
   { value: 'name', label: 'Name' },
   { value: 'set', label: 'Set' },
 ];
