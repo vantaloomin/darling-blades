@@ -158,11 +158,12 @@ describe('the compact Deck Builder (mocks D-Cards, D-Cards130, D-Warchest, D-Dec
     const col = { x: 0, y: 0, width: 240, height: 300 };
     const standard = poolFilterLayout(col, 50, 48, false);
     const large = poolFilterLayout(col, 50, 60, true);
-    disjoint([standard.set, standard.color, standard.type, standard.rarity, standard.sort], 'standard');
-    disjoint([large.set, large.color, large.type, large.rarity, large.sort], 'large');
+    disjoint([standard.set, standard.color, standard.type, standard.rarity, standard.cost, standard.sort], 'standard');
+    disjoint([large.set, large.color, large.type, large.rarity, large.cost, large.sort], 'large');
     expect(standard.color.y).toBe(standard.type.y);
+    expect(standard.rarity.y).toBe(standard.cost.y);
     expect(standard.color.width).toBeLessThan(col.width / 2);
-    for (const facet of [large.set, large.color, large.type, large.rarity, large.sort]) expect(facet.width).toBe(col.width);
+    for (const facet of [large.set, large.color, large.type, large.rarity, large.cost, large.sort]) expect(facet.width).toBe(col.width);
     expect(large.bottom).toBe(large.sort.y + large.sort.height);
     expect(standard.bottom).toBe(standard.sort.y + standard.sort.height);
   });

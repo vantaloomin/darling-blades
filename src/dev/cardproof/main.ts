@@ -47,10 +47,13 @@ function updateFilter<K extends keyof CardProofState['filter']>(
   store.update((state) => withFilter(state, key, value));
 }
 
+/** A select's one value as the filter's tick list: `all` is no ticks. */
+const one = (value: string): string[] => (value === 'all' ? [] : [value]);
+
 setFilter.addEventListener('change', () => updateFilter('set', setFilter.value as CardProofState['filter']['set']));
-colorFilter.addEventListener('change', () => updateFilter('color', colorFilter.value as CardProofState['filter']['color']));
-rarityFilter.addEventListener('change', () => updateFilter('rarity', rarityFilter.value as CardProofState['filter']['rarity']));
-typeFilter.addEventListener('change', () => updateFilter('type', typeFilter.value as CardProofState['filter']['type']));
+colorFilter.addEventListener('change', () => updateFilter('colors', one(colorFilter.value) as CardProofState['filter']['colors']));
+rarityFilter.addEventListener('change', () => updateFilter('rarities', one(rarityFilter.value) as CardProofState['filter']['rarities']));
+typeFilter.addEventListener('change', () => updateFilter('types', one(typeFilter.value) as CardProofState['filter']['types']));
 sortFilter.addEventListener('change', () => updateFilter('sort', sortFilter.value as CardProofState['filter']['sort']));
 searchFilter.addEventListener('input', () => updateFilter('search', searchFilter.value));
 
