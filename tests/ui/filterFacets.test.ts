@@ -3,6 +3,7 @@ import type { CardDef } from '../../src/engine/types';
 import { defaultFilterState } from '../../src/meta/collectionFilter';
 import {
   colorPicker,
+  colorPlate,
   colorSummary,
   costPicker,
   costSummary,
@@ -36,6 +37,14 @@ describe('what a filter plate says for its ticks', () => {
     expect(colorSummary({ colors: ['U'], colorMode: 'only' })).toBe('Only Blue');
     expect(colorSummary({ colors: ['R', 'U', 'B'], colorMode: 'including' })).toBe('3 colors');
     expect(colorSummary({ colors: ['R', 'U', 'B'], colorMode: 'only' })).toBe('3 only');
+  });
+
+  it('shows two to four ticked colors as pips in color order, and says only in the caption', () => {
+    expect(colorPlate({ colors: ['R', 'U'], colorMode: 'including' })).toEqual({ caption: 'Color', pips: ['U', 'R'] });
+    expect(colorPlate({ colors: ['R', 'U', 'C'], colorMode: 'only' })).toEqual({ caption: 'Color (only)', pips: ['U', 'R', 'C'] });
+    // One tick keeps its name, and five or more keep the count.
+    expect(colorPlate({ colors: ['U'], colorMode: 'only' }).pips).toBeNull();
+    expect(colorPlate({ colors: ['W', 'U', 'B', 'R', 'G'], colorMode: 'including' }).pips).toBeNull();
   });
 
   it('folds a run of three or more costs and keeps the top tick as 7+', () => {

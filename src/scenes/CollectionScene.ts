@@ -65,9 +65,9 @@ import { bindMenuScroll, type MenuScrollHandle } from '../ui/menuScroll';
 import { ellipsizeText } from '../ui/textFit';
 import { RARITY_NAMES } from '../data/glossary';
 import { bakeUiIcon } from '../ui/uiIcons';
-import { drawFacetPicker } from '../ui/facetPicker';
+import { drawColorPips, drawFacetPicker } from '../ui/facetPicker';
 import {
-  colorPicker, colorSummary, costPicker, costSummary, onePicker, rarityPicker, raritySummary, typePicker, typeSummary,
+  colorPicker, colorPlate, colorSummary, costPicker, costSummary, onePicker, rarityPicker, raritySummary, typePicker, typeSummary,
   type FacetPickerModel,
 } from '../ui/filterFacets';
 import { cardGlossaryEntries, rulesText, typeLine } from '../ui/rulesText';
@@ -1980,10 +1980,17 @@ export class CollectionScene extends Phaser.Scene {
     const facet = (name: CollectionFilterName, label: string, r: Rect): void => {
       const g = this.add.graphics();
       plate(g, r, changed[name]);
-      const caption = this.add.text(r.x + 10, 0, desktop ? `${label}:` : label, desktop ? { ...labelStyle, fontSize: `${type.body}px` } : labelStyle);
+      // Two to four ticked colors show as their pips; "(only)" then joins the caption.
+      const colors = name === 'color' ? colorPlate(this.state) : null;
+      const captionText = colors?.pips ? colors.caption : label;
+      const caption = this.add.text(r.x + 10, 0, desktop ? `${captionText}:` : captionText, desktop ? { ...labelStyle, fontSize: `${type.body}px` } : labelStyle);
       const valueX = desktop ? caption.x + caption.width + 6 : r.x + 10;
       const value = this.add.text(valueX, 0, '', { ...valueStyle, color: changed[name] ? theme.colors.gold : theme.colors.heading });
-      ellipsizeText(value, r.x + r.width - 10 - chevron - COMPACT.gap - valueX, this.compactFacetValue(name));
+      const valueRoom = r.x + r.width - 10 - chevron - COMPACT.gap - valueX;
+      ellipsizeText(value, valueRoom, this.compactFacetValue(name));
+      const pips = colors?.pips ? drawColorPips(this, valueX, 0, colors.pips, valueRoom) : null;
+      if (pips) value.setVisible(false);
+      else if (colors?.pips) caption.setText(desktop ? `${label}:` : label);
       if (desktop) {
         caption.setY(r.y + (r.height - caption.height) / 2);
         value.setY(r.y + (r.height - value.height) / 2);
@@ -1992,9 +1999,10 @@ export class CollectionScene extends Phaser.Scene {
         caption.setY(top);
         value.setY(top + caption.height);
       }
+      for (const pip of pips ?? []) pip.setY(value.y + value.height / 2);
       const icon = this.add.image(r.x + r.width - 10 - chevron / 2, r.y + r.height / 2, bakeUiIcon(this, 'chevron'))
         .setDisplaySize(chevron, chevron).setAngle(90).setTint(colorInt(theme.colors.muted));
-      block.add([g, caption, value, icon]);
+      block.add([g, caption, value, icon, ...(pips ?? [])]);
       zoneOn(r, () => this.openCompactPicker(name));
     };
     facet('set', 'Set', L.set);

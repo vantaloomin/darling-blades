@@ -27,6 +27,26 @@ export interface FacetPickerDrawn {
   tapAt(x: number, y: number): boolean;
 }
 
+/** A color's mana pip texture (baked at boot by `bakeManaSymbols`), or null where it is missing. */
+function pipTexture(scene: Phaser.Scene, color: string): string | null {
+  const key = `pip-${color}`;
+  return scene.textures.exists(key) ? key : null;
+}
+
+/**
+ * Ticked colors as a row of mana pips from `x`, centred on `cy`, shrunk to
+ * fit `room`. Returns the objects, or null when a pip texture is missing (the
+ * caller keeps its words).
+ */
+export function drawColorPips(scene: Phaser.Scene, x: number, cy: number, colors: readonly string[], room: number, max = 16): Phaser.GameObjects.Image[] | null {
+  const keys = colors.map((color) => pipTexture(scene, color));
+  if (keys.length === 0 || keys.some((key) => key === null)) return null;
+  const between = 3;
+  const size = Math.min(max, Math.floor((room - between * (keys.length - 1)) / keys.length));
+  if (size < 10) return null;
+  return keys.map((key, i) => scene.add.image(x + i * (size + between) + size / 2, cy, key!).setDisplaySize(size, size));
+}
+
 export function drawFacetPicker(
   scene: Phaser.Scene,
   list: Phaser.GameObjects.Container,
@@ -78,7 +98,15 @@ export function drawFacetPicker(
         .strokeRoundedRect(r.x, r.y, r.width, r.height, theme.radius.control);
     }
     list.add(g);
-    label.setOrigin(0.5).setAlign('center').setPosition(r.x + r.width / 2, r.y + r.height / 2);
+    const pip = choice.pip ? pipTexture(scene, choice.pip) : null;
+    if (pip) {
+      // The pip sits over the word, the pair centred in the chip.
+      const top = r.y + (r.height - pipSize - 2 - label.height) / 2;
+      list.add(scene.add.image(r.x + r.width / 2, top + pipSize / 2, pip).setDisplaySize(pipSize, pipSize));
+      label.setOrigin(0.5, 0).setAlign('center').setPosition(r.x + r.width / 2, top + pipSize + 2);
+    } else {
+      label.setOrigin(0.5).setAlign('center').setPosition(r.x + r.width / 2, r.y + r.height / 2);
+    }
     list.add(label);
     if (choice.selected) {
       const bx = r.x + r.width - badge + 3;
@@ -98,10 +126,13 @@ export function drawFacetPicker(
   const labelRoom = many ? cellW - 12 : cellW - pad * 2 - icon - gap;
   const labels = model.choices.map((choice) => text(choice.label, choice.selected, labelRoom));
   // Chips share one size: the label size when any single word would not fit at body.
-  if (many && labels.some((label) => label.width > labelRoom)) labels.forEach((label) => label.setFontSize(type.label));
+  const piped = model.choices.some((choice) => choice.pip && pipTexture(scene, choice.pip));
+  const pipSize = Math.round(type.body * 1.15);
+  // A word under a pip is always the label size, so the pair fits the touch floor.
+  if (many && (piped || labels.some((label) => label.width > labelRoom))) labels.forEach((label) => label.setFontSize(type.label));
   for (let from = 0; from < model.choices.length; from += per) {
     const rowLabels = labels.slice(from, from + per);
-    const h = Math.max(touch, ...rowLabels.map((label) => label.height + 12));
+    const h = Math.max(touch, ...rowLabels.map((label) => label.height + (piped ? pipSize + 2 + 8 : 12)));
     // Cells keep their share of the row even when the last row is short.
     const cells = facetGridCells(per, per, x, y, width, h, gap);
     rowLabels.forEach((label, k) => {

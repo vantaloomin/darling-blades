@@ -32,6 +32,8 @@ export const RARITY_CHOICES: readonly Rarity[] = ['c', 'r', 'sr', 'ssr', 'ur'];
 /** One choice in a picker: its words, whether it is chosen, and how to choose (or, for a tick, unchoose) it. */
 export interface FacetChoice {
   label: string;
+  /** A color choice's mana pip, drawn over its word on the chip. */
+  pip?: ColorChoice;
   selected: boolean;
   apply: () => void;
 }
@@ -70,6 +72,21 @@ export function colorSummary(state: Pick<CollectionFilterState, 'colors' | 'colo
   const names = inOrder(COLOR_CHOICES, state.colors).map((c) => COLOR_CHOICE_LABEL[c]);
   if (names.length === 0 || state.colorMode !== 'only') return ticksSummary(names, 'colors');
   return names.length === 1 ? `Only ${names[0]}` : `${names.length} only`;
+}
+
+/** The most ticked colors a plate shows as pips; past it the plate counts them. */
+export const PLATE_PIPS_MAX = 4;
+
+/**
+ * The Color plate with pips: two to `PLATE_PIPS_MAX` ticked colors show as
+ * their mana pips, in color order, and "(only)" joins the plate's caption
+ * while the switch is on Only these. Any other number of ticks keeps the
+ * words of `colorSummary`, and `pips` is null.
+ */
+export function colorPlate(state: Pick<CollectionFilterState, 'colors' | 'colorMode'>): { caption: string; pips: ColorChoice[] | null } {
+  const picked = inOrder(COLOR_CHOICES, state.colors);
+  if (picked.length < 2 || picked.length > PLATE_PIPS_MAX) return { caption: 'Color', pips: null };
+  return { caption: state.colorMode === 'only' ? 'Color (only)' : 'Color', pips: picked };
 }
 
 export function typeSummary(state: Pick<CollectionFilterState, 'types'>): string {
@@ -132,7 +149,7 @@ export function colorPicker(state: CollectionFilterState): FacetPickerModel {
     kind: 'many',
     columns: 3,
     clear: clearOf(state.colors),
-    choices: ticks(COLOR_CHOICES, state.colors, (c) => COLOR_CHOICE_LABEL[c]),
+    choices: ticks(COLOR_CHOICES, state.colors, (c) => COLOR_CHOICE_LABEL[c]).map((choice, i) => ({ ...choice, pip: COLOR_CHOICES[i] })),
     mode: {
       options: (['including', 'only'] as const).map((mode) => ({
         label: COLOR_MODE_LABEL[mode],

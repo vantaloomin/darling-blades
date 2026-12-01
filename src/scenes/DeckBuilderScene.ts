@@ -98,9 +98,9 @@ import { Dropdown, type DropdownOption } from '../ui/Dropdown';
 import { gateOnPagedArt, PAGE_ART_HOLD_MS, PagedArt } from '../ui/artGate';
 import { applyBackdrop, sceneStage } from '../ui/SceneBackdrop';
 import { createSearchInput, type SearchInputHandle } from '../ui/SearchInput';
-import { drawFacetPicker } from '../ui/facetPicker';
+import { drawColorPips, drawFacetPicker } from '../ui/facetPicker';
 import {
-  colorPicker, colorSummary, costPicker, costSummary, onePicker, rarityPicker, raritySummary, typePicker, typeSummary,
+  colorPicker, colorPlate, colorSummary, costPicker, costSummary, onePicker, rarityPicker, raritySummary, typePicker, typeSummary,
   type FacetPickerModel,
 } from '../ui/filterFacets';
 import { currentAccessibility } from '../ui/accessibility';
@@ -5107,15 +5107,23 @@ export class DeckBuilderScene extends Phaser.Scene {
         .fillRoundedRect(r.x, r.y, r.width, r.height, theme.radius.control)
         .lineStyle(theme.control.borderWidth, changed ? colorInt(theme.colors.gold) : theme.graphics.panelStroke, changed ? 1 : theme.alpha.chrome)
         .strokeRoundedRect(r.x, r.y, r.width, r.height, theme.radius.control);
+      // Two to four ticked colors show as their pips; "(only)" then joins the caption.
+      const colors = facet.name === 'color' ? colorPlate(this.filterState) : null;
       const caption = this.add.text(r.x + 10, 0, facet.label, labelStyle);
       const value = this.add.text(r.x + 10, 0, '', { ...valueStyle, color: changed ? theme.colors.gold : theme.colors.heading });
       ellipsizeText(value, r.width - 20 - chevron - gap, facet.value);
       const textTop = r.y + (r.height - caption.height - value.height) / 2;
       caption.setY(textTop);
       value.setY(textTop + caption.height);
+      const pips = colors?.pips ? drawColorPips(this, r.x + 10, value.y + value.height / 2, colors.pips, r.width - 20 - chevron - gap) : null;
+      if (pips && colors) {
+        caption.setText(colors.caption);
+        value.setVisible(false);
+      }
       const icon = this.add.image(r.x + r.width - 10 - chevron / 2, r.y + r.height / 2, bakeUiIcon(this, 'chevron'))
         .setDisplaySize(chevron, chevron).setAngle(90).setTint(colorInt(theme.colors.muted));
       block.add([g, caption, value, icon]);
+      if (pips) block.add(pips);
     });
     const scroll = bindMenuScroll(this, block, view, L.bottom, () => this.compactBlocked(), [], 0, undefined, ui.takeoverOffset);
     ui.takeoverScroll = scroll;
