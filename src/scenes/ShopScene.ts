@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { formatCount, formatGold, goldPrice } from '../ui/goldFormat';
 import { Music } from '../audio/music';
 import { Sfx } from '../audio/sfx';
-import { ECONOMY } from '../config/rules';
+import { ECONOMY, RULES } from '../config/rules';
 import { CARD_DB } from '../data/catalog';
 import { DECK_INFO } from '../data/deckInfo';
 import { DUAT_SET, isLiveCollectible, isLiveSet } from '../data/liveness';
@@ -24,6 +24,7 @@ import {
   deckProductCardIds,
   grantedDeckBuild,
   previewDeckGrant,
+  deckCardGrant,
   spendGold,
   type GrantedDeckBuild,
 } from '../meta/Economy';
@@ -619,12 +620,33 @@ function deckPreviewModel(deck: DeckList | DarlingsPrecon): DeckPreviewModel {
   return { info, build, darlingEntry, creatures, spells, lands, entries: [...(darlingEntry ? [darlingEntry] : []), ...creatures, ...spells, ...lands] };
 }
 
-/** What buying a deck adds to the collection (mirrors grantDeckCards — see Economy). */
-function deckGrantText(save: SaveData, deck: DeckList | DarlingsPrecon): string {
+const copies = (n: number): string => `${n} ${n === 1 ? 'copy' : 'copies'}`;
+
+/** What buying a deck adds to the collection (previewDeckGrant mirrors the real grant, see Economy). */
+function deckGrantText(save: SaveData, deck: DeckList | DarlingsPrecon, owned: boolean): string {
+  if (owned) return 'Adds no card copies: you already hold every card this deck runs.';
   const grant = previewDeckGrant(save, CARD_DB, deckProductCardIds(deck));
-  return grant.grantedCopies > 0
-    ? `Adds ${grant.grantedCopies} new card copies to your collection; you already own ${grant.ownedCopies} of its ${grant.nonBasicCopies} non-basic copies. Basics are always free.`
-    : 'Adds no new copies: your collection already has every card this deck runs.';
+  if (grant.ownedCopies === 0) return `Adds ${copies(grant.grantedCopies)} to your collection. Basics are always free.`;
+  const have = `You own ${grant.ownedCopies} of its ${grant.nonBasicCopies} cards.`;
+  return grant.grantedCopies === grant.nonBasicCopies
+    ? `${have} Buying adds all ${grant.nonBasicCopies} again, on top of yours. Basics are always free.`
+    : `${have} Buying adds ${copies(grant.grantedCopies)}: a card you hold ${RULES.maxCopies} of gets no more. Basics are always free.`;
+}
+
+/** The line above Buy when the player already holds some of a deck's cards; null when there is nothing to say. */
+function deckOverlapText(save: SaveData, deck: DeckList | DarlingsPrecon): string | null {
+  const grant = previewDeckGrant(save, CARD_DB, deckProductCardIds(deck));
+  if (grant.ownedCopies === 0) return null;
+  return `You own ${grant.ownedCopies} of its ${grant.nonBasicCopies} cards. Buying adds ${copies(grant.grantedCopies)}.`;
+}
+
+/** A preview row's owned mark: how many the player holds, and when a buy adds fewer than the deck runs. */
+function previewOwnedMark(save: SaveData, entry: PreviewEntry, owned: boolean): string {
+  if (entry.d.supertypes?.includes('basic')) return '';
+  const have = save.collection[entry.d.id] ?? 0;
+  if (have === 0) return '';
+  const add = deckCardGrant(save, CARD_DB, entry.d.id, entry.n);
+  return owned || add === entry.n ? `Own ${have}` : add === 0 ? `Own ${have}, max` : `Own ${have}, +${add}`;
 }
 
 /** The phone layout's live parts (mobile wave 2); null on desktop. */
@@ -2308,7 +2330,7 @@ export class ShopScene extends Phaser.Scene {
 
     // What the purchase actually adds (mirrors grantDeckCards — see Economy).
     c.add(sectionLabel(statsX, content.y + previewLayout.headerGrowth + 346 + curveGrowth, 'WHAT YOU GET'));
-    const grantText = deckGrantText(save, deck);
+    const grantText = deckGrantText(save, deck, owned);
     const grantBody = this.add
       .text(statsX, content.y + previewLayout.headerGrowth + 364 + curveGrowth, grantText, {
         fontFamily: theme.fonts.ui,
@@ -2396,7 +2418,6 @@ export class ShopScene extends Phaser.Scene {
       // Release shows every name in full at 100%. Larger text may abbreviate
       // only after reaching the base caption size; tap opens the full identity.
       name.setData('a11yReleaseFullText', entry.d.name);
-      fitMenuListName(name, colW - 76, theme.type.caption, theme.typeBase.caption);
       const mv = this.add
         .text(x + colW - 8, y, isType(entry.d, 'land') ? '' : `${manaValue(entry.d.cost)}`, {
           fontFamily: theme.fonts.ui,
@@ -2404,7 +2425,15 @@ export class ShopScene extends Phaser.Scene {
           color: theme.colors.muted,
         })
         .setOrigin(1, 0.5);
-      for (const gameObject of [band, cnt, name, mv]) addListItem(gameObject);
+      const own = this.add
+        .text(x + colW - 30, y, previewOwnedMark(save, entry, owned), {
+          fontFamily: theme.fonts.ui,
+          fontSize: `${theme.type.caption}px`,
+          color: theme.colors.success,
+        })
+        .setOrigin(1, 0.5);
+      fitMenuListName(name, colW - 76 - (own.text ? own.width + 8 : 0), theme.type.caption, theme.typeBase.caption);
+      for (const gameObject of [band, cnt, name, own, mv]) addListItem(gameObject);
     };
     const renderColumn = (x: number, items: CategorizedEntry[]): void => {
       let y = listTop;
@@ -3287,10 +3316,13 @@ export class ShopScene extends Phaser.Scene {
         : !affordable
           ? this.compactNote(ink.x, 0, ink.width, 'info', `You need ${formatGold(price - save.gold)} more to buy this deck.`, theme.colors.danger)
           : null;
+    // What the player already holds of it, said before the Buy rather than only inside the preview.
+    const overlapText = owned ? null : deckOverlapText(save, deck);
+    const overlap = overlapText ? this.compactNote(ink.x, 0, ink.width, 'cards', overlapText, theme.colors.body) : null;
     const room = rowY - COMPACT.gap - top - padY;
     const gap = 4;
     const heights = (): number => name.height + gap + identity.height + (archetype.visible && archetype.text ? gap + archetype.height : 0)
-      + (note ? COMPACT.gap + note.height : 0);
+      + (overlap ? COMPACT.gap + overlap.height : 0) + (note ? COMPACT.gap + note.height : 0);
     // How it plays gives way first, then the archetype; the preview has both in full.
     this.trimToHeight(plays, room - heights() - gap);
     if (!plays.visible || !plays.text) this.trimToHeight(archetype, room - (heights() - (archetype.visible ? gap + archetype.height : 0)) - gap);
@@ -3306,6 +3338,11 @@ export class ShopScene extends Phaser.Scene {
       y = plays.y + plays.height;
     }
     layer.add([name, ...identity.objects, archetype, plays]);
+    if (overlap) {
+      for (const object of overlap.objects) (object as Phaser.GameObjects.Image).y += y + COMPACT.gap;
+      layer.add(overlap.objects);
+      y += COMPACT.gap + overlap.height;
+    }
     if (note) {
       for (const object of note.objects) (object as Phaser.GameObjects.Image).y += y + COMPACT.gap;
       layer.add(note.objects);
@@ -3511,6 +3548,9 @@ export class ShopScene extends Phaser.Scene {
   }
 
   private fillCompactPreview(container: Phaser.GameObjects.Container, layout: ShopSheet, model: DeckPreviewModel): void {
+    const save = this.saveData;
+    const previewSku = this.compactUi?.previewSku;
+    const previewOwned = !!previewSku && !this.isFreeClaim(previewSku.deck) && shopDeckOwned(save, CARD_DB, previewSku.deck);
     const ui = this.compactUi!;
     const type = theme.compactType;
     const S = SHOP_COMPACT;
@@ -3633,16 +3673,19 @@ export class ShopScene extends Phaser.Scene {
         fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.muted,
       }).setOrigin(1, 0);
       const nameX = count.x + count.width + 8;
+      const own = this.add.text(right.x + rowW - 4 - Math.max(mv.width, type.body) - 10, 0, previewOwnedMark(save, entry, previewOwned), {
+        fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.success,
+      }).setOrigin(1, 0);
       const name = this.add.text(nameX, 0, entry.d.name, {
         fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, fontStyle: theme.weight.w600,
         color: entry === model.darlingEntry ? theme.colors.gold : theme.colors.heading,
         // Advanced wrap breaks a hyphenated name too long for its line rather than running it into the cost.
-        wordWrap: { width: Math.max(0, right.x + rowW - 4 - mv.width - 8 - nameX), useAdvancedWrap: true },
+        wordWrap: { width: Math.max(0, (own.text ? own.x - own.width : right.x + rowW - 4 - mv.width) - 8 - nameX), useAdvancedWrap: true },
       });
       const h = Math.max(COMPACT.touch, name.height + 10);
-      for (const t of [count, name, mv]) t.setY(ly + (h - t.height) / 2);
+      for (const t of [count, name, own, mv]) t.setY(ly + (h - t.height) / 2);
       this.addDeckPortrait(entry.d.id, right.x + art / 2, ly + h / 2, art, art, list);
-      list.add([count, name, mv, this.add.graphics().lineStyle(1, theme.graphics.panelStroke, theme.alpha.chrome)
+      list.add([count, name, own, mv, this.add.graphics().lineStyle(1, theme.graphics.panelStroke, theme.alpha.chrome)
         .lineBetween(right.x, ly + h + 2, right.x + rowW, ly + h + 2)]);
       rows.push({ top: ly, bottom: ly + h + 4, idx });
       ly += h + 4;
@@ -3686,7 +3729,7 @@ export class ShopScene extends Phaser.Scene {
       fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, fontStyle: theme.weight.w700, color: theme.colors.muted, letterSpacing: 1,
     });
     y += heading.height + 4;
-    const grant = this.add.text(ink.x, y, deckGrantText(save, deck), {
+    const grant = this.add.text(ink.x, y, deckGrantText(save, deck, owned), {
       fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.body, wordWrap: { width: ink.width - SHOP_COMPACT.thumbLane }, lineSpacing: 2,
     });
     y += grant.height + 12;
