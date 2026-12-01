@@ -64,6 +64,16 @@ describe('Drowned Deep 3: target vocabulary', () => {
     state.battlefield = [state.battlefield[0]]; state.pendingDecisions = [];
     fireTriggers(state, db, () => {}, 'dawn', state.battlefield[0]); expect(state.pendingDecisions).toEqual([]);
   });
+  it('a Dawn target chosen after passing the foe\'s end-step window opens the turn', () => {
+    const state = board([[], []], [{ iid: 3, cardId: 'gate' }, { iid: 4, cardId: 'body' }]);
+    state.activePlayer = 1; state.step = 'end'; state.awaiting = { player: 0, kind: 'endStepWindow' };
+    const game = Game.restore(state, db);
+    game.submit(0, { type: 'passResponse' });
+    expect(game.awaiting).toMatchObject({ kind: 'chooseTarget', player: 0, targets: [ref(4)] });
+    game.submit(0, { type: 'chooseTarget', target: ref(4) });
+    expect(game.instanceState.battlefield.find(p => p.iid === 4)?.plusOneCounters).toBe(1);
+    expect(game.instanceState).toMatchObject({ activePlayer: 0, step: 'main1', awaiting: { kind: 'main', player: 0 } });
+  });
   it('cost caps count a chosen X on the stack while alternative payments leave printed cost unchanged', () => {
     const local = { ...db, x: card('x', { types: ['charm'], cost: { generic: 0, pips: { R: 1 } }, x: { min: 0 } }) };
     const state = board();
