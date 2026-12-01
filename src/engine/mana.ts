@@ -53,6 +53,17 @@ export function solveMana(
   reserve: readonly number[] = [],
 ): number[] | null {
   const sources = manaSources(state, db, player).filter((s) => !reserve.includes(s.iid));
+  return solveManaFrom(sources, cost, extraGeneric);
+}
+
+/** `solveMana` over a source list that is already known. The hand-aware
+ * planner (manaKeep.ts) asks this many times about one board. */
+export function solveManaFrom(
+  available: readonly ManaSource[],
+  cost: ManaCost,
+  extraGeneric = 0,
+): number[] | null {
+  const sources = [...available];
   const totalNeeded = cost.generic + extraGeneric + pipCount(cost);
   if (sources.length < totalNeeded) return null;
 
@@ -120,7 +131,7 @@ function pipCount(cost: ManaCost): number {
   return n;
 }
 
-function colorSupply(sources: ManaSource[]): Map<Color, number> {
+function colorSupply(sources: readonly ManaSource[]): Map<Color, number> {
   const m = new Map<Color, number>();
   for (const s of sources) {
     for (const c of s.colors) {
@@ -141,7 +152,7 @@ function maxSupply(s: ManaSource, supply: Map<Color, number>): number {
 }
 
 /** Assign one distinct source to every pip. Greedy first, backtracking fallback. */
-function assignPips(pips: Color[], sources: ManaSource[]): number[] | null {
+function assignPips(pips: Color[], sources: readonly ManaSource[]): number[] | null {
   if (pips.length === 0) return [];
 
   // Greedy: scarcest color first; for each pip take the producing source with

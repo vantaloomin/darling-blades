@@ -1208,7 +1208,7 @@ Magic:
 | Hauntlink windows | Rev 4 only, and Hauntlink only: link or move over a trigger about to resolve and at the combat damage step. Charms never get these windows. | Equipment moves only at sorcery speed.                  |
 | Targeted effects  | Spell targets may use `upTo: 2`; arrival triggers choose one target.              | Arbitrary target counts.                                |
 | Twin Blades (double strike) | Implemented (Ragnarök) — deals in both the first-strike and normal damage steps.        | Exists.                                                 |
-| Colors of mana    | Generic paid by an auto-tap solver; no mana pool, no floating mana.                             | Mana pool with manual tapping.                          |
+| Colors of mana    | Generic paid by an auto-tap solver; no mana pool, no floating mana. The player's payment keeps their other cards castable where it can (`src/engine/manaKeep.ts`). | Mana pool with manual tapping.                          |
 | Summoning-sick mana creatures | Cannot tap for mana the turn they enter (ramp is delayed one turn).                   | Depends on the ability (many can if it's not `{T}`).    |
 | Board caps        | 8 creatures / 4 noncreature-nonland permanents per player, enforced at cast time.              | No such caps.                                           |
 | Legend rule       | Per-controller, per-**name**; oldest survives.                                                 | Per-controller, per-name; you choose which to keep.     |
