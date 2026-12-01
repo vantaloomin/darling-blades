@@ -531,7 +531,13 @@ export class Game {
     const hadPending = st.pendingDecisions.length > 0;
     if (st.pendingDecisions.some(p => p.kind === 'discard' || p.kind === 'sacrifice' ||
       p.continuations !== undefined || (p.kind === 'chooseTarget' && p.triggerWhen !== undefined)) &&
-      !st.stackClosed && (st.awaiting.kind === 'respond' || st.awaiting.kind === 'endStepWindow'))
+      !st.stackClosed && (st.awaiting.kind === 'respond' || st.awaiting.kind === 'endStepWindow') &&
+      // Dawn has no response window. One still showing here is last turn's,
+      // already passed: that pass ended the turn and this turn's dawn triggers
+      // queued their choices before anything replaced it. Saving it would put
+      // the dead window back after the choice and strand the turn in dawn
+      // (player report 2026-12-01, Cassia Tree of the Moon).
+      st.step !== 'dawn')
       st.decisionResume ??= structuredClone(st.awaiting);
     // A choice settled below without being offered (nothing to discard, sacrifice,
     // target or look at) still resolves the rest of its effect, and that can
