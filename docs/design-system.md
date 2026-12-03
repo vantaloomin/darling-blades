@@ -331,7 +331,14 @@ All motion must respect the persisted full/reduced/off setting. Tween timing is
 controlled through the global time scale; FX capability policy separately
 reduces or removes shaders, particles, glows, and other non-tween spectacle.
 Even with motion off, callbacks must complete and the flow must remain
-playable. Never make color, motion, or sound the sole carrier of a state change.
+playable. Three things the time scale gets wrong go through named helpers
+instead: an endless loop (`repeat: -1`) is added with `addLoop` /
+`addLoopCounter` (`src/ui/motion.ts`) so it holds still under off instead of
+strobing, and a pulsing cue that starts dim rests lit (`pulseCueAlpha`); a
+tween `delay` that is a reading hold for words or a card uses
+`readingHoldDelay` (`src/platform/animPolicy.ts`) so it lasts its real time;
+and camera shake, flash, and zoom-in use `cameraShake` / `cameraFlash` /
+`cameraZoomIn` (none under off; no shake and a softer flash under reduced). Never make color, motion, or sound the sole carrier of a state change.
 
 ### Text scale
 

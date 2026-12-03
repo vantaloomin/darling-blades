@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { bindTapButton, inflateHitArea } from '../platform/gestures';
 import { theme, colorInt } from './theme';
+import { addLoop } from './motion';
 import { duelPanelAlpha } from './duelPanelPresentation';
 import { bakePileIcons, PILE_ICON_KEYS, PILE_ICON_SIZE, type PileIconKind } from './pileIcons';
 import { CONSOLAS_FIGURE_HEIGHT, ensureNumeralBadgeInk, ensureNumeralPlateInk } from './NumeralGlyphs';
@@ -113,7 +114,7 @@ export class PileView extends Phaser.GameObjects.Container {
       this.add(outline);
       this.add(chipDigits);
       this.alertNodes = { outline, chipDigits };
-      this.alertTween = this.scene.tweens.add({
+      this.alertTween = addLoop(this.scene, {
         targets: outline,
         alpha: 0.55,
         duration: 700,

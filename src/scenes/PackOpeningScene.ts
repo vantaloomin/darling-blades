@@ -62,6 +62,7 @@ import {
 } from '../ui/packCuePresentation';
 import { gateOnArt } from '../ui/artGate';
 import { applyBackdrop, sceneStage } from '../ui/SceneBackdrop';
+import { addLoop, cameraFlash, cameraShake, cameraZoomIn, pulseCueAlpha } from '../ui/motion';
 import { COMPACT } from '../ui/compactLayout';
 import { COMPACT_DRAG_SLOP, compactButton, compactIconButton, type CompactButton } from '../ui/compactWidgets';
 import { bindMenuScroll } from '../ui/menuScroll';
@@ -193,6 +194,9 @@ interface SpecialEntry {
  * sorted worst→best), so any tier mix — 0 specials through 15 — plays out.
  * Skip resolves everything fast.
  */
+/** The face-down tier ring's lit end; its pulse runs from 0.25 to this, and it rests here when Animations is Off. */
+const TIER_RING_LIT = 0.85;
+
 export class PackOpeningScene extends Phaser.Scene {
   private result!: PackResult;
   private packArt: PackRequests | null = null;
@@ -416,7 +420,7 @@ export class PackOpeningScene extends Phaser.Scene {
       .image(width / 2, height / 2 - 20, packTextureForSku(this.sku))
       .setDisplaySize(238, 340)
       .setInteractive({ useHandCursor: true });
-    this.tweens.add({
+    addLoop(this, {
       targets: pack,
       y: pack.y - 12,
       duration: 1500,
@@ -432,7 +436,7 @@ export class PackOpeningScene extends Phaser.Scene {
         color: theme.colors.body,
       })
       .setOrigin(0.5);
-    this.tweens.add({ targets: prompt, alpha: 0.4, duration: 800, yoyo: true, repeat: -1 });
+    addLoop(this, { targets: prompt, alpha: 0.4, duration: 800, yoyo: true, repeat: -1 });
 
     pack.once('pointerup', () => {
       prompt.destroy();
@@ -1092,7 +1096,7 @@ export class PackOpeningScene extends Phaser.Scene {
     const height = stage.height;
     const compact = this.compactUi !== null;
     Sfx.play('shimmer');
-    this.cameras.main.flash(260, ...esc.flash);
+    cameraFlash(this, 260, ...esc.flash);
     const dim = this.add
       .rectangle(width / 2, height / 2, width, height, theme.graphics.dim, 0)
       .setDepth(40)
@@ -1108,7 +1112,7 @@ export class PackOpeningScene extends Phaser.Scene {
       this.tweens.add({ targets: view, scale: spot.card.height / CARD_H, x: spot.card.x + spot.card.width / 2,
         y: spot.card.y + spot.card.height / 2, duration: 320, ease: 'Cubic.easeOut' });
     } else {
-      this.cameras.main.zoomTo(esc.zoom * currentSceneZoom(), 380);
+      cameraZoomIn(this, esc.zoom * currentSceneZoom(), 380);
       this.tweens.add({ targets: view, scale: 0.85, x: width / 2, y: height / 2 + 20, duration: 320, ease: 'Cubic.easeOut' });
     }
     // Compact: the burst leaves the spotlit card, sized like the single pack's showcase.
@@ -1343,8 +1347,8 @@ export class PackOpeningScene extends Phaser.Scene {
   private tear(pack: Phaser.GameObjects.Image): void {
     Sfx.play('cast'); // the whoosh doubles as the foil tearing open
     Sfx.playTexture('packOpen'); // New sound style: a real foil tear under it
-    this.cameras.main.shake(200, 0.01);
-    this.cameras.main.flash(180, 255, 235, 180);
+    cameraShake(this, 200, 0.01);
+    cameraFlash(this, 180, 255, 235, 180);
     const count = Math.max(1, Math.round(42 * fxPolicy(this).particleScale));
     const burst = this.add.particles(pack.x, pack.y, 'fx-star', {
       speed: { min: 180, max: 520 },
@@ -1457,13 +1461,7 @@ export class PackOpeningScene extends Phaser.Scene {
               .setAlpha(0.25);
             this.children.moveBelow(ring, view);
             entry.hint = ring;
-            this.tweens.add({
-              targets: ring,
-              alpha: 0.85,
-              duration: hint.pulse,
-              yoyo: true,
-              repeat: -1,
-            });
+            pulseCueAlpha(this, ring, TIER_RING_LIT, hint.pulse);
           }
           view.enableInput();
           // Only the best card in the pack gets the full spotlight escalation.
@@ -1802,11 +1800,12 @@ export class PackOpeningScene extends Phaser.Scene {
       .setInteractive(); // tap anywhere to dismiss the showcase (armed below)
     view.setDepth(50);
     this.tweens.add({ targets: dim, fillAlpha: esc.dimAlpha, duration: 300 });
-    this.tweens.timeScale = 0.35;
+    // The best card's slow-motion beat; under animations 'off' the fast-forward stays on.
+    if (this.saveData.settings.animations !== 'off') this.tweens.timeScale = 0.35;
     // zoomTo targets are ABSOLUTE camera zooms: multiply by the render-scale
     // base zoom k (applySceneSettings set the camera to k, not 1) or the
     // escalation would stomp it and reveal the full 1280k×720k canvas.
-    this.cameras.main.zoomTo(esc.zoom * currentSceneZoom(), 380);
+    cameraZoomIn(this, esc.zoom * currentSceneZoom(), 380);
     this.tweens.add({
       targets: view,
       scale: 0.85,
@@ -1820,7 +1819,7 @@ export class PackOpeningScene extends Phaser.Scene {
         this.time.delayedCall(220, () => {
           if (!view.active) return;
           Sfx.play('shimmer');
-          this.cameras.main.flash(260, ...esc.flash);
+          cameraFlash(this, 260, ...esc.flash);
           const burst = this.add.particles(view.x, view.y, 'fx-star', {
             speed: { min: 220, max: 640 },
             lifespan: 1100,
@@ -1988,7 +1987,7 @@ export class PackOpeningScene extends Phaser.Scene {
       .image(tear.pack.x + tear.pack.width / 2, tear.pack.y + tear.pack.height / 2, packTextureForSku(this.sku))
       .setDisplaySize(tear.pack.width, tear.pack.height)
       .setInteractive({ useHandCursor: true });
-    this.tweens.add({ targets: pack, y: pack.y - 8 * frame.k, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    addLoop(this, { targets: pack, y: pack.y - 8 * frame.k, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     if (fxPolicy(this).shine && pack.preFX) pack.preFX.addShine(0.6, 0.4, 4);
     const prompt = this.add
       .text(pack.x, tear.promptY, 'Tap to tear it open', {
@@ -1997,7 +1996,7 @@ export class PackOpeningScene extends Phaser.Scene {
         color: theme.colors.body,
       })
       .setOrigin(0.5);
-    this.tweens.add({ targets: prompt, alpha: 0.4, duration: 800, yoyo: true, repeat: -1 });
+    addLoop(this, { targets: prompt, alpha: 0.4, duration: 800, yoyo: true, repeat: -1 });
     pack.once('pointerup', () => {
       prompt.destroy();
       this.tear(pack);
@@ -2073,7 +2072,7 @@ export class PackOpeningScene extends Phaser.Scene {
               .setAlpha(0.25);
             this.children.moveBelow(ring, tile);
             entry.hint = ring;
-            this.tweens.add({ targets: ring, alpha: 0.85, duration: hint.pulse, yoyo: true, repeat: -1 });
+            pulseCueAlpha(this, ring, TIER_RING_LIT, hint.pulse);
           }
           entry.zone = this.tileZone(cell, () => this.revealCompactSpecial(entry, isBest));
         },
@@ -2329,7 +2328,8 @@ export class PackOpeningScene extends Phaser.Scene {
       .setDepth(40)
       .setInteractive();
     this.tweens.add({ targets: dim, fillAlpha: esc.dimAlpha, duration: 300 });
-    this.tweens.timeScale = 0.35;
+    // The best card's slow-motion beat; under animations 'off' the fast-forward stays on.
+    if (this.saveData.settings.animations !== 'off') this.tweens.timeScale = 0.35;
     const spot = packSpotlightLayout(stage.content, CARD_H / CARD_W);
     const view = new CardView(this, tile.x, tile.y, { backTextureKey: this.cardBackTextureKey });
     view.setScale(entry.cell.width / CARD_W).setCard(null).setDepth(50);
@@ -2364,7 +2364,7 @@ export class PackOpeningScene extends Phaser.Scene {
         const showcase = (): void => {
           if (!view.active) return;
           Sfx.play('shimmer');
-          this.cameras.main.flash(260, ...esc.flash);
+          cameraFlash(this, 260, ...esc.flash);
           const burst = this.add.particles(view.x, view.y, 'fx-star', {
             speed: { min: 160 * k, max: 460 * k },
             lifespan: 1100,

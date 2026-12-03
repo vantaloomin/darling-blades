@@ -59,11 +59,45 @@ const SORTERS: Record<SortMode, (a: CardDef, b: CardDef) => number> = {
 // Filtering
 // ---------------------------------------------------------------------------
 
-/** One facet per axis; facets combine with AND. */
+/** The Color facet's choices: the five colors, and `C` for a card with none. */
+export type ColorChoice = Color | 'C';
+
+export const COLOR_CHOICES: readonly ColorChoice[] = ['W', 'U', 'B', 'R', 'G', 'C'];
+
+/**
+ * How several ticked colors read. `including`: the card has at least one of
+ * them, whatever else it has. `only`: every color the card has is ticked, so
+ * a card with an unticked color is left out.
+ */
+export type ColorMode = 'including' | 'only';
+
+/** The highest cost with its own tick; it also stands for every cost above it ("7+"). */
+export const COST_CAP = 7;
+
+/** The Cost facet's choices in order: 0 only while some card in `cards` costs nothing, then 1 to `COST_CAP`. */
+export function costChoices(cards: readonly CardDef[]): number[] {
+  const free = cards.some((d) => d.cost !== undefined && manaValue(d.cost) === 0);
+  const from = free ? 0 : 1;
+  return Array.from({ length: COST_CAP - from + 1 }, (_, i) => from + i);
+}
+
+export function costChoiceLabel(cost: number): string {
+  return cost >= COST_CAP ? `${COST_CAP}+` : String(cost);
+}
+
+/**
+ * One facet per axis; facets combine with AND. Colors, types, rarities and
+ * costs each take several ticks, and an empty list is "all". Within a facet
+ * the ticks combine with OR (Creature or Charm; 2 or 3), except that
+ * `colorMode` can narrow the colors to "only these".
+ */
 export interface CollectionFilterState {
-  color: Color | 'all';
-  type: CardType | 'all';
-  rarity: Rarity | 'all';
+  colors: ColorChoice[];
+  colorMode: ColorMode;
+  types: CardType[];
+  rarities: Rarity[];
+  /** Mana values; `COST_CAP` is that cost or more. A land has no cost and matches none. */
+  costs: number[];
   set: SetId | 'all';
   ownedOnly: boolean;
   /** Free-text search over name / type / subtype / rules term (F8); '' = no filter. */
@@ -72,7 +106,37 @@ export interface CollectionFilterState {
 }
 
 export function defaultFilterState(): CollectionFilterState {
-  return { color: 'all', type: 'all', rarity: 'all', set: 'all', ownedOnly: false, search: '', sort: 'rarity' };
+  return {
+    colors: [], colorMode: 'including', types: [], rarities: [], costs: [],
+    set: 'all', ownedOnly: false, search: '', sort: 'rarity',
+  };
+}
+
+/** Tick or untick one choice of a several-tick facet, in place. */
+export function toggleChoice<T>(list: T[], value: T): void {
+  const at = list.indexOf(value);
+  if (at >= 0) list.splice(at, 1);
+  else list.push(value);
+}
+
+/**
+ * The Color facet. It goes by the card's colors, not the pips in its cost: a
+ * green card that costs only generic mana is still green. Colorless is a
+ * choice of its own, so "only blue" leaves colorless cards out unless
+ * Colorless is ticked too.
+ */
+export function matchesColors(d: CardDef, colors: readonly ColorChoice[], mode: ColorMode): boolean {
+  if (colors.length === 0) return true;
+  if (d.colors.length === 0) return colors.includes('C');
+  return mode === 'only'
+    ? d.colors.every((c) => colors.includes(c))
+    : d.colors.some((c) => colors.includes(c));
+}
+
+export function matchesCosts(d: CardDef, costs: readonly number[]): boolean {
+  if (costs.length === 0) return true;
+  if (d.cost === undefined) return false;
+  return costs.includes(Math.min(COST_CAP, manaValue(d.cost)));
 }
 
 /**
@@ -216,9 +280,10 @@ export function applyFilters(
   return cards
     .filter(
       (d) =>
-        (state.color === 'all' || d.colors.includes(state.color)) &&
-        (state.type === 'all' || d.types.includes(state.type)) &&
-        (state.rarity === 'all' || d.rarity === state.rarity) &&
+        matchesColors(d, state.colors, state.colorMode) &&
+        (state.types.length === 0 || d.types.some((t) => state.types.includes(t))) &&
+        (state.rarities.length === 0 || state.rarities.includes(d.rarity)) &&
+        matchesCosts(d, state.costs) &&
         (state.set === 'all' || (d.set ?? 'base') === state.set) &&
         (!state.ownedOnly || ownedCount(save, d.id) > 0) &&
         matchesSearch(d, state.search),

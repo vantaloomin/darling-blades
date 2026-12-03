@@ -399,7 +399,7 @@ function canonicalTitheSacrifices(
   return sacrifices;
 }
 
-function liveWhispers(state: GameState, player: PlayerId, graveIndex: number | undefined, d: CardDef): boolean {
+export function liveWhispers(state: GameState, player: PlayerId, graveIndex: number | undefined, d: CardDef): boolean {
   if (graveIndex === undefined) return false;
   const card = state.players[player].graveyard[graveIndex];
   return card !== undefined && isCardInstance(card) && card.cardId === d.id &&
@@ -655,7 +655,7 @@ function validateTargetList(
   return null;
 }
 
-function retellable(d: CardDef): boolean {
+export function retellable(d: CardDef): boolean {
   return d.retell !== undefined && !d.x && !d.whispers && !d.tithe && (isType(d, 'ritual') || isType(d, 'charm') || (isType(d, 'creature') && d.retell.ops !== undefined));
 }
 

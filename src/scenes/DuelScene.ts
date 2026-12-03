@@ -79,6 +79,7 @@ import { compelledAttackers, eligibleAttackers, blockOptions, minimumBlockersFor
 import type { GameEvent } from '../engine/events';
 import { Game } from '../engine/Game';
 import { combineManaCosts, manaSources, solveMana } from '../engine/mana';
+import { keepingManaPlan } from '../engine/manaKeep';
 import { ensureSplitPip } from '../ui/ManaSymbols';
 import { ensureNumeralBadgeInk, INTER_FIGURE_HEIGHT } from '../ui/NumeralGlyphs';
 import { getEffectiveStats, isSummoningSick, isSwornActive } from '../engine/statics';
@@ -216,6 +217,7 @@ import type { Rect } from '../ui/layout';
 import { duelRecapLayout } from '../ui/duelRecapPresentation';
 import { currentAccessibility } from '../ui/accessibility';
 import { compactSceneMetrics } from '../platform/compactScenes';
+import { readingHoldDelay } from '../platform/animPolicy';
 import { CLUSTER_BUTTON, clusterControlX, DUEL_LAYOUT, duelHudType, LIFE_BADGE_SIZE, LIFE_TARGET_RING, manaStripPitch, myCreatureBand, SEVERED_PILE_HIT } from '../ui/duelLayout';
 import { shouldPlayVersusBumper, versusLeitmotifPitch } from '../ui/versusBumperPresentation';
 import { activeVisibleSavedDeck } from '../ui/deckBuilderHelpers';
@@ -360,7 +362,7 @@ const DESKTOP_FX: DuelStageFx = {
   oppStation: { y: 250, scale: 0.72 },
   myStation: { y: 430, scale: 0.6 },
   handSource: { x: BOARD_CENTER_X, y: 680, scale: 0.35 },
-  oppCast: { y: 250, scale: 0.8, labelDy: -150 },
+  oppCast: { y: 250, scale: 0.8, labelDy: -182 },
   bannerY: 74,
   bannerMaxW: 560,
 };
@@ -2934,9 +2936,24 @@ export class DuelScene extends Phaser.Scene {
     return 'player' in a && a.player === HUMAN;
   }
 
+  /**
+   * The payment that keeps the most of the player's other cards castable
+   * (engine/manaKeep.ts), sent as the action's explicit plan. Undefined
+   * leaves the action alone, which is the default auto-tap.
+   */
+  private keepingPlanFor(action: Action): number[] | undefined {
+    const plan = keepingManaPlan(this.duel.instanceState, CARD_DB, HUMAN, action);
+    if (!plan) return undefined;
+    // The engine has the last word: a plan it would refuse is dropped.
+    return validateAction(this.duel.instanceState, CARD_DB, HUMAN, { ...action, manaPlan: plan } as Action) === null
+      ? plan : undefined;
+  }
+
   private act(action: Action): void {
     if (this.versusBumperActive || this.replayMode || this.ended) return;
     if (this.animatingCombat) return; // swallow input while a combat sequence plays
+    const keeping = this.keepingPlanFor(action);
+    if (keeping) action = { ...action, manaPlan: keeping } as Action;
     let submitted = false;
     try {
       const playedCardId = this.actionCardId(action);
@@ -3656,7 +3673,7 @@ export class DuelScene extends Phaser.Scene {
     if (!t.active) return; // scene teardown raced the timer
     this.tweens.killTweensOf(t);
     t.setText(msg).setAlpha(1);
-    this.tweens.add({ targets: t, alpha: 0, delay: 1000, duration: 400, ease: 'Cubic.easeIn' });
+    this.tweens.add({ targets: t, alpha: 0, delay: readingHoldDelay(1000, this.tweens.timeScale), duration: 400, ease: 'Cubic.easeIn' });
   }
 
   // ---------------------------------------------------------------------
@@ -4837,7 +4854,7 @@ export class DuelScene extends Phaser.Scene {
         this.tweens.add({
           targets: banner,
           alpha: 0,
-          delay: 720,
+          delay: readingHoldDelay(720, this.tweens.timeScale),
           duration: 340,
           ease: 'Cubic.easeIn',
           onComplete: () => {
@@ -4885,7 +4902,7 @@ export class DuelScene extends Phaser.Scene {
         this.tweens.add({
           targets: reveal,
           alpha: 0,
-          delay: 1200,
+          delay: readingHoldDelay(1200, this.tweens.timeScale),
           duration: 360,
           ease: 'Cubic.easeIn',
           onComplete: () => {
@@ -5730,7 +5747,7 @@ export class DuelScene extends Phaser.Scene {
     if (actions.length === 0) return;
     const source = this.duel.state.battlefield.find((perm) => perm.iid === iid)!;
     const cost = activatedAbilitiesOf(def(CARD_DB, source.cardId))[actions[0].abilityIndex ?? 0].cost.mana ?? { generic: 0, pips: {} };
-    this.previewManaPlanForCost(cost, 0, iid);
+    this.previewManaPlanForCost(cost, 0, iid, actions[0]);
   }
 
   /** Land cards no longer render individually; this preserves reveal destinations. */
@@ -6177,7 +6194,7 @@ export class DuelScene extends Phaser.Scene {
     const cost = castActionCost(this.duel.instanceState, CARD_DB, HUMAN, cast);
     if (!cost) return;
     const extraGeneric = casts.reduce((best, cast) => Math.max(best, cast.x ?? 0), 0);
-    this.previewManaPlanForCost(cost, extraGeneric);
+    this.previewManaPlanForCost(cost, extraGeneric, undefined, extraGeneric > 0 ? { ...cast, x: extraGeneric } : cast);
   }
 
   /** Darling hover uses this same auto-tap marker path with tax folded into generic cost. */
@@ -6188,13 +6205,18 @@ export class DuelScene extends Phaser.Scene {
     if (!card.cost) return;
     const tax = this.duel.viewFor(HUMAN).you.darlingTax ?? 0;
     const extraGeneric = casts.reduce((best, cast) => Math.max(best, cast.x ?? 0), 0);
-    this.previewManaPlanForCost({ ...card.cost, generic: card.cost.generic + tax }, extraGeneric);
+    const cast = casts.find((action) => !action.tithe) ?? casts[0];
+    this.previewManaPlanForCost({ ...card.cost, generic: card.cost.generic + tax }, extraGeneric, undefined,
+      cast && !cast.tithe ? (extraGeneric > 0 ? { ...cast, x: extraGeneric } : cast) : undefined);
   }
 
-  private previewManaPlanForCost(cost: NonNullable<CardDef['cost']>, extraGeneric = 0, dutySourceIid?: number): void {
+  private previewManaPlanForCost(
+    cost: NonNullable<CardDef['cost']>, extraGeneric = 0, dutySourceIid?: number, action?: Action,
+  ): void {
     this.clearManaPlanPreview();
     if (this.touch || this.ended || this.pendingCasts || this.carry) return;
-    const plan = solveMana(this.duel.state, CARD_DB, HUMAN, cost, extraGeneric);
+    // The same plan act() will send, so the markers never show other lands.
+    const plan = (action && this.keepingPlanFor(action)) ?? solveMana(this.duel.state, CARD_DB, HUMAN, cost, extraGeneric);
     if (!plan) return;
 
     const landSignatures = [

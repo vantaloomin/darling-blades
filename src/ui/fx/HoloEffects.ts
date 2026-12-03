@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { HoloFinish } from '../../meta/variants';
 import { fxPolicy } from './FXSupport';
+import { addLoop } from '../motion';
 import { IridescencePostFX } from './IridescencePostFX';
 
 /**
@@ -235,7 +236,7 @@ export function applyHolo(
       .setBlendMode(blend)
       .setAlpha(alpha);
     container.add(tile);
-    const tween = scene.tweens.add({
+    const tween = addLoop(scene, {
       targets: tile,
       tilePositionX: driftX,
       tilePositionY: driftY,
