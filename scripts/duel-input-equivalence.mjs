@@ -621,7 +621,10 @@ async function playDuel(cdp, sessionId, layoutName, seed) {
       const log = await evaluate('JSON.stringify(window.__eq.log)').then(JSON.parse);
       const mine = log.slice(startLog).filter((entry) => entry.player === 0);
       if (mine.length > 0) {
-        outcome = canon(mine[0].action) === canon(intended)
+        // The Duel may add its own payment to a move (src/engine/manaKeep.ts):
+        // which lands pay is the scene's choice, the move is still the one chosen.
+        const sent = intended.manaPlan === undefined ? { ...mine[0].action, manaPlan: undefined } : mine[0].action;
+        outcome = canon(sent) === canon(intended)
           ? { ok: true }
           : { ok: false, why: `sent ${canon(mine[0].action)}` };
         break;
