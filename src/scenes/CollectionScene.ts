@@ -38,9 +38,6 @@ import { finishOdds, formatOdds } from '../meta/pullOdds';
 import { bindTapButton, isTouchDevice } from '../platform/gestures';
 import {
   collectionSetOptions,
-  COLLECTION_COLOR_OPTIONS,
-  COLLECTION_RARITY_OPTIONS,
-  COLLECTION_TYPE_OPTIONS,
   FilterBar,
   TIER_TEXT_COLOR,
 } from '../ui/binder/FilterBar';
@@ -66,7 +63,13 @@ import {
 } from '../ui/collectionCompact';
 import { bindMenuScroll, type MenuScrollHandle } from '../ui/menuScroll';
 import { ellipsizeText } from '../ui/textFit';
+import { RARITY_NAMES } from '../data/glossary';
 import { bakeUiIcon } from '../ui/uiIcons';
+import { drawColorPips, drawFacetPicker } from '../ui/facetPicker';
+import {
+  colorPicker, colorPlate, colorSummary, costPicker, costSummary, onePicker, rarityPicker, raritySummary, typePicker, typeSummary,
+  type FacetPickerModel,
+} from '../ui/filterFacets';
 import { cardGlossaryEntries, rulesText, typeLine } from '../ui/rulesText';
 import { controlStrokeWidth, themedButtonColors } from '../ui/controlStyle';
 import { SET_TITLES } from '../data/setTitles';
@@ -166,7 +169,9 @@ function specialCardsLabel(count: number): string {
 function compactSortLabel(sort: CollectionSort): string {
   const name = COLLECTION_SORT_OPTIONS.find((option) => option.value === sort.key)?.label ?? sort.key;
   const direction = sortDirectionLabel(sort);
-  return `${name}: ${direction.charAt(0).toLowerCase()}${direction.slice(1)}`;
+  // "High first" reads "high first" after the colon; "A to Z" keeps its capital letter.
+  const words = /^[A-Z] /.test(direction) ? direction : `${direction.charAt(0).toLowerCase()}${direction.slice(1)}`;
+  return `${name}: ${words}`;
 }
 
 /** Collection binder: paginated two-page spread with facet filters, sorting,
@@ -1893,14 +1898,15 @@ export class CollectionScene extends Phaser.Scene {
       options.find((option) => option.value === value)?.label ?? String(value);
     switch (name) {
       case 'set': return label(collectionSetOptions(), this.state.set);
-      case 'color': return label(COLLECTION_COLOR_OPTIONS, this.state.color);
-      case 'type': return label(COLLECTION_TYPE_OPTIONS, this.state.type);
-      case 'rarity': return label(COLLECTION_RARITY_OPTIONS, this.state.rarity);
+      case 'color': return colorSummary(this.state);
+      case 'type': return typeSummary(this.state);
+      case 'rarity': return raritySummary(this.state, RARITY_NAMES, TIER_LABEL);
+      case 'cost': return costSummary(this.state);
       case 'sort': return compactSortLabel(this.sortSelection);
     }
   }
 
-  /** The filter column (D-Binder): Set, Color and Type, Rarity and Owned only, Sort, and the counter at the foot. */
+  /** The filter column (D-Binder): Set and Owned only, Color and Type, Rarity and Cost, Sort, and the counter at the foot. */
   private drawCompactFacets(layer: Phaser.GameObjects.Container): void {
     const parts = this.compactParts!;
     const col = parts.column;
@@ -1937,7 +1943,15 @@ export class CollectionScene extends Phaser.Scene {
     });
     const bar = currentAccessibility().textScale < 1.3;
     const counterH = C.counterPad * 2 + counted.height + share.height + (bar ? COMPACT.gap + C.barH : 0);
-    const L = binderColumn(col.width, col.height, controlH, counterH, { desktop });
+    // Owned only: on a phone it sits beside Set, as wide as its box and label need.
+    const ownedOn = this.state.ownedOnly;
+    const ownedBox = Math.round(type.body * 1.3);
+    const ownedLabel = this.add.text(0, 0, desktop ? 'Owned only' : 'Owned', {
+      ...valueStyle, color: ownedOn ? theme.colors.gold : theme.colors.body,
+    });
+    const L = binderColumn(col.width, col.height, controlH, counterH, {
+      desktop, ownedW: Math.ceil(10 + ownedBox + COMPACT.gap + ownedLabel.width + 10),
+    });
 
     const plate = (g: Phaser.GameObjects.Graphics, r: Rect, active = false): void => {
       g.fillStyle(active ? theme.graphics.rowFillActive : theme.graphics.rowFill, theme.alpha.panel)
@@ -1954,13 +1968,29 @@ export class CollectionScene extends Phaser.Scene {
       parts.columnZones.push(zone);
     };
     const chevron = Math.round(type.body * 0.9);
+    // A facet off its default is drawn in gold, as the Deck Builder's filters draw theirs.
+    const changed: Record<CollectionFilterName, boolean> = {
+      set: this.state.set !== 'all',
+      color: this.state.colors.length > 0,
+      type: this.state.types.length > 0,
+      rarity: this.state.rarities.length > 0,
+      cost: this.state.costs.length > 0,
+      sort: this.sortSelection.key !== DEFAULT_COLLECTION_SORT.key || this.sortSelection.reversed !== DEFAULT_COLLECTION_SORT.reversed,
+    };
     const facet = (name: CollectionFilterName, label: string, r: Rect): void => {
       const g = this.add.graphics();
-      plate(g, r);
-      const caption = this.add.text(r.x + 10, 0, desktop ? `${label}:` : label, desktop ? { ...labelStyle, fontSize: `${type.body}px` } : labelStyle);
+      plate(g, r, changed[name]);
+      // Two to four ticked colors show as their pips; "(only)" then joins the caption.
+      const colors = name === 'color' ? colorPlate(this.state) : null;
+      const captionText = colors?.pips ? colors.caption : label;
+      const caption = this.add.text(r.x + 10, 0, desktop ? `${captionText}:` : captionText, desktop ? { ...labelStyle, fontSize: `${type.body}px` } : labelStyle);
       const valueX = desktop ? caption.x + caption.width + 6 : r.x + 10;
-      const value = this.add.text(valueX, 0, '', valueStyle);
-      ellipsizeText(value, r.x + r.width - 10 - chevron - COMPACT.gap - valueX, this.compactFacetValue(name));
+      const value = this.add.text(valueX, 0, '', { ...valueStyle, color: changed[name] ? theme.colors.gold : theme.colors.heading });
+      const valueRoom = r.x + r.width - 10 - chevron - COMPACT.gap - valueX;
+      ellipsizeText(value, valueRoom, this.compactFacetValue(name));
+      const pips = colors?.pips ? drawColorPips(this, valueX, 0, colors.pips, valueRoom) : null;
+      if (pips) value.setVisible(false);
+      else if (colors?.pips) caption.setText(desktop ? `${label}:` : label);
       if (desktop) {
         caption.setY(r.y + (r.height - caption.height) / 2);
         value.setY(r.y + (r.height - value.height) / 2);
@@ -1969,22 +1999,24 @@ export class CollectionScene extends Phaser.Scene {
         caption.setY(top);
         value.setY(top + caption.height);
       }
+      for (const pip of pips ?? []) pip.setY(value.y + value.height / 2);
       const icon = this.add.image(r.x + r.width - 10 - chevron / 2, r.y + r.height / 2, bakeUiIcon(this, 'chevron'))
         .setDisplaySize(chevron, chevron).setAngle(90).setTint(colorInt(theme.colors.muted));
-      block.add([g, caption, value, icon]);
+      block.add([g, caption, value, icon, ...(pips ?? [])]);
       zoneOn(r, () => this.openCompactPicker(name));
     };
     facet('set', 'Set', L.set);
     facet('color', 'Color', L.color);
     facet('type', 'Type', L.type);
     facet('rarity', 'Rarity', L.rarity);
+    facet('cost', 'Cost', L.cost);
     facet('sort', 'Sort', L.sort);
 
     // Owned only: a checkbox, gold when on.
-    const on = this.state.ownedOnly;
+    const on = ownedOn;
     const ownedPlate = this.add.graphics();
     plate(ownedPlate, L.owned, on);
-    const box = Math.round(type.body * 1.3);
+    const box = ownedBox;
     const boxX = L.owned.x + 10;
     const boxY = L.owned.y + (L.owned.height - box) / 2;
     const check = this.add.graphics()
@@ -1997,11 +2029,7 @@ export class CollectionScene extends Phaser.Scene {
         .moveTo(boxX + box * 0.24, boxY + box * 0.52).lineTo(boxX + box * 0.42, boxY + box * 0.7)
         .lineTo(boxX + box * 0.76, boxY + box * 0.3).strokePath();
     }
-    const ownedLabel = this.add.text(boxX + box + COMPACT.gap, 0, 'Owned only', {
-      ...valueStyle, color: on ? theme.colors.gold : theme.colors.body,
-      wordWrap: { width: L.owned.x + L.owned.width - 8 - (boxX + box + COMPACT.gap) },
-    });
-    ownedLabel.setY(L.owned.y + (L.owned.height - ownedLabel.height) / 2);
+    ownedLabel.setPosition(boxX + box + COMPACT.gap, L.owned.y + (L.owned.height - ownedLabel.height) / 2);
     block.add([ownedPlate, check, ownedLabel]);
     zoneOn(L.owned, () => {
       this.state.ownedOnly = !this.state.ownedOnly;
@@ -2048,9 +2076,9 @@ export class CollectionScene extends Phaser.Scene {
   }
 
   /**
-   * A facet's picker: its options down the column, the chosen one outlined in
-   * gold with a check. A choice applies at once and the picker stays open;
-   * Done (or the back chevron) returns to the facets.
+   * A facet's picker: its choices down the column (src/ui/facetPicker.ts). A
+   * choice applies at once and the picker stays open; Done (or the back
+   * chevron) returns to the facets.
    */
   private drawCompactPicker(layer: Phaser.GameObjects.Container, name: CollectionFilterName): void {
     const parts = this.compactParts!;
@@ -2062,7 +2090,7 @@ export class CollectionScene extends Phaser.Scene {
     };
     const back = compactIconButton(this, { x: col.x, y: col.y, width: COMPACT.touch, height: COMPACT.touch }, 'back', done);
     const title = this.add.text(col.x + COMPACT.touch + 12, 0, {
-      set: 'Set', color: 'Color', type: 'Type', rarity: 'Rarity', sort: 'Sort',
+      set: 'Set', color: 'Color', type: 'Type', rarity: 'Rarity', cost: 'Cost', sort: 'Sort',
     }[name], { fontFamily: theme.fonts.display, fontSize: `${type.h2}px`, fontStyle: theme.weight.w700, color: theme.colors.heading });
     title.setY(col.y + (COMPACT.touch - title.height) / 2);
     const footY = col.y + col.height - COMPACT.touch;
@@ -2083,39 +2111,28 @@ export class CollectionScene extends Phaser.Scene {
     layer.add([back.container, title, reset.container, finish.container]);
     parts.columnZones.push(back.inputZone, reset.inputZone, finish.inputZone);
 
-    const options = this.compactPickerOptions(name);
     const view = { x: col.x, y: col.y + COMPACT.touch + COMPACT.gap, width: col.width, height: 0 };
     view.height = Math.max(0, footY - COMPACT.gap - view.y);
-    const rowW = view.width - COLLECTION_COMPACT.thumbLane;
-    const icon = Math.round(type.body * 1.1);
     const list = this.add.container(0, view.y);
     layer.add(list);
-    const tops: number[] = [];
-    let y = 0;
-    for (const option of options) {
-      const label = this.add.text(view.x + 12, 0, option.label, {
-        fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, fontStyle: theme.weight.w600,
-        color: option.selected ? theme.colors.gold : theme.colors.body,
-        wordWrap: { width: rowW - 24 - icon - COMPACT.gap },
+    const model = this.compactPickerModel(name);
+    if (model.clear) {
+      // Untick everything, at the header's right while anything is ticked.
+      const clear = model.clear;
+      const clearW = Math.min(72, col.width - (title.x - col.x) - title.width - COMPACT.gap);
+      const button = compactButton(this, { x: col.x + col.width - clearW, y: col.y, width: clearW, height: COMPACT.touch }, 'Clear', {
+        fontSize: type.label,
+        onTap: () => {
+          clear();
+          parts.pickerOffset = 0;
+          this.renderCompactBinder(0);
+        },
       });
-      const h = Math.max(COMPACT.touch, label.height + 12);
-      label.setY(y + (h - label.height) / 2);
-      const g = this.add.graphics()
-        .fillStyle(option.selected ? theme.graphics.rowFillActive : theme.graphics.rowFill, theme.alpha.panel)
-        .fillRoundedRect(view.x, y, rowW, h, theme.radius.control)
-        .lineStyle(theme.control.borderWidth, option.selected ? colorInt(theme.colors.gold) : theme.graphics.panelStroke,
-          option.selected ? 1 : theme.alpha.chrome)
-        .strokeRoundedRect(view.x, y, rowW, h, theme.radius.control);
-      list.add([g, label]);
-      if (option.selected) {
-        list.add(this.add.image(view.x + rowW - 12 - icon / 2, y + h / 2, bakeUiIcon(this, 'check'))
-          .setDisplaySize(icon, icon).setTint(colorInt(theme.colors.gold)));
-      }
-      tops.push(y);
-      y += h + COMPACT.gap;
+      layer.add(button.container);
+      parts.columnZones.push(button.inputZone);
     }
-    const contentH = Math.max(0, y - COMPACT.gap);
-    const scroll = bindMenuScroll(this, list, view, contentH, () => this.inspect !== null, [], 0, undefined, parts.pickerOffset);
+    const drawn = drawFacetPicker(this, list, view.x, view.width - COLLECTION_COMPACT.thumbLane, model);
+    const scroll = bindMenuScroll(this, list, view, drawn.height, () => this.inspect !== null, [], 0, undefined, parts.pickerOffset);
     parts.pickerScroll = scroll;
     const tap = this.add.zone(view.x + view.width / 2, view.y + view.height / 2, view.width, view.height)
       .setInteractive({ useHandCursor: true });
@@ -2123,36 +2140,34 @@ export class CollectionScene extends Phaser.Scene {
     parts.columnZones.push(tap);
     bindTapButton(this, tap, (pointer) => {
       if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP) return;
-      const at = pointer.worldY - view.y + scroll.offset();
-      const index = tops.findIndex((top, i) => at >= top && at <= (tops[i + 1] ?? contentH + COMPACT.gap) - COMPACT.gap);
-      const option = options[index];
-      if (!option || option.selected) return;
-      option.apply();
+      if (!drawn.tapAt(pointer.worldX, pointer.worldY - view.y + scroll.offset())) return;
       parts.pickerOffset = scroll.offset();
       this.renderCompactBinder(0);
     });
   }
 
-  /** A facet's options for its picker, each with whether it is chosen and how to choose it. */
-  private compactPickerOptions(name: CollectionFilterName): { label: string; selected: boolean; apply: () => void }[] {
+  /** A facet's choices for its picker: one choice for Set and Sort, ticks for the rest. */
+  private compactPickerModel(name: CollectionFilterName): FacetPickerModel {
     const state = this.state;
-    const of = <T extends string>(options: readonly DropdownOption<T>[], get: () => T, set: (value: T) => void) =>
-      options.map((option) => ({ label: option.label, selected: get() === option.value, apply: () => set(option.value) }));
     switch (name) {
-      case 'set': return of(collectionSetOptions(), () => state.set, (value) => { state.set = value; });
-      case 'color': return of(COLLECTION_COLOR_OPTIONS, () => state.color, (value) => { state.color = value; });
-      case 'type': return of(COLLECTION_TYPE_OPTIONS, () => state.type, (value) => { state.type = value; });
-      case 'rarity': return of(COLLECTION_RARITY_OPTIONS, () => state.rarity, (value) => { state.rarity = value; });
+      case 'set':
+        return onePicker(collectionSetOptions().map((option) => ({
+          label: option.label, selected: state.set === option.value, apply: () => { state.set = option.value; },
+        })));
+      case 'color': return colorPicker(state);
+      case 'type': return typePicker(state);
+      case 'rarity': return rarityPicker(state, RARITY_NAMES);
+      case 'cost': return costPicker(state, collectiblePool(this.cards));
       case 'sort':
         // Each criterion in both directions, as one choice (the desktop's dropdown and flip button).
-        return COLLECTION_SORT_OPTIONS.flatMap((option) => [false, true].map((reversed) => {
+        return onePicker(COLLECTION_SORT_OPTIONS.flatMap((option) => [false, true].map((reversed) => {
           const sort = { key: option.value, reversed };
           return {
             label: compactSortLabel(sort),
             selected: this.sortSelection.key === sort.key && this.sortSelection.reversed === reversed,
             apply: () => { this.sortSelection = sort; },
           };
-        }));
+        })));
     }
   }
 

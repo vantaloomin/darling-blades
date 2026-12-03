@@ -5,7 +5,7 @@ import { type Rect } from './layout';
 import { menuLineHeight } from './mainMenuPresentation';
 import { theme } from './theme';
 
-export type CollectionFilterName = 'set' | 'color' | 'type' | 'rarity' | 'sort';
+export type CollectionFilterName = 'set' | 'color' | 'type' | 'rarity' | 'cost' | 'sort';
 
 /** Scene data only; the dev scene clones this save and never flushes it. */
 export interface CollectionA11yFixture {

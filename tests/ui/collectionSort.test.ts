@@ -87,6 +87,19 @@ describe('collection sort choices', () => {
     ]);
   });
 
+  it('sorts by mana cost in either direction, lands (no cost) at the cheap end, each cost in name order', () => {
+    const save = freshSave(0);
+    const costed = (id: string, name: string, generic: number): CardDef => ({ ...card(id, name, 'c'), cost: { generic, pips: { G: 1 } } });
+    const land: CardDef = { ...card('land', 'Grove', 'r'), types: ['land'], cost: undefined };
+    const cards = [costed('five', 'Zed', 4), costed('two-b', 'Beta', 1), land, costed('two-a', 'Alpha', 1)];
+    expect(sortCollectionCards(cards, { key: 'mana', reversed: false }, save).map((entry) => entry.id)).toEqual([
+      'land', 'two-a', 'two-b', 'five',
+    ]);
+    expect(sortCollectionCards(cards, { key: 'mana', reversed: true }, save).map((entry) => entry.id)).toEqual([
+      'five', 'two-a', 'two-b', 'land',
+    ]);
+  });
+
   it('keeps every player-facing choice free of em-dashes', () => {
     const labels = [...COLLECTION_SORT_OPTIONS.map((option) => option.label), ...SORT_DIRECTION_LABELS];
     expect(labels.every((label) => !label.includes('—'))).toBe(true);
