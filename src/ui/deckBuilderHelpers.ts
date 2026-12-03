@@ -1,3 +1,4 @@
+import type { DeckStatusMessage } from './deckPanePresentation';
 import type { DeckCodeContents, DeckCodeDeck } from '../meta/DeckCode';
 import type { DeckIssue } from '../meta/DeckStorage';
 import { CLASSIC_RETIRED_ISSUE, deckRepairNoticeFingerprint } from '../meta/deckRepair';
@@ -335,14 +336,13 @@ export function acknowledgeDeckRepairNotice(rawAcknowledgement: string, deckId: 
 }
 
 /**
- * The issues that block importing a card-list-only deck code (every code
- * before 1.9; planDeckCodeImport judges the rest). Such a code carries only a
- * card list, so an import is judged only on what that list causes. Anything else
+ * What a card-list-only deck code (every code before 1.9; planDeckCodeImport
+ * judges the rest) leaves wrong with the deck. Such a code carries only a card
+ * list, so the import answers only for what that list causes. Anything else
  * (an unfinished Warchest, a Darling not yet chosen) reports the same issue
- * whatever the list holds, so validating an empty list finds
- * exactly those, and they stay in the status band instead of blocking the
- * import. Every new reserve-format deck starts with an empty Warchest, so
- * this used to reject a legal code for every new deck.
+ * whatever the list holds, so validating an empty list finds exactly those,
+ * and they are left out of the import's count. None of these stops the
+ * import: the deck arrives unplayable and is repaired in the builder.
  */
 export function deckCodeImportBlockers(
   validate: (cards: readonly string[]) => readonly DeckIssue[],
@@ -373,8 +373,20 @@ export function deckCodeDeckFor(deck: DeckCodeImportTarget & { cards: readonly s
 }
 
 export type DeckCodeImportPlan =
-  | { ok: true; cards: string[]; target: DeckCodeImportTarget }
+  | {
+    ok: true;
+    cards: string[];
+    target: DeckCodeImportTarget;
+    /** What the imported deck must fix before it can be played (cards not owned, say). It imports all the same. */
+    blocking: DeckIssue[];
+  }
   | { ok: false; reason: string };
+
+/** The status line after an import. An unplayable one reads like a save's, with the deck's first issue under it. */
+export function deckCodeImportStatus(blocking: readonly DeckIssue[]): DeckStatusMessage {
+  if (blocking.length === 0) return { text: 'Deck code imported. Save Deck to keep it.', tone: 'success' };
+  return { text: 'Imported. Not playable yet:', tone: 'danger' };
+}
 
 /**
  * The builder's working deck after an accepted import: list, Warchest, format
@@ -401,14 +413,17 @@ export function importedWorkingState(
  * What importing a decoded code does to the open deck.
  *
  * A card-list-only code (every code before 1.9) fills the list and leaves the
- * deck's format, Warchest and Darling as they are, judged only on what the list
- * causes (deckCodeImportBlockers), exactly as before.
+ * deck's format, Warchest and Darling as they are.
  *
  * A code that names its format rebuilds the whole deck: format, Darling,
- * Warchest and list. It carries every one of them, so all of them are judged,
- * and any error rejects it (a Darling or a dual land the importer does not
- * own, say). The format and the Darling live on the saved record, so a deck
- * that has none yet can take a code only in its own draft format.
+ * Warchest and list. The format and the Darling live on the saved record, so a
+ * deck that has none yet can take a code only in its own draft format.
+ *
+ * A deck the importer cannot play yet still imports (owner request
+ * 2026-12-03): cards, a Darling or dual lands they do not own, a short list,
+ * too many copies. It lands as an unplayable deck that saves and edits like
+ * any other and is kept out of duels until repaired; `blocking` lists what is
+ * wrong. Only what the builder cannot hold at all is refused.
  */
 export function planDeckCodeImport(
   code: DeckCodeContents,
@@ -426,7 +441,7 @@ export function planDeckCodeImport(
       landReserve: [...open.landReserve],
     };
     const blocking = deckCodeImportBlockers((cards) => validate(target, cards), code.cards);
-    return blocking.length > 0 ? { ok: false, reason: blocking[0].message } : { ok: true, cards: [...code.cards], target };
+    return { ok: true, cards: [...code.cards], target, blocking };
   }
 
   const label = formatLabel(code.format);
@@ -441,7 +456,7 @@ export function planDeckCodeImport(
     return { ok: false, reason: `Save your deck first, then import a ${label} code.` };
   }
   const blocking = validate(target, code.cards).filter((issue) => issue.kind === 'error');
-  return blocking.length > 0 ? { ok: false, reason: blocking[0].message } : { ok: true, cards: [...code.cards], target };
+  return { ok: true, cards: [...code.cards], target, blocking };
 }
 
 function sameArray(left: readonly unknown[], right: readonly unknown[]): boolean {

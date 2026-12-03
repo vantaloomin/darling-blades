@@ -420,7 +420,7 @@ describe('deck code import', () => {
     expect(deckCodeImportBlockers(validate, SPELLS)).toEqual([]);
   });
 
-  it('still rejects a list that breaks the rules itself', () => {
+  it('still counts what a list that breaks the rules itself has to fix', () => {
     const validate = (cards: readonly string[]) => validateWarchestDeck(DB, save, cards, []);
     expect(deckCodeImportBlockers(validate, standardList.slice(1)).length).toBeGreaterThan(0);
     expect(deckCodeImportBlockers(validate, [...standardList.slice(1), FOREST]).length).toBeGreaterThan(0);

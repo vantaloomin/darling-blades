@@ -612,8 +612,10 @@ anywhere:
   `DBD2-...` and `DBD1-...` codes, which carry only a list (golden fixtures for
   every shape in `tests/meta/deckCode.test.ts`). `DeckBuilderScene` owns the
   styled copy/paste UI; `planDeckCodeImport` (`src/ui/deckBuilderHelpers.ts`)
-  decides what an import writes and judges it with the open format's
-  validators. A list-only code fills the open deck's list and keeps its format,
+  decides what an import writes and reports what the open format's
+  validators find wrong with it. Those findings never refuse the import (cards
+  the player does not own, say): the deck arrives unplayable, saves and edits
+  like any other, and stays out of duels until repaired. A list-only code fills the open deck's list and keeps its format,
   Darling and Warchest; a full code replaces all four as unsaved edits. Import
   asks first when the open deck has unsaved changes.
 - **`variants`** (`variants.ts`) — the multi-axis drop system: `FrameStyle` /
