@@ -1,5 +1,5 @@
 import { FEATURES } from '../config/features';
-import { ECONOMY } from '../config/rules';
+import { ECONOMY, RULES } from '../config/rules';
 import { FREE_DARLINGS_PRECON_ID, type DarlingsPrecon } from '../data/darlingsPrecons';
 import type { DeckList } from '../data/starterDecks';
 import type { CardDb } from '../engine/types';
@@ -298,9 +298,9 @@ export function todayString(now = new Date()): string {
 }
 
 /**
- * Grant PLAIN copies of a deck's non-basic cards, topping each up to the deck's
- * count (never removing owned copies). Shared by the free-starter grant
- * (MainMenuScene) and paid theme-deck purchases. Basics are free/unlimited.
+ * Top PLAIN copies of a deck's non-basic cards up to the deck's count (never
+ * removing owned copies). Idempotent, so save migrations use it. Shop buys
+ * and claims use grantPurchasedDeckCards instead. Basics are free/unlimited.
  */
 export function grantDeckCards(save: SaveData, db: CardDb, cards: readonly string[]): void {
   const counts = new Map<string, number>();
@@ -312,35 +312,70 @@ export function grantDeckCards(save: SaveData, db: CardDb, cards: readonly strin
   }
 }
 
+/**
+ * A shop deck's grant: every purchase or claim adds PLAIN copies of each
+ * non-basic card the deck runs, on top of what the player already holds, and
+ * stops a card at RULES.maxCopies owned (owner ruling 2026-12-01: a card
+ * bought as a single and then again inside a deck is two copies, never a
+ * silent no-op; never beyond 4). The cap reads the aggregate owned count, so
+ * a copy is never granted only to melt. Migrations keep grantDeckCards, the
+ * top-up: re-running one must never mint extra copies.
+ */
+function deckGrantCounts(
+  save: SaveData,
+  db: CardDb,
+  cards: readonly string[],
+): { id: string; need: number; have: number; add: number }[] {
+  const counts = new Map<string, number>();
+  for (const id of cards) counts.set(id, (counts.get(id) ?? 0) + 1);
+  const out: { id: string; need: number; have: number; add: number }[] = [];
+  for (const [id, need] of counts) {
+    if (def(db, id).supertypes?.includes('basic')) continue;
+    const have = save.collection[id] ?? 0;
+    out.push({ id, need, have, add: Math.min(need, Math.max(0, RULES.maxCopies - have)) });
+  }
+  return out;
+}
+
+/** Plain copies buying a deck that runs `need` of a card adds, given `have` owned. Basics add none. */
+export function deckCardGrant(save: SaveData, db: CardDb, cardId: string, need: number): number {
+  return deckGrantCounts(save, db, new Array<string>(need).fill(cardId))[0]?.add ?? 0;
+}
+
+export function grantPurchasedDeckCards(save: SaveData, db: CardDb, cards: readonly string[]): void {
+  for (const { id, add } of deckGrantCounts(save, db, cards)) {
+    for (let i = 0; i < add; i++) addCard(save, db, id, PLAIN_VARIANT);
+  }
+}
+
 export interface DeckGrantPreview {
-  /** Copy total of the deck's non-basic cards (the grant denominator). */
+  /** Copy total of the deck's non-basic cards. */
   nonBasicCopies: number;
   /** Copies of that requirement already in the collection (capped per card at the deck's count). */
   ownedCopies: number;
-  /** Plain copies grantDeckCards would actually add. */
+  /** Plain copies grantPurchasedDeckCards would actually add. */
   grantedCopies: number;
 }
 
 /**
- * Read-only mirror of grantDeckCards: what WOULD buying this deck add to the
- * collection? The shop's deck preview shows this before the purchase — keep
- * the walk in lockstep with grantDeckCards (same basic-skip, same top-up cap).
+ * Read-only mirror of grantPurchasedDeckCards: what WOULD buying this deck add
+ * to the collection? The shop shows this before the purchase; both walk
+ * deckGrantCounts, so they cannot drift.
  */
 export function previewDeckGrant(
   save: SaveData,
   db: CardDb,
   cards: readonly string[],
 ): DeckGrantPreview {
-  const counts = new Map<string, number>();
-  for (const id of cards) counts.set(id, (counts.get(id) ?? 0) + 1);
   let nonBasicCopies = 0;
   let ownedCopies = 0;
-  for (const [id, n] of counts) {
-    if (def(db, id).supertypes?.includes('basic')) continue;
-    nonBasicCopies += n;
-    ownedCopies += Math.min(save.collection[id] ?? 0, n);
+  let grantedCopies = 0;
+  for (const { need, have, add } of deckGrantCounts(save, db, cards)) {
+    nonBasicCopies += need;
+    ownedCopies += Math.min(have, need);
+    grantedCopies += add;
   }
-  return { nonBasicCopies, ownedCopies, grantedCopies: nonBasicCopies - ownedCopies };
+  return { nonBasicCopies, ownedCopies, grantedCopies };
 }
 
 type PurchasableDeck = DeckList | DarlingsPrecon;
@@ -434,7 +469,7 @@ export function buyThemeDeck(
 ): boolean {
   if (save.decks.some((d) => d.id === deck.id)) return false;
   if (!spendGold(save, price)) return false;
-  grantDeckCards(save, db, deckProductCardIds(deck));
+  grantPurchasedDeckCards(save, db, deckProductCardIds(deck));
   addPurchasedDeck(save, deck);
   return true;
 }
@@ -449,7 +484,7 @@ export function buyThemeDeck(
 export function claimFreeStarter(save: SaveData, db: CardDb, deck: DeckList): boolean {
   if (save.starterChosen !== null) return false;
   if (save.decks.some((d) => d.id === deck.id)) return false;
-  grantDeckCards(save, db, deckProductCardIds(deck));
+  grantPurchasedDeckCards(save, db, deckProductCardIds(deck));
   addPurchasedDeck(save, deck);
   if (save.activeDeckId === null) save.activeDeckId = deck.id;
   save.starterChosen = deck.id;
@@ -465,7 +500,7 @@ export function claimFreeStarter(save: SaveData, db: CardDb, deck: DeckList): bo
 export function claimFreeDarlingsDeck(save: SaveData, db: CardDb, deck: DarlingsPrecon): boolean {
   if (deck.id !== FREE_DARLINGS_PRECON_ID) return false;
   if (save.darlingsFreeDeckClaimed || save.decks.some((d) => d.id === deck.id)) return false;
-  grantDeckCards(save, db, deckProductCardIds(deck));
+  grantPurchasedDeckCards(save, db, deckProductCardIds(deck));
   addPurchasedDeck(save, deck);
   if (save.activeDeckId === null) save.activeDeckId = deck.id;
   save.darlingsFreeDeckClaimed = true;
@@ -473,13 +508,13 @@ export function claimFreeDarlingsDeck(save: SaveData, db: CardDb, deck: Darlings
 }
 
 /**
- * Does the collection already hold every copy a shop deck would grant? Basics
- * are free and skipped, exactly as grantDeckCards skips them, so this is
- * "buying it would add nothing". A Darlings precon counts its Darling and its
- * reserve duals, because the product does.
+ * Does the collection already hold every copy a shop deck runs, so the player
+ * could build it today? Basics are free and skipped. A Darlings precon counts
+ * its Darling and its reserve duals, because the product does.
  */
 export function ownsEveryDeckCard(save: SaveData, db: CardDb, deck: PurchasableDeck): boolean {
-  return previewDeckGrant(save, db, deckProductCardIds(deck)).grantedCopies === 0;
+  const grant = previewDeckGrant(save, db, deckProductCardIds(deck));
+  return grant.ownedCopies === grant.nonBasicCopies;
 }
 
 /**

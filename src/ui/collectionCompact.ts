@@ -89,11 +89,12 @@ export function binderCellAt(grid: BinderGrid, count: number, x: number, y: numb
 }
 
 export interface BinderColumn {
-  /** Set, then Color and Type side by side, then Rarity and Owned only, then Sort. */
+  /** Set with Owned only beside it, then Color and Type, then Rarity and Cost, then Sort. */
   set: Rect;
   color: Rect;
   type: Rect;
   rarity: Rect;
+  cost: Rect;
   owned: Rect;
   sort: Rect;
   /** The collected counter: at the column's foot, or straight under Sort when they do not fit apart. */
@@ -103,39 +104,60 @@ export interface BinderColumn {
 }
 
 /**
- * The filter column (D-Binder): four rows of controls from the top, each
+ * The filter column (D-Binder): rows of controls from the top, each
  * `controlH` tall (taller at larger text, when a control's label and value
  * stack), and the counter `counterH` tall at the foot, under the right thumb
  * where the other screens keep their primary action. Rects are relative to
  * the column's top-left.
+ *
+ * A phone keeps to four rows so the counter still fits under them: Owned only
+ * sits beside Set at `ownedW`, the width its checkbox and label need. When
+ * that is more than half the column (the largest text) it takes a row of its
+ * own, and the column scrolls.
  */
-export function binderColumn(width: number, height: number, controlH: number, counterH: number, opts: { desktop?: boolean } = {}): BinderColumn {
+export function binderColumn(width: number, height: number, controlH: number, counterH: number, opts: { desktop?: boolean; ownedW?: number } = {}): BinderColumn {
   const gap = COMPACT.gap;
   const h = Math.max(COMPACT.touch, controlH);
   const half = (width - gap) / 2;
   const row = (i: number): number => i * (h + gap);
   if (opts.desktop) {
-    // Desktop: one-line controls ("Rarity: All"), Rarity and Owned only each a full row so neither wraps.
-    const counterY = Math.max(row(5) + gap, height - counterH);
+    // Desktop: one-line controls ("Rarity: All"), each a full row so none wraps or cuts its value short.
+    const counterY = Math.max(row(7) + gap, height - counterH);
+    return {
+      set: { x: 0, y: row(0), width, height: h },
+      color: { x: 0, y: row(1), width, height: h },
+      type: { x: 0, y: row(2), width, height: h },
+      rarity: { x: 0, y: row(3), width, height: h },
+      cost: { x: 0, y: row(4), width, height: h },
+      owned: { x: 0, y: row(5), width, height: h },
+      sort: { x: 0, y: row(6), width, height: h },
+      counter: { x: 0, y: counterY, width, height: counterH },
+      height: counterY + counterH,
+    };
+  }
+  const ownedW = opts.ownedW ?? half;
+  if (ownedW > half) {
+    const counterY = Math.max(row(4) + h + gap, height - counterH);
     return {
       set: { x: 0, y: row(0), width, height: h },
       color: { x: 0, y: row(1), width: half, height: h },
       type: { x: half + gap, y: row(1), width: half, height: h },
-      rarity: { x: 0, y: row(2), width, height: h },
+      rarity: { x: 0, y: row(2), width: half, height: h },
+      cost: { x: half + gap, y: row(2), width: half, height: h },
       owned: { x: 0, y: row(3), width, height: h },
       sort: { x: 0, y: row(4), width, height: h },
       counter: { x: 0, y: counterY, width, height: counterH },
       height: counterY + counterH,
     };
   }
-  const controlsBottom = row(3) + h;
-  const counterY = Math.max(controlsBottom + gap, height - counterH);
+  const counterY = Math.max(row(3) + h + gap, height - counterH);
   return {
-    set: { x: 0, y: row(0), width, height: h },
+    set: { x: 0, y: row(0), width: width - gap - ownedW, height: h },
+    owned: { x: width - ownedW, y: row(0), width: ownedW, height: h },
     color: { x: 0, y: row(1), width: half, height: h },
     type: { x: half + gap, y: row(1), width: half, height: h },
     rarity: { x: 0, y: row(2), width: half, height: h },
-    owned: { x: half + gap, y: row(2), width: half, height: h },
+    cost: { x: half + gap, y: row(2), width: half, height: h },
     sort: { x: 0, y: row(3), width, height: h },
     counter: { x: 0, y: counterY, width, height: counterH },
     height: counterY + counterH,

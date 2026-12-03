@@ -5,6 +5,9 @@ import {
   clampPage,
   collectionCompletion,
   collectiblePool,
+  COST_CAP,
+  costChoiceLabel,
+  costChoices,
   defaultFilterState,
   matchesSearch,
   nextSortMode,
@@ -12,6 +15,7 @@ import {
   pageCount,
   pageSlice,
   specialVariantCount,
+  toggleChoice,
   variantLabel,
   type CollectionFilterState,
 } from '../../src/meta/collectionFilter';
@@ -86,23 +90,101 @@ describe('applyFilters facets', () => {
     expect(applyFilters(POOL, defaultFilterState(), save)).toHaveLength(POOL.length);
   });
 
-  it('color facet matches any of the card colors (multicolor included)', () => {
-    const w = applyFilters(POOL, state({ color: 'W' }), save).map((d) => d.id);
+  it('one ticked color matches every card that has it, multicolor included', () => {
+    const w = applyFilters(POOL, state({ colors: ['W'] }), save).map((d) => d.id);
     expect(w.sort()).toEqual(['gw_aura', 'w_knight']);
   });
 
-  it('type facet', () => {
-    expect(applyFilters(POOL, state({ type: 'charm' }), save).map((d) => d.id)).toEqual([
-      'u_bolt',
-    ]);
-    expect(applyFilters(POOL, state({ type: 'land' }), save).map((d) => d.id)).toEqual([
-      'dual_land',
-    ]);
+  it('several ticked colors, including: a card needs only one of them', () => {
+    const ids = applyFilters(POOL, state({ colors: ['W', 'U'] }), save).map((d) => d.id);
+    expect(ids.sort()).toEqual(['gw_aura', 'u_bolt', 'w_knight']);
   });
 
-  it('rarity facet', () => {
-    const r = applyFilters(POOL, state({ rarity: 'r' }), save).map((d) => d.id);
+  it('several ticked colors, only these: a card with an unticked color is left out', () => {
+    const only = (colors: CollectionFilterState['colors']): string[] =>
+      applyFilters(POOL, state({ colors, colorMode: 'only' }), save).map((d) => d.id).sort();
+    // The green-white Aura has green, which is not ticked.
+    expect(only(['W', 'U'])).toEqual(['u_bolt', 'w_knight']);
+    // With both of its colors ticked it comes back, beside the one-color cards.
+    expect(only(['G', 'W'])).toEqual(['g_bear', 'g_giant', 'gw_aura', 'w_knight']);
+  });
+
+  it('Colorless is its own choice: colorless cards show only when it is ticked', () => {
+    const relic = card('relic', { name: 'Relic', types: ['artifact'], colors: [], cost: { generic: 2, pips: {} }, attack: undefined, defense: undefined });
+    const pool = [...POOL, relic];
+    const ids = (over: Partial<CollectionFilterState>): string[] =>
+      applyFilters(pool, state(over), save).map((d) => d.id).sort();
+    expect(ids({ colors: ['C'] })).toEqual(['dual_land', 'relic']);
+    expect(ids({ colors: ['U'], colorMode: 'only' })).toEqual(['u_bolt']);
+    expect(ids({ colors: ['U', 'C'], colorMode: 'only' })).toEqual(['dual_land', 'relic', 'u_bolt']);
+    expect(ids({ colors: ['U', 'C'] })).toEqual(['dual_land', 'relic', 'u_bolt']);
+  });
+
+  it('the color facet goes by the card color, not the pips in its cost', () => {
+    const egg = card('egg', { name: 'Egg', types: ['artifact'], colors: ['G'], cost: { generic: 1, pips: {} } });
+    expect(applyFilters([egg], state({ colors: ['G'], colorMode: 'only' }), save)).toEqual([egg]);
+    expect(applyFilters([egg], state({ colors: ['C'] }), save)).toEqual([]);
+  });
+
+  it('type facet: one tick, or several for any of them', () => {
+    expect(applyFilters(POOL, state({ types: ['charm'] }), save).map((d) => d.id)).toEqual([
+      'u_bolt',
+    ]);
+    expect(applyFilters(POOL, state({ types: ['land'] }), save).map((d) => d.id)).toEqual([
+      'dual_land',
+    ]);
+    const two = applyFilters(POOL, state({ types: ['charm', 'ritual'] }), save).map((d) => d.id);
+    expect(two.sort()).toEqual(['b_rite', 'u_bolt']);
+  });
+
+  it('rarity facet: one tick, or several for any of them', () => {
+    const r = applyFilters(POOL, state({ rarities: ['r'] }), save).map((d) => d.id);
     expect(r.sort()).toEqual(['dual_land', 'g_giant']);
+    const two = applyFilters(POOL, state({ rarities: ['sr', 'ur'] }), save).map((d) => d.id);
+    expect(two.sort()).toEqual(['b_rite', 'u_bolt']);
+  });
+
+  it('cost facet matches the mana value, and several ticks match any of them', () => {
+    const ids = (costs: number[]): string[] => applyFilters(POOL, state({ costs }), save).map((d) => d.id).sort();
+    expect(ids([2])).toEqual(['g_bear', 'gw_aura', 'w_knight']);
+    expect(ids([1, 4])).toEqual(['g_giant', 'u_bolt']);
+  });
+
+  it('a land has no cost, so any ticked cost leaves it out', () => {
+    for (const cost of costChoices(POOL)) {
+      expect(applyFilters(POOL, state({ costs: [cost] }), save).map((d) => d.id)).not.toContain('dual_land');
+    }
+  });
+
+  it('the top cost tick takes that cost and everything above it', () => {
+    const seven = card('seven', { cost: { generic: 6, pips: { G: 1 } } });
+    const ten = card('ten', { cost: { generic: 8, pips: { G: 2 } } });
+    const six = card('six', { cost: { generic: 5, pips: { G: 1 } } });
+    const ids = applyFilters([six, seven, ten], state({ costs: [COST_CAP] }), save).map((d) => d.id);
+    expect(ids.sort()).toEqual(['seven', 'ten']);
+    expect(costChoiceLabel(COST_CAP)).toBe('7+');
+  });
+
+  it('every costed card falls under exactly one cost choice', () => {
+    const free = card('free', { cost: { generic: 0, pips: {} } });
+    const pool = [...POOL, free, card('ten', { cost: { generic: 8, pips: { G: 2 } } })];
+    const choices = costChoices(pool);
+    for (const d of pool.filter((c) => c.cost !== undefined)) {
+      const hits = choices.filter((cost) => applyFilters([d], state({ costs: [cost] }), save).length === 1);
+      expect(hits, d.id).toHaveLength(1);
+    }
+    // A zero only shows while some card costs nothing.
+    expect(costChoices(POOL)[0]).toBe(1);
+    expect(choices[0]).toBe(0);
+  });
+
+  it('toggleChoice ticks a choice and unticks it again', () => {
+    const picked: number[] = [];
+    toggleChoice(picked, 2);
+    toggleChoice(picked, 3);
+    expect(picked).toEqual([2, 3]);
+    toggleChoice(picked, 2);
+    expect(picked).toEqual([3]);
   });
 
   it('owned facet', () => {
@@ -112,15 +194,15 @@ describe('applyFilters facets', () => {
 
   it('facets combine with AND', () => {
     expect(
-      applyFilters(POOL, state({ color: 'G', type: 'creature', ownedOnly: true }), save).map(
+      applyFilters(POOL, state({ colors: ['G'], types: ['creature'], costs: [2], ownedOnly: true }), save).map(
         (d) => d.id,
       ),
     ).toEqual(['g_bear']);
   });
 
   it('a facet combination can be empty', () => {
-    expect(applyFilters(POOL, state({ color: 'U', type: 'land' }), save)).toEqual([]);
-    expect(applyFilters(POOL, state({ rarity: 'ur', ownedOnly: true }), save)).toEqual([]);
+    expect(applyFilters(POOL, state({ colors: ['U'], types: ['land'] }), save)).toEqual([]);
+    expect(applyFilters(POOL, state({ rarities: ['ur'], ownedOnly: true }), save)).toEqual([]);
   });
 
   it('does not mutate the input array', () => {
@@ -207,7 +289,7 @@ describe('search facet (F8)', () => {
   });
 
   it('combines with other facets (AND) and can be empty', () => {
-    expect(applyFilters(pool, { ...defaultFilterState(), search: 'dragon', color: 'G' }, save).map((d) => d.id)).toEqual([
+    expect(applyFilters(pool, { ...defaultFilterState(), search: 'dragon', colors: ['G'] }, save).map((d) => d.id)).toEqual([
       'drake',
     ]);
     expect(applyFilters(pool, st('nonexistentquery'), save)).toEqual([]);

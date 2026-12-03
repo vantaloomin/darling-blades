@@ -1,5 +1,5 @@
 ﻿import { describe, expect, it, vi } from 'vitest';
-import { ECONOMY } from '../../src/config/rules';
+import { ECONOMY, RULES } from '../../src/config/rules';
 import { packPriceForSku } from '../../src/meta/boosterSkus';
 import { CARD_DB } from '../../src/data/catalog';
 import { DARLINGS_PRECONS } from '../../src/data/darlingsPrecons';
@@ -1473,26 +1473,24 @@ describe('cloneShopDeck (the shop\'s Clone Deck on owned rows)', () => {
 describe('previewDeckGrant (the shop preview\'s "what you get" math)', () => {
   const deck = THEME_DECKS[0];
 
-  it('mirrors grantDeckCards: the predicted grant equals the copies a buy actually adds', () => {
+  it('a buy adds the deck\'s copies on top of owned ones, and the preview predicts the total', () => {
     const save = freshSave(0);
-    // Partial ownership: two copies of one of the deck's non-basics via the
-    // real addCard path (keeps the variant-sum invariant intact).
     // Price the build the purchase actually grants, exactly as ShopScene does:
     // after classic retirement that is the reserve build, not `deck.cards`.
     const product = deckProductCardIds(deck);
-    const aNonBasic = product.find(
-      (id) => !CARD_DB[id].supertypes?.includes('basic') && product.filter((other) => other === id).length >= 2,
-    )!;
-    addCard(save, CARD_DB, aNonBasic, PLAIN_VARIANT);
+    const need = (id: string): number => product.filter((other) => other === id).length;
+    const aNonBasic = product.find((id) => !CARD_DB[id].supertypes?.includes('basic') && need(id) <= 2)!;
+    // One copy bought as a single first, via the real addCard path.
     addCard(save, CARD_DB, aNonBasic, PLAIN_VARIANT);
     const before = { ...save.collection };
 
     const p = previewDeckGrant(save, CARD_DB, product);
-    expect(p.ownedCopies).toBe(2);
-    expect(p.nonBasicCopies).toBe(p.ownedCopies + p.grantedCopies);
+    expect(p.ownedCopies).toBe(1);
+    expect(p.grantedCopies).toBe(p.nonBasicCopies);
 
     save.gold = ECONOMY.preconPrice;
     expect(buyThemeDeck(save, CARD_DB, deck)).toBe(true);
+    expect(save.collection[aNonBasic]).toBe(1 + need(aNonBasic));
     const added = Object.entries(save.collection).reduce(
       (sum, [id, n]) => sum + n - (before[id] ?? 0),
       0,
@@ -1501,24 +1499,24 @@ describe('previewDeckGrant (the shop preview\'s "what you get" math)', () => {
     expectVariantSumInvariant(save);
   });
 
-  it('owned copies past the deck requirement do not overcount, and a full collection grants zero', () => {
+  it('never takes a card past 4 owned, and pays no melt gold for the copies it withholds', () => {
     const save = freshSave(0);
-    save.gold = ECONOMY.preconPrice;
-    expect(buyThemeDeck(save, CARD_DB, deck)).toBe(true);
     const product = deckProductCardIds(deck);
-    // Overshoot a card the deck runs below the playset cap, so the extra plain
-    // copy sticks instead of auto-melting, and the preview still caps at need.
-    const overshoot = product.find((id) => {
-      if (CARD_DB[id].supertypes?.includes('basic')) return false;
-      return product.filter((other) => other === id).length < 4;
-    })!;
-    const owned = save.collection[overshoot];
-    addCard(save, CARD_DB, overshoot, PLAIN_VARIANT);
-    expect(save.collection[overshoot]).toBe(owned + 1);
+    const nonBasics = [...new Set(product.filter((id) => !CARD_DB[id].supertypes?.includes('basic')))];
+    const [full, three] = nonBasics;
+    for (let i = 0; i < RULES.maxCopies; i++) addCard(save, CARD_DB, full, PLAIN_VARIANT);
+    for (let i = 0; i < 3; i++) addCard(save, CARD_DB, three, PLAIN_VARIANT);
 
     const p = previewDeckGrant(save, CARD_DB, product);
-    expect(p.grantedCopies).toBe(0);
-    expect(p.ownedCopies).toBe(p.nonBasicCopies);
+    save.gold = ECONOMY.preconPrice;
+    const total = (): number => Object.values(save.collection).reduce((sum, n) => sum + n, 0);
+    const before = total();
+    expect(buyThemeDeck(save, CARD_DB, deck)).toBe(true);
+    expect(save.collection[full]).toBe(RULES.maxCopies);
+    expect(save.collection[three]).toBe(RULES.maxCopies);
+    expect(total() - before).toBe(p.grantedCopies);
+    expect(save.gold).toBe(0);
+    expectVariantSumInvariant(save);
   });
 });
 

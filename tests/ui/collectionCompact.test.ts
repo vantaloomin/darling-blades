@@ -48,17 +48,36 @@ describe('the compact Collection (mocks D-Binder, D-Detail, D-Craft)', () => {
   });
 
   it('keeps the counter at the column foot, and stacks it under Sort when the column is too short', () => {
-    const roomy = binderColumn(230, 300, 44, 66);
-    const controls = [roomy.set, roomy.color, roomy.type, roomy.rarity, roomy.owned, roomy.sort, roomy.counter];
+    const roomy = binderColumn(230, 300, 44, 66, { ownedW: 90 });
+    const controls = [roomy.set, roomy.owned, roomy.color, roomy.type, roomy.rarity, roomy.cost, roomy.sort, roomy.counter];
     for (let i = 0; i < controls.length; i++) {
       for (let j = i + 1; j < controls.length; j++) expect(overlap(controls[i], controls[j])).toBe(false);
       expect(controls[i].x + controls[i].width).toBeLessThanOrEqual(230 + 1e-6);
     }
     expect(roomy.counter.y + roomy.counter.height).toBe(300);
     expect(roomy.height).toBe(300);
-    const tight = binderColumn(230, 240, 56, 60);
+    const tight = binderColumn(230, 240, 56, 60, { ownedW: 90 });
     expect(tight.counter.y).toBe(tight.sort.y + tight.sort.height + COMPACT.gap);
     expect(tight.height).toBeGreaterThan(240);
+  });
+
+  it('fits every facet and the counter on each landscape phone without scrolling, Owned only beside Set', () => {
+    for (const { name, m } of landscape) {
+      const column = compactShell(m.content, { back: true }).column!;
+      const L = binderColumn(column.width, column.height, COMPACT.touch, 66, { ownedW: 90 });
+      expect(L.height, name).toBeLessThanOrEqual(column.height);
+      expect(L.owned.y, name).toBe(L.set.y);
+      expect(L.owned.width, name).toBe(90);
+      expect(L.set.width, name).toBeGreaterThan(L.owned.width);
+    }
+  });
+
+  it('gives Owned only a row of its own when its label needs more than half the column', () => {
+    const L = binderColumn(230, 300, 60, 66, { ownedW: 150 });
+    expect(L.owned.width).toBe(230);
+    expect(L.set.width).toBe(230);
+    expect(L.owned.y).toBeGreaterThanOrEqual(L.cost.y + L.cost.height);
+    expect(L.sort.y).toBeGreaterThanOrEqual(L.owned.y + L.owned.height);
   });
 
   it('sets the face, the middle column and the right column side by side inside every landscape phone', () => {
@@ -95,11 +114,12 @@ describe('the Collection on desktop (the desktop pass)', () => {
 });
 
 describe('the desktop filter column', () => {
-  it('gives Rarity and Owned only full rows, with every control clear of the next', () => {
+  it('gives every control a full row, each clear of the next', () => {
     const L = binderColumn(230, 500, 34, 70, { desktop: true });
     expect(L.owned.width).toBe(230);
-    expect(L.rarity.width).toBe(230);
-    const rows = [L.set, L.color, L.rarity, L.owned, L.sort, L.counter];
+    const rows = [L.set, L.color, L.type, L.rarity, L.cost, L.owned, L.sort, L.counter];
+    for (const row of rows) expect(row.width).toBe(230);
+    expect(L.height).toBeLessThanOrEqual(500);
     for (let i = 1; i < rows.length; i++) expect(rows[i].y).toBeGreaterThanOrEqual(rows[i - 1].y + rows[i - 1].height);
     expect(binderColumn(230, 500, 34, 70).owned.width).toBeLessThan(230);
   });
