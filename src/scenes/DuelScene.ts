@@ -217,6 +217,7 @@ import type { Rect } from '../ui/layout';
 import { duelRecapLayout } from '../ui/duelRecapPresentation';
 import { currentAccessibility } from '../ui/accessibility';
 import { compactSceneMetrics } from '../platform/compactScenes';
+import { readingHoldDelay } from '../platform/animPolicy';
 import { CLUSTER_BUTTON, clusterControlX, DUEL_LAYOUT, duelHudType, LIFE_BADGE_SIZE, LIFE_TARGET_RING, manaStripPitch, myCreatureBand, SEVERED_PILE_HIT } from '../ui/duelLayout';
 import { shouldPlayVersusBumper, versusLeitmotifPitch } from '../ui/versusBumperPresentation';
 import { activeVisibleSavedDeck } from '../ui/deckBuilderHelpers';
@@ -361,7 +362,7 @@ const DESKTOP_FX: DuelStageFx = {
   oppStation: { y: 250, scale: 0.72 },
   myStation: { y: 430, scale: 0.6 },
   handSource: { x: BOARD_CENTER_X, y: 680, scale: 0.35 },
-  oppCast: { y: 250, scale: 0.8, labelDy: -150 },
+  oppCast: { y: 250, scale: 0.8, labelDy: -182 },
   bannerY: 74,
   bannerMaxW: 560,
 };
@@ -3672,7 +3673,7 @@ export class DuelScene extends Phaser.Scene {
     if (!t.active) return; // scene teardown raced the timer
     this.tweens.killTweensOf(t);
     t.setText(msg).setAlpha(1);
-    this.tweens.add({ targets: t, alpha: 0, delay: 1000, duration: 400, ease: 'Cubic.easeIn' });
+    this.tweens.add({ targets: t, alpha: 0, delay: readingHoldDelay(1000, this.tweens.timeScale), duration: 400, ease: 'Cubic.easeIn' });
   }
 
   // ---------------------------------------------------------------------
@@ -4853,7 +4854,7 @@ export class DuelScene extends Phaser.Scene {
         this.tweens.add({
           targets: banner,
           alpha: 0,
-          delay: 720,
+          delay: readingHoldDelay(720, this.tweens.timeScale),
           duration: 340,
           ease: 'Cubic.easeIn',
           onComplete: () => {
@@ -4901,7 +4902,7 @@ export class DuelScene extends Phaser.Scene {
         this.tweens.add({
           targets: reveal,
           alpha: 0,
-          delay: 1200,
+          delay: readingHoldDelay(1200, this.tweens.timeScale),
           duration: 360,
           ease: 'Cubic.easeIn',
           onComplete: () => {

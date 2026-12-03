@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { bindTapButton } from '../platform/gestures';
 import { theme, colorInt } from './theme';
+import { addLoop } from './motion';
 import { coachInfoLayout, duelPanelAlpha, duelPanelType } from './duelPanelPresentation';
 import { bindMenuScroll } from './menuScroll';
 import type { Rect } from './layout';
@@ -66,7 +67,7 @@ export class CoachMark {
     ring.lineStyle(theme.outline.focus, colorInt(theme.colors.gold), duelPanelAlpha(0.95));
     ring.strokeRoundedRect(rx, ry, rw, rh, 10);
     this.ring = ring;
-    this.scene.tweens.add({
+    addLoop(this.scene, {
       targets: ring,
       alpha: { from: 1, to: 0.35 },
       duration: 620,

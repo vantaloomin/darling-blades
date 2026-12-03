@@ -21,6 +21,7 @@ import {
 } from '../config/cardFaceGeometry';
 import { applyHolo, type HoloHandle } from './fx/HoloEffects';
 import { fxPolicy } from './fx/FXSupport';
+import { addLoopCounter } from './motion';
 import { IridescencePostFX } from './fx/IridescencePostFX';
 import { manaPipPadding, renderManaText, type ManaTextRender } from './ManaText';
 import { ensureNumeralPip, pipsFor } from './ManaSymbols';
@@ -720,7 +721,7 @@ export class CardView extends Phaser.GameObjects.Container {
       } else if (fx !== 'none') {
         // canvas/lite: cheap hue-cycle re-tint — still an animated RGB border
         this.ring.setTint(0xff5f5f);
-        this.ringTween = this.scene.tweens.addCounter({
+        this.ringTween = addLoopCounter(this.scene, {
           from: 0,
           to: 360,
           duration: 3000,

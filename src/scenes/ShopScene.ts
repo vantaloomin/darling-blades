@@ -82,6 +82,7 @@ import { deckPageCount, deckPageSlice } from '../ui/deckListPaging';
 import { computeDeckStats, CURVE_MAX, PIE_COLORS } from '../ui/deckStats';
 import { fxPolicy } from '../ui/fx/FXSupport';
 import { modalGuardTarget } from '../ui/Modal';
+import { cameraShake } from '../ui/motion';
 import { createOddsModal, oddsCopy, oddsSections } from '../ui/OddsModal';
 import { OverlayCoordinator } from '../ui/OverlayCoordinator';
 import { artMissing } from '../art/artLoader';
@@ -1053,7 +1054,7 @@ export class ShopScene extends Phaser.Scene {
 
   /** Shake + flash the gold readout red — a can't-afford / already-owned cue. */
   private insufficientFunds(): void {
-    this.cameras.main.shake(120, 0.004);
+    cameraShake(this, 120, 0.004);
     this.goldBadge.text.setColor(theme.colors.danger);
     this.time.delayedCall(400, () => this.goldBadge.text.setColor(theme.colors.gold));
   }
