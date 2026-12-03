@@ -98,6 +98,11 @@ import { Dropdown, type DropdownOption } from '../ui/Dropdown';
 import { gateOnPagedArt, PAGE_ART_HOLD_MS, PagedArt } from '../ui/artGate';
 import { applyBackdrop, sceneStage } from '../ui/SceneBackdrop';
 import { createSearchInput, type SearchInputHandle } from '../ui/SearchInput';
+import { drawColorPips, drawFacetPicker } from '../ui/facetPicker';
+import {
+  colorPicker, colorPlate, colorSummary, costPicker, costSummary, onePicker, rarityPicker, raritySummary, typePicker, typeSummary,
+  type FacetPickerModel,
+} from '../ui/filterFacets';
 import { currentAccessibility } from '../ui/accessibility';
 import { COMPACT, compactShell, DESKTOP_GRID, isDesktopStage } from '../ui/compactLayout';
 import {
@@ -230,10 +235,22 @@ export interface DeckBuilderSceneData {
   /** Read-only dev fixture clone; never installed in Services. */
   a11yFixture?: { save: SaveData; mode?: DeckPaneMode; page?: number; touch?: boolean; focusCardId?: string; pickerRow?: number;
     modal?: 'decks' | 'darling' | 'reserve' | 'landStyles' | 'repair' | 'rename' | 'format' | 'export' | 'import' | 'unsaved' | 'filters';
-    filter?: 'set' | 'color' | 'type' | 'rarity' | 'sort' };
+    filter?: CompactFacetName };
 }
 
-/** One pool facet, as both the desktop popover and the phone's filter column draw it. */
+/** The filter column's facets (the classic popover has no Cost). */
+type CompactFacetName = 'set' | 'color' | 'type' | 'rarity' | 'cost' | 'sort';
+
+/** One pool facet in the filter column: its plate's words, whether it is off its default, and its choices. */
+interface CompactFacet {
+  name: CompactFacetName;
+  label: string;
+  value: string;
+  changed: boolean;
+  model: () => FacetPickerModel;
+}
+
+/** One pool facet as the classic desktop popover's dropdown draws it (dev only, `?desktop=classic`): one value at a time. */
 interface PoolFilterFacet {
   name: 'set' | 'color' | 'type' | 'rarity' | 'sort';
   label: string;
@@ -259,7 +276,7 @@ interface CompactHold {
 
 /** What has taken over the phone builder's column: the pool's filters (or one facet's choices), or a Warchest slot's lands. */
 type CompactTakeover =
-  | { kind: 'filters'; facet: PoolFilterFacet['name'] | null }
+  | { kind: 'filters'; facet: CompactFacetName | null }
   | { kind: 'slot'; index: number };
 
 /** A sheet over the phone builder's main pane and top bar, beside a column of its own. */
@@ -780,9 +797,54 @@ export class DeckBuilderScene extends Phaser.Scene {
   }
 
   /**
-   * The pool's facets: Set, Color, Type, Rarity and Sort, each with its
-   * options and how to read and write it. The desktop popover's dropdowns and
-   * the phone's filter column both draw these.
+   * The pool's facets for the filter column: Set, Color, Type, Rarity, Cost
+   * and Sort. Set and Sort take one choice; the rest take ticks.
+   */
+  private compactFacets(): CompactFacet[] {
+    const state = this.filterState;
+    const base = defaultFilterState();
+    // Derived from SET_IDS and liveness-gated, as in poolFilterFacets below.
+    const sets: { value: CollectionFilterState['set']; label: string }[] = [
+      { value: 'all', label: 'All sets' },
+      ...SET_IDS.filter(isLiveSet).map((id) => ({ value: id, label: SET_TITLES[id] })),
+    ];
+    const sorts: SortMode[] = ['rarity', 'mana', 'name'];
+    return [
+      {
+        name: 'set', label: 'Set', changed: state.set !== base.set,
+        value: sets.find((option) => option.value === state.set)?.label ?? state.set,
+        model: () => onePicker(sets.map((option) => ({
+          label: option.label, selected: state.set === option.value, apply: () => { state.set = option.value; },
+        }))),
+      },
+      { name: 'color', label: 'Color', changed: state.colors.length > 0, value: colorSummary(state), model: () => colorPicker(state) },
+      // A reserve-format pool holds no lands (they live in the Warchest), so a
+      // Land tick there could only ever empty the grid.
+      {
+        name: 'type', label: 'Type', changed: state.types.length > 0, value: typeSummary(state),
+        model: () => typePicker(state, { land: !this.isReserveFormat() }),
+      },
+      {
+        name: 'rarity', label: 'Rarity', changed: state.rarities.length > 0, value: raritySummary(state, TIER_LABEL, TIER_LABEL),
+        model: () => rarityPicker(state, TIER_LABEL),
+      },
+      {
+        name: 'cost', label: 'Cost', changed: state.costs.length > 0, value: costSummary(state),
+        model: () => costPicker(state, collectiblePool(ALL_CARDS)),
+      },
+      {
+        name: 'sort', label: 'Sort', changed: state.sort !== base.sort, value: SORT_LABEL[state.sort],
+        model: () => onePicker(sorts.map((sort) => ({
+          label: SORT_LABEL[sort], selected: state.sort === sort, apply: () => { state.sort = sort; },
+        }))),
+      },
+    ];
+  }
+
+  /**
+   * The classic desktop popover's facets (dev only): Set, Color, Type, Rarity
+   * and Sort as dropdowns that take one value each. A facet with several
+   * ticks reads as All there.
    */
   private poolFilterFacets(): PoolFilterFacet[] {
     const state = (): CollectionFilterState => this.filterState;
@@ -805,7 +867,8 @@ export class DeckBuilderScene extends Phaser.Scene {
         { value: 'B', label: 'Black' },
         { value: 'R', label: 'Red' },
         { value: 'G', label: 'Green' },
-      ], () => state().color, (v) => { state().color = v; }),
+      ], () => { const [only, ...rest] = state().colors; return only !== undefined && rest.length === 0 && only !== 'C' ? only : 'all'; },
+        (v) => { state().colors = v === 'all' ? [] : [v]; }),
       // A reserve-format pool holds no lands (they live in the Warchest), so a
       // Land facet there could only ever empty the grid.
       facet<CardType | 'all'>('type', 'Type', [
@@ -816,7 +879,7 @@ export class DeckBuilderScene extends Phaser.Scene {
         { value: 'enchantment', label: 'Enchantment' },
         { value: 'artifact', label: 'Artifact' },
         ...(this.isReserveFormat() ? [] : [{ value: 'land' as const, label: 'Land' }]),
-      ], () => state().type, (v) => { state().type = v; }),
+      ], () => (state().types.length === 1 ? state().types[0] : 'all'), (v) => { state().types = v === 'all' ? [] : [v]; }),
       facet<Rarity | 'all'>('rarity', 'Rarity', [
         { value: 'all', label: 'All' },
         { value: 'c', label: TIER_LABEL.c },
@@ -824,7 +887,7 @@ export class DeckBuilderScene extends Phaser.Scene {
         { value: 'sr', label: TIER_LABEL.sr },
         { value: 'ssr', label: TIER_LABEL.ssr },
         { value: 'ur', label: TIER_LABEL.ur },
-      ], () => state().rarity, (v) => { state().rarity = v; }),
+      ], () => (state().rarities.length === 1 ? state().rarities[0] : 'all'), (v) => { state().rarities = v === 'all' ? [] : [v]; }),
       facet<SortMode>('sort', 'Sort', [
         { value: 'rarity', label: SORT_LABEL.rarity },
         { value: 'mana', label: SORT_LABEL.mana },
@@ -876,9 +939,10 @@ export class DeckBuilderScene extends Phaser.Scene {
     const base = defaultFilterState();
     return [
       this.filterState.set !== base.set,
-      this.filterState.color !== base.color,
-      this.filterState.type !== base.type,
-      this.filterState.rarity !== base.rarity,
+      this.filterState.colors.length > 0,
+      this.filterState.types.length > 0,
+      this.filterState.rarities.length > 0,
+      this.filterState.costs.length > 0,
       this.filterState.sort !== base.sort,
       this.filterState.search.trim() !== '',
     ].filter(Boolean).length;
@@ -934,8 +998,8 @@ export class DeckBuilderScene extends Phaser.Scene {
     // A Land facet chosen on a classic deck cannot survive a switch to a
     // reserve format (the pool drops lands there), so it resets rather than
     // leaving an empty grid behind a lit Filters button.
-    if (this.isReserveFormat() && this.filterState.type === 'land') {
-      this.filterState.type = 'all';
+    if (this.isReserveFormat() && this.filterState.types.includes('land')) {
+      this.filterState.types = this.filterState.types.filter((type) => type !== 'land');
       for (const refresh of this.filterDropdownRefreshers) refresh();
       this.syncFilterButton();
     }
@@ -3696,9 +3760,10 @@ export class DeckBuilderScene extends Phaser.Scene {
       });
       searchStyle(ui.search);
     } else {
-      // Folded to an icon (D-Cards130): the field opens at the top of the filter column.
-      ui.searchFold = createSearchInput(this, column.x + column.width / 2, column.y + COMPACT.touch + COMPACT.gap + COMPACT.touch / 2, {
-        width: column.width, placeholder: 'Search your pool…', accessibleName: 'Search your card pool', onChange: onSearch,
+      // Folded to an icon (D-Cards130): the field opens in the filter column's title row, beside its close button.
+      const foldW = column.width - COMPACT.touch - COMPACT.gap;
+      ui.searchFold = createSearchInput(this, column.x + foldW / 2, column.y + COMPACT.touch / 2, {
+        width: foldW, placeholder: 'Search your pool…', accessibleName: 'Search your card pool', onChange: onSearch,
       });
       searchStyle(ui.searchFold);
     }
@@ -4995,12 +5060,6 @@ export class DeckBuilderScene extends Phaser.Scene {
 
   // --- takeovers: the filters and a Warchest slot
 
-  /** A facet's chosen option, as its plate shows it. */
-  private facetValueLabel(facet: PoolFilterFacet): string {
-    const value = facet.get();
-    return facet.options.find((option) => option.value === value)?.label ?? value;
-  }
-
   /** The pool's filters in the column (D-PoolFilters): each facet a plate that opens its choices, Reset and Done at the foot. */
   private drawCompactFilters(layer: Phaser.GameObjects.Container): void {
     const ui = this.compactUi!;
@@ -5011,11 +5070,11 @@ export class DeckBuilderScene extends Phaser.Scene {
     const title = this.add.text(col.x, 0, '', {
       fontFamily: theme.fonts.display, fontSize: `${type.h2}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
     });
-    ellipsizeText(title, col.width - touch - gap, 'Pool Filters');
+    // A folded search field takes the title's place (its DOM element is placed in buildCompact); its placeholder names the pool.
+    ellipsizeText(title, col.width - touch - gap, ui.searchFold ? '' : 'Pool Filters');
     title.setY(col.y + (touch - title.height) / 2);
     layer.add([title, close.container]);
-    // A folded search field sits under the title (its DOM element is placed in buildCompact).
-    const top = col.y + touch + gap + (ui.searchFold ? touch + gap : 0);
+    const top = col.y + touch + gap;
     const footY = col.y + col.height - touch;
     const half = (col.width - gap) / 2;
     const reset = compactButton(this, { x: col.x, y: footY, width: half, height: touch }, 'Reset filters', {
@@ -5034,30 +5093,37 @@ export class DeckBuilderScene extends Phaser.Scene {
     probe.destroy();
     probeValue.destroy();
     const view = { x: col.x, y: top, width: col.width, height: Math.max(0, footY - gap - top) };
-    const L = poolFilterLayout({ ...col, y: 0 }, 0, controlH, ui.largeText);
+    const L = poolFilterLayout({ ...col, y: 0, height: view.height }, 0, controlH, ui.largeText);
     const block = this.add.container(0, view.y);
     layer.add(block);
-    const base = defaultFilterState();
-    const facets = this.poolFilterFacets();
+    const facets = this.compactFacets();
     const chevron = Math.round(type.body * 0.9);
     const rects = facets.map((facet) => L[facet.name]);
     facets.forEach((facet, i) => {
       const r = rects[i];
-      const changed = facet.get() !== String(base[facet.name]);
+      const changed = facet.changed;
       const g = this.add.graphics()
         .fillStyle(changed ? theme.graphics.rowFillActive : theme.graphics.rowFill, theme.alpha.panel)
         .fillRoundedRect(r.x, r.y, r.width, r.height, theme.radius.control)
         .lineStyle(theme.control.borderWidth, changed ? colorInt(theme.colors.gold) : theme.graphics.panelStroke, changed ? 1 : theme.alpha.chrome)
         .strokeRoundedRect(r.x, r.y, r.width, r.height, theme.radius.control);
+      // Two to four ticked colors show as their pips; "(only)" then joins the caption.
+      const colors = facet.name === 'color' ? colorPlate(this.filterState) : null;
       const caption = this.add.text(r.x + 10, 0, facet.label, labelStyle);
       const value = this.add.text(r.x + 10, 0, '', { ...valueStyle, color: changed ? theme.colors.gold : theme.colors.heading });
-      ellipsizeText(value, r.width - 20 - chevron - gap, this.facetValueLabel(facet));
+      ellipsizeText(value, r.width - 20 - chevron - gap, facet.value);
       const textTop = r.y + (r.height - caption.height - value.height) / 2;
       caption.setY(textTop);
       value.setY(textTop + caption.height);
+      const pips = colors?.pips ? drawColorPips(this, r.x + 10, value.y + value.height / 2, colors.pips, r.width - 20 - chevron - gap) : null;
+      if (pips && colors) {
+        caption.setText(colors.caption);
+        value.setVisible(false);
+      }
       const icon = this.add.image(r.x + r.width - 10 - chevron / 2, r.y + r.height / 2, bakeUiIcon(this, 'chevron'))
         .setDisplaySize(chevron, chevron).setAngle(90).setTint(colorInt(theme.colors.muted));
       block.add([g, caption, value, icon]);
+      if (pips) block.add(pips);
     });
     const scroll = bindMenuScroll(this, block, view, L.bottom, () => this.compactBlocked(), [], 0, undefined, ui.takeoverOffset);
     ui.takeoverScroll = scroll;
@@ -5072,7 +5138,7 @@ export class DeckBuilderScene extends Phaser.Scene {
   }
 
   /** Open one facet's choices in the filter column (D-BinderSet's pattern). */
-  private openCompactFacet(name: PoolFilterFacet['name']): void {
+  private openCompactFacet(name: CompactFacetName): void {
     const ui = this.compactUi;
     if (!ui) return;
     ui.takeover = { kind: 'filters', facet: name };
@@ -5093,13 +5159,13 @@ export class DeckBuilderScene extends Phaser.Scene {
     this.renderCompactColumn();
   }
 
-  /** A facet's choices: the chosen one outlined in gold with a check. A choice applies at once; Done goes back to the facets. */
-  private drawCompactFacetPicker(layer: Phaser.GameObjects.Container, name: PoolFilterFacet['name']): void {
+  /** A facet's choices (src/ui/facetPicker.ts). A choice applies at once; Done goes back to the facets. */
+  private drawCompactFacetPicker(layer: Phaser.GameObjects.Container, name: CompactFacetName): void {
     const ui = this.compactUi!;
     const col = ui.column;
     const type = theme.compactType;
     const { touch, gap } = COMPACT;
-    const facet = this.poolFilterFacets().find((f) => f.name === name)!;
+    const facet = this.compactFacets().find((f) => f.name === name)!;
     const back = compactIconButton(this, { x: col.x, y: col.y, width: touch, height: touch }, 'back', () => this.closeCompactFacet());
     const title = this.add.text(col.x + touch + 12, 0, facet.label, {
       fontFamily: theme.fonts.display, fontSize: `${type.h2}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
@@ -5116,45 +5182,32 @@ export class DeckBuilderScene extends Phaser.Scene {
     layer.add([back.container, title, reset.container, done.container]);
     const view = { x: col.x, y: col.y + touch + gap, width: col.width, height: 0 };
     view.height = Math.max(0, footY - gap - view.y);
-    const rowW = view.width - BUILDER_COMPACT.thumbLane;
-    const icon = Math.round(type.body * 1.1);
     const list = this.add.container(0, view.y);
     layer.add(list);
-    const tops: number[] = [];
-    const heights: number[] = [];
-    const current = facet.get();
-    let y = 0;
-    for (const option of facet.options) {
-      const selected = option.value === current;
-      const label = this.add.text(view.x + 12, 0, option.label, {
-        fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, fontStyle: theme.weight.w600,
-        color: selected ? theme.colors.gold : theme.colors.body, wordWrap: { width: rowW - 24 - icon - gap },
-      });
-      const h = Math.max(touch, label.height + 12);
-      label.setY(y + (h - label.height) / 2);
-      list.add([this.add.graphics()
-        .fillStyle(selected ? theme.graphics.rowFillActive : theme.graphics.rowFill, theme.alpha.panel)
-        .fillRoundedRect(view.x, y, rowW, h, theme.radius.control)
-        .lineStyle(theme.control.borderWidth, selected ? colorInt(theme.colors.gold) : theme.graphics.panelStroke, selected ? 1 : theme.alpha.chrome)
-        .strokeRoundedRect(view.x, y, rowW, h, theme.radius.control), label]);
-      if (selected) {
-        list.add(this.add.image(view.x + rowW - 12 - icon / 2, y + h / 2, bakeUiIcon(this, 'check'))
-          .setDisplaySize(icon, icon).setTint(colorInt(theme.colors.gold)));
-      }
-      tops.push(y);
-      heights.push(h);
-      y += h + gap;
+    const model = facet.model();
+    if (model.clear) {
+      // Untick everything, at the header's right while anything is ticked.
+      const clear = model.clear;
+      const clearW = Math.min(72, col.width - (title.x - col.x) - title.width - gap);
+      layer.add(compactButton(this, { x: col.x + col.width - clearW, y: col.y, width: clearW, height: touch }, 'Clear', {
+        fontSize: type.label,
+        onTap: () => {
+          clear();
+          ui.takeoverOffset = 0;
+          this.applyPoolFilterChange();
+        },
+      }).container);
     }
-    const scroll = bindMenuScroll(this, list, view, Math.max(0, y - gap), () => this.compactBlocked(), [], 0, undefined, ui.takeoverOffset);
+    const drawn = drawFacetPicker(this, list, view.x, view.width - BUILDER_COMPACT.thumbLane, model);
+    const scroll = bindMenuScroll(this, list, view, drawn.height, () => this.compactBlocked(), [], 0, undefined, ui.takeoverOffset);
     ui.takeoverScroll = scroll;
     const zone = this.add.zone(view.x + view.width / 2, view.y + view.height / 2, view.width, view.height).setInteractive({ useHandCursor: true });
     layer.add(zone);
     bindTapButton(this, zone, (pointer) => {
       if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP || this.compactBlocked()) return;
-      const index = stackedRowAt(tops, heights, pointer.worldY - view.y + scroll.offset());
-      const option = facet.options[index];
-      if (!option || option.value === facet.get()) return;
-      facet.set(option.value);
+      if (!drawn.tapAt(pointer.worldX, pointer.worldY - view.y + scroll.offset())) return;
+      // Ticking keeps the list where it was scrolled.
+      ui.takeoverOffset = scroll.offset();
       this.applyPoolFilterChange();
     });
   }

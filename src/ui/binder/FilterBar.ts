@@ -63,7 +63,10 @@ export const COLLECTION_RARITY_OPTIONS: readonly DropdownOption<Rarity | 'all'>[
 ];
 
 /**
- * The Collection binder's control bar. Modern dropdowns (one per facet - set /
+ * The Collection binder's classic control bar (dev only, `?desktop=classic`;
+ * the shipped desktop draws the filter column). Its dropdowns pick one value
+ * per facet, so a facet with several ticks reads as All here and it has no
+ * Cost control. Modern dropdowns (one per facet - set /
  * colour / type / rarity / sort) plus an Owned only checkbox, all mutating a
  * shared CollectionFilterState and calling onChange. Replaces the old
  * two-row chip grid. Opening one dropdown closes the others.
@@ -153,13 +156,13 @@ export class FilterBar {
     mk(theme.design.safeLeft, 'Set', setOpts, () => state.set, (v) => (state.set = v), 92, 180);
 
     const colorOpts = [...COLLECTION_COLOR_OPTIONS];
-    mk(235, 'Color', colorOpts, () => state.color, (v) => (state.color = v), 92);
+    mk(235, 'Color', colorOpts, () => { const [only, ...rest] = state.colors; return only !== undefined && rest.length === 0 && only !== 'C' ? only : 'all'; }, (v) => (state.colors = v === 'all' ? [] : [v]), 92);
 
     const typeOpts = [...COLLECTION_TYPE_OPTIONS];
-    mk(410, 'Type', typeOpts, () => state.type, (v) => (state.type = v), 96);
+    mk(410, 'Type', typeOpts, () => (state.types.length === 1 ? state.types[0] : 'all'), (v) => (state.types = v === 'all' ? [] : [v]), 96);
 
     const rarityOpts = [...COLLECTION_RARITY_OPTIONS];
-    mk(600, 'Rarity', rarityOpts, () => state.rarity, (v) => (state.rarity = v), 90);
+    mk(600, 'Rarity', rarityOpts, () => (state.rarities.length === 1 ? state.rarities[0] : 'all'), (v) => (state.rarities = v === 'all' ? [] : [v]), 90);
 
     const sortOpts: DropdownOption<SortMode>[] = [
       { value: 'rarity', label: SORT_LABEL.rarity },
