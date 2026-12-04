@@ -69,15 +69,29 @@ const MY_PILES_X = SAFE.right - PILE_VISUAL.halfWidth;
 const MY_PORTRAIT = { x: 14, y: 540, w: 200, h: 180 } as const;
 const OPP_PORTRAIT = { x: 1056, y: 8, w: 200, h: 180 } as const;
 
+/** The name plate along a desktop portrait's lower edge (CommanderPortrait), at its one-line height. */
+export const PORTRAIT_NAME_PLATE_H = 22;
+
 /**
- * Where a life badge's centre sits from its portrait's outer top corner (the
- * upper-left of yours, the upper-right of the foe's): the same offset on both,
- * the least that keeps each badge and its ring inside the frame.
+ * How far a life badge's centre sits in from its portrait's board-facing
+ * corner (the upper-right of yours, the lower-left of the foe's), the same on
+ * both axes and both portraits: the badge and its target ring stay just inside
+ * the frame's edge. The foe's badge measures from the top of the name plate,
+ * so the name stays readable (owner report 2026-12-03: the badges sat on the
+ * faces).
  */
-const LIFE_CORNER_OFFSET = {
-  x: Math.ceil(Math.max(SAFE.left + LIFE_BADGE_REACH - MY_PORTRAIT.x, OPP_PORTRAIT.x + OPP_PORTRAIT.w - (SAFE.right - LIFE_BADGE_REACH))),
-  y: Math.ceil(Math.max(SAFE.top + LIFE_BADGE_REACH - MY_PORTRAIT.y, SAFE.top + LIFE_BADGE_REACH - OPP_PORTRAIT.y)),
-};
+const LIFE_CORNER_INSET = Math.ceil(LIFE_BADGE_REACH) + 2;
+
+/**
+ * The foe's life badge centre for a name plate this tall. A long name wraps
+ * to two lines and the plate grows upward, so the badge rides up with it.
+ */
+export function foeLifeBadgeCenter(namePlateH: number = PORTRAIT_NAME_PLATE_H): { x: number; y: number } {
+  return {
+    x: OPP_PORTRAIT.x + LIFE_CORNER_INSET,
+    y: OPP_PORTRAIT.y + OPP_PORTRAIT.h - Math.max(PORTRAIT_NAME_PLATE_H, namePlateH) - LIFE_CORNER_INSET,
+  };
+}
 
 export const DUEL_LAYOUT = {
   /** Opponent's mirrored zone, narrowed for the top-right commander frame. */
@@ -116,12 +130,12 @@ export const DUEL_LAYOUT = {
    * placement awaits the owner's ruling (1.8.1 G20).
    */
   portrait: MY_PORTRAIT,
-  /** Your targetable life badge: inside the portrait's upper-left corner, placed as the foe's is mirrored. */
-  myLife: { x: MY_PORTRAIT.x + LIFE_CORNER_OFFSET.x, y: MY_PORTRAIT.y + LIFE_CORNER_OFFSET.y },
+  /** Your targetable life badge: pinned inside the portrait's board-facing upper-right corner. */
+  myLife: { x: MY_PORTRAIT.x + MY_PORTRAIT.w - LIFE_CORNER_INSET, y: MY_PORTRAIT.y + LIFE_CORNER_INSET },
   /** Mirrored commander frame (descends from the top edge); same pending ruling as `portrait`. */
   oppPortrait: OPP_PORTRAIT,
-  /** Foe targetable life badge: inside the portrait's upper-right corner, the same offset as yours. */
-  oppLife: { x: OPP_PORTRAIT.x + OPP_PORTRAIT.w - LIFE_CORNER_OFFSET.x, y: OPP_PORTRAIT.y + LIFE_CORNER_OFFSET.y },
+  /** Foe targetable life badge: pinned inside the portrait's board-facing lower-left corner, on top of a one-line name plate (the scene re-seats it for a taller one). */
+  oppLife: foeLifeBadgeCenter(),
   /** Command-zone cards sit in the portrait's board-facing gap, with attached controls. */
   darlingZone: {
     human: {
