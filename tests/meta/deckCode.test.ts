@@ -10,6 +10,7 @@ import { freshSave, type SaveData, type SavedDeck } from '../../src/meta/SaveMan
 import {
   deckBaseline,
   deckCodeDeckFor,
+  deckCodeImportStatus,
   importedWorkingState,
   isDeckBuilderDirty,
   planDeckCodeImport,
@@ -198,6 +199,7 @@ describe('deck codes through the builder', () => {
       ok: true,
       cards: deck.cards,
       target: { format: 'warchest', darlingId: null, landReserve: deck.landReserve },
+      blocking: [],
     });
   });
 
@@ -215,10 +217,11 @@ describe('deck codes through the builder', () => {
       ok: true,
       cards: deck.cards,
       target: { format: 'darlings', darlingId: precon.darlingId, landReserve: deck.landReserve },
+      blocking: [],
     });
   });
 
-  it('rejects a full code whose Darling the importer does not own', () => {
+  it('imports a full code whose Darling the importer does not own, as a deck to repair', () => {
     const precon = DARLINGS_PRECONS[0];
     const save = ownedEverything();
     save.collection[precon.darlingId] = 0;
@@ -228,7 +231,35 @@ describe('deck codes through the builder', () => {
     );
     if (!decoded.ok) throw new Error(decoded.error);
 
-    expect(planDeckCodeImport(decoded, EMPTY_STANDARD, OFFERED, builderValidate(save)).ok).toBe(false);
+    const plan = planDeckCodeImport(decoded, EMPTY_STANDARD, OFFERED, builderValidate(save));
+    if (!plan.ok) throw new Error(plan.reason);
+    expect(plan.target.darlingId).toBe(precon.darlingId);
+    expect(plan.blocking.length).toBeGreaterThan(0);
+  });
+
+  it('imports a deck whose cards the importer does not own: whole, unplayable, and still saveable', () => {
+    const starter = STARTER_DECKS[0];
+    const deck = { format: 'warchest' as const, darlingId: null, cards: starter.reserveCards!, landReserve: starter.landReserve! };
+    const save = freshSave(0);
+    save.collection = {};
+    save.decks = [];
+    const decoded = decodeDeck(encodeDeck(deckCodeDeckFor(deck)), CARD_IDS);
+    if (!decoded.ok) throw new Error(decoded.error);
+
+    const plan = planDeckCodeImport(decoded, EMPTY_STANDARD, OFFERED, builderValidate(save));
+    if (!plan.ok) throw new Error(plan.reason);
+    // Nothing is trimmed to what is owned: the list arrives as shared.
+    expect(plan.cards).toEqual(deck.cards);
+    expect(plan.target.landReserve).toEqual(deck.landReserve);
+    expect(plan.blocking.some((issue) => issue.message.includes('owned'))).toBe(true);
+    expect(deckCodeImportStatus(plan.blocking).tone).toBe('danger');
+
+    const working = importedWorkingState(plan);
+    saveDeck(save, { id: 'deck-1', name: 'Borrowed', ...working });
+    const saved = save.decks.find((d) => d.id === 'deck-1')!;
+    expect(saved.cards).toEqual(deck.cards);
+    // The saved deck is what keeps it out of duels: it still fails validation.
+    expect(builderValidate(save)(plan.target, saved.cards).some((issue) => issue.kind === 'error')).toBe(true);
   });
 
   it('keeps an old list-only code to the open deck: its format, Darling and Warchest stay', () => {
@@ -242,6 +273,7 @@ describe('deck codes through the builder', () => {
       ok: true,
       cards: precon.cards,
       target: { format: 'darlings', darlingId: precon.darlingId, landReserve: precon.landReserve },
+      blocking: [],
     });
   });
 
