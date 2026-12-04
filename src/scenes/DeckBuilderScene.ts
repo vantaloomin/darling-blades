@@ -178,6 +178,7 @@ import {
   deckBlockKind,
   deckBlockLabel,
   deckCodeDeckFor,
+  deckCodeImportStatus,
   deckSaveCta,
   formatDeckSize,
   formatLabel,
@@ -3548,7 +3549,7 @@ export class DeckBuilderScene extends Phaser.Scene {
     this.deck = [...working.cards];
     this.variantPins = [...working.variantPins];
     this.deckPage = 0;
-    this.statusMessage = { text: 'Deck code imported. Save Deck to keep it.', tone: 'success' };
+    this.statusMessage = deckCodeImportStatus(plan.blocking);
     this.renderPool();
     this.renderDeck();
     return true;
