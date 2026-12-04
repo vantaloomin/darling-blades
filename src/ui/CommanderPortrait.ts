@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { PORTRAIT_NAME_PLATE_H } from './duelLayout';
 import { faceTargetSurfaceState } from './faceTargetPresentation';
 import { addPortraitArt } from './portraitArt';
 import { colorInt, theme } from './theme';
@@ -26,7 +27,7 @@ import { ensureNumeralBadgeInk, INTER_FIGURE_HEIGHT } from './NumeralGlyphs';
 const CORNER_R = 12;
 /** Art window inset inside the 1px border so the frame stroke stays visible. */
 const INSET = 2;
-const LABEL_H = 22;
+const LABEL_H = PORTRAIT_NAME_PLATE_H;
 /** Two lines is the aim; a name too long for two at the floor size takes a third. */
 const LABEL_MAX_LINES = 3;
 
@@ -58,6 +59,8 @@ export class CommanderPortrait extends Phaser.GameObjects.Container {
   private artBaseX = 0;
   private readonly flashRect: Phaser.GameObjects.Rectangle;
   private readonly glowRect: Phaser.GameObjects.Rectangle;
+  /** Height of the name plate along the lower edge (0 on the phone, which has none). */
+  readonly namePlateH: number;
   private readonly labelText: Phaser.GameObjects.Text;
   /** Whole-frame targeting treatment; disabled outside face-targeting flows. */
   readonly targetZone: Phaser.GameObjects.Zone;
@@ -87,6 +90,7 @@ export class CommanderPortrait extends Phaser.GameObjects.Container {
     this.fitLabel();
     const labelH = phone ? INSET : Math.max(LABEL_H, this.labelText.height + 8);
     this.labelText.setY(h - labelH / 2).setVisible(!phone);
+    this.namePlateH = phone ? 0 : labelH;
     this.setData('a11yArea', { x, y, width: w, height: h });
 
 

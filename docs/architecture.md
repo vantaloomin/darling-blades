@@ -428,8 +428,9 @@ in the UI-refresh Wave 1.5a (plan-ui-ux-refresh.md). Layout regions (the
   screen edge) shows your deck's **face card** — derived by the pure
   `faceCardFor` (`src/meta/deckFace.ts`: legendary creatures first, then copy
   count / rarity / mana value / name) — with your deck's name on its plate and
-  your **targetable life disc** snapped badge-style onto the portrait's
-  board-facing upper-right corner (214,540); both portraits **react** to
+  your **targetable life badge** pinned inside the portrait's board-facing
+  upper-right corner (the foe's sits in its portrait's lower-left corner, on
+  top of the name plate; `DUEL_LAYOUT.myLife` / `oppLife`); both portraits **react** to
   their owner's plays (cast glow) and pain (damage flinch), pure decoration.
   Center: the **arced hand fan** (pure math in `src/ui/handFan.ts`). Right:
   the **circular smart button** above the **⏭ End Turn** chip (the 1a "PASS"
