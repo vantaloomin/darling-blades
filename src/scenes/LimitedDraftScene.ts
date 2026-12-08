@@ -652,7 +652,9 @@ export class LimitedDraftScene extends Phaser.Scene {
   private readonly onInspectNext = (): void => this.stepInspect(1);
 
   /** Space/Enter in the inspect modal: first press selects, second confirms. */
-  private readonly onInspectSelect = (): void => {
+  private readonly onInspectSelect = (event?: KeyboardEvent): void => {
+    // Select-then-confirm takes two presses; an OS key repeat is not a second one.
+    if (event?.repeat) return;
     if (this.inspectIndex === null || !this.modal) return;
     const pack = this.currentPack();
     const id = pack[this.inspectIndex];
