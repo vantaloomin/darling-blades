@@ -202,6 +202,7 @@ import {
   landDropGuardApplies,
   LAND_DROP_CONFIRM_LABEL,
   LAND_DROP_NOTICE,
+  isFreshConfirmPress,
   orderedGraveyardSlots,
   shouldArmLandDrop,
   targetArrowShaftEnd,
@@ -7817,6 +7818,7 @@ export class DuelScene extends Phaser.Scene {
 
   private onConfirmKey(e: KeyboardEvent): void {
     e.preventDefault(); // Space would otherwise scroll the page in the browser
+    if (!isFreshConfirmPress(e)) return; // a held key is one press, not a confirm
     if (this.versusBumperActive) return;
     if (this.replayMode) return;
     if (this.ended || this.animatingCombat || this.inspect || this.zoneModal || this.pauseOverlay) return;
