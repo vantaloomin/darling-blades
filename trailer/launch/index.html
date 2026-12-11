@@ -259,18 +259,12 @@
         <div class="subt " id="simayi-sub1"><span class="who">Sima Yi</span><span class="say">It doesn't belong to anyone yet. That is the whole point of it.</span></div>
         <div class="subt " id="simayi-sub2"><span class="who">Sima Yi</span><span class="say">Or draw your blade, if you'd rather. I'm not in a hurry.</span></div>
       </section>
-      <!-- Shot 7. The fight: four cuts of the duel, no text. -->
+      <!-- Shot 7. The fight: two cuts of the duel, no text. Each opens on the whole board. -->
       <div class="cam"><div class="cam-move" id="cam-fight0" data-layout-allow-overflow>
-        <video id="v-fight0" class="clip" src="assets/footage.mp4" muted playsinline data-start="41.332" data-duration="1.531" data-media-start="62.3" data-track-index="0"></video>
+        <video id="v-fight0" class="clip" src="assets/footage.mp4" muted playsinline data-start="41.332" data-duration="3.062" data-media-start="61.5" data-track-index="0"></video>
       </div></div>
       <div class="cam"><div class="cam-move" id="cam-fight1" data-layout-allow-overflow>
-        <video id="v-fight1" class="clip" src="assets/footage.mp4" muted playsinline data-start="42.863" data-duration="1.531" data-media-start="38.6" data-track-index="0"></video>
-      </div></div>
-      <div class="cam"><div class="cam-move" id="cam-fight2" data-layout-allow-overflow>
-        <video id="v-fight2" class="clip" src="assets/footage.mp4" muted playsinline data-start="44.394" data-duration="1.531" data-media-start="50.4" data-track-index="0"></video>
-      </div></div>
-      <div class="cam"><div class="cam-move" id="cam-fight3" data-layout-allow-overflow>
-        <video id="v-fight3" class="clip" src="assets/footage.mp4" muted playsinline data-start="45.924" data-duration="1.531" data-media-start="64.6" data-track-index="0"></video>
+        <video id="v-fight1" class="clip" src="assets/footage.mp4" muted playsinline data-start="44.394" data-duration="3.062" data-media-start="49.4" data-track-index="0"></video>
       </div></div>
       <!-- Shot 8. The cards. -->
       <section id="s-cards" class="clip" data-start="47.455" data-duration="4.592" data-track-index="1">
@@ -368,10 +362,6 @@
         tl.fromTo(id, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power2.out' }, t);
         tl.to(id, { opacity: 0, duration: 0.25, ease: 'power2.in' }, end - 0.25);
       };
-      /** Footage pushes in on the part of the board where the cards are. */
-      const push = (id, t, len, from, to, origin = '46% 58%') =>
-        tl.fromTo(id, { scale: from, transformOrigin: origin }, { scale: to, duration: len, ease: 'none' }, t);
-
       // Shot 1: out of black, a slow push toward the falling light.
       tl.fromTo('#sky-black', { opacity: 1 }, { opacity: 0, duration: 2.4, ease: 'power1.inOut' }, 0.5);
       tl.fromTo('#sky-bg', { scale: 1.0, transformOrigin: '68% 18%' }, { scale: 1.16, duration: bar(3), ease: 'none' }, 0);
@@ -417,13 +407,17 @@
       say('#simayi-sub1', bar(10.5) + 0.4, bar(10.5) + 4.6);
       say('#simayi-sub2', bar(10.5) + 4.8, bar(10.5) + BAR * 3);
 
+      /** A duel shot opens on the whole board, waits, then eases in on the action. */
+      const ease = (id, t, len, to, origin = '46% 55%', wait = 0.3) => {
+        tl.set(id, { scale: 1, transformOrigin: origin }, t);
+        tl.to(id, { scale: to, duration: len * (1 - wait), ease: 'sine.inOut' }, t + len * wait);
+      };
+
       // Shot 7: the fight.
       flash(tl, bar(13.5), 0.95);
-      [[1.3, 1.5, '46% 58%'], [1.55, 1.4, '44% 50%'], [1.35, 1.55, '46% 60%'], [1.5, 1.7, '46% 55%']].forEach(([from, to, origin], i) => {
-        const t = bar(13.5) + i * BEAT * 2;
-        if (i) flash(tl, t, 0.4);
-        push(`#cam-fight${i}`, t, BEAT * 2, from, to, origin);
-      });
+      ease('#cam-fight0', bar(13.5), BAR, 1.3);
+      flash(tl, bar(14.5), 0.4);
+      ease('#cam-fight1', bar(14.5), BAR, 1.35, '46% 58%');
 
       // Shot 8: twelve cards land on the half beat; the count runs up beside them.
       flash(tl, bar(15.5));
@@ -449,10 +443,10 @@
 
       // Shot 9: one turn in three cuts.
       flash(tl, bar(17), 0.45);
-      [[1.5, 1.62, '30% 72%'], [1.35, 1.5, '50% 40%'], [1.35, 1.55, '46% 58%']].forEach(([from, to, origin], i) => {
+      [[1.18, '30% 72%'], [1.2, '50% 40%'], [1.25, '46% 58%']].forEach(([to, origin], i) => {
         const t = bar(17) + i * BEAT * 2;
         if (i) flash(tl, t, 0.3);
-        push(`#cam-rules${i}`, t, BEAT * 2, from, to, origin);
+        ease(`#cam-rules${i}`, t, BEAT * 2, to, origin, 0.2);
       });
       rise(tl, '#rules-big', bar(17) + 0.2, 0.5, 40);
 
@@ -490,7 +484,7 @@
       flash(tl, bar(20.25), 0.35);
       tl.fromTo('#full-play', { scale: 1.0 }, { scale: 1.06, duration: BEAT, ease: 'none' }, bar(20.25));
       flash(tl, bar(20.5), 0.45);
-      push('#cam-start', bar(20.5), BAR, 1.3, 1.45);
+      ease('#cam-start', bar(20.5), BAR, 1.2);
       tl.set('#sc-phone', { opacity: 0 }, bar(20));
       tl.fromTo('#sc-phone', { y: 240, rotationY: -30, opacity: 0 }, { y: 0, rotationY: -8, opacity: 1, duration: 0.7, ease: 'expo.out' }, bar(21));
       tl.to('#sc-phone', { rotationY: -4, y: -14, duration: BEAT * 2 - 0.7, ease: 'none' }, bar(21) + 0.7);
@@ -510,7 +504,7 @@
         tl.fromTo(el, { scale: 1.18 }, { scale: 1.04, duration: HALF, ease: 'power3.out' }, t);
       });
       flash(tl, bar(22), 0.5);
-      tl.fromTo('#cam-end', { scale: 1.25, transformOrigin: '46% 55%' }, { scale: 1.7, duration: BEAT * 2, ease: 'power2.in' }, bar(22));
+      tl.fromTo('#cam-end', { scale: 1, transformOrigin: '46% 55%' }, { scale: 1.5, duration: BEAT * 2, ease: 'power2.in' }, bar(22));
 
       // Shot 13: title.
       flash(tl, bar(22.5), 1);
