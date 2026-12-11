@@ -428,8 +428,9 @@ in the UI-refresh Wave 1.5a (plan-ui-ux-refresh.md). Layout regions (the
   screen edge) shows your deck's **face card** — derived by the pure
   `faceCardFor` (`src/meta/deckFace.ts`: legendary creatures first, then copy
   count / rarity / mana value / name) — with your deck's name on its plate and
-  your **targetable life disc** snapped badge-style onto the portrait's
-  board-facing upper-right corner (214,540); both portraits **react** to
+  your **targetable life badge** pinned inside the portrait's board-facing
+  upper-right corner (the foe's sits in its portrait's lower-left corner, on
+  top of the name plate; `DUEL_LAYOUT.myLife` / `oppLife`); both portraits **react** to
   their owner's plays (cast glow) and pain (damage flinch), pure decoration.
   Center: the **arced hand fan** (pure math in `src/ui/handFan.ts`). Right:
   the **circular smart button** above the **⏭ End Turn** chip (the 1a "PASS"
@@ -612,8 +613,10 @@ anywhere:
   `DBD2-...` and `DBD1-...` codes, which carry only a list (golden fixtures for
   every shape in `tests/meta/deckCode.test.ts`). `DeckBuilderScene` owns the
   styled copy/paste UI; `planDeckCodeImport` (`src/ui/deckBuilderHelpers.ts`)
-  decides what an import writes and judges it with the open format's
-  validators. A list-only code fills the open deck's list and keeps its format,
+  decides what an import writes and reports what the open format's
+  validators find wrong with it. Those findings never refuse the import (cards
+  the player does not own, say): the deck arrives unplayable, saves and edits
+  like any other, and stays out of duels until repaired. A list-only code fills the open deck's list and keeps its format,
   Darling and Warchest; a full code replaces all four as unsaved edits. Import
   asks first when the open deck has unsaved changes.
 - **`variants`** (`variants.ts`) — the multi-axis drop system: `FrameStyle` /

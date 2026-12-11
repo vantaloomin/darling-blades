@@ -3,10 +3,12 @@ import {
   CLUSTER_BUTTON,
   clusterControlX,
   DUEL_LAYOUT,
+  foeLifeBadgeCenter,
   manaStripPitch,
   MY_RESERVE_PILE_VISUAL,
   myCreatureBand,
   lifeBadgeBounds,
+  PORTRAIT_NAME_PLATE_H,
   passButtonBounds,
   pileBounds,
   pileHitBounds,
@@ -50,10 +52,24 @@ describe('Duel HUD: title-safe frame', () => {
     expect(isInsideTitleSafe(lifeBadgeBounds(L.oppLife))).toBe(true);
   });
 
-  it('sits both life badges at the same offset from their portrait\'s outer top corner', () => {
-    const mine = { x: L.myLife.x - L.portrait.x, y: L.myLife.y - L.portrait.y };
-    const foe = { x: L.oppPortrait.x + L.oppPortrait.w - L.oppLife.x, y: L.oppLife.y - L.oppPortrait.y };
-    expect(mine).toEqual(foe);
+  it('pins each life badge inside its portrait\'s board-facing corner, off the foe\'s name plate', () => {
+    const mine = lifeBadgeBounds(L.myLife);
+    const foe = lifeBadgeBounds(L.oppLife);
+    const mineGap = { x: L.portrait.x + L.portrait.w - (mine.x + mine.width), y: mine.y - L.portrait.y };
+    const foeGap = {
+      x: foe.x - L.oppPortrait.x,
+      y: L.oppPortrait.y + L.oppPortrait.h - PORTRAIT_NAME_PLATE_H - (foe.y + foe.height),
+    };
+    expect(mineGap).toEqual(foeGap);
+    expect(mineGap.x).toBeGreaterThanOrEqual(0);
+    expect(mineGap.x).toBeLessThanOrEqual(4);
+    expect(mineGap.y).toBe(mineGap.x);
+  });
+
+  it('lifts the foe\'s badge by exactly the extra height of a two-line name plate', () => {
+    const tall = PORTRAIT_NAME_PLATE_H + 20;
+    expect(foeLifeBadgeCenter(tall)).toEqual({ x: L.oppLife.x, y: L.oppLife.y - 20 });
+    expect(isInsideTitleSafe(lifeBadgeBounds(foeLifeBadgeCenter(tall)))).toBe(true);
   });
 });
 

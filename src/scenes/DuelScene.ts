@@ -202,6 +202,7 @@ import {
   landDropGuardApplies,
   LAND_DROP_CONFIRM_LABEL,
   LAND_DROP_NOTICE,
+  isFreshConfirmPress,
   orderedGraveyardSlots,
   shouldArmLandDrop,
   targetArrowShaftEnd,
@@ -218,7 +219,7 @@ import { duelRecapLayout } from '../ui/duelRecapPresentation';
 import { currentAccessibility } from '../ui/accessibility';
 import { compactSceneMetrics } from '../platform/compactScenes';
 import { readingHoldDelay } from '../platform/animPolicy';
-import { CLUSTER_BUTTON, clusterControlX, DUEL_LAYOUT, duelHudType, LIFE_BADGE_SIZE, LIFE_TARGET_RING, manaStripPitch, myCreatureBand, SEVERED_PILE_HIT } from '../ui/duelLayout';
+import { CLUSTER_BUTTON, clusterControlX, DUEL_LAYOUT, duelHudType, foeLifeBadgeCenter, LIFE_BADGE_SIZE, LIFE_TARGET_RING, manaStripPitch, myCreatureBand, SEVERED_PILE_HIT } from '../ui/duelLayout';
 import { shouldPlayVersusBumper, versusLeitmotifPitch } from '../ui/versusBumperPresentation';
 import { activeVisibleSavedDeck } from '../ui/deckBuilderHelpers';
 import { ModalGuard } from '../ui/Modal';
@@ -2218,7 +2219,7 @@ export class DuelScene extends Phaser.Scene {
 
   /** Beside the holder's life: the desktop badge, or the phone's life pill (N-02). */
   private sealCenter(spot: MandateSpot): { x: number; y: number } {
-    if (!this.phone) return mandateSealCenter(spot);
+    if (!this.phone) return mandateSealCenter(spot, spot === 'you' ? this.L.myLife : this.L.oppLife);
     return phoneSealCenter(spot === 'you' ? this.phone.myPortrait : this.phone.oppPortrait, MANDATE_SEAL_PHONE_SIZE);
   }
 
@@ -2254,7 +2255,7 @@ export class DuelScene extends Phaser.Scene {
     this.drawLifeTargetRing(this.lifeTargetRings.opp, this.L.oppLife, oppTargetable, oppColor);
     if (this.lifePickBadges?.active) this.lifePickBadges.destroy();
     this.lifePickBadges = this.add.container(0, 0).setDepth(theme.depth.hudLabel);
-    for (const [pick, pos, direction] of [[myPick, this.L.myLife, 1], [oppPick, this.L.oppLife, -1]] as const) {
+    for (const [pick, pos, direction] of [[myPick, this.L.myLife, -1], [oppPick, this.L.oppLife, 1]] as const) {
       if (pick.length > 0) this.addPickBadge(this.lifePickBadges, pos.x + direction * 34, pos.y, pick);
     }
   }
@@ -2356,6 +2357,8 @@ export class DuelScene extends Phaser.Scene {
       label: this.replayLog?.context.opponentName ?? this.opponentName() ?? `${this.difficulty} AI`,
     });
     if (!this.phone) {
+      // The foe's badge sits on top of its name plate, which is taller for a two-line name.
+      this.L = { ...this.L, oppLife: foeLifeBadgeCenter(this.oppPortrait.namePlateH) };
       this.addLifeBadgePlate(this.L.myLife.x, this.L.myLife.y);
       this.addLifeBadgePlate(this.L.oppLife.x, this.L.oppLife.y);
     }
@@ -7815,6 +7818,7 @@ export class DuelScene extends Phaser.Scene {
 
   private onConfirmKey(e: KeyboardEvent): void {
     e.preventDefault(); // Space would otherwise scroll the page in the browser
+    if (!isFreshConfirmPress(e)) return; // a held key is one press, not a confirm
     if (this.versusBumperActive) return;
     if (this.replayMode) return;
     if (this.ended || this.animatingCombat || this.inspect || this.zoneModal || this.pauseOverlay) return;
