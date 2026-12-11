@@ -97,7 +97,6 @@
         const spot = into(p, '<div class="spot" style="top:1060px"></div>');
         const pulls = PULLS.map((id) => card(spot, id, { w: 640 }));
         into(spot, `<div class="bigpack" id="bigpack" style="background-image:url('${BASE}assets/packs/pack-art-core-set-2.webp')"></div>`);
-        into(p, '<div class="low" style="top:1640px"><span class="sub" id="pk-sub">Every pack lists its exact odds</span></div>');
         tl.fromTo('#bigpack', { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.4, ease: 'back.out(2)' }, 0);
         tl.to('#bigpack', { rotation: 3, duration: 0.08, repeat: 13, yoyo: true, ease: 'sine.inOut' }, BEAT * 1.5);
         tl.to('#bigpack', { scale: 1.5, opacity: 0, duration: 0.3, ease: 'power2.in' }, bar(1) - 0.3);
@@ -116,7 +115,6 @@
         });
         rise(tl, '#pk-kick', 0.1, 0.4, 14);
         wipe(tl, '#pk-big', 0.2);
-        rise(tl, '#pk-sub', bar(1) + 0.3);
         tl.fromTo('#pk-bg', { scale: 1.12 }, { scale: 1, duration: bar(4), ease: 'none' }, 0);
       });
     },
@@ -149,14 +147,12 @@
         into(p, '<div class="shade"></div>');
         into(p, '<div class="top" style="top:300px"><span class="kicker">Story Mode</span><span class="big gold" id="st-title" style="font-size:104px">The Fallen Mandate</span></div>');
         into(p, `<div class="vstage"><div class="screen" id="st-map"><img src="${BASE}assets/ui/p-story-map.jpg" alt="" /><div class="glint"></div></div></div>`);
-        into(p, '<div class="low" style="top:1230px"><span class="sub" id="st-sub">Act 1, then an endless run</span></div>');
       });
       flash(tl, bar(3), 0.6);
       wipe(tl, '#st-title', bar(3) + 0.15);
       tl.fromTo('#st-map', { rotationX: 30, y: 200, opacity: 0 }, { rotationX: 8, y: 0, opacity: 1, duration: 0.8, ease: 'expo.out' }, bar(3) + 0.1);
       tl.to('#st-map', { rotationX: 2, scale: 1.04, duration: BAR - 0.9, ease: 'none' }, bar(3) + 0.9);
       glint(tl, '#st-map .glint', bar(3) + 0.6, 1.0);
-      rise(tl, '#st-sub', bar(3) + 0.6);
     },
 
     // Twelve of the Gauntlet's bosses, one per beat, then the ladder.
@@ -186,14 +182,12 @@
         into(p, '<div class="shade"></div>');
         into(p, '<div class="top" style="top:300px"><span class="kicker">Avatar Gauntlet</span><span class="big" id="bs-title" style="font-size:104px">A new lineup every day</span></div>');
         into(p, `<div class="vstage" style="top:760px"><div class="screen" id="bs-screen"><img src="${BASE}assets/ui/p-gauntlet.jpg" alt="" /><div class="glint"></div></div></div>`);
-        into(p, '<div class="low" style="top:1330px"><span class="sub" id="bs-sub">A loss ends the run</span></div>');
       });
       flash(tl, bar(3), 0.6);
       wipe(tl, '#bs-title', bar(3) + 0.15);
       tl.fromTo('#bs-screen', { rotationX: 30, y: 200, opacity: 0 }, { rotationX: 8, y: 0, opacity: 1, duration: 0.8, ease: 'expo.out' }, bar(3) + 0.1);
       tl.to('#bs-screen', { rotationX: 2, scale: 1.04, duration: BAR - 0.9, ease: 'none' }, bar(3) + 0.9);
       glint(tl, '#bs-screen .glint', bar(3) + 0.6, 1.0);
-      rise(tl, '#bs-sub', bar(3) + 0.6);
     },
   };
 

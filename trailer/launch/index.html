@@ -256,7 +256,6 @@
         <div id="packrow" data-layout-allow-overflow></div>
         <div class="below">
           <span class="big gold" id="sets-big">Twelve sets</span>
-          <span class="sub" id="sets-sub">Each with its own booster and mechanics</span>
         </div>
       </section>
 
@@ -269,7 +268,6 @@
           <span class="kicker">Packs</span>
           <span class="rule"></span>
           <span class="big">Open packs</span>
-          <span class="sub">Every pack lists its exact odds</span>
         </div>
       </section>
 
@@ -282,7 +280,6 @@
           <span class="kicker">Decks</span>
           <span class="rule"></span>
           <span class="big">A deck of 40 spells</span>
-          <span class="sub">Plus a ten-land Warchest</span>
         </div>
       </section>
 
@@ -296,7 +293,6 @@
           <span class="kicker">Story Mode</span>
           <span class="rule"></span>
           <span class="big gold">The Fallen Mandate</span>
-          <span class="sub">Act 1, with Guan Yu, Persephone or Yutu</span>
         </div>
       </section>
 
@@ -309,7 +305,6 @@
           <span class="kicker">Avatar Gauntlet</span>
           <span class="rule"></span>
           <span class="big">28 bosses</span>
-          <span class="sub">The lineup reshuffles every day</span>
         </div>
       </section>
 
@@ -322,7 +317,6 @@
           <span class="kicker">Draft</span>
           <span class="rule"></span>
           <span class="big">Seven AI drafters</span>
-          <span class="sub">Pick 45 cards, then play three matches</span>
         </div>
       </section>
 
@@ -335,7 +329,6 @@
           <span class="kicker">Darlings format</span>
           <span class="rule"></span>
           <span class="big" style="font-size: 80px">One Darling leads the deck</span>
-          <span class="sub">A 79-card deck, one copy of each card</span>
         </div>
       </section>
 
@@ -344,7 +337,7 @@
         <video id="v-ai" class="clip" src="assets/footage.mp4" muted playsinline data-start="45.924" data-duration="3.062" data-media-start="56.6" data-track-index="0"></video>
       </div></div>
       <section id="cap-ai" class="clip caption" data-start="46.1" data-duration="2.886" data-track-index="2">
-        <div class="caption-plate"><span class="caption-text">The AI gets no hidden information</span><span class="caption-sub">It plays from the same view you do</span></div>
+        <div class="caption-plate"><span class="caption-text">The AI gets no hidden information</span></div>
       </section>
 
       <!-- Bar 16. Where it runs. -->
@@ -357,7 +350,6 @@
           <span class="kicker">Platforms</span>
           <span class="rule"></span>
           <span class="big">Desktop and phone</span>
-          <span class="sub">In a browser, or as a Windows app</span>
         </div>
       </section>
 
@@ -460,7 +452,6 @@
       tl.fromTo('#packrow', { x: 0 }, { x: -(12 * 436 - 1920 + 280), duration: BAR, ease: 'power1.inOut' }, bar(7));
       tl.fromTo('#packrow .pack', { y: 80, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: 'power3.out', stagger: 0.03 }, bar(7));
       wipe(tl, '#sets-big', bar(7) + 0.15);
-      rise(tl, '#sets-sub', bar(7) + 0.5);
 
       // Bar 8: a pack shakes, bursts, and five cards fan out.
       flash(tl, bar(8), 0.45);

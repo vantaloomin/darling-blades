@@ -102,5 +102,6 @@ Cloud boxes render this at about 8 frames a second, so the trailer takes four mi
 
 - Every on-screen claim must be true of the shipped game: card and set counts from `README.md`, the Gauntlet's rung count, the URL.
 - Check those numbers again before rendering a trailer for a new release.
+- A shot carries a label and one headline, with no explanatory line under it (owner ruling, 2026-12-11). The title and end cards keep their lines.
 - Captions are plain statements of fact. They follow the README's writing rules (no dashes, no stacked fragments for drama, no stock trailer phrases), and every new line gets an adversarial read for AI tells before it is rendered. A flagged line is replaced with a plainer one.
 - Steam's own advice is to show gameplay within the first few seconds and to assume a muted autoplay. That is why the teaser opens on the board and every caption reads without sound.

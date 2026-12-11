@@ -40,12 +40,11 @@ window.Kit = (() => {
     tl.to(sel, { rotationY: side * 6, rotationX: 1.5, z: 60, duration: len - 0.85, ease: 'none' }, t + 0.85);
     glint(tl, `${sel} .glint`, t + 0.5, 1.1);
   }
-  /** The standard feature text block: kicker, rule, title, line. */
+  /** The standard feature text block: kicker, rule, title. */
   function featureText(tl, id, t) {
     rise(tl, `${id} .kicker`, t + 0.1, 0.4, 14);
     tl.fromTo(`${id} .rule`, { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: 'power2.out' }, t + 0.15);
     wipe(tl, `${id} .big`, t + 0.2);
-    rise(tl, `${id} .sub`, t + 0.55);
   }
   return { BASE, BEAT, BAR, $, $$, wordmark, card, flash, wipe, rise, glint, screenIn, featureText };
 })();
