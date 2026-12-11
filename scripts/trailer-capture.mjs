@@ -56,17 +56,19 @@ const PHONE_PROBES = [
   ['draft', 'Limited draft / first pick'],
   ['gauntlet', 'Gauntlet / rung 21'],
 ];
-/** Card faces: card id, then `fa` for the Full Art render with a holo finish. */
-const CARDS = `tk-shu-guanyu tk-wei-caocao tk-other-lubu tk-shu-liubei tk-wu-sunquan gk-zeus gk-athena gk-gaia rg-hel rg-freya rg-fenrir
-cf-titania-silver-court cf-morrigan-black-wing ac-artoria-once-future ac-morgan-thorn-crown gm-carmilla-crimson-host gm-luna-wolf-matriarch
-dt-glass-coffin-queen dt-midnight-glass-runner yn-kitsune-neon-tyrant yn-queen-of-the-lanterned-roof sd-bastet-mistress-of-the-ninth-return
-sd-anubis-who-holds-the-scale sb-eclipse-red-queen sb-constellation-matriarch dd-mother-hydra dd-agathe-vane fd-oru-tyrant-queen
-fd-ashka-fire-walker cs2-yutu cs2-hippolyta cs2-circe cs2-nuwa cs2-cerberus
-tk-shu-guanyu:fa:void gk-zeus:fa:fractal cs2-yutu:fa:pearlescent rg-hel:fa:rainbow yn-kitsune-neon-tyrant:fa:void ac-artoria-once-future:fa:shiny`
+/** Card faces as `id:frame`, then `:fa:holo` for a Full Art render with a holo finish. */
+const CARDS = `tk-shu-guanyu:gold tk-wei-caocao:black tk-other-lubu:red tk-shu-liubei:white tk-wu-sunquan:blue gk-zeus:gold gk-athena:white gk-gaia:rainbow
+rg-hel:black rg-freya:gold rg-fenrir:red cf-titania-silver-court:white cf-morrigan-black-wing:black ac-artoria-once-future:gold ac-morgan-thorn-crown:black
+gm-carmilla-crimson-host:red gm-luna-wolf-matriarch:white dt-glass-coffin-queen:blue dt-midnight-glass-runner:black yn-kitsune-neon-tyrant:rainbow
+yn-queen-of-the-lanterned-roof:red sd-bastet-mistress-of-the-ninth-return:gold sd-anubis-who-holds-the-scale:black sb-eclipse-red-queen:red
+sb-constellation-matriarch:blue dd-mother-hydra:blue dd-agathe-vane:white fd-oru-tyrant-queen:gold fd-ashka-fire-walker:red cs2-yutu:white cs2-hippolyta:gold
+cs2-circe:rainbow cs2-nuwa:gold cs2-cerberus:black
+tk-shu-guanyu:black:fa:void gk-zeus:rainbow:fa:fractal cs2-yutu:gold:fa:pearlescent rg-hel:black:fa:rainbow yn-kitsune-neon-tyrant:rainbow:fa:void
+ac-artoria-once-future:gold:fa:shiny`
   .split(/\s+/)
   .map((entry) => {
-    const [id, fa, holo] = entry.split(':');
-    return { id, fullArt: fa === 'fa', holo: holo ?? 'none' };
+    const [id, frame, fa, holo] = entry.split(':');
+    return { id, frame, fullArt: fa === 'fa', holo: holo ?? 'none' };
   });
 
 /** Open the game on the fixture save and wait for the main menu. */
@@ -143,19 +145,20 @@ async function cards(session) {
   mkdirSync(dir, { recursive: true });
   await session.go('Showcase');
   await session.page.waitForTimeout(4000);
-  for (const { id, fullArt, holo } of CARDS) {
-    const found = await session.page.evaluate(async ([cardId, isFullArt, finish]) => {
+  for (const { id, frame, fullArt, holo } of CARDS) {
+    const found = await session.page.evaluate(async ([cardId, frameName, isFullArt, finish]) => {
       const { CARD_DB } = await import('/src/data/catalog.ts');
-      const def = CARD_DB.get(cardId);
+      const def = CARD_DB[cardId];
       if (!def) return false;
       const scene = window.__game.scene.getScene('Showcase');
       scene.picks = [def];
       scene.pickIdx = 0;
+      scene.frame = frameName;
       scene.holo = finish;
       scene.fullArt = isFullArt;
       scene.apply();
       return true;
-    }, [id, fullArt, holo]);
+    }, [id, frame, fullArt, holo]);
     if (!found) {
       console.warn(`No card "${id}"; skipped.`);
       continue;
