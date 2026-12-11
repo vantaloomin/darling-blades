@@ -94,7 +94,8 @@ for (const [comp, spec] of Object.entries(cues)) {
         return `if(lt(t,${t1}),${g0}+(${g1 - g0})*(t-${t0})/${t1 - t0},${rest})`;
       }, String(spec.musicEnv.at(-1)[1]))}':eval=frame`
     : '';
-  const chains = [`[0:a]volume=${spec.musicGain ?? 1.6}${env},afade=t=in:d=0.05,afade=t=out:st=${fadeAt}:d=${spec.fadeOut},atrim=0:${spec.duration}[m]`];
+  const delay = spec.musicAt ? `adelay=${Math.round(spec.musicAt * 1000)}:all=1,` : '';
+  const chains = [`[0:a]${delay}volume=${spec.musicGain ?? 1.6}${env},afade=t=in:d=0.05,afade=t=out:st=${fadeAt}:d=${spec.fadeOut},atrim=0:${spec.duration}[m]`];
   const labels = ['[m]'];
   spec.sfx.forEach(([at, name, gain = 1], i) => {
     inputs.push('-i', synth[name] ? join(sfxDir, `${name}.wav`) : gameSfx(name));
