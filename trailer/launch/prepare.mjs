@@ -44,7 +44,9 @@ for (const need of [footage, join(captures, 'stills'), join(captures, 'cards')])
 const ART = 'public/assets/art';
 const PACKS = ['pack-art', 'pack-art-ragnarok', 'pack-art-celtic-fae', 'pack-art-arthurian-court', 'pack-art-gothic-monsters', 'pack-art-dark-tales',
   'pack-art-yokai-nights', 'pack-art-sands-of-the-duat', 'pack-art-starborne', 'pack-art-drowned-deep', 'pack-art-first-dawn', 'pack-art-core-set-2'];
-const STORY = ['pt-guanyu-fierce', 'pt-guanyu-steady', 'pt-persephone-wry', 'pt-yutu-grin', 'pt-simayi-composed', 'bg-mandate-sky', 'bg-crater-dawn', 'bg-moon-palace', 'bg-underworld-gate'];
+const STORY = ['pt-guanyu-fierce', 'pt-guanyu-steady', 'pt-persephone-wry', 'pt-persephone-cold', 'pt-yutu-grin', 'pt-simayi-composed', 'pt-gongsun-zan-charge', 'pt-penthesilea-eager',
+  'pt-shanjun-hunting', 'bg-mandate-sky', 'bg-crater-dawn', 'bg-crater', 'bg-moon-palace', 'bg-underworld-gate', 'bg-yellow-river-night', 'bg-white-horse-road', 'bg-milestone-road',
+  'bg-mountain-path'];
 const SCENES = ['scene-mainmenu', 'scene-duel', 'scene-gauntlet', 'scene-packopening', 'scene-shop', 'scene-collection', 'card-back'];
 const BOSSES = ['tk-wei-caocao', 'rg-hel', 'gm-carmilla-crimson-host', 'dt-glass-coffin-queen', 'yn-kitsune-neon-tyrant', 'sd-anubis-who-holds-the-scale',
   'ac-artoria-once-future', 'cf-titania-silver-court', 'fd-oru-tyrant-queen', 'tk-jin-simayi', 'gk-hera', 'ac-morgan-thorn-crown'];
@@ -74,6 +76,8 @@ const synth = {
   boom: ['-f', 'lavfi', '-i', "aevalsrc='0.95*sin(2*PI*(38+70*exp(-t*7))*t)*exp(-t*2.6)':d=1.8:s=44100", '-af', 'afade=t=out:st=1.3:d=0.5'],
   whoosh: ['-f', 'lavfi', '-i', 'anoisesrc=d=0.7:c=pink:a=0.9:r=44100', '-af', 'highpass=f=700,lowpass=f=6000,afade=t=in:d=0.45:curve=exp,afade=t=out:st=0.47:d=0.23'],
   riser: ['-f', 'lavfi', '-i', 'anoisesrc=d=2.4:c=white:a=0.7:r=44100', '-af', 'highpass=f=1500,afade=t=in:d=2.3:curve=exp,afade=t=out:st=2.32:d=0.08'],
+  drone: ['-f', 'lavfi', '-i', "aevalsrc='(0.5*sin(2*PI*55*t)+0.3*sin(2*PI*82.4*t)+0.18*sin(2*PI*110.3*t))*(0.8+0.2*sin(2*PI*0.4*t))':d=7:s=44100", '-af', 'afade=t=in:d=1.5,afade=t=out:st=5:d=2'],
+  wind: ['-f', 'lavfi', '-i', 'anoisesrc=d=7:c=pink:a=0.8:r=44100', '-af', 'lowpass=f=900,highpass=f=120,tremolo=f=0.3:d=0.5,afade=t=in:d=2,afade=t=out:st=4.5:d=2.5'],
   tick: ['-f', 'lavfi', '-i', "aevalsrc='0.6*sin(2*PI*1800*t)*exp(-t*90)':d=0.12:s=44100"],
 };
 for (const [name, args] of Object.entries(synth)) ffmpeg(...args, '-ac', '2', join(sfxDir, `${name}.wav`));
@@ -83,7 +87,14 @@ for (const [comp, spec] of Object.entries(cues)) {
   if (comp.startsWith('_')) continue;
   const inputs = ['-ss', String(spec.musicFrom ?? 0), '-i', join(root, 'public/assets/audio/music', `${spec.music}.ogg`)];
   const fadeAt = spec.duration - spec.fadeOut;
-  const chains = [`[0:a]volume=${spec.musicGain ?? 1.6},afade=t=in:d=0.05,afade=t=out:st=${fadeAt}:d=${spec.fadeOut},atrim=0:${spec.duration}[m]`];
+  // `musicEnv` is a list of [time, level] points; the music level runs in straight lines between them.
+  const env = spec.musicEnv
+    ? `,volume='${spec.musicEnv.slice(0, -1).reduceRight((rest, [t0, g0], i) => {
+        const [t1, g1] = spec.musicEnv[i + 1];
+        return `if(lt(t,${t1}),${g0}+(${g1 - g0})*(t-${t0})/${t1 - t0},${rest})`;
+      }, String(spec.musicEnv.at(-1)[1]))}':eval=frame`
+    : '';
+  const chains = [`[0:a]volume=${spec.musicGain ?? 1.6}${env},afade=t=in:d=0.05,afade=t=out:st=${fadeAt}:d=${spec.fadeOut},atrim=0:${spec.duration}[m]`];
   const labels = ['[m]'];
   spec.sfx.forEach(([at, name, gain = 1], i) => {
     inputs.push('-i', synth[name] ? join(sfxDir, `${name}.wav`) : gameSfx(name));

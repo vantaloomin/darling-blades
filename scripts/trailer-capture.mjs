@@ -5,7 +5,7 @@
 // showcase/trailer/ (gitignored); trailer/launch/prepare.mjs picks them up.
 //
 //   npm run dev                                   (in another shell)
-//   node scripts/trailer-capture.mjs [--url http://localhost:5173] [--only desktop|phone|cards]
+//   node scripts/trailer-capture.mjs [--url http://localhost:5173] [--only desktop|phone|cards] [--cards id,id]
 //
 // The page runs on a throwaway save that owns every card, built in the page
 // from the accessibility probe's fixture (src/dev/deckCollectionFixtures.ts)
@@ -27,6 +27,8 @@ const opt = (name, fallback) => {
 const origin = opt('url', 'http://localhost:5173');
 const only = opt('only', 'all');
 const outDir = resolve('showcase/trailer');
+/** `--cards a,b` retakes only those card faces. */
+const wanted = opt('cards', '') ? opt('cards', '').split(',') : null;
 
 let chromium;
 try {
@@ -62,14 +64,15 @@ rg-hel:black rg-freya:gold rg-fenrir:red cf-titania-silver-court:white cf-morrig
 gm-carmilla-crimson-host:red gm-luna-wolf-matriarch:white dt-glass-coffin-queen:blue dt-midnight-glass-runner:black yn-kitsune-neon-tyrant:rainbow
 yn-queen-of-the-lanterned-roof:red sd-bastet-mistress-of-the-ninth-return:gold sd-anubis-who-holds-the-scale:black sb-eclipse-red-queen:red
 sb-constellation-matriarch:blue dd-mother-hydra:blue dd-agathe-vane:white fd-oru-tyrant-queen:gold fd-ashka-fire-walker:red cs2-yutu:white cs2-hippolyta:gold
-cs2-circe:rainbow cs2-nuwa:gold cs2-cerberus:black
+cs2-circe:rainbow cs2-nuwa:gold cs2-cerberus:black gk-persephone:black
 tk-shu-guanyu:black:fa:void gk-zeus:rainbow:fa:fractal cs2-yutu:gold:fa:pearlescent rg-hel:black:fa:rainbow yn-kitsune-neon-tyrant:rainbow:fa:void
 ac-artoria-once-future:gold:fa:shiny`
   .split(/\s+/)
   .map((entry) => {
     const [id, frame, fa, holo] = entry.split(':');
     return { id, frame, fullArt: fa === 'fa', holo: holo ?? 'none' };
-  });
+  })
+  .filter((card) => !wanted || wanted.includes(card.id));
 
 /** Open the game on the fixture save and wait for the main menu. */
 async function open(browser, viewport, scale, context = {}) {

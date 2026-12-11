@@ -13,123 +13,105 @@
         width: 1920px;
         height: 1080px;
       }
-      .caption {
-        padding: 0 0 92px 110px;
-      }
-      .caption-plate {
-        max-width: 1500px;
-        padding: 22px 120px 24px 36px;
-      }
-      .caption-text {
-        font-size: 62px;
-      }
-      .caption-sub {
-        margin-top: 8px;
-        font-size: 34px;
-      }
-      /* Feature shots: a screen on one side, type on the other. */
-      .ftext {
+      /* Story shots: a painting, a figure in front of it, one line at the foot. */
+      .paint {
         position: absolute;
-        top: 0;
-        bottom: 0;
-        width: 700px;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        gap: 22px;
+        inset: -50px;
+        background-size: cover;
+        background-position: center;
       }
-      .ftext.left {
-        left: 110px;
-      }
-      .ftext.right {
-        right: 70px;
-      }
-      .ftext .kicker {
-        font-size: 24px;
-      }
-      .ftext .rule {
-        width: 420px;
-      }
-      .ftext .big {
-        font-size: 104px;
-      }
-      .ftext .sub {
-        font-size: 42px;
-        max-width: 680px;
-      }
-      .stage.right {
-        left: 800px;
-        top: 216px;
-        width: 1152px;
-        height: 648px;
-      }
-      .stage.left {
-        left: 50px;
-        top: 242px;
-        width: 1060px;
-        height: 596px;
-      }
-      /* Title and end cards. */
-      .title-block {
+      .figure {
         position: absolute;
-        left: 0;
-        right: 0;
-        bottom: 96px;
+        bottom: -90px;
+        height: 1200px;
+        filter: drop-shadow(0 20px 50px rgba(0, 0, 0, 0.65));
+      }
+      .figure.left {
+        left: 150px;
+      }
+      .figure.right {
+        right: 150px;
+      }
+      .figure.near {
+        height: 1420px;
+        bottom: -330px;
+      }
+      .glow {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(ellipse at 50% -10%, rgba(255, 214, 120, 0.4) 0%, rgba(255, 214, 120, 0) 60%);
+        mix-blend-mode: screen;
+        opacity: 0;
+      }
+      .shade.low {
+        background: linear-gradient(180deg, rgba(11, 8, 18, 0) 50%, rgba(11, 8, 18, 0.92) 100%);
+      }
+      .dim,
+      .black {
+        position: absolute;
+        inset: 0;
+        background: var(--ink);
+        opacity: 0;
+      }
+      .black {
+        background: #000;
+      }
+      .subt {
+        position: absolute;
+        left: 260px;
+        right: 260px;
+        bottom: 84px;
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 20px;
+        gap: 14px;
+        text-align: center;
+        opacity: 0;
       }
-      .title-block.mid {
-        bottom: auto;
-        top: 330px;
-      }
-      .wordmark {
-        font-size: 168px;
-      }
-      .title-block .rule {
-        width: 620px;
-      }
-      .title-block .sub {
-        font-weight: 600;
-        font-size: 36px;
-        letter-spacing: 0.3em;
+      .subt .who {
+        font-weight: 700;
+        font-size: 26px;
+        letter-spacing: 0.34em;
         text-transform: uppercase;
-      }
-      .url {
-        display: block;
-        margin-top: 14px;
-        font-family: 'Inter', sans-serif;
-        font-weight: 800;
-        font-size: 58px;
-        letter-spacing: 0.03em;
         color: var(--gold);
+        text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
       }
-      .fine {
-        display: block;
-        font-family: 'Inter', sans-serif;
+      .subt .say {
         font-weight: 500;
-        font-size: 30px;
+        font-size: 52px;
+        line-height: 1.25;
         color: var(--paper);
+        text-shadow: 0 3px 18px rgba(0, 0, 0, 0.95), 0 0 4px rgba(0, 0, 0, 0.9);
       }
-      .heroine {
-        position: absolute;
-        bottom: -40px;
-        height: 1010px;
+      .subt.narr .say {
+        font-family: 'Cinzel', serif;
+        font-weight: 600;
+        font-size: 46px;
+        letter-spacing: 0.03em;
       }
-      /* Card count. */
-      #slam {
+      .hit {
         position: absolute;
-        left: 0;
-        top: 0;
+        left: 960px;
+        top: 540px;
         width: 0;
         height: 0;
+      }
+      /* The four lines. */
+      .line {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 110px;
+        text-align: center;
+      }
+      .line .big {
+        font-size: 112px;
       }
       .count {
         position: absolute;
         right: 120px;
         top: 300px;
-        width: 820px;
+        width: 860px;
         text-align: right;
       }
       .count .num {
@@ -139,107 +121,158 @@
       .count .big.word {
         font-size: 92px;
       }
-      /* Sets: the twelve booster covers. */
-      #packrow {
-        position: absolute;
-        left: 0;
-        top: 170px;
-        height: 520px;
-        display: flex;
-        gap: 36px;
-        padding-left: 140px;
-      }
-      .pack {
-        flex: none;
-        width: 400px;
-        height: 500px;
-        border-radius: 20px;
-        background-size: cover;
-        background-position: center;
-        border: 3px solid var(--gold-deep);
-        box-shadow: 0 30px 70px rgba(0, 0, 0, 0.7);
-      }
-      .below {
-        position: absolute;
-        left: 140px;
-        right: 140px;
-        bottom: 110px;
-        display: flex;
-        align-items: baseline;
-        gap: 40px;
-      }
-      .below .big {
-        font-size: 110px;
-      }
-      .below .sub {
-        font-size: 38px;
-      }
-      /* Pack opening. */
+      #slam,
       #rip {
         position: absolute;
-        left: 540px;
-        top: 540px;
+        left: 0;
+        top: 0;
         width: 0;
         height: 0;
       }
-      #rip-pack {
+      .rip-pack {
         position: absolute;
-        left: -210px;
-        top: -262px;
+        left: 330px;
+        top: 278px;
         width: 420px;
         height: 525px;
         border-radius: 22px;
-        background: url('assets/packs/pack-art-core-set-2.webp') center / cover;
+        background-size: cover;
+        background-position: center;
         border: 3px solid var(--gold);
         box-shadow: 0 40px 90px rgba(0, 0, 0, 0.75), 0 0 70px rgba(242, 201, 109, 0.3);
+        opacity: 0;
+      }
+      .full {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .boss {
+        position: absolute;
+        inset: -40px;
+        background-size: cover;
+        background-position: 50% 22%;
+        opacity: 0;
+      }
+      /* Title. */
+      .title-block {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 70px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+      }
+      .wordmark {
+        font-size: 168px;
+      }
+      .title-block .rule {
+        width: 620px;
+      }
+      .title-block .sub {
+        font-weight: 600;
+        font-size: 34px;
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+      }
+      .url {
+        display: block;
+        font-family: 'Inter', sans-serif;
+        font-weight: 800;
+        font-size: 62px;
+        letter-spacing: 0.03em;
+        color: var(--gold);
+        text-shadow: 0 4px 24px rgba(0, 0, 0, 0.9);
+      }
+      .heroine {
+        position: absolute;
+        bottom: -40px;
+        height: 1010px;
       }
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="64.294" data-width="1920" data-height="1080" data-fps="30">
-      <audio id="mix" src="assets/audio/main.m4a" data-start="0" data-duration="64.294" data-track-index="3" data-volume="1"></audio>
-
-      <!-- Bar 0. Cold open: the board, mid-attack. -->
-      <div class="cam"><div class="cam-move" id="cam-open" data-layout-allow-overflow>
-        <video id="v-open" class="clip" src="assets/footage.mp4" muted playsinline data-start="0" data-duration="3.062" data-media-start="62.3" data-track-index="0"></video>
-      </div></div>
-
-      <!-- Bar 1. Title. -->
-      <section id="s-title" class="clip" data-start="3.062" data-duration="3.061" data-track-index="1">
-        <div class="bg bright" id="title-bg" style="background-image: url('assets/story/bg-mandate-sky.webp')"></div>
-        <img class="heroine" id="h-persephone" src="assets/story/pt-persephone-wry.webp" alt="" style="left: 170px" />
-        <img class="heroine" id="h-yutu" src="assets/story/pt-yutu-grin.webp" alt="" style="left: 1090px" />
-        <img class="heroine" id="h-guanyu" src="assets/story/pt-guanyu-fierce.webp" alt="" style="left: 620px; height: 1080px" />
-        <div class="shade floor"></div>
-        <div class="title-block">
-          <div class="wordmark" id="wordmark"></div>
-          <span class="rule center" id="title-rule"></span>
-          <span class="sub" id="title-sub">A single-player trading card game</span>
-        </div>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="70.417" data-width="1920" data-height="1080" data-fps="30">
+      <audio id="mix" src="assets/audio/main.m4a" data-start="0" data-duration="70.417" data-track-index="3" data-volume="1"></audio>
+      <!-- Shot 1. The sky splits over the Yellow River. -->
+      <section id="s-sky" class="clip" data-start="0.000" data-duration="6.123" data-track-index="1">
+        <div class="paint" id="sky-bg" style="background-image: url('assets/story/bg-yellow-river-night.webp')"></div>
+        <div class="glow" id="sky-glow" style="background: radial-gradient(circle at 68% 16%, rgba(255, 214, 120, 0.55) 0%, rgba(255, 214, 120, 0) 32%)"></div>
+        <div class="shade low"></div>
+        <div class="subt narr" id="sky-sub"><span class="say">The sky split over the Yellow River at the hour of the ox, and a gold thing fell out of it.</span></div>
+        <div class="black" id="sky-black"></div>
       </section>
-
-      <!-- Bars 2 to 4. How a duel plays. -->
-      <div class="cam"><div class="cam-move" id="cam-mana" data-layout-allow-overflow>
-        <video id="v-mana" class="clip" src="assets/footage.mp4" muted playsinline data-start="6.123" data-duration="3.062" data-media-start="9.4" data-track-index="0"></video>
-      </div></div>
-      <section id="cap-mana" class="clip caption" data-start="6.3" data-duration="2.885" data-track-index="2">
-        <div class="caption-plate"><span class="caption-text">Five colors of mana</span></div>
+      <!-- Shots 2 to 4. Three who saw it. Lines are from the approved Act 1 script. -->
+      <section id="s-guanyu" class="clip" data-start="6.123" data-duration="4.592" data-track-index="1">
+        <div class="paint" id="guanyu-bg" style="background-image: url('assets/story/bg-yellow-river-night.webp'); background-position: 30% 60%"></div>
+        <div class="glow" id="guanyu-glow"></div>
+        <img class="figure right" id="guanyu-fig" src="assets/story/pt-guanyu-steady.webp" alt="" />
+        <div class="shade low"></div>
+        <div class="subt " id="guanyu-sub"><span class="who">Guan Yu</span><span class="say">Heaven has just dropped its Mandate in the mud.</span></div>
+        <div class="dim" id="guanyu-dim"></div>
+        <div class="hit" id="guanyu-hit" data-card="tk-shu-guanyu" data-layout-allow-overflow></div>
       </section>
-      <div class="cam"><div class="cam-move" id="cam-cast" data-layout-allow-overflow>
-        <video id="v-cast" class="clip" src="assets/footage.mp4" muted playsinline data-start="9.185" data-duration="3.061" data-media-start="43.2" data-track-index="0"></video>
-      </div></div>
-      <section id="cap-cast" class="clip caption" data-start="9.36" data-duration="2.886" data-track-index="2">
-        <div class="caption-plate"><span class="caption-text">Cast creatures and spells</span></div>
+      <section id="s-persephone" class="clip" data-start="10.716" data-duration="4.592" data-track-index="1">
+        <div class="paint" id="persephone-bg" style="background-image: url('assets/story/bg-underworld-gate.webp'); background-position: center"></div>
+        <div class="glow" id="persephone-glow"></div>
+        <img class="figure left" id="persephone-fig" src="assets/story/pt-persephone-cold.webp" alt="" />
+        <div class="shade low"></div>
+        <div class="subt " id="persephone-sub"><span class="who">Persephone</span><span class="say">Something fell from heaven and hit hard enough to crack my gate.</span></div>
+        <div class="dim" id="persephone-dim"></div>
+        <div class="hit" id="persephone-hit" data-card="gk-persephone" data-layout-allow-overflow></div>
       </section>
-      <div class="cam"><div class="cam-move" id="cam-attack" data-layout-allow-overflow>
-        <video id="v-attack" class="clip" src="assets/footage.mp4" muted playsinline data-start="12.246" data-duration="3.062" data-media-start="50.2" data-track-index="0"></video>
-      </div></div>
-      <section id="cap-attack" class="clip caption" data-start="12.42" data-duration="2.888" data-track-index="2">
-        <div class="caption-plate"><span class="caption-text">Attack with your creatures</span></div>
+      <section id="s-yutu" class="clip" data-start="15.308" data-duration="4.592" data-track-index="1">
+        <div class="paint" id="yutu-bg" style="background-image: url('assets/story/bg-moon-palace.webp'); background-position: 20% 50%"></div>
+        <div class="glow" id="yutu-glow"></div>
+        <img class="figure right" id="yutu-fig" src="assets/story/pt-yutu-grin.webp" alt="" />
+        <div class="shade low"></div>
+        <div class="subt " id="yutu-sub"><span class="who">Yutu</span><span class="say">Whatever heaven drops, the moon keeps.</span></div>
+        <div class="dim" id="yutu-dim"></div>
+        <div class="hit" id="yutu-hit" data-card="cs2-yutu" data-layout-allow-overflow></div>
       </section>
-
-      <!-- Bars 5 and 6. The card pool. -->
-      <section id="s-cards" class="clip" data-start="15.308" data-duration="6.123" data-track-index="1">
+      <!-- Shot 5. The rivals. -->
+      <section id="s-gongsun" class="clip" data-start="19.900" data-duration="1.531" data-track-index="1">
+        <div class="paint" id="gongsun-bg" style="background-image: url('assets/story/bg-white-horse-road.webp')"></div>
+        <img class="figure left near" id="gongsun-fig" src="assets/story/pt-gongsun-zan-charge.webp" alt="" />
+        <div class="shade"></div>
+      </section>
+      <section id="s-penthesilea" class="clip" data-start="21.431" data-duration="1.531" data-track-index="1">
+        <div class="paint" id="penthesilea-bg" style="background-image: url('assets/story/bg-milestone-road.webp')"></div>
+        <img class="figure right near" id="penthesilea-fig" src="assets/story/pt-penthesilea-eager.webp" alt="" />
+        <div class="shade"></div>
+      </section>
+      <section id="s-shanjun" class="clip" data-start="22.962" data-duration="1.531" data-track-index="1">
+        <div class="paint" id="shanjun-bg" style="background-image: url('assets/story/bg-mountain-path.webp')"></div>
+        <img class="figure left near" id="shanjun-fig" src="assets/story/pt-shanjun-hunting.webp" alt="" />
+        <div class="shade"></div>
+      </section>
+      <!-- Shot 6. Sima Yi, already in the crater. -->
+      <section id="s-simayi" class="clip" data-start="24.493" data-duration="6.123" data-track-index="1">
+        <div class="paint" id="simayi-bg" style="background-image: url('assets/story/bg-crater.webp'); filter: brightness(0.8)"></div>
+        <img class="figure right" id="simayi-fig" src="assets/story/pt-simayi-composed.webp" alt="" />
+        <div class="shade low"></div>
+        <div class="subt " id="simayi-sub1"><span class="who">Sima Yi</span><span class="say">It doesn't belong to anyone yet. That is the whole point of it.</span></div>
+        <div class="subt " id="simayi-sub2"><span class="who">Sima Yi</span><span class="say">Or draw your blade, if you'd rather. I'm not in a hurry.</span></div>
+      </section>
+      <!-- Shot 7. The fight: four cuts of the duel, no text. -->
+      <div class="cam"><div class="cam-move" id="cam-fight0" data-layout-allow-overflow>
+        <video id="v-fight0" class="clip" src="assets/footage.mp4" muted playsinline data-start="30.616" data-duration="1.531" data-media-start="62.3" data-track-index="0"></video>
+      </div></div>
+      <div class="cam"><div class="cam-move" id="cam-fight1" data-layout-allow-overflow>
+        <video id="v-fight1" class="clip" src="assets/footage.mp4" muted playsinline data-start="32.147" data-duration="1.531" data-media-start="38.6" data-track-index="0"></video>
+      </div></div>
+      <div class="cam"><div class="cam-move" id="cam-fight2" data-layout-allow-overflow>
+        <video id="v-fight2" class="clip" src="assets/footage.mp4" muted playsinline data-start="33.678" data-duration="1.531" data-media-start="50.4" data-track-index="0"></video>
+      </div></div>
+      <div class="cam"><div class="cam-move" id="cam-fight3" data-layout-allow-overflow>
+        <video id="v-fight3" class="clip" src="assets/footage.mp4" muted playsinline data-start="35.208" data-duration="1.531" data-media-start="64.6" data-track-index="0"></video>
+      </div></div>
+      <!-- Shot 8. The cards. -->
+      <section id="s-cards" class="clip" data-start="36.739" data-duration="4.592" data-track-index="1">
         <div class="bg" id="cards-bg" style="background-image: url('assets/story/bg-moon-palace.webp')"></div>
         <div class="shade"></div>
         <div id="slam"></div>
@@ -248,127 +281,73 @@
           <span class="big word" id="count-word">cards</span>
         </div>
       </section>
-
-      <!-- Bar 7. The sets. -->
-      <section id="s-sets" class="clip" data-start="21.431" data-duration="3.062" data-track-index="1">
-        <div class="bg" style="background-image: url('assets/scenes/scene-shop.webp')"></div>
-        <div class="shade"></div>
-        <div id="packrow" data-layout-allow-overflow></div>
-        <div class="below">
-          <span class="big gold" id="sets-big">Twelve sets</span>
-        </div>
-      </section>
-
-      <!-- Bar 8. Opening a pack. -->
-      <section id="s-packs" class="clip" data-start="24.493" data-duration="3.061" data-track-index="1">
-        <div class="bg" id="packs-bg" style="background-image: url('assets/scenes/scene-packopening.webp')"></div>
-        <div class="shade"></div>
-        <div id="rip" data-layout-allow-overflow><div id="rip-pack"></div></div>
-        <div class="ftext right" id="t-packs">
-          <span class="kicker">Packs</span>
-          <span class="rule"></span>
-          <span class="big">Open packs</span>
-        </div>
-      </section>
-
-      <!-- Bar 9. Deck building. -->
-      <section id="s-build" class="clip" data-start="27.554" data-duration="3.062" data-track-index="1">
-        <div class="bg" style="background-image: url('assets/scenes/scene-collection.webp')"></div>
-        <div class="shade"></div>
-        <div class="stage right"><div class="screen" id="sc-build"><img src="assets/ui/d-DeckBuilder.jpg" alt="" /><div class="glint"></div></div></div>
-        <div class="ftext left" id="t-build">
-          <span class="kicker">Decks</span>
-          <span class="rule"></span>
-          <span class="big">A deck of 40 spells</span>
-        </div>
-      </section>
-
-      <!-- Bars 10 and 11. Story Mode. -->
-      <section id="s-story" class="clip" data-start="30.616" data-duration="6.123" data-track-index="1">
-        <div class="bg bright" id="story-bg" style="background-image: url('assets/story/bg-crater-dawn.webp')"></div>
-        <div class="shade"></div>
-        <img class="heroine" id="st-guanyu" src="assets/story/pt-guanyu-steady.webp" alt="" style="left: 980px; height: 1090px" />
-        <div class="stage right" id="story-stage"><div class="screen" id="sc-story"><img src="assets/ui/d-story-map.jpg" alt="" /><div class="glint"></div></div></div>
-        <div class="ftext left" id="t-story">
-          <span class="kicker">Story Mode</span>
-          <span class="rule"></span>
-          <span class="big gold">The Fallen Mandate</span>
-        </div>
-      </section>
-
-      <!-- Bar 12. The Gauntlet. -->
-      <section id="s-gauntlet" class="clip" data-start="36.739" data-duration="3.062" data-track-index="1">
-        <div class="bg" style="background-image: url('assets/scenes/scene-gauntlet.webp')"></div>
-        <div class="shade"></div>
-        <div class="stage left"><div class="screen" id="sc-gauntlet"><img src="assets/ui/d-gauntlet.jpg" alt="" /><div class="glint"></div></div></div>
-        <div class="ftext right" id="t-gauntlet">
-          <span class="kicker">Avatar Gauntlet</span>
-          <span class="rule"></span>
-          <span class="big">28 bosses</span>
-        </div>
-      </section>
-
-      <!-- Bar 13. Draft. -->
-      <section id="s-draft" class="clip" data-start="39.801" data-duration="3.061" data-track-index="1">
-        <div class="bg" style="background-image: url('assets/scenes/scene-shop.webp')"></div>
-        <div class="shade"></div>
-        <div class="stage right"><div class="screen" id="sc-draft"><img src="assets/ui/d-draft.jpg" alt="" /><div class="glint"></div></div></div>
-        <div class="ftext left" id="t-draft">
-          <span class="kicker">Draft</span>
-          <span class="rule"></span>
-          <span class="big">Seven AI drafters</span>
-        </div>
-      </section>
-
-      <!-- Bar 14. The Darlings format. -->
-      <section id="s-darlings" class="clip" data-start="42.862" data-duration="3.062" data-track-index="1">
-        <div class="bg" style="background-image: url('assets/scenes/scene-collection.webp')"></div>
-        <div class="shade"></div>
-        <div class="stage left"><div class="screen" id="sc-darlings"><img src="assets/ui/d-darlings79.jpg" alt="" /><div class="glint"></div></div></div>
-        <div class="ftext right" id="t-darlings">
-          <span class="kicker">Darlings format</span>
-          <span class="rule"></span>
-          <span class="big" style="font-size: 80px">One Darling leads the deck</span>
-        </div>
-      </section>
-
-      <!-- Bar 15. The AI. -->
-      <div class="cam"><div class="cam-move" id="cam-ai" data-layout-allow-overflow>
-        <video id="v-ai" class="clip" src="assets/footage.mp4" muted playsinline data-start="45.924" data-duration="3.062" data-media-start="56.6" data-track-index="0"></video>
+      <!-- Shot 9. The rules: a land, a spell, an attack. -->
+      <div class="cam"><div class="cam-move" id="cam-rules0" data-layout-allow-overflow>
+        <video id="v-rules0" class="clip" src="assets/footage.mp4" muted playsinline data-start="41.332" data-duration="1.531" data-media-start="8.7" data-track-index="0"></video>
       </div></div>
-      <section id="cap-ai" class="clip caption" data-start="46.1" data-duration="2.886" data-track-index="2">
-        <div class="caption-plate"><span class="caption-text">The AI gets no hidden information</span></div>
+      <div class="cam"><div class="cam-move" id="cam-rules1" data-layout-allow-overflow>
+        <video id="v-rules1" class="clip" src="assets/footage.mp4" muted playsinline data-start="42.862" data-duration="1.531" data-media-start="12.9" data-track-index="0"></video>
+      </div></div>
+      <div class="cam"><div class="cam-move" id="cam-rules2" data-layout-allow-overflow>
+        <video id="v-rules2" class="clip" src="assets/footage.mp4" muted playsinline data-start="44.393" data-duration="1.531" data-media-start="50.0" data-track-index="0"></video>
+      </div></div>
+      <section id="l-rules" class="clip" data-start="41.482" data-duration="4.442" data-track-index="2">
+        <div class="shade low"></div>
+        <div class="line"><span class="big" id="rules-big">Rules you already know</span></div>
       </section>
-
-      <!-- Bar 16. Where it runs. -->
-      <section id="s-phone" class="clip" data-start="48.986" data-duration="3.061" data-track-index="1">
-        <div class="bg" style="background-image: url('assets/scenes/scene-mainmenu.webp')"></div>
+      <!-- Shot 10. Free: three packs burst open. -->
+      <section id="s-free" class="clip" data-start="45.924" data-duration="4.592" data-track-index="1">
+        <div class="bg" id="free-bg" style="background-image: url('assets/scenes/scene-packopening.webp')"></div>
         <div class="shade"></div>
-        <div class="stage" style="left: 760px; top: 150px; width: 1100px; height: 619px"><div class="screen" id="sc-desk"><img src="assets/ui/d-Play.jpg" alt="" /><div class="glint"></div></div></div>
-        <div class="stage" style="left: 1010px; top: 590px; width: 800px; height: 370px"><div class="screen phone" id="sc-phone"><img src="assets/ui/p-duel-board.jpg" alt="" /><div class="glint"></div></div></div>
-        <div class="ftext left" id="t-phone">
-          <span class="kicker">Platforms</span>
-          <span class="rule"></span>
-          <span class="big">Desktop and phone</span>
-        </div>
+        <div id="rip" data-layout-allow-overflow></div>
+        <div class="count"><span class="big gold" id="free-big" style="font-size: 150px">Free forever</span></div>
       </section>
-
-      <!-- Bars 17 and 18. The finish. -->
+      <!-- Shot 11. No account: menu, Play, and a duel is running; then the same on a phone. -->
+      <section id="s-menu" class="clip" data-start="50.516" data-duration="0.765" data-track-index="1">
+        <img class="full" id="full-menu" src="assets/ui/d-menu.jpg" alt="" />
+      </section>
+      <section id="s-play" class="clip" data-start="51.282" data-duration="0.765" data-track-index="1">
+        <img class="full" id="full-play" src="assets/ui/d-Play.jpg" alt="" />
+      </section>
+      <div class="cam"><div class="cam-move" id="cam-start" data-layout-allow-overflow>
+        <video id="v-start" class="clip" src="assets/footage.mp4" muted playsinline data-start="52.047" data-duration="3.062" data-media-start="44.0" data-track-index="0"></video>
+      </div></div>
+      <section id="l-account" class="clip" data-start="50.666" data-duration="4.442" data-track-index="2">
+        <div class="shade low"></div>
+        <div class="stage" style="left: 1040px; top: 150px; width: 800px; height: 370px"><div class="screen phone" id="sc-phone"><img src="assets/ui/p-duel-board.jpg" alt="" /><div class="glint"></div></div></div>
+        <div class="line"><span class="big" id="account-big">No account. Nothing to buy.</span></div>
+      </section>
+      <!-- Shot 12. Bosses, then the last blow. -->
+      <section id="s-bosses" class="clip" data-start="55.109" data-duration="1.531" data-track-index="1">
+        <div id="bosses"></div>
+        <div class="shade"></div>
+      </section>
       <div class="cam"><div class="cam-move" id="cam-end" data-layout-allow-overflow>
-        <video id="v-end" class="clip" src="assets/footage.mp4" muted playsinline data-start="52.047" data-duration="6.123" data-media-start="73.2" data-track-index="0"></video>
+        <video id="v-end" class="clip" src="assets/footage.mp4" muted playsinline data-start="56.640" data-duration="1.531" data-media-start="76.75" data-track-index="0"></video>
       </div></div>
-
-      <!-- Bars 19 and 20. End card. -->
-      <section id="s-end" class="clip" data-start="58.17" data-duration="6.124" data-track-index="1">
-        <div class="bg" id="end-bg" style="background-image: url('assets/story/bg-mandate-sky.webp'); filter: blur(4px) brightness(0.55) saturate(1.1)"></div>
-        <div class="shade"></div>
-        <div class="title-block mid">
-          <div class="wordmark" id="end-wordmark"></div>
-          <span class="rule center" id="end-rule"></span>
-          <span class="sub" id="end-sub">Free in your browser</span>
-          <span class="url" id="end-url">bladedarlings.com</span>
-          <span class="fine" id="end-fine">No account needed</span>
+      <!-- Shot 13. Title. -->
+      <section id="s-title" class="clip" data-start="58.170" data-duration="6.123" data-track-index="1">
+        <div class="bg bright" id="title-bg" style="background-image: url('assets/story/bg-mandate-sky.webp'); filter: blur(2px) brightness(0.62) saturate(1.1)"></div>
+        <img class="heroine" id="h-persephone" src="assets/story/pt-persephone-wry.webp" alt="" style="left: 170px" />
+        <img class="heroine" id="h-yutu" src="assets/story/pt-yutu-grin.webp" alt="" style="left: 1090px" />
+        <img class="heroine" id="h-guanyu" src="assets/story/pt-guanyu-fierce.webp" alt="" style="left: 620px; height: 1080px" />
+        <div class="shade floor"></div>
+        <div class="title-block">
+          <div class="wordmark" id="wordmark"></div>
+          <span class="rule center" id="title-rule"></span>
+          <span class="sub" id="title-sub">Out now at</span>
+          <span class="url" id="title-url">bladedarlings.com</span>
         </div>
+      </section>
+      <!-- Shot 14. After the title. -->
+      <section id="s-after" class="clip" data-start="64.294" data-duration="6.123" data-track-index="1">
+        <div class="paint" id="after-bg" style="background-image: url('assets/story/bg-crater.webp'); filter: brightness(0.7)"></div>
+        <img class="figure left" id="after-yutu" src="assets/story/pt-yutu-grin.webp" alt="" />
+        <img class="figure right" id="after-simayi" src="assets/story/pt-simayi-composed.webp" alt="" />
+        <div class="shade low"></div>
+        <div class="subt " id="after-sub1"><span class="who">Yutu</span><span class="say">Hi! Is that the Mandate? Can I hold it? Just for a second.</span></div>
+        <div class="subt " id="after-sub2"><span class="who">Sima Yi</span><span class="say">No.</span></div>
+        <div class="black" id="after-black"></div>
       </section>
 
       <div class="bars"></div>
@@ -376,153 +355,186 @@
     </div>
     <script src="kit.js"></script>
     <script>
-      const { BEAT, BAR, $, $$, wordmark, card, flash, wipe, rise, glint, screenIn, featureText } = Kit;
+      const { BEAT, BAR, $, wordmark, card, flash, rise, glint } = Kit;
       const bar = (n) => n * BAR;
+      const HALF = BEAT / 2;
       wordmark($('#wordmark'));
-      wordmark($('#end-wordmark'));
 
       const tl = gsap.timeline({ paused: true });
 
-      // Footage shots push in on the middle of the board, where the cards are.
+      /** A subtitle fades up, holds, and is gone by `end`. */
+      const say = (id, t, end) => {
+        tl.fromTo(id, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power2.out' }, t);
+        tl.to(id, { opacity: 0, duration: 0.25, ease: 'power2.in' }, end - 0.25);
+      };
+      /** Footage pushes in on the part of the board where the cards are. */
       const push = (id, t, len, from, to, origin = '46% 58%') =>
         tl.fromTo(id, { scale: from, transformOrigin: origin }, { scale: to, duration: len, ease: 'none' }, t);
-      const caption = (id, t, len) => {
-        tl.fromTo(`${id} .caption-plate`, { x: -70, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: 'power3.out' }, t);
-        tl.to(`${id} .caption-plate`, { opacity: 0, duration: 0.22, ease: 'power2.in' }, t + len - 0.24);
+
+      // Shot 1: out of black, a slow push toward the falling light.
+      tl.fromTo('#sky-black', { opacity: 1 }, { opacity: 0, duration: 2.4, ease: 'power1.inOut' }, 0.5);
+      tl.fromTo('#sky-bg', { scale: 1.0, transformOrigin: '68% 18%' }, { scale: 1.16, duration: bar(2), ease: 'none' }, 0);
+      tl.fromTo('#sky-glow', { opacity: 0 }, { opacity: 1, duration: 1.4, ease: 'sine.inOut', repeat: 1, yoyo: true }, 1.6);
+      say('#sky-sub', 1.5, bar(2) - 0.1);
+
+      // Shots 2 to 4: each heroine, her line, then her card on the last beat.
+      const heroine = (key, t, side, { fall = false } = {}) => {
+        const end = t + BAR * 1.5;
+        const slamAt = end - BEAT;
+        tl.fromTo(`#${key}-bg`, { scale: 1.12, x: side * 30 }, { scale: 1.02, x: -side * 30, duration: BAR * 1.5, ease: 'none' }, t);
+        tl.fromTo(`#${key}-fig`, { x: side * 90, opacity: 0 }, { x: 0, opacity: 1, duration: 0.9, ease: 'power3.out' }, t);
+        tl.to(`#${key}-fig`, { x: -side * 26, scale: 1.03, transformOrigin: '50% 100%', duration: BAR * 1.5 - 0.9, ease: 'none' }, t + 0.9);
+        tl.fromTo(`#${key}-glow`, { opacity: 0 }, { opacity: 1, duration: 1.6, ease: 'sine.inOut' }, t + 0.3);
+        say(`#${key}-sub`, t + 0.45, slamAt - 0.05);
+        if (fall) tl.to(`#${key}-fig`, { y: 1300, duration: 0.4, ease: 'power2.in' }, slamAt - 0.42);
+        const host = $(`#${key}-hit`);
+        const el = card(host, host.dataset.card, { w: 520 });
+        tl.fromTo(`#${key}-dim`, { opacity: 0 }, { opacity: 0.72, duration: 0.12 }, slamAt);
+        flash(tl, slamAt, 0.5);
+        tl.fromTo(el, { scale: 1.8, opacity: 0, rotation: side * 9 }, { scale: 1, opacity: 1, rotation: side * 3, duration: 0.2, ease: 'power4.out' }, slamAt);
+        tl.to(el, { scale: 1.05, duration: BEAT - 0.2, ease: 'none' }, slamAt + 0.2);
+        glint(tl, el.querySelector('.glint'), slamAt + 0.08, 0.45);
       };
+      tl.set('#guanyu-bg', { opacity: 1 }, bar(2));
+      heroine('guanyu', bar(2), 1);
+      heroine('persephone', bar(3.5), -1);
+      heroine('yutu', bar(5), 1, { fall: true });
 
-      // Bar 0: cold open.
-      push('#cam-open', 0, BAR, 1.28, 1.5);
+      // Shot 5: the rivals, two beats each.
+      ['gongsun', 'penthesilea', 'shanjun'].forEach((key, i) => {
+        const t = bar(6.5) + i * BEAT * 2;
+        const side = i % 2 ? 1 : -1;
+        flash(tl, t, 0.6);
+        tl.fromTo(`#${key}-bg`, { scale: 1.22 }, { scale: 1.05, duration: BEAT * 2, ease: 'power3.out' }, t);
+        tl.fromTo(`#${key}-fig`, { scale: 1.16, x: side * 70, transformOrigin: '50% 40%' }, { scale: 1, x: 0, duration: 0.5, ease: 'power4.out' }, t);
+        tl.to(`#${key}-fig`, { scale: 1.04, duration: BEAT * 2 - 0.5, ease: 'none' }, t + 0.5);
+      });
 
-      // Bar 1: title. The three Story heroines stand behind the name.
-      flash(tl, bar(1));
-      tl.fromTo('#title-bg', { scale: 1.14 }, { scale: 1.0, duration: BAR, ease: 'power1.out' }, bar(1));
-      tl.fromTo('#h-guanyu', { y: 120, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: 'expo.out' }, bar(1) + 0.05);
-      tl.fromTo('#h-persephone', { x: 140, y: 60, opacity: 0 }, { x: 0, y: 0, opacity: 1, duration: 0.8, ease: 'expo.out' }, bar(1) + 0.16);
-      tl.fromTo('#h-yutu', { x: -140, y: 60, opacity: 0 }, { x: 0, y: 0, opacity: 1, duration: 0.8, ease: 'expo.out' }, bar(1) + 0.16);
-      tl.to(['#h-guanyu', '#h-persephone', '#h-yutu'], { scale: 1.035, transformOrigin: '50% 100%', duration: BAR - 0.9, ease: 'none' }, bar(1) + 0.9);
-      tl.fromTo('#wordmark .ch', { y: 70, opacity: 0, scale: 1.25 }, { y: 0, opacity: 1, scale: 1, duration: 0.5, ease: 'power3.out', stagger: 0.035 }, bar(1) + BEAT - 0.3);
-      tl.fromTo('#title-rule', { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: 'power2.out' }, bar(1) + BEAT + 0.25);
-      rise(tl, '#title-sub', bar(1) + BEAT + 0.4);
+      // Shot 6: Sima Yi. Everything slows down.
+      tl.fromTo('#simayi-bg', { scale: 1.0, transformOrigin: '62% 55%' }, { scale: 1.12, duration: BAR * 2, ease: 'none' }, bar(8));
+      tl.fromTo('#simayi-fig', { opacity: 0 }, { opacity: 1, duration: 1.2, ease: 'power1.out' }, bar(8));
+      tl.fromTo('#simayi-fig', { scale: 1.0, transformOrigin: '50% 100%' }, { scale: 1.06, duration: BAR * 2, ease: 'none' }, bar(8));
+      say('#simayi-sub1', bar(8) + 0.5, bar(9) + 0.15);
+      say('#simayi-sub2', bar(9) + 0.3, bar(10));
 
-      // Bars 2 to 4: the duel.
-      flash(tl, bar(2), 0.45);
-      push('#cam-mana', bar(2), BAR, 1.18, 1.3, '40% 70%');
-      caption('#cap-mana', 6.3, 2.885);
-      push('#cam-cast', bar(3), BAR, 1.3, 1.18, '52% 45%');
-      caption('#cap-cast', 9.36, 2.886);
-      push('#cam-attack', bar(4), BAR, 1.22, 1.42);
-      caption('#cap-attack', 12.42, 2.888);
+      // Shot 7: the fight.
+      flash(tl, bar(10), 0.95);
+      [[1.3, 1.5, '46% 58%'], [1.55, 1.4, '44% 50%'], [1.35, 1.55, '46% 60%'], [1.5, 1.7, '46% 55%']].forEach(([from, to, origin], i) => {
+        const t = bar(10) + i * BEAT * 2;
+        if (i) flash(tl, t, 0.4);
+        push(`#cam-fight${i}`, t, BEAT * 2, from, to, origin);
+      });
 
-      // Bars 5 and 6: sixteen cards land on the half beat while the count runs up.
-      flash(tl, bar(5));
-      const CAST = ['tk-shu-guanyu', 'gk-zeus', 'rg-hel', 'cf-titania-silver-court', 'ac-artoria-once-future', 'gm-carmilla-crimson-host', 'dt-glass-coffin-queen',
-        'yn-kitsune-neon-tyrant', 'sd-bastet-mistress-of-the-ninth-return', 'sb-eclipse-red-queen', 'dd-mother-hydra', 'fd-oru-tyrant-queen', 'cs2-yutu', 'tk-wei-caocao',
-        'cs2-hippolyta', 'gk-zeus-fa'];
+      // Shot 8: twelve cards land on the half beat; the count runs up beside them.
+      flash(tl, bar(12));
+      const CAST = ['gk-zeus', 'rg-hel', 'cf-titania-silver-court', 'ac-artoria-once-future', 'gm-carmilla-crimson-host', 'dt-glass-coffin-queen', 'yn-kitsune-neon-tyrant',
+        'sd-bastet-mistress-of-the-ninth-return', 'sb-eclipse-red-queen', 'dd-mother-hydra', 'fd-oru-tyrant-queen', 'gk-zeus-fa'];
       const slam = $('#slam');
-      const HALF = BEAT / 2;
       CAST.forEach((id, i) => {
         const el = card(slam, id, { w: 540, x: 640, y: 540 });
-        const t = bar(5) + i * HALF;
+        const t = bar(12) + i * HALF;
         const tilt = ((i * 37) % 11) - 5;
         tl.fromTo(el, { scale: 1.7, opacity: 0, rotation: tilt * 3 }, { scale: 1, opacity: 1, rotation: tilt, duration: 0.2, ease: 'power4.out' }, t);
         glint(tl, el.querySelector('.glint'), t + 0.05, 0.3);
-        // Once the next card lands, this one slides back into the pile.
         if (i < CAST.length - 1) tl.to(el, { x: -250, scale: 0.8, rotation: tilt - 6, filter: 'brightness(0.6)', duration: 0.28, ease: 'power2.out' }, t + HALF);
         if (i < CAST.length - 2) tl.to(el, { x: -440, scale: 0.64, rotation: tilt - 11, filter: 'brightness(0.38)', duration: 0.28, ease: 'power2.out' }, t + HALF * 2);
         if (i < CAST.length - 3) tl.to(el, { x: -560, opacity: 0, duration: 0.25, ease: 'power2.in' }, t + HALF * 3);
       });
-      tl.fromTo('#cards-bg', { scale: 1.1 }, { scale: 1.0, duration: BAR * 2, ease: 'none' }, bar(5));
+      tl.fromTo('#cards-bg', { scale: 1.1 }, { scale: 1.0, duration: BAR * 1.5, ease: 'none' }, bar(12));
       const counter = { n: 0 };
       const numEl = $('#count-num');
-      tl.to(counter, { n: 1898, duration: BAR * 2 - HALF * 2, ease: 'power2.inOut', onUpdate: () => { numEl.textContent = Math.round(counter.n).toLocaleString('en-US'); } }, bar(5));
-      tl.fromTo('#count-num', { scale: 1.12 }, { scale: 1, duration: 0.35, ease: 'back.out(3)', transformOrigin: '100% 50%' }, bar(7) - HALF * 2);
-      rise(tl, '#count-word', bar(5) + 0.2);
+      tl.to(counter, { n: 1898, duration: BEAT * 3, ease: 'power2.out', onUpdate: () => { numEl.textContent = Math.round(counter.n).toLocaleString('en-US'); } }, bar(12));
+      tl.fromTo('#count-num', { scale: 1.12 }, { scale: 1, duration: 0.35, ease: 'back.out(3)', transformOrigin: '100% 50%' }, bar(12) + BEAT * 3);
+      rise(tl, '#count-word', bar(12) + 0.2);
 
-      // Bar 7: the twelve boosters slide past.
-      flash(tl, bar(7), 0.45);
-      const PACKS = ['pack-art', 'pack-art-ragnarok', 'pack-art-celtic-fae', 'pack-art-arthurian-court', 'pack-art-gothic-monsters', 'pack-art-dark-tales',
-        'pack-art-yokai-nights', 'pack-art-sands-of-the-duat', 'pack-art-starborne', 'pack-art-drowned-deep', 'pack-art-first-dawn', 'pack-art-core-set-2'];
-      for (const name of PACKS) {
-        const el = document.createElement('div');
-        el.className = 'pack';
-        el.style.backgroundImage = `url('assets/packs/${name}.webp')`;
-        $('#packrow').appendChild(el);
-      }
-      tl.fromTo('#packrow', { x: 0 }, { x: -(12 * 436 - 1920 + 280), duration: BAR, ease: 'power1.inOut' }, bar(7));
-      tl.fromTo('#packrow .pack', { y: 80, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: 'power3.out', stagger: 0.03 }, bar(7));
-      wipe(tl, '#sets-big', bar(7) + 0.15);
-
-      // Bar 8: a pack shakes, bursts, and five cards fan out.
-      flash(tl, bar(8), 0.45);
-      const PULLS = ['cs2-circe', 'cs2-cerberus', 'cs2-yutu-fa', 'cs2-nuwa', 'cs2-hippolyta'];
-      const rip = $('#rip');
-      const pulls = PULLS.map((id) => card(rip, id, { w: 300 }));
-      rip.appendChild($('#rip-pack'));
-      tl.fromTo('#rip-pack', { scale: 0.7, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.35, ease: 'back.out(2)' }, bar(8));
-      tl.to('#rip-pack', { rotation: 3, duration: 0.07, repeat: 7, yoyo: true, ease: 'sine.inOut' }, bar(8) + 0.4);
-      tl.to('#rip-pack', { scale: 1.5, opacity: 0, duration: 0.3, ease: 'power2.in' }, bar(8) + BEAT + 0.08);
-      flash(tl, bar(8) + BEAT + 0.3, 0.5);
-      pulls.forEach((el, i) => {
-        const spread = i - 2;
-        tl.fromTo(el, { scale: 0.4, opacity: 0, x: 0, y: 0, rotation: 0 },
-          { scale: 1, opacity: 1, x: spread * 160, y: Math.abs(spread) * 30, rotation: spread * 8, duration: 0.6, ease: 'back.out(1.6)' }, bar(8) + BEAT + 0.3 + i * 0.05);
-        glint(tl, el.querySelector('.glint'), bar(8) + BEAT * 2 + i * 0.08, 0.5);
+      // Shot 9: one turn in three cuts.
+      flash(tl, bar(13.5), 0.45);
+      [[1.5, 1.62, '30% 72%'], [1.35, 1.5, '50% 40%'], [1.35, 1.55, '46% 58%']].forEach(([from, to, origin], i) => {
+        const t = bar(13.5) + i * BEAT * 2;
+        if (i) flash(tl, t, 0.3);
+        push(`#cam-rules${i}`, t, BEAT * 2, from, to, origin);
       });
-      tl.to(pulls[2], { scale: 1.22, y: -30, duration: 0.5, ease: 'power2.out' }, bar(8) + BEAT * 2.4);
-      featureText(tl, '#t-packs', bar(8));
+      rise(tl, '#rules-big', bar(13.5) + 0.2, 0.5, 40);
 
-      // Bar 9: deck builder.
-      flash(tl, bar(9), 0.45);
-      screenIn(tl, '#sc-build', bar(9), BAR, -1);
-      featureText(tl, '#t-build', bar(9));
-
-      // Bars 10 and 11: Story Mode. Guan Yu first, then the map.
-      flash(tl, bar(10), 0.75);
-      tl.fromTo('#story-bg', { scale: 1.16 }, { scale: 1.0, duration: BAR * 2, ease: 'power1.out' }, bar(10));
-      tl.fromTo('#st-guanyu', { x: 160, opacity: 0 }, { x: 0, opacity: 1, duration: 0.8, ease: 'expo.out' }, bar(10) + 0.05);
-      tl.to('#st-guanyu', { scale: 1.04, transformOrigin: '50% 100%', duration: BAR - 0.9, ease: 'none' }, bar(10) + 0.85);
-      tl.to('#st-guanyu', { x: 520, opacity: 0, duration: 0.45, ease: 'power2.in' }, bar(11) - 0.3);
-      featureText(tl, '#t-story', bar(10));
-      tl.set('#sc-story', { opacity: 0 }, bar(10));
-      screenIn(tl, '#sc-story', bar(11), BAR, -1);
-
-      // Bars 12 to 14: Gauntlet, Draft, Darlings.
-      flash(tl, bar(12), 0.45);
-      screenIn(tl, '#sc-gauntlet', bar(12), BAR, 1);
-      featureText(tl, '#t-gauntlet', bar(12));
-      flash(tl, bar(13), 0.45);
-      screenIn(tl, '#sc-draft', bar(13), BAR, -1);
-      featureText(tl, '#t-draft', bar(13));
-      flash(tl, bar(14), 0.45);
-      screenIn(tl, '#sc-darlings', bar(14), BAR, 1);
-      featureText(tl, '#t-darlings', bar(14));
-
-      // Bar 15: the AI's turn.
+      // Shot 10: three packs shake, burst and fan out, two beats each.
       flash(tl, bar(15), 0.45);
-      push('#cam-ai', bar(15), BAR, 1.3, 1.2, '50% 35%');
-      caption('#cap-ai', 46.1, 2.886);
+      const rip = $('#rip');
+      [['pack-art-core-set-2', ['cs2-circe', 'cs2-cerberus', 'cs2-yutu-fa', 'cs2-nuwa', 'cs2-hippolyta']],
+        ['pack-art-ragnarok', ['rg-freya', 'rg-hel-fa', 'rg-fenrir']],
+        ['pack-art', ['tk-other-lubu', 'tk-shu-guanyu-fa', 'tk-wu-sunquan']]].forEach(([art, ids], n) => {
+        const t = bar(15) + n * BEAT * 2;
+        const pulls = ids.map((id) => card(rip, id, { w: 300, x: 540, y: 540 }));
+        const pack = document.createElement('div');
+        pack.className = 'rip-pack';
+        pack.style.backgroundImage = `url('assets/packs/${art}.webp')`;
+        rip.appendChild(pack);
+        tl.fromTo(pack, { scale: 0.7, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.2, ease: 'back.out(2)' }, t);
+        tl.to(pack, { rotation: 3, duration: 0.05, repeat: 5, yoyo: true, ease: 'sine.inOut' }, t + 0.2);
+        tl.to(pack, { scale: 1.5, opacity: 0, duration: 0.2, ease: 'power2.in' }, t + 0.5);
+        flash(tl, t + 0.68, 0.4);
+        const mid = (ids.length - 1) / 2;
+        pulls.forEach((el, i) => {
+          const spread = i - mid;
+          tl.fromTo(el, { scale: 0.4, opacity: 0, x: 0, y: 0, rotation: 0 },
+            { scale: 1, opacity: 1, x: spread * (ids.length > 3 ? 160 : 230), y: Math.abs(spread) * 30, rotation: spread * 8, duration: 0.45, ease: 'back.out(1.6)' }, t + 0.68 + i * 0.03);
+          glint(tl, el.querySelector('.glint'), t + 1.0 + i * 0.05, 0.4);
+          if (n < 2) tl.to(el, { opacity: 0, scale: 0.9, duration: 0.12 }, t + BEAT * 2 - 0.12);
+        });
+        tl.to(pulls[Math.floor(mid)], { scale: 1.18, y: -24, duration: 0.4, ease: 'power2.out' }, t + 1.05);
+      });
+      rise(tl, '#free-big', bar(15) + 0.2, 0.5, 40);
 
-      // Bar 16: desktop and phone.
-      flash(tl, bar(16), 0.45);
-      screenIn(tl, '#sc-desk', bar(16), BAR, -1);
-      tl.fromTo('#sc-phone', { y: 240, rotationY: -30, opacity: 0 }, { y: 0, rotationY: -8, opacity: 1, duration: 0.8, ease: 'expo.out' }, bar(16) + 0.3);
-      tl.to('#sc-phone', { rotationY: -4, y: -14, duration: BAR - 1.1, ease: 'none' }, bar(16) + 1.1);
-      glint(tl, '#sc-phone .glint', bar(16) + 0.9, 1.0);
-      featureText(tl, '#t-phone', bar(16));
-
-      // Bars 17 and 18: the last attack, pushing in until it lands.
+      // Shot 11: the menu, the Play screen, a duel; then the same duel on a phone.
+      flash(tl, bar(16.5), 0.45);
+      tl.fromTo('#full-menu', { scale: 1.0 }, { scale: 1.06, duration: BEAT, ease: 'none' }, bar(16.5));
+      flash(tl, bar(16.75), 0.35);
+      tl.fromTo('#full-play', { scale: 1.0 }, { scale: 1.06, duration: BEAT, ease: 'none' }, bar(16.75));
       flash(tl, bar(17), 0.45);
-      tl.fromTo('#cam-end', { scale: 1.15, transformOrigin: '46% 55%' }, { scale: 1.6, duration: BAR * 2, ease: 'power2.in' }, bar(17));
+      push('#cam-start', bar(17), BAR, 1.3, 1.45);
+      tl.set('#sc-phone', { opacity: 0 }, bar(16.5));
+      tl.fromTo('#sc-phone', { y: 240, rotationY: -30, opacity: 0 }, { y: 0, rotationY: -8, opacity: 1, duration: 0.7, ease: 'expo.out' }, bar(17.5));
+      tl.to('#sc-phone', { rotationY: -4, y: -14, duration: BEAT * 2 - 0.7, ease: 'none' }, bar(17.5) + 0.7);
+      glint(tl, '#sc-phone .glint', bar(17.5) + 0.5, 0.8);
+      rise(tl, '#account-big', bar(16.5) + 0.2, 0.5, 40);
 
-      // Bars 19 and 20: end card.
-      flash(tl, bar(19), 0.95);
-      tl.fromTo('#end-bg', { scale: 1.1 }, { scale: 1.0, duration: BAR * 2, ease: 'power1.out' }, bar(19));
-      tl.fromTo('#end-wordmark .ch', { y: 60, opacity: 0, scale: 1.2 }, { y: 0, opacity: 1, scale: 1, duration: 0.5, ease: 'power3.out', stagger: 0.03 }, bar(19) + 0.12);
-      tl.fromTo('#end-rule', { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: 'power2.out' }, bar(19) + 0.6);
-      rise(tl, '#end-sub', bar(19) + BEAT);
-      rise(tl, '#end-url', bar(19) + BEAT * 2);
-      rise(tl, '#end-fine', bar(19) + BEAT * 3);
+      // Shot 12: four bosses on the half beat, then the last attack lands.
+      const BOSSES = ['tk-wei-caocao', 'rg-hel', 'gm-carmilla-crimson-host', 'fd-oru-tyrant-queen'];
+      BOSSES.forEach((id, i) => {
+        const el = document.createElement('div');
+        el.className = 'boss';
+        el.style.backgroundImage = `url('assets/art/${id}.webp')`;
+        $('#bosses').appendChild(el);
+        const t = bar(18) + i * HALF;
+        flash(tl, t, 0.4);
+        tl.set(el, { opacity: 1 }, t);
+        tl.fromTo(el, { scale: 1.18 }, { scale: 1.04, duration: HALF, ease: 'power3.out' }, t);
+      });
+      flash(tl, bar(18.5), 0.5);
+      tl.fromTo('#cam-end', { scale: 1.25, transformOrigin: '46% 55%' }, { scale: 1.7, duration: BEAT * 2, ease: 'power2.in' }, bar(18.5));
+
+      // Shot 13: title.
+      flash(tl, bar(19), 1);
+      tl.fromTo('#title-bg', { scale: 1.14 }, { scale: 1.0, duration: BAR * 2, ease: 'power1.out' }, bar(19));
+      tl.fromTo('#h-guanyu', { y: 120, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: 'expo.out' }, bar(19) + 0.05);
+      tl.fromTo('#h-persephone', { x: 140, y: 60, opacity: 0 }, { x: 0, y: 0, opacity: 1, duration: 0.8, ease: 'expo.out' }, bar(19) + 0.16);
+      tl.fromTo('#h-yutu', { x: -140, y: 60, opacity: 0 }, { x: 0, y: 0, opacity: 1, duration: 0.8, ease: 'expo.out' }, bar(19) + 0.16);
+      tl.to(['#h-guanyu', '#h-persephone', '#h-yutu'], { scale: 1.05, transformOrigin: '50% 100%', duration: BAR * 2 - 0.9, ease: 'none' }, bar(19) + 0.9);
+      tl.fromTo('#wordmark .ch', { y: 70, opacity: 0, scale: 1.25 }, { y: 0, opacity: 1, scale: 1, duration: 0.5, ease: 'power3.out', stagger: 0.035 }, bar(19) + BEAT - 0.3);
+      tl.fromTo('#title-rule', { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: 'power2.out' }, bar(19) + BEAT + 0.25);
+      rise(tl, '#title-sub', bar(19) + BEAT * 2);
+      rise(tl, '#title-url', bar(19) + BEAT * 2 + 0.15);
+      tl.to('#s-title', { opacity: 0, duration: 0.5, ease: 'power1.in' }, bar(21) - 0.5);
+
+      // Shot 14: after the title. Whoever is speaking is lit.
+      tl.fromTo('#after-bg', { scale: 1.08 }, { scale: 1.0, duration: BAR * 2, ease: 'none' }, bar(21));
+      tl.fromTo('#after-black', { opacity: 1 }, { opacity: 0, duration: 0.5 }, bar(21));
+      tl.set('#after-simayi', { filter: 'brightness(0.45) drop-shadow(0 20px 50px rgba(0,0,0,0.65))' }, bar(21));
+      say('#after-sub1', bar(21) + 0.4, bar(21) + 3.7);
+      tl.to('#after-yutu', { y: -18, duration: 0.16, repeat: 3, yoyo: true, ease: 'sine.inOut' }, bar(21) + 0.5);
+      tl.to('#after-yutu', { filter: 'brightness(0.45) drop-shadow(0 20px 50px rgba(0,0,0,0.65))', duration: 0.2 }, bar(21) + 3.75);
+      tl.to('#after-simayi', { filter: 'brightness(1) drop-shadow(0 20px 50px rgba(0,0,0,0.65))', duration: 0.2 }, bar(21) + 3.75);
+      tl.fromTo('#after-sub2', { opacity: 0 }, { opacity: 1, duration: 0.08 }, bar(21) + 3.95);
+      tl.set('#after-black', { opacity: 1 }, bar(21) + 5.1);
 
       window.__timelines = window.__timelines || {};
       window.__timelines['main'] = tl;
