@@ -1,4 +1,4 @@
-<!-- source-of-truth: scripts/showcase-match.ts, scripts/showcase-capture.mjs, src/dev/showcase.ts, trailer/ · last-verified: 2026-10-09 -->
+<!-- source-of-truth: scripts/showcase-match.ts, scripts/showcase-capture.mjs, scripts/trailer-capture.mjs, src/dev/showcase.ts, trailer/ · last-verified: 2026-12-11 -->
 
 # Trailers and showcase footage
 
@@ -46,7 +46,7 @@ OBS on a headed browser window (`--headed`, or the page opened by hand) also wor
 
 ## 3. Cut the trailer
 
-Each trailer is a HyperFrames project under `trailer/`. The first one is `trailer/teaser`, a 30-second cut built from:
+Each trailer is a HyperFrames project under `trailer/`. The current one is `trailer/launch` (section 4). The first was `trailer/teaser`, a 30-second cut from 1.9 built from:
 
 - three gameplay shots with captions;
 - a title card with a fan of card art;
@@ -65,8 +65,42 @@ npx hyperframes@0.8.143 render --output renders/teaser.mp4
 
 Rendering needs Chrome and FFmpeg (with ffprobe, which joining clips uses). `npx hyperframes doctor` checks both, and `npx hyperframes browser ensure` fetches the headless Chrome it prefers.
 
+## 4. The whole-game trailer and the vertical shorts
+
+`trailer/launch` holds the 2.0 trailer, a 64-second 16:9 cut that covers the whole game, and four 15-second 9:16 shorts cut from the same material (`cards`, `packs`, `story`, `bosses`). It uses three kinds of source:
+
+- **Duel footage**, filmed as in sections 1 and 2. The cut was made from `tk-vs-caocao` (seed 6 of `--a theme:theme-core-set-2-tk --b avatar:caocao`), filmed whole at `--speed 1 --fps 30`.
+- **Screens and card faces**, taken by `scripts/trailer-capture.mjs` from the running dev server. It opens the game on a throwaway save that owns every card and takes each main screen at 2560x1440, the phone layout of a few of them, and 40 card faces from the Card Showcase scene. Screens that need a set-up state (a Story map, a draft pick, a Gauntlet rung) open through the accessibility probe's fixtures. It needs Playwright where Node can find it; Playwright is not a dependency of the game.
+- **Art and sound from `public/`**: pack covers, Story portraits and backdrops, and the New sound style's music and effects.
+
+```
+npx tsx scripts/gen-art-manifest.ts          # a fresh clone needs this before the dev server shows art
+npm run dev
+npx tsx scripts/showcase-match.ts --a theme:theme-core-set-2-tk --b avatar:caocao --seeds 30 --name tk-vs-caocao
+node scripts/showcase-capture.mjs --name tk-vs-caocao --speed 1 --fps 30 --hold 4
+node scripts/trailer-capture.mjs             # writes showcase/trailer/stills and showcase/trailer/cards
+
+cd trailer/launch
+npm install
+node prepare.mjs                             # builds assets/, including one soundtrack per video
+npm run check
+npx hyperframes@0.8.143 render --output renders/darling-blades-trailer.mp4
+npx hyperframes@0.8.143 render -c compositions/short-cards.html --output renders/darling-blades-short-cards.mp4
+```
+
+How the project is laid out:
+
+- `index.html` is the 16:9 trailer. Each short is a small file under `compositions/` that names itself (`window.SHORT`) and loads `compositions/shorts.js`, which builds all four. `kit.css` and `kit.js` hold the look and the motion helpers both share. Paths inside `compositions/` are written from the project root; the renderer rewrites them.
+- **The cut follows the music.** The soundtrack is the game's `duel` track, 78.39 bpm, so one bar is 3.0616 seconds. Every shot starts on a bar line and the card runs land on the half beat. `kit.js` exports `BEAT` and `BAR`; the `data-start` values in `index.html` are bar multiples written out. A different track means a new `BEAT` and new `data-start` values.
+- **Sound is mixed by `prepare.mjs`** from `audio-cues.json`: the music, the game's own effects, and four synthesized hits (boom, whoosh, riser, tick), one mix per video. Move a shot and its cue moves with an edit to that file. The music and effects are the CC0 packs already listed in `docs/legal/README.md`; the trailer adds no new asset.
+- Footage shots pick their moment with `data-media-start`, as in the teaser. A new recording of a different game needs those six numbers retuned.
+- Card faces carry their real frame and text because they are captures of the game's own renderer, not the raw art.
+
+Cloud boxes render this at about 8 frames a second, so the trailer takes four minutes and a short one. For a 60 fps master, film the duel at `--fps 60` on a machine with a GPU and render with `--fps 60`.
+
 ## Copy and claims
 
 - Every on-screen claim must be true of the shipped game: card and set counts from `README.md`, the Gauntlet's rung count, the URL.
 - Check those numbers again before rendering a trailer for a new release.
+- Captions are plain statements of fact. They follow the README's writing rules (no dashes, no stacked fragments for drama, no stock trailer phrases), and every new line gets an adversarial read for AI tells before it is rendered. A flagged line is replaced with a plainer one.
 - Steam's own advice is to show gameplay within the first few seconds and to assume a muted autoplay. That is why the teaser opens on the board and every caption reads without sound.

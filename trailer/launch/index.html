@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Darling Blades trailer</title>
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="kit.css" />
+    <style>
+      html,
+      body,
+      #root {
+        width: 1920px;
+        height: 1080px;
+      }
+      .caption {
+        padding: 0 0 92px 110px;
+      }
+      .caption-plate {
+        max-width: 1500px;
+        padding: 22px 120px 24px 36px;
+      }
+      .caption-text {
+        font-size: 62px;
+      }
+      .caption-sub {
+        margin-top: 8px;
+        font-size: 34px;
+      }
+      /* Feature shots: a screen on one side, type on the other. */
+      .ftext {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 700px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 22px;
+      }
+      .ftext.left {
+        left: 110px;
+      }
+      .ftext.right {
+        right: 70px;
+      }
+      .ftext .kicker {
+        font-size: 24px;
+      }
+      .ftext .rule {
+        width: 420px;
+      }
+      .ftext .big {
+        font-size: 104px;
+      }
+      .ftext .sub {
+        font-size: 42px;
+        max-width: 680px;
+      }
+      .stage.right {
+        left: 800px;
+        top: 216px;
+        width: 1152px;
+        height: 648px;
+      }
+      .stage.left {
+        left: 50px;
+        top: 242px;
+        width: 1060px;
+        height: 596px;
+      }
+      /* Title and end cards. */
+      .title-block {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 96px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 20px;
+      }
+      .title-block.mid {
+        bottom: auto;
+        top: 330px;
+      }
+      .wordmark {
+        font-size: 168px;
+      }
+      .title-block .rule {
+        width: 620px;
+      }
+      .title-block .sub {
+        font-weight: 600;
+        font-size: 36px;
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+      }
+      .url {
+        display: block;
+        margin-top: 14px;
+        font-family: 'Inter', sans-serif;
+        font-weight: 800;
+        font-size: 58px;
+        letter-spacing: 0.03em;
+        color: var(--gold);
+      }
+      .fine {
+        display: block;
+        font-family: 'Inter', sans-serif;
+        font-weight: 500;
+        font-size: 30px;
+        color: var(--paper);
+      }
+      .heroine {
+        position: absolute;
+        bottom: -40px;
+        height: 1010px;
+      }
+      /* Card count. */
+      #slam {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 0;
+        height: 0;
+      }
+      .count {
+        position: absolute;
+        right: 120px;
+        top: 300px;
+        width: 820px;
+        text-align: right;
+      }
+      .count .num {
+        font-size: 250px;
+        font-variant-numeric: tabular-nums;
+      }
+      .count .big.word {
+        font-size: 92px;
+      }
+      /* Sets: the twelve booster covers. */
+      #packrow {
+        position: absolute;
+        left: 0;
+        top: 170px;
+        height: 520px;
+        display: flex;
+        gap: 36px;
+        padding-left: 140px;
+      }
+      .pack {
+        flex: none;
+        width: 400px;
+        height: 500px;
+        border-radius: 20px;
+        background-size: cover;
+        background-position: center;
+        border: 3px solid var(--gold-deep);
+        box-shadow: 0 30px 70px rgba(0, 0, 0, 0.7);
+      }
+      .below {
+        position: absolute;
+        left: 140px;
+        right: 140px;
+        bottom: 110px;
+        display: flex;
+        align-items: baseline;
+        gap: 40px;
+      }
+      .below .big {
+        font-size: 110px;
+      }
+      .below .sub {
+        font-size: 38px;
+      }
+      /* Pack opening. */
+      #rip {
+        position: absolute;
+        left: 540px;
+        top: 540px;
+        width: 0;
+        height: 0;
+      }
+      #rip-pack {
+        position: absolute;
+        left: -210px;
+        top: -262px;
+        width: 420px;
+        height: 525px;
+        border-radius: 22px;
+        background: url('assets/packs/pack-art-core-set-2.webp') center / cover;
+        border: 3px solid var(--gold);
+        box-shadow: 0 40px 90px rgba(0, 0, 0, 0.75), 0 0 70px rgba(242, 201, 109, 0.3);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="64.294" data-width="1920" data-height="1080" data-fps="30">
+      <audio id="mix" src="assets/audio/main.m4a" data-start="0" data-duration="64.294" data-track-index="3" data-volume="1"></audio>
+
+      <!-- Bar 0. Cold open: the board, mid-attack. -->
+      <div class="cam"><div class="cam-move" id="cam-open" data-layout-allow-overflow>
+        <video id="v-open" class="clip" src="assets/footage.mp4" muted playsinline data-start="0" data-duration="3.062" data-media-start="62.3" data-track-index="0"></video>
+      </div></div>
+
+      <!-- Bar 1. Title. -->
+      <section id="s-title" class="clip" data-start="3.062" data-duration="3.061" data-track-index="1">
+        <div class="bg bright" id="title-bg" style="background-image: url('assets/story/bg-mandate-sky.webp')"></div>
+        <img class="heroine" id="h-persephone" src="assets/story/pt-persephone-wry.webp" alt="" style="left: 170px" />
+        <img class="heroine" id="h-yutu" src="assets/story/pt-yutu-grin.webp" alt="" style="left: 1090px" />
+        <img class="heroine" id="h-guanyu" src="assets/story/pt-guanyu-fierce.webp" alt="" style="left: 620px; height: 1080px" />
+        <div class="shade floor"></div>
+        <div class="title-block">
+          <div class="wordmark" id="wordmark"></div>
+          <span class="rule center" id="title-rule"></span>
+          <span class="sub" id="title-sub">A single-player trading card game</span>
+        </div>
+      </section>
+
+      <!-- Bars 2 to 4. How a duel plays. -->
+      <div class="cam"><div class="cam-move" id="cam-mana" data-layout-allow-overflow>
+        <video id="v-mana" class="clip" src="assets/footage.mp4" muted playsinline data-start="6.123" data-duration="3.062" data-media-start="9.4" data-track-index="0"></video>
+      </div></div>
+      <section id="cap-mana" class="clip caption" data-start="6.3" data-duration="2.885" data-track-index="2">
+        <div class="caption-plate"><span class="caption-text">Five colors of mana</span></div>
+      </section>
+      <div class="cam"><div class="cam-move" id="cam-cast" data-layout-allow-overflow>
+        <video id="v-cast" class="clip" src="assets/footage.mp4" muted playsinline data-start="9.185" data-duration="3.061" data-media-start="43.2" data-track-index="0"></video>
+      </div></div>
+      <section id="cap-cast" class="clip caption" data-start="9.36" data-duration="2.886" data-track-index="2">
+        <div class="caption-plate"><span class="caption-text">Cast creatures and spells</span></div>
+      </section>
+      <div class="cam"><div class="cam-move" id="cam-attack" data-layout-allow-overflow>
+        <video id="v-attack" class="clip" src="assets/footage.mp4" muted playsinline data-start="12.246" data-duration="3.062" data-media-start="50.2" data-track-index="0"></video>
+      </div></div>
+      <section id="cap-attack" class="clip caption" data-start="12.42" data-duration="2.888" data-track-index="2">
+        <div class="caption-plate"><span class="caption-text">Attack with your creatures</span></div>
+      </section>
+
+      <!-- Bars 5 and 6. The card pool. -->
+      <section id="s-cards" class="clip" data-start="15.308" data-duration="6.123" data-track-index="1">
+        <div class="bg" id="cards-bg" style="background-image: url('assets/story/bg-moon-palace.webp')"></div>
+        <div class="shade"></div>
+        <div id="slam"></div>
+        <div class="count">
+          <span class="big gold num" id="count-num">0</span>
+          <span class="big word" id="count-word">cards</span>
+        </div>
+      </section>
+
+      <!-- Bar 7. The sets. -->
+      <section id="s-sets" class="clip" data-start="21.431" data-duration="3.062" data-track-index="1">
+        <div class="bg" style="background-image: url('assets/scenes/scene-shop.webp')"></div>
+        <div class="shade"></div>
+        <div id="packrow" data-layout-allow-overflow></div>
+        <div class="below">
+          <span class="big gold" id="sets-big">Twelve sets</span>
+          <span class="sub" id="sets-sub">Each with its own booster and mechanics</span>
+        </div>
+      </section>
+
+      <!-- Bar 8. Opening a pack. -->
+      <section id="s-packs" class="clip" data-start="24.493" data-duration="3.061" data-track-index="1">
+        <div class="bg" id="packs-bg" style="background-image: url('assets/scenes/scene-packopening.webp')"></div>
+        <div class="shade"></div>
+        <div id="rip" data-layout-allow-overflow><div id="rip-pack"></div></div>
+        <div class="ftext right" id="t-packs">
+          <span class="kicker">Packs</span>
+          <span class="rule"></span>
+          <span class="big">Open packs</span>
+          <span class="sub">Every pack lists its exact odds</span>
+        </div>
+      </section>
+
+      <!-- Bar 9. Deck building. -->
+      <section id="s-build" class="clip" data-start="27.554" data-duration="3.062" data-track-index="1">
+        <div class="bg" style="background-image: url('assets/scenes/scene-collection.webp')"></div>
+        <div class="shade"></div>
+        <div class="stage right"><div class="screen" id="sc-build"><img src="assets/ui/d-DeckBuilder.jpg" alt="" /><div class="glint"></div></div></div>
+        <div class="ftext left" id="t-build">
+          <span class="kicker">Decks</span>
+          <span class="rule"></span>
+          <span class="big">A deck of 40 spells</span>
+          <span class="sub">Plus a ten-land Warchest</span>
+        </div>
+      </section>
+
+      <!-- Bars 10 and 11. Story Mode. -->
+      <section id="s-story" class="clip" data-start="30.616" data-duration="6.123" data-track-index="1">
+        <div class="bg bright" id="story-bg" style="background-image: url('assets/story/bg-crater-dawn.webp')"></div>
+        <div class="shade"></div>
+        <img class="heroine" id="st-guanyu" src="assets/story/pt-guanyu-steady.webp" alt="" style="left: 980px; height: 1090px" />
+        <div class="stage right" id="story-stage"><div class="screen" id="sc-story"><img src="assets/ui/d-story-map.jpg" alt="" /><div class="glint"></div></div></div>
+        <div class="ftext left" id="t-story">
+          <span class="kicker">Story Mode</span>
+          <span class="rule"></span>
+          <span class="big gold">The Fallen Mandate</span>
+          <span class="sub">Act 1, with Guan Yu, Persephone or Yutu</span>
+        </div>
+      </section>
+
+      <!-- Bar 12. The Gauntlet. -->
+      <section id="s-gauntlet" class="clip" data-start="36.739" data-duration="3.062" data-track-index="1">
+        <div class="bg" style="background-image: url('assets/scenes/scene-gauntlet.webp')"></div>
+        <div class="shade"></div>
+        <div class="stage left"><div class="screen" id="sc-gauntlet"><img src="assets/ui/d-gauntlet.jpg" alt="" /><div class="glint"></div></div></div>
+        <div class="ftext right" id="t-gauntlet">
+          <span class="kicker">Avatar Gauntlet</span>
+          <span class="rule"></span>
+          <span class="big">28 bosses</span>
+          <span class="sub">The lineup reshuffles every day</span>
+        </div>
+      </section>
+
+      <!-- Bar 13. Draft. -->
+      <section id="s-draft" class="clip" data-start="39.801" data-duration="3.061" data-track-index="1">
+        <div class="bg" style="background-image: url('assets/scenes/scene-shop.webp')"></div>
+        <div class="shade"></div>
+        <div class="stage right"><div class="screen" id="sc-draft"><img src="assets/ui/d-draft.jpg" alt="" /><div class="glint"></div></div></div>
+        <div class="ftext left" id="t-draft">
+          <span class="kicker">Draft</span>
+          <span class="rule"></span>
+          <span class="big">Seven AI drafters</span>
+          <span class="sub">Pick 45 cards, then play three matches</span>
+        </div>
+      </section>
+
+      <!-- Bar 14. The Darlings format. -->
+      <section id="s-darlings" class="clip" data-start="42.862" data-duration="3.062" data-track-index="1">
+        <div class="bg" style="background-image: url('assets/scenes/scene-collection.webp')"></div>
+        <div class="shade"></div>
+        <div class="stage left"><div class="screen" id="sc-darlings"><img src="assets/ui/d-darlings79.jpg" alt="" /><div class="glint"></div></div></div>
+        <div class="ftext right" id="t-darlings">
+          <span class="kicker">Darlings format</span>
+          <span class="rule"></span>
+          <span class="big" style="font-size: 80px">One Darling leads the deck</span>
+          <span class="sub">A 79-card deck, one copy of each card</span>
+        </div>
+      </section>
+
+      <!-- Bar 15. The AI. -->
+      <div class="cam"><div class="cam-move" id="cam-ai" data-layout-allow-overflow>
+        <video id="v-ai" class="clip" src="assets/footage.mp4" muted playsinline data-start="45.924" data-duration="3.062" data-media-start="56.6" data-track-index="0"></video>
+      </div></div>
+      <section id="cap-ai" class="clip caption" data-start="46.1" data-duration="2.886" data-track-index="2">
+        <div class="caption-plate"><span class="caption-text">The AI gets no hidden information</span><span class="caption-sub">It plays from the same view you do</span></div>
+      </section>
+
+      <!-- Bar 16. Where it runs. -->
+      <section id="s-phone" class="clip" data-start="48.986" data-duration="3.061" data-track-index="1">
+        <div class="bg" style="background-image: url('assets/scenes/scene-mainmenu.webp')"></div>
+        <div class="shade"></div>
+        <div class="stage" style="left: 760px; top: 150px; width: 1100px; height: 619px"><div class="screen" id="sc-desk"><img src="assets/ui/d-Play.jpg" alt="" /><div class="glint"></div></div></div>
+        <div class="stage" style="left: 1010px; top: 590px; width: 800px; height: 370px"><div class="screen phone" id="sc-phone"><img src="assets/ui/p-duel-board.jpg" alt="" /><div class="glint"></div></div></div>
+        <div class="ftext left" id="t-phone">
+          <span class="kicker">Platforms</span>
+          <span class="rule"></span>
+          <span class="big">Desktop and phone</span>
+          <span class="sub">In a browser, or as a Windows app</span>
+        </div>
+      </section>
+
+      <!-- Bars 17 and 18. The finish. -->
+      <div class="cam"><div class="cam-move" id="cam-end" data-layout-allow-overflow>
+        <video id="v-end" class="clip" src="assets/footage.mp4" muted playsinline data-start="52.047" data-duration="6.123" data-media-start="73.2" data-track-index="0"></video>
+      </div></div>
+
+      <!-- Bars 19 and 20. End card. -->
+      <section id="s-end" class="clip" data-start="58.17" data-duration="6.124" data-track-index="1">
+        <div class="bg" id="end-bg" style="background-image: url('assets/story/bg-mandate-sky.webp'); filter: blur(4px) brightness(0.55) saturate(1.1)"></div>
+        <div class="shade"></div>
+        <div class="title-block mid">
+          <div class="wordmark" id="end-wordmark"></div>
+          <span class="rule center" id="end-rule"></span>
+          <span class="sub" id="end-sub">Free in your browser</span>
+          <span class="url" id="end-url">bladedarlings.com</span>
+          <span class="fine" id="end-fine">No account needed</span>
+        </div>
+      </section>
+
+      <div class="bars"></div>
+      <div class="flash" id="flash"></div>
+    </div>
+    <script src="kit.js"></script>
+    <script>
+      const { BEAT, BAR, $, $$, wordmark, card, flash, wipe, rise, glint, screenIn, featureText } = Kit;
+      const bar = (n) => n * BAR;
+      wordmark($('#wordmark'));
+      wordmark($('#end-wordmark'));
+
+      const tl = gsap.timeline({ paused: true });
+
+      // Footage shots push in on the middle of the board, where the cards are.
+      const push = (id, t, len, from, to, origin = '46% 58%') =>
+        tl.fromTo(id, { scale: from, transformOrigin: origin }, { scale: to, duration: len, ease: 'none' }, t);
+      const caption = (id, t, len) => {
+        tl.fromTo(`${id} .caption-plate`, { x: -70, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: 'power3.out' }, t);
+        tl.to(`${id} .caption-plate`, { opacity: 0, duration: 0.22, ease: 'power2.in' }, t + len - 0.24);
+      };
+
+      // Bar 0: cold open.
+      push('#cam-open', 0, BAR, 1.28, 1.5);
+
+      // Bar 1: title. The three Story heroines stand behind the name.
+      flash(tl, bar(1));
+      tl.fromTo('#title-bg', { scale: 1.14 }, { scale: 1.0, duration: BAR, ease: 'power1.out' }, bar(1));
+      tl.fromTo('#h-guanyu', { y: 120, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: 'expo.out' }, bar(1) + 0.05);
+      tl.fromTo('#h-persephone', { x: 140, y: 60, opacity: 0 }, { x: 0, y: 0, opacity: 1, duration: 0.8, ease: 'expo.out' }, bar(1) + 0.16);
+      tl.fromTo('#h-yutu', { x: -140, y: 60, opacity: 0 }, { x: 0, y: 0, opacity: 1, duration: 0.8, ease: 'expo.out' }, bar(1) + 0.16);
+      tl.to(['#h-guanyu', '#h-persephone', '#h-yutu'], { scale: 1.035, transformOrigin: '50% 100%', duration: BAR - 0.9, ease: 'none' }, bar(1) + 0.9);
+      tl.fromTo('#wordmark .ch', { y: 70, opacity: 0, scale: 1.25 }, { y: 0, opacity: 1, scale: 1, duration: 0.5, ease: 'power3.out', stagger: 0.035 }, bar(1) + BEAT - 0.3);
+      tl.fromTo('#title-rule', { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: 'power2.out' }, bar(1) + BEAT + 0.25);
+      rise(tl, '#title-sub', bar(1) + BEAT + 0.4);
+
+      // Bars 2 to 4: the duel.
+      flash(tl, bar(2), 0.45);
+      push('#cam-mana', bar(2), BAR, 1.18, 1.3, '40% 70%');
+      caption('#cap-mana', 6.3, 2.885);
+      push('#cam-cast', bar(3), BAR, 1.3, 1.18, '52% 45%');
+      caption('#cap-cast', 9.36, 2.886);
+      push('#cam-attack', bar(4), BAR, 1.22, 1.42);
+      caption('#cap-attack', 12.42, 2.888);
+
+      // Bars 5 and 6: sixteen cards land on the half beat while the count runs up.
+      flash(tl, bar(5));
+      const CAST = ['tk-shu-guanyu', 'gk-zeus', 'rg-hel', 'cf-titania-silver-court', 'ac-artoria-once-future', 'gm-carmilla-crimson-host', 'dt-glass-coffin-queen',
+        'yn-kitsune-neon-tyrant', 'sd-bastet-mistress-of-the-ninth-return', 'sb-eclipse-red-queen', 'dd-mother-hydra', 'fd-oru-tyrant-queen', 'cs2-yutu', 'tk-wei-caocao',
+        'cs2-hippolyta', 'gk-zeus-fa'];
+      const slam = $('#slam');
+      const HALF = BEAT / 2;
+      CAST.forEach((id, i) => {
+        const el = card(slam, id, { w: 540, x: 640, y: 540 });
+        const t = bar(5) + i * HALF;
+        const tilt = ((i * 37) % 11) - 5;
+        tl.fromTo(el, { scale: 1.7, opacity: 0, rotation: tilt * 3 }, { scale: 1, opacity: 1, rotation: tilt, duration: 0.2, ease: 'power4.out' }, t);
+        glint(tl, el.querySelector('.glint'), t + 0.05, 0.3);
+        // Once the next card lands, this one slides back into the pile.
+        if (i < CAST.length - 1) tl.to(el, { x: -250, scale: 0.8, rotation: tilt - 6, filter: 'brightness(0.6)', duration: 0.28, ease: 'power2.out' }, t + HALF);
+        if (i < CAST.length - 2) tl.to(el, { x: -440, scale: 0.64, rotation: tilt - 11, filter: 'brightness(0.38)', duration: 0.28, ease: 'power2.out' }, t + HALF * 2);
+        if (i < CAST.length - 3) tl.to(el, { x: -560, opacity: 0, duration: 0.25, ease: 'power2.in' }, t + HALF * 3);
+      });
+      tl.fromTo('#cards-bg', { scale: 1.1 }, { scale: 1.0, duration: BAR * 2, ease: 'none' }, bar(5));
+      const counter = { n: 0 };
+      const numEl = $('#count-num');
+      tl.to(counter, { n: 1898, duration: BAR * 2 - HALF * 2, ease: 'power2.inOut', onUpdate: () => { numEl.textContent = Math.round(counter.n).toLocaleString('en-US'); } }, bar(5));
+      tl.fromTo('#count-num', { scale: 1.12 }, { scale: 1, duration: 0.35, ease: 'back.out(3)', transformOrigin: '100% 50%' }, bar(7) - HALF * 2);
+      rise(tl, '#count-word', bar(5) + 0.2);
+
+      // Bar 7: the twelve boosters slide past.
+      flash(tl, bar(7), 0.45);
+      const PACKS = ['pack-art', 'pack-art-ragnarok', 'pack-art-celtic-fae', 'pack-art-arthurian-court', 'pack-art-gothic-monsters', 'pack-art-dark-tales',
+        'pack-art-yokai-nights', 'pack-art-sands-of-the-duat', 'pack-art-starborne', 'pack-art-drowned-deep', 'pack-art-first-dawn', 'pack-art-core-set-2'];
+      for (const name of PACKS) {
+        const el = document.createElement('div');
+        el.className = 'pack';
+        el.style.backgroundImage = `url('assets/packs/${name}.webp')`;
+        $('#packrow').appendChild(el);
+      }
+      tl.fromTo('#packrow', { x: 0 }, { x: -(12 * 436 - 1920 + 280), duration: BAR, ease: 'power1.inOut' }, bar(7));
+      tl.fromTo('#packrow .pack', { y: 80, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: 'power3.out', stagger: 0.03 }, bar(7));
+      wipe(tl, '#sets-big', bar(7) + 0.15);
+      rise(tl, '#sets-sub', bar(7) + 0.5);
+
+      // Bar 8: a pack shakes, bursts, and five cards fan out.
+      flash(tl, bar(8), 0.45);
+      const PULLS = ['cs2-circe', 'cs2-cerberus', 'cs2-yutu-fa', 'cs2-nuwa', 'cs2-hippolyta'];
+      const rip = $('#rip');
+      const pulls = PULLS.map((id) => card(rip, id, { w: 300 }));
+      rip.appendChild($('#rip-pack'));
+      tl.fromTo('#rip-pack', { scale: 0.7, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.35, ease: 'back.out(2)' }, bar(8));
+      tl.to('#rip-pack', { rotation: 3, duration: 0.07, repeat: 7, yoyo: true, ease: 'sine.inOut' }, bar(8) + 0.4);
+      tl.to('#rip-pack', { scale: 1.5, opacity: 0, duration: 0.3, ease: 'power2.in' }, bar(8) + BEAT + 0.08);
+      flash(tl, bar(8) + BEAT + 0.3, 0.5);
+      pulls.forEach((el, i) => {
+        const spread = i - 2;
+        tl.fromTo(el, { scale: 0.4, opacity: 0, x: 0, y: 0, rotation: 0 },
+          { scale: 1, opacity: 1, x: spread * 160, y: Math.abs(spread) * 30, rotation: spread * 8, duration: 0.6, ease: 'back.out(1.6)' }, bar(8) + BEAT + 0.3 + i * 0.05);
+        glint(tl, el.querySelector('.glint'), bar(8) + BEAT * 2 + i * 0.08, 0.5);
+      });
+      tl.to(pulls[2], { scale: 1.22, y: -30, duration: 0.5, ease: 'power2.out' }, bar(8) + BEAT * 2.4);
+      featureText(tl, '#t-packs', bar(8));
+
+      // Bar 9: deck builder.
+      flash(tl, bar(9), 0.45);
+      screenIn(tl, '#sc-build', bar(9), BAR, -1);
+      featureText(tl, '#t-build', bar(9));
+
+      // Bars 10 and 11: Story Mode. Guan Yu first, then the map.
+      flash(tl, bar(10), 0.75);
+      tl.fromTo('#story-bg', { scale: 1.16 }, { scale: 1.0, duration: BAR * 2, ease: 'power1.out' }, bar(10));
+      tl.fromTo('#st-guanyu', { x: 160, opacity: 0 }, { x: 0, opacity: 1, duration: 0.8, ease: 'expo.out' }, bar(10) + 0.05);
+      tl.to('#st-guanyu', { scale: 1.04, transformOrigin: '50% 100%', duration: BAR - 0.9, ease: 'none' }, bar(10) + 0.85);
+      tl.to('#st-guanyu', { x: 520, opacity: 0, duration: 0.45, ease: 'power2.in' }, bar(11) - 0.3);
+      featureText(tl, '#t-story', bar(10));
+      tl.set('#sc-story', { opacity: 0 }, bar(10));
+      screenIn(tl, '#sc-story', bar(11), BAR, -1);
+
+      // Bars 12 to 14: Gauntlet, Draft, Darlings.
+      flash(tl, bar(12), 0.45);
+      screenIn(tl, '#sc-gauntlet', bar(12), BAR, 1);
+      featureText(tl, '#t-gauntlet', bar(12));
+      flash(tl, bar(13), 0.45);
+      screenIn(tl, '#sc-draft', bar(13), BAR, -1);
+      featureText(tl, '#t-draft', bar(13));
+      flash(tl, bar(14), 0.45);
+      screenIn(tl, '#sc-darlings', bar(14), BAR, 1);
+      featureText(tl, '#t-darlings', bar(14));
+
+      // Bar 15: the AI's turn.
+      flash(tl, bar(15), 0.45);
+      push('#cam-ai', bar(15), BAR, 1.3, 1.2, '50% 35%');
+      caption('#cap-ai', 46.1, 2.886);
+
+      // Bar 16: desktop and phone.
+      flash(tl, bar(16), 0.45);
+      screenIn(tl, '#sc-desk', bar(16), BAR, -1);
+      tl.fromTo('#sc-phone', { y: 240, rotationY: -30, opacity: 0 }, { y: 0, rotationY: -8, opacity: 1, duration: 0.8, ease: 'expo.out' }, bar(16) + 0.3);
+      tl.to('#sc-phone', { rotationY: -4, y: -14, duration: BAR - 1.1, ease: 'none' }, bar(16) + 1.1);
+      glint(tl, '#sc-phone .glint', bar(16) + 0.9, 1.0);
+      featureText(tl, '#t-phone', bar(16));
+
+      // Bars 17 and 18: the last attack, pushing in until it lands.
+      flash(tl, bar(17), 0.45);
+      tl.fromTo('#cam-end', { scale: 1.15, transformOrigin: '46% 55%' }, { scale: 1.6, duration: BAR * 2, ease: 'power2.in' }, bar(17));
+
+      // Bars 19 and 20: end card.
+      flash(tl, bar(19), 0.95);
+      tl.fromTo('#end-bg', { scale: 1.1 }, { scale: 1.0, duration: BAR * 2, ease: 'power1.out' }, bar(19));
+      tl.fromTo('#end-wordmark .ch', { y: 60, opacity: 0, scale: 1.2 }, { y: 0, opacity: 1, scale: 1, duration: 0.5, ease: 'power3.out', stagger: 0.03 }, bar(19) + 0.12);
+      tl.fromTo('#end-rule', { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: 'power2.out' }, bar(19) + 0.6);
+      rise(tl, '#end-sub', bar(19) + BEAT);
+      rise(tl, '#end-url', bar(19) + BEAT * 2);
+      rise(tl, '#end-fine', bar(19) + BEAT * 3);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines['main'] = tl;
+    </script>
+  </body>
+</html>
