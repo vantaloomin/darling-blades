@@ -31,8 +31,10 @@ window.Kit = (() => {
     tl.fromTo(sel, { clipPath: 'inset(0 100% 0 0)', x: -30 }, { clipPath: 'inset(0 0% 0 0)', x: 0, duration: dur, ease: 'power3.out' }, t);
   const rise = (tl, sel, t, dur = 0.5, y = 26) =>
     tl.fromTo(sel, { y, opacity: 0 }, { y: 0, opacity: 1, duration: dur, ease: 'power3.out' }, t);
+  // `x: 0` matters: the stylesheet parks the band off the left edge with a translate, and without
+  // clearing it the sweep would start that far back and stop in the middle of the card.
   const glint = (tl, sel, t, dur = 0.9) =>
-    tl.fromTo(sel, { xPercent: -120 }, { xPercent: 120, duration: dur, ease: 'power1.inOut' }, t);
+    tl.fromTo(sel, { x: 0, xPercent: -120 }, { x: 0, xPercent: 120, duration: dur, ease: 'power1.inOut' }, t);
   /** A game screen swings in tilted, then drifts for the rest of its shot. */
   function screenIn(tl, sel, t, len, side = 1) {
     tl.fromTo(sel, { rotationY: side * 34, rotationX: 8, y: 160, z: -300, opacity: 0 },
