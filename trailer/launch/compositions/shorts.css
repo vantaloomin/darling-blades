@@ -1,0 +1,154 @@
+/* Vertical shorts, 1080x1920. Type stays inside the middle band that phone apps leave clear. */
+html,
+body,
+#root {
+  width: 1080px;
+  height: 1920px;
+}
+.top {
+  position: absolute;
+  left: 70px;
+  right: 70px;
+  top: 250px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+.top .kicker {
+  font-size: 34px;
+}
+.top .big {
+  font-size: 118px;
+}
+.top .big.num {
+  font-size: 190px;
+  font-variant-numeric: tabular-nums;
+}
+.low {
+  position: absolute;
+  left: 70px;
+  right: 70px;
+  top: 1270px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+.low .big {
+  font-size: 104px;
+}
+.low .sub {
+  font-size: 48px;
+}
+.low .rule {
+  width: 420px;
+}
+.panel {
+  position: absolute;
+  inset: 0;
+}
+.spot {
+  position: absolute;
+  left: 540px;
+  top: 1010px;
+  width: 0;
+  height: 0;
+}
+.portrait {
+  position: absolute;
+  left: 50%;
+  bottom: 180px;
+  height: 1540px;
+  transform: translateX(-50%);
+}
+.boss {
+  position: absolute;
+  left: -410px;
+  top: -560px;
+  width: 820px;
+  height: 1025px;
+  border-radius: 26px;
+  border: 4px solid var(--gold);
+  background-size: cover;
+  background-position: center top;
+  box-shadow: 0 40px 90px rgba(0, 0, 0, 0.8);
+}
+.boss-name {
+  position: absolute;
+  left: -470px;
+  top: 500px;
+  width: 940px;
+  text-align: center;
+  font-size: 64px;
+}
+.packgrid {
+  position: absolute;
+  left: 105px;
+  top: 560px;
+  width: 870px;
+  display: grid;
+  grid-template-columns: repeat(4, 195px);
+  gap: 30px;
+}
+.packgrid .pack {
+  width: 195px;
+  height: 244px;
+  border-radius: 14px;
+  background-size: cover;
+  background-position: center;
+  border: 2px solid var(--gold-deep);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7);
+}
+.bigpack {
+  position: absolute;
+  left: -300px;
+  top: -375px;
+  width: 600px;
+  height: 750px;
+  border-radius: 30px;
+  background-size: cover;
+  background-position: center;
+  border: 4px solid var(--gold);
+  box-shadow: 0 50px 110px rgba(0, 0, 0, 0.8), 0 0 90px rgba(242, 201, 109, 0.3);
+}
+.vstage {
+  position: absolute;
+  left: 60px;
+  top: 640px;
+  width: 960px;
+  height: 444px;
+  perspective: 1800px;
+}
+.endcard {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 640px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+}
+.endcard .wordmark {
+  font-size: 150px;
+  line-height: 1.05;
+}
+.endcard .rule {
+  width: 520px;
+}
+.endcard .sub {
+  font-weight: 600;
+  font-size: 40px;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+}
+.endcard .url {
+  display: block;
+  font-family: 'Inter', sans-serif;
+  font-weight: 800;
+  font-size: 68px;
+  color: var(--gold);
+}

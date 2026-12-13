@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>Darling Blades short: packs</title>
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="kit.css" />
+    <link rel="stylesheet" href="compositions/shorts.css" />
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="15.308" data-width="1080" data-height="1920" data-fps="30">
+      <audio id="mix" src="assets/audio/short-packs.m4a" data-start="0" data-duration="15.308" data-track-index="3" data-volume="1"></audio>
+      <section id="stage" class="clip" data-start="0" data-duration="15.308" data-track-index="1"></section>
+      <div class="bars"></div>
+      <div class="flash" id="flash"></div>
+    </div>
+    <script>
+      // shorts.js builds this short and registers its timeline on window.__timelines['main'].
+      window.__timelines = window.__timelines || {};
+      window.SHORT = 'packs';
+    </script>
+    <script src="kit.js"></script>
+    <script src="compositions/shorts.js"></script>
+  </body>
+</html>
