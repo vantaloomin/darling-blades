@@ -4,7 +4,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { SIGNAL_FIELDS, SIGNAL_SETTINGS_FIELDS } from '../../src/meta/playSignals';
 import { STATS_NOTICE_VERSION } from '../../src/meta/statsNotice';
 import { signalsAllowed, type SignalsGateInput } from '../../src/net/signalsGate';
-import { modalShellLayout } from '../../src/ui/layout';
+import { ANDROID_BARS_FIXTURE, SHORT_SCREEN_FIXTURE } from '../../src/platform/screenFixtures';
+import { resolveScreenMetrics } from '../../src/platform/screenMetrics';
+import { isRectContained, modalShellLayout } from '../../src/ui/layout';
 import {
   STATS_CARDS_EXTRA_LINE,
   STATS_CARDS_FIELD_LINES,
@@ -14,6 +16,7 @@ import {
   STATS_NEVER_SENT_TITLE,
   STATS_NOTICE_BODY_ASSURANCE,
   STATS_NOTICE_BODY_LEAD,
+  STATS_NOTICE_COMPACT_WIDTH,
   STATS_NOTICE_CONTINUE_LABEL,
   STATS_NOTICE_COPY,
   STATS_NOTICE_LAYOUT,
@@ -35,8 +38,10 @@ import {
   menuArrivalSteps,
   stampStatsNotice,
   statsNoticeBodyStack,
+  statsNoticeColumns,
   statsNoticeContentWidth,
   statsNoticeFooterCenters,
+  statsNoticeFrame,
   statsNoticeLabelWrapWidth,
   statsNoticeNoteText,
   statsNoticeOwed,
@@ -568,6 +573,50 @@ describe('the first-run dialog layout', () => {
     });
   const layout = shellFor(ROOMY);
   const content = layout.contentBounds;
+
+  it.each([ANDROID_BARS_FIXTURE, SHORT_SCREEN_FIXTURE])('keeps actions clear of the disclosure with browser bars ($name)', (fixture) => {
+    const { content: area } = resolveScreenMetrics(fixture);
+    for (const body of BODIES) {
+      const frame = statsNoticeFrame(statsNoticeBodyStack(body).height, STATS_NOTICE_COMPACT_WIDTH, area.width, area.height);
+      const shell = modalShellLayout({ ...frame, x: area.x + area.width / 2, y: area.y + area.height / 2, hasClose: false });
+      expect(isRectContained(shell.panel, area)).toBe(true);
+      if (!frame.split) {
+        expect(fixture).toBe(SHORT_SCREEN_FIXTURE);
+        expect(shell.contentBounds.height).toBeGreaterThanOrEqual(statsNoticeBodyStack(body).height);
+        continue;
+      }
+      // Largest text, including the long label seen under a browser opt-out.
+      const labelWidth = 240, labelHeight = 23;
+      const cols = statsNoticeColumns(shell.contentBounds, shell.footerTrack, labelWidth);
+      const { copy, centerX, width, labelBottom, toggleY, secondaryY } = cols;
+      expect(isRectContained(copy, shell.panel)).toBe(true);
+      expect(copy.height).toBeGreaterThanOrEqual(3 * labelHeight);
+      expect(copy.width).toBeGreaterThan(0);
+      const x = centerX - width / 2;
+      expect(copy.x + copy.width).toBeLessThan(x);
+      expect(width).toBeGreaterThanOrEqual(labelWidth);
+      const height = theme.control.minHitHeight;
+      const rows = [
+        { x, width, height: labelHeight, y: labelBottom - labelHeight },
+        { x, width, height, y: toggleY - height / 2 },
+        { x, width, height, y: secondaryY - height / 2 },
+        { x, width, height, y: shell.footerTrack.y },
+      ];
+      for (const [i, row] of rows.entries()) {
+        expect(isRectContained(row, shell.panel)).toBe(true);
+        if (i > 0) expect(row.y - (rows[i - 1].y + rows[i - 1].height)).toBeGreaterThanOrEqual(STATS_NOTICE_LAYOUT.minControlGap);
+      }
+    }
+  });
+
+  it('keeps the disclosure and optional note in one stack when there is enough room', () => {
+    for (const body of BODIES) {
+      const stack = statsNoticeBodyStack(body);
+      const frame = statsNoticeFrame(stack.height, STATS_NOTICE_COMPACT_WIDTH, 900, 580);
+      expect(frame.split).toBe(false);
+      expect(modalShellLayout(frame).contentBounds.height).toBeGreaterThanOrEqual(stack.height);
+    }
+  });
 
   it('fits the design canvas and its title-safe frame, however the body wraps', () => {
     for (const body of BODIES) {

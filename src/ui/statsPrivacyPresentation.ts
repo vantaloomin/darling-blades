@@ -27,7 +27,8 @@
  */
 
 import type { CardsField, DuelField, HeartbeatField } from '../meta/playSignals';
-import { modalShellLayout } from './layout';
+import { COMPACT } from './compactLayout';
+import { modalShellLayout, type Rect } from './layout';
 import { theme } from './theme';
 
 // ---------------------------------------------------------------------------
@@ -599,6 +600,43 @@ export function statsNoticeShellHeight(
  * 760, and never taller than the phone's content box.
  */
 export const STATS_NOTICE_COMPACT_WIDTH = 540;
+
+/** Keep the original stack whenever all its measured content fits. */
+export function statsNoticeFrame(stackHeight: number, dialogWidth: number, maxWidth: number, maxHeight: number) {
+  const wanted = statsNoticeShellHeight(stackHeight, dialogWidth, Infinity);
+  const split = wanted > maxHeight;
+  return {
+    split,
+    width: split ? Math.min(maxWidth, STATS_NOTICE_LAYOUT.width) : dialogWidth,
+    height: Math.min(wanted, maxHeight),
+  };
+}
+
+/**
+ * When the full stack would run into the footer, use the available landscape
+ * width instead. Keep the three controls together on the right, leaving the
+ * entire left column below the title for the disclosure and any browser note.
+ */
+export function statsNoticeColumns(content: Rect, footer: Rect, labelWidth: number) {
+  const gap = COMPACT.gap;
+  const width = Math.max(COMPACT.columnW, labelWidth);
+  const x = footer.x + footer.width - width;
+  const pitch = STATS_NOTICE_LAYOUT.rowHeight + gap;
+  const primaryY = footer.y + footer.height / 2;
+  const toggleY = primaryY - 2 * pitch;
+  return {
+    copy: {
+      x: content.x, y: content.y,
+      width: x - content.x - theme.space(6),
+      height: footer.y + footer.height - content.y,
+    },
+    width,
+    centerX: x + width / 2,
+    labelBottom: toggleY - STATS_NOTICE_LAYOUT.rowHeight / 2 - gap,
+    toggleY,
+    secondaryY: primaryY - pitch,
+  };
+}
 
 /** The On/Off control, right-aligned to the content rect's right edge. */
 export function statsNoticeToggleCenterX(contentRight: number, hitWidth: number): number {

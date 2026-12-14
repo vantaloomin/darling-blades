@@ -5,7 +5,7 @@ import { convertUnmodifiedStarter } from './deckRepair';
 import { grantDeckCards } from './Economy';
 import { assignDraftPersonas } from './draftPicker';
 import { dayStringFromTimestamp, freshDailyState } from './Quests';
-import { freshLimitedState, type LimitedDeckStyle, type LimitedState } from './Limited';
+import { DRAFT_PACKS, DRAFT_SEATS, freshLimitedState, type LimitedDeckStyle, type LimitedRun, type LimitedState } from './Limited';
 import { isReplayLog, REPLAY_CAP, type ReplayLog } from './Replay';
 import { normalizeDarlingsFields } from './darlings';
 import { parseVariantKey, PLAIN_VARIANT, variantKey } from './variants';
@@ -500,6 +500,82 @@ export function freshSave(now: number): SaveData {
   };
 }
 
+/**
+ * Both local storage and save codes must be usable by the first achievement
+ * sync, before any scene has a chance to repair a profile. Walk only fields
+ * declared by the fresh profile, never arbitrary extra keys in the input.
+ * Deck, replay and story normalization remains the migration's job.
+ */
+export function hasCompleteSaveShape(save: SaveData, source?: Record<string, unknown>): boolean {
+  if (save.version !== CURRENT_SAVE_VERSION || !matchesProfile(save, freshSave(0))) return false;
+  // A current profile should never silently lose a deck during normalization.
+  // Deck legality and ownership still belong to the builder's repair flow.
+  const decks = source?.version === CURRENT_SAVE_VERSION ? source.decks : save.decks;
+  if (!Array.isArray(decks) || !decks.every((deck) => isRecord(deck)
+    && typeof deck.id === 'string' && typeof deck.name === 'string' && stringList(deck.cards))) return false;
+  const tower = save.gauntlet.run;
+  return save.story.unlockedCharacterIds.length > 0
+    && (!tower || [tower.rung, tower.startedAt, tower.seed].every(Number.isFinite))
+    && stringList(save.achievements.unlocked) && stringList(save.achievements.claimed)
+    && stringList(save.achievements.pinned)
+    && validLimitedRun(save.limited.activeRun)
+    && save.limited.history.every((entry) => isRecord(entry) && (entry.mode === 'draft' || entry.mode === 'sealed'))
+    && Object.values(save.collection).every(Number.isFinite)
+    && Object.values(save.collectionVariants).every((counts) => isRecord(counts) && Object.values(counts).every(Number.isFinite));
+}
+
+function stringList(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string');
+}
+
+/** Validate the containers read when resuming a draft or settling a match. */
+function validLimitedRun(run: LimitedRun | null): boolean {
+  if (run === null) return true;
+  if (run.mode !== 'draft' || typeof run.id !== 'string' || !['draft', 'build', 'matches'].includes(run.status)
+    || ![run.seed, run.startedAt, run.wins, run.losses, run.matchIndex].every(Number.isFinite)
+    || !stringList(run.pool) || !stringList(run.deck)
+    || !Array.isArray(run.opponentSeeds) || !run.opponentSeeds.every(Number.isFinite)
+    || !Array.isArray(run.opponentDecks) || !run.opponentDecks.every(stringList)) return false;
+  const draft = run.draft;
+  if (!draft) return run.status !== 'draft';
+  const seats = (rows: unknown) => Array.isArray(rows) && rows.length === DRAFT_SEATS && rows.every(stringList);
+  return stringList(draft.personaIds) && seats(draft.picks) && seats(draft.currentPacks)
+    && Array.isArray(draft.packs) && draft.packs.length === DRAFT_PACKS && draft.packs.every(seats)
+    && [draft.seed, draft.packIndex, draft.pickIndex].every(Number.isFinite)
+    && typeof draft.completed === 'boolean' && validDraftVariants(draft);
+}
+
+/** Premium variants travel with the cards, including on the next pack change. */
+function validDraftVariants(draft: NonNullable<LimitedRun['draft']>): boolean {
+  const { packVariants, currentPackVariants, pickVariants } = draft;
+  if (!packVariants && !currentPackVariants && !pickVariants) return true;
+  const aligned = (row: unknown, cards: string[]) => Array.isArray(row) && row.length === cards.length
+    && row.every((v) => isRecord(v) && typeof v.frame === 'string' && typeof v.holo === 'string');
+  const round = (rows: unknown, packs: string[][]) => Array.isArray(rows) && rows.length === packs.length
+    && rows.every((row, seat) => aligned(row, packs[seat]));
+  return aligned(pickVariants, draft.picks[0]) && round(currentPackVariants, draft.currentPacks)
+    && Array.isArray(packVariants) && packVariants.length === draft.packs.length
+    && packVariants.every((rows, i) => round(rows, draft.packs[i]));
+}
+
+function matchesProfile(value: unknown, expected: unknown, key?: string): boolean {
+  if (expected === null) {
+    // A run or daily challenge can be in progress. Other nullable defaults
+    // are the selected ids and day strings.
+    if (value === null) return true;
+    return key === 'run' || key === 'activeRun' || key === 'daily' ? isRecord(value) : typeof value === 'string';
+  }
+  if (Array.isArray(expected)) {
+    // Daily quests have a populated template. Empty lists have no template.
+    return Array.isArray(value) && (!expected.length || value.every((item) => matchesProfile(item, expected[0])));
+  }
+  if (isRecord(expected)) {
+    return isRecord(value) && Object.entries(expected).every(([field, sample]) =>
+      Object.hasOwn(value, field) && matchesProfile(value[field], sample, field));
+  }
+  return typeof expected === 'number' ? Number.isFinite(value) : typeof value === typeof expected;
+}
+
 type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 const KEY = 'darlingblades.save.v1';
@@ -512,8 +588,8 @@ const LEGACY_KEY = 'waifutcg.save.v1';
 /**
  * The storage slot that keeps the last save blob the game could not read, so
  * a damaged save, or one a migration bug threw on, is never simply written
- * over by the fresh save that replaces it. Written only on load, never read by
- * the game; it exists so the blob can still be recovered by hand.
+ * over by the fresh save that replaces it. Verified on load so the blob can
+ * still be recovered by hand.
  */
 export const UNREADABLE_SAVE_KEY = 'darlingblades.save.unreadable';
 
@@ -523,31 +599,45 @@ export const UNREADABLE_SAVE_KEY = 'darlingblades.save.unreadable';
  * - `ok`: a save loaded, or there was none (a first launch).
  * - `recovered`: a save was there but could not be read. It was copied to
  *   `UNREADABLE_SAVE_KEY` and play continues on a fresh save.
+ * - `unavailable`: storage could not be read. The slot may contain a save.
+ * - `backup-failed`: a copy of an unreadable save could not be verified.
+ *   Leave the original in place and offer its raw contents for download.
  * - `newer`: the save was written by a newer build than this one (a rollback,
  *   an old cached tab, an older desktop install). Nothing may be written,
  *   because this build would replace the newer save with a fresh one; the boot
  *   layer stops and says so.
  */
-export type SaveLoadStatus = 'ok' | 'recovered' | 'newer';
+export type SaveLoadStatus = 'ok' | 'recovered' | 'newer' | 'unavailable' | 'backup-failed';
+
+type LoadResult = { data: SaveData; status: SaveLoadStatus; unbackedSave?: string };
 
 /**
  * Single versioned JSON blob in localStorage; debounced writes. A missing save
- * starts fresh; an unreadable one starts fresh after a copy is kept; a newer
- * one makes this manager read-only (see `SaveLoadStatus`). Storage is injected
- * so tests run headless with a plain object.
+ * starts fresh. An unreadable one starts fresh only after a copy is verified.
+ * An unresolved load makes this manager read-only (see `SaveLoadStatus`).
+ * Storage is injected so tests run headless with a plain object.
  */
 export class SaveManager {
   readonly data: SaveData;
   /** What the load found. Read once at boot. */
   readonly loadStatus: SaveLoadStatus;
+  /** Available only when the original could not be safely set aside. */
+  readonly unbackedSave: string | null;
   private timer: ReturnType<typeof setTimeout> | null = null;
-  /** Set once a write has failed, so the failure is reported once. */
-  private writeFailed = false;
+  private writeFailure: 'none' | 'pending' | 'reported' = 'none';
+  private writeFailureHandler: (() => void) | null = null;
   /**
-   * Called the first time a write fails (storage full, blocked or gone). The
-   * boot layer tells the player; src/meta has no UI of its own.
+   * Called once on a failed write. Settling an abandoned duel can write
+   * before boot installs the handler, so deliver any pending failure then.
    */
-  onWriteFailure: (() => void) | null = null;
+  set onWriteFailure(handler: (() => void) | null) {
+    this.writeFailureHandler = handler;
+    if (this.writeFailure === 'pending') this.reportWriteFailure();
+  }
+
+  get onWriteFailure(): (() => void) | null {
+    return this.writeFailureHandler;
+  }
 
   constructor(
     private readonly storage: StorageLike,
@@ -556,21 +646,22 @@ export class SaveManager {
     const loaded = this.load(now);
     this.data = loaded.data;
     this.loadStatus = loaded.status;
+    this.unbackedSave = loaded.unbackedSave ?? null;
   }
 
-  /** True when the stored save is newer than this build; every write is then refused. */
+  /** Refuse every write until we know it is safe to replace the slot. */
   get readOnly(): boolean {
-    return this.loadStatus === 'newer';
+    return this.loadStatus !== 'ok' && this.loadStatus !== 'recovered';
   }
 
-  private load(now: number): { data: SaveData; status: SaveLoadStatus } {
+  private load(now: number): LoadResult {
     let raw: string | null;
     try {
       raw = this.storage.getItem(KEY) ?? this.storage.getItem(LEGACY_KEY);
     } catch {
-      return { data: freshSave(now), status: 'ok' };
+      return { data: freshSave(now), status: 'unavailable' };
     }
-    if (!raw) return { data: freshSave(now), status: 'ok' };
+    if (raw === null) return { data: freshSave(now), status: 'ok' };
     let parsed: unknown;
     try {
       parsed = JSON.parse(raw);
@@ -587,21 +678,26 @@ export class SaveManager {
       return this.recoverUnreadable(raw, now);
     }
     try {
-      return { data: this.migrate(parsed as { version?: number } & Record<string, unknown>, now), status: 'ok' };
+      const source = parsed as Record<string, unknown>;
+      const data = this.migrate(source, now);
+      if (!hasCompleteSaveShape(data, source)) return this.recoverUnreadable(raw, now);
+      return { data, status: 'ok' };
     } catch {
       return this.recoverUnreadable(raw, now);
     }
   }
 
   /** Keep the unreadable blob in its own slot, then start fresh. */
-  private recoverUnreadable(raw: string, now: number): { data: SaveData; status: SaveLoadStatus } {
+  private recoverUnreadable(raw: string, now: number): LoadResult {
     try {
       this.storage.setItem(UNREADABLE_SAVE_KEY, raw);
+      if (this.storage.getItem(UNREADABLE_SAVE_KEY) === raw) {
+        return { data: freshSave(now), status: 'recovered' };
+      }
     } catch {
-      // No room for the copy either. The fresh save still loads; the
-      // original stays in its slot until the first write replaces it.
+      // A failed write or readback must leave the original slot protected.
     }
-    return { data: freshSave(now), status: 'recovered' };
+    return { data: freshSave(now), status: 'backup-failed', unbackedSave: raw };
   }
 
   /**
@@ -1281,10 +1377,14 @@ export class SaveManager {
   }
 
   private reportWriteFailure(): void {
-    if (this.writeFailed) return;
-    this.writeFailed = true;
+    if (this.writeFailure === 'reported') return;
+    if (!this.writeFailureHandler) {
+      this.writeFailure = 'pending';
+      return;
+    }
+    this.writeFailure = 'reported';
     try {
-      this.onWriteFailure?.();
+      this.writeFailureHandler();
     } catch {
       // A notice that throws must not break the save path.
     }
@@ -1301,7 +1401,7 @@ export class SaveManager {
    * wholesale is the anonymous-stats choice: see `withDeviceStatsChoice`.
    */
   replace(next: SaveData): boolean {
-    if (this.readOnly) return false;
+    if (this.readOnly || !hasCompleteSaveShape(next)) return false;
     if (this.timer) {
       clearTimeout(this.timer);
       this.timer = null;

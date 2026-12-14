@@ -76,13 +76,14 @@ jobs:
         run: npx vitest run
       - name: Production build
         run: npm run build
-      - name: Doc anti-rot checks
+      - name: Smoke test the production game with mouse and touch
+        timeout-minutes: 5
         run: |
-          npm run check-docs
-          npm run check-art-bible
-          npm run check-story
-          npm run check-release-notes
-          npx tsx scripts/gen-docs-tables.ts --check
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          python -m playwright install --with-deps --only-shell chromium
+          npm run test:web
+      - name: Doc anti-rot checks
+        run: npm run verify:docs
       - name: Upload Pages artifact
         if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3

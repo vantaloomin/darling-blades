@@ -1,4 +1,4 @@
-<!-- source-of-truth: docs/expansions/drafts/core-set-2-brief.md, docs/plan-core-set-2.md, docs/art-bible/index.md, docs/art-bible/beastkin.md, docs/spell-art.md, the Core Set II overplan working copy (250-card cut, 2026-10-08) · last-verified: 2026-10-11 -->
+<!-- source-of-truth: docs/expansions/drafts/core-set-2-brief.md, docs/plan-core-set-2.md, docs/art-bible/index.md, docs/art-bible/beastkin.md, docs/spell-art.md · last-verified: 2026-10-11 · local-only reference: the Core Set II overplan working copy (250-card cut, 2026-10-08) -->
 
 # Core Set II Art-Bible Drafts
 

@@ -115,7 +115,12 @@ devices, browser bars included.
 | `tablet-mini` | 1133x744 | 0, 0, 20 | iPad mini (must resolve to a tablet, compact scaled up) |
 | `tablet-upright` | 820x1180 | 0, 0, 20 | Upright tablet, letterboxed (M11) |
 
-One more fixture, `phone-safari` (852x313, insets 59, 59, 0: phone Safari with its bars showing, mock P3), is the short variant's (M21). It sits outside the sweep in `SHORT_SCREEN_FIXTURE` until every compact scene composes a short variant; so far only the Duel does.
+Two fixtures cover landscape browser controls outside the regular sweep.
+`phone-safari` (852x313, insets 59, 59, 0) is `SHORT_SCREEN_FIXTURE`.
+`phone-android-bars` (780x256, no insets) is `ANDROID_BARS_FIXTURE`.
+The first-run stats notice uses both for layout tests. The production
+touch check also exercises 780x256. Use a dev URL such as
+`?layout=compact&viewport=phone-android-bars` to inspect it.
 
 Android rows are 0 because Chrome reports a nonzero safe-area inset only
 in full screen on a phone with a camera cutout; with M8's full-screen

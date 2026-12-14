@@ -51,7 +51,7 @@ import { MainMenuScene } from './scenes/MainMenuScene';
 import { SettingsScene } from './scenes/SettingsScene';
 import { ShopScene } from './scenes/ShopScene';
 import { StoryScene } from './scenes/StoryScene';
-import { newerSaveCopy, saveWriteFailedNotice } from './ui/saveNoticeCopy';
+import { backupFailedCopy, newerSaveCopy, saveWriteFailedNotice, storageUnavailableCopy } from './ui/saveNoticeCopy';
 import { applySavedAccessibility } from './ui/settingsPresentation';
 import { installTextRasterGuards } from './ui/textRaster';
 import { queueToast } from './ui/Toast';
@@ -62,20 +62,39 @@ declare global {
   }
 }
 
-/** Boots the original Phaser application only after the tab session is held. */
-export function bootGame(): void {
+/** The original may be invalid JSON, so offer the untouched text for recovery. */
+function downloadOriginalSave(raw: string): void {
+  const url = URL.createObjectURL(new Blob([raw], { type: 'text/plain;charset=utf-8' }));
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = 'darling-blades-original-save.txt';
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
 
-// A save written by a newer build than this one: this build would replace it
-// with a fresh save, so the manager refuses every write and the game does not
-// start (src/meta/SaveManager.ts `SaveLoadStatus`).
+/** A false result means boot stopped before any live writer was installed. */
+export function bootGame(): false | void {
+
+// Stop before any gameplay, background flush or telemetry can run on a
+// placeholder profile. Reloading retries the read under a new tab session.
 if (Services.save.readOnly) {
-  const copy = newerSaveCopy(isTauri());
+  const { loadStatus, unbackedSave } = Services.save;
+  const newer = loadStatus === 'newer';
+  const notice = unbackedSave === null ? (newer ? newerSaveCopy(isTauri()) : storageUnavailableCopy()) : {
+    ...backupFailedCopy(),
+    secondaryAction: {
+      label: 'Download original save',
+      onAction: () => downloadOriginalSave(unbackedSave),
+    },
+  };
   showBlockingNotice({
-    id: 'darlingblades-newer-save',
-    ...copy,
+    id: newer ? 'darlingblades-newer-save' : 'darlingblades-save-blocked',
+    ...notice,
     onAction: () => window.location.reload(),
   });
-  return;
+  return false;
 }
 // An unreadable save (loadStatus 'recovered') is reported by the main menu's
 // arrival chain, ahead of the first-run dialogs.

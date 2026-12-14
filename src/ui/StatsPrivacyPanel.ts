@@ -440,7 +440,10 @@ function createCompactStatsPrivacyPanel(
   const ghost = themedButtonColors('ghost');
   const chosen = themedButtonColors('selected');
   const plates: Phaser.GameObjects.Graphics[] = [];
-  let navY = plate.y + inset;
+  const navView = { x: plate.x + inset, y: plate.y + inset, width: navW + inset, height: plate.height - 2 * inset };
+  const navList = scene.add.container(0, navView.y);
+  container.add(navList);
+  let navY = 0;
   const draw = (active: number): void => {
     navs.forEach((nav, i) => {
       const colors = i === active ? chosen : ghost;
@@ -451,7 +454,7 @@ function createCompactStatsPrivacyPanel(
       nav.text.setColor(colors.fg);
     });
   };
-  navs.forEach((nav, i) => {
+  const rows = navs.map((nav, i) => {
     const row = scene.add.container(plate.x + inset, navY);
     const g = scene.add.graphics();
     plates.push(g);
@@ -465,11 +468,37 @@ function createCompactStatsPrivacyPanel(
       draw(i);
     });
     row.add([g, nav.text, mark, zone]);
-    container.add(row);
+    navList.add(row);
     shell.interactiveChildren.push(zone);
     navY += nav.height + navGap;
+    return { zone, top: row.y, height: nav.height };
   });
-  scroll.onScroll = (offset) => draw(settingsActiveSection(tops, offset, view.height, scroll.maxScroll));
+  // Browser bars or enlarged type can push the last jump past the policy
+  // link. Scroll only the jumps and keep clipped zones out of hit testing.
+  const navHeight = navY - navGap;
+  const navScroll = navHeight > navView.height
+    ? bindMenuScroll(scene, navList, navView, navHeight, undefined, undefined, 0, shell)
+    : null;
+  const syncJumps = (offset: number): void => {
+    for (const row of rows) {
+      if (row.top >= offset && row.top + row.height <= offset + navView.height) {
+        row.zone.setInteractive({ useHandCursor: true });
+      } else row.zone.disableInteractive();
+    }
+  };
+  if (navScroll) {
+    navScroll.onScroll = syncJumps;
+    syncJumps(0);
+  }
+  scroll.onScroll = (offset) => {
+    const active = settingsActiveSection(tops, offset, view.height, scroll.maxScroll);
+    draw(active);
+    const row = rows[active];
+    if (navScroll && row && (row.top < navScroll.offset() || row.top + row.height > navScroll.offset() + navView.height)) {
+      navScroll.scrollTo(row.top - (navView.height - row.height) / 2);
+      syncJumps(navScroll.offset());
+    }
+  };
   draw(0);
 
   // The policy, at the column's foot; the label steps down a size before it would crowd the icon.

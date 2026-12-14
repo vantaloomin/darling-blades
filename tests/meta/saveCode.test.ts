@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto';
 import { deflateSync, strToU8 } from 'fflate';
 import { describe, expect, it } from 'vitest';
+import { syncAchievements } from '../../src/meta/Achievements';
+import { startDraftRun } from '../../src/meta/Limited';
 import { decode, encode, MAX_DECODED_SAVE_BYTES, type SaveCodeDecodeResult } from '../../src/meta/SaveCode';
-import { CURRENT_SAVE_VERSION, freshSave, SaveManager, type SaveData } from '../../src/meta/SaveManager';
+import { CURRENT_SAVE_VERSION, freshSave, SaveManager, UNREADABLE_SAVE_KEY, type SaveData } from '../../src/meta/SaveManager';
 import { STATS_NOTICE_VERSION } from '../../src/meta/statsNotice';
 import { parseVariantKey, variantKey } from '../../src/meta/variants';
 import { GOLDEN_FRESH_SAVE_CODE } from './saveCode.fixtures';
@@ -219,13 +221,34 @@ describe('SaveCode', () => {
     expect(decoded.save.activeDeckId).toBe('deck-1');
   });
 
-  it('decodes and migrates a fixture for every historical SaveData version', () => {
+  it('loads, migrates, syncs achievements and re-exports every historical SaveData version', () => {
     for (let version = 1; version <= CURRENT_SAVE_VERSION; version++) {
       const raw = currentVersionFixture(version);
       const decoded = expectOk(decode(codeForRaw(raw)));
       expect(decoded.preview.sourceSchemaVersion).toBe(version);
       expect(decoded.save).toEqual(migrated(raw));
       expect(decoded.save.version).toBe(CURRENT_SAVE_VERSION);
+      const local = new SaveManager({
+        getItem: () => JSON.stringify(raw),
+        setItem: () => { throw new Error('A supported save should not need a recovery copy'); },
+        removeItem: () => undefined,
+      }, NOW);
+      expect(local.loadStatus).toBe('ok');
+      expect(local.data).toEqual(decoded.save);
+      syncAchievements(local.data, CARD_DB);
+      expect(expectOk(decode(encode(local.data, { includeReplays: true }))).save).toEqual(local.data);
+    }
+  });
+
+  it('round-trips a live premium draft but rejects a missing picks or variants table', () => {
+    const save = currentFixture();
+    const run = startDraftRun(CARD_DB, 1234, NOW, { premium: true });
+    save.limited.activeRun = run;
+    expect(expectOk(decode(encode(save))).save.limited.activeRun).toEqual(run);
+    for (const missing of ['picks', 'packVariants']) {
+      const broken = { ...run, draft: { ...run.draft, [missing]: null } };
+      const raw = { ...save, limited: { ...save.limited, activeRun: broken } };
+      expect(decode(codeForRaw(raw))).toMatchObject({ ok: false, error: { kind: 'invalid' } });
     }
   });
 
@@ -337,6 +360,32 @@ describe('SaveCode', () => {
         message: 'This save code does not contain an importable save profile.',
       },
     });
+  });
+
+  it.each([
+    { stats: { wins: 3, losses: 2 } },
+    { stats: { ...freshSave(0).stats, byDifficulty: { ...freshSave(0).stats.byDifficulty, hard: null } } },
+    { limited: { ...freshSave(0).limited, history: [null] } },
+    { limited: { ...freshSave(0).limited, activeRun: { mode: 'draft' } } },
+    { decks: [{ id: 'deck-1', name: 'Forest test' }] },
+    { decks: null },
+    { gauntlet: { ...freshSave(0).gauntlet, run: { rung: 2, startedAt: 123 } } },
+    { gauntlet: { ...freshSave(0).gauntlet, clearStyles: {} } },
+    { daily: { ...freshSave(0).daily, streak: null } },
+  ])('keeps a damaged profile out of startup and import while retaining its original data (%#)', (damage) => {
+    const raw = { ...currentFixture(), ...damage };
+    expect(decode(codeForRaw(raw))).toMatchObject({ ok: false, error: { kind: 'invalid' } });
+
+    const original = JSON.stringify(raw);
+    const slots = new Map([['darlingblades.save.v1', original]]);
+    const manager = new SaveManager({
+      getItem: (key) => slots.get(key) ?? null,
+      setItem: (key, value) => slots.set(key, value),
+      removeItem: (key) => slots.delete(key),
+    }, NOW);
+    expect(manager.loadStatus).toBe('recovered');
+    manager.flush();
+    expect(slots.get(UNREADABLE_SAVE_KEY)).toBe(original);
   });
 
   it('rejects deeply nested payloads without overflowing the stack', () => {

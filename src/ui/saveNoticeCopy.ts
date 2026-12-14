@@ -17,6 +17,24 @@ export function unreadableSaveCopy(): { title: string; body: string; actionLabel
   };
 }
 
+/** Storage access failed before the game could tell whether a save exists. */
+export function storageUnavailableCopy() {
+  return {
+    title: 'Save storage unavailable',
+    body: 'Darling Blades could not check this device for a save. Nothing has been changed. Allow this site to use local storage, then try again.',
+    actionLabel: 'Try again',
+  };
+}
+
+/** The game still has the original text, but no verified backup. */
+export function backupFailedCopy() {
+  return {
+    title: 'Save backup failed',
+    body: 'The save could not be read or backed up. Your original is still in place. Download it for manual recovery, then free up space without clearing game data and try again.',
+    actionLabel: 'Try again',
+  };
+}
+
 /** The once-per-launch notice when the browser refuses to store the save. */
 export function saveWriteFailedNotice(): ToastNotice {
   return {

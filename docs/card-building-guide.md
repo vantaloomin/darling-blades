@@ -1,4 +1,4 @@
-<!-- source-of-truth: src/engine/types.ts, src/data/glossary.ts, balance/power-scores.json, docs/keyword-map.md · last-verified: 2026-10-08 · design doc — how to cost and combine cards; re-verify when a keyword, mechanic, or the power formula changes -->
+<!-- source-of-truth: src/engine/types.ts, src/data/glossary.ts, docs/keyword-map.md · last-verified: 2026-10-08 · design doc — how to cost and combine cards; re-verify when a keyword, mechanic, or the power formula changes · local-only reference: balance/power-scores.json -->
 
 # Card Building Guide
 
