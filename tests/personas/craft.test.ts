@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { PERSONA_TEMPLATES } from '../../scripts/personas/templates';
 import {
   buildGreedyDeck,
   cardsForPool,
+  type GreedyBuild,
   measureDeckAgainstField,
   runMetagameLoop,
 } from '../../scripts/personas/craft';
@@ -14,8 +15,14 @@ import { freshSave } from '../../src/meta/SaveManager';
 const fullPool = cardsForPool('all');
 
 describe.each(PERSONA_TEMPLATES)('greedy persona builder: $id', (template) => {
+  // Validate the same seeded build that serves as the first determinism
+  // sample. Each check can still run independently via a test-name filter.
+  let build: GreedyBuild;
+  beforeAll(() => {
+    build = buildGreedyDeck(template, fullPool, 12_345);
+  });
+
   it('builds a legal Warchest deck and reserve under the real validator', () => {
-    const build = buildGreedyDeck(template, fullPool, 12_345);
     const save = freshSave(0);
     save.collection = Object.fromEntries(Object.keys(CARD_DB).map((id) => [id, 4]));
     // The same validator the game uses, so a deck this harness measures is one
@@ -29,9 +36,8 @@ describe.each(PERSONA_TEMPLATES)('greedy persona builder: $id', (template) => {
   });
 
   it('is deterministic for a fixed seed', () => {
-    const first = buildGreedyDeck(template, fullPool, 12_345);
     const second = buildGreedyDeck(template, fullPool, 12_345);
-    expect(first).toEqual(second);
+    expect(build).toEqual(second);
   });
 });
 
