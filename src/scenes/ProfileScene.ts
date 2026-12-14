@@ -9,7 +9,7 @@ import { ACHIEVEMENTS, type AchievementDef } from '../meta/Achievements';
 import { ownedCount } from '../meta/Collection';
 import { todayString } from '../meta/Economy';
 import { collectionCompletion, matchesSearch, pageNeighbourhood } from '../meta/collectionFilter';
-import { embedSaveCode, readSaveCode, saveImageFilename } from '../meta/SaveImage';
+import { embedSaveCode, saveImageFilename } from '../meta/SaveImage';
 import {
   DECK_STYLE_LABEL,
   computeDraftSummary,
@@ -18,7 +18,8 @@ import {
   type Difficulty,
 } from '../meta/profileStats';
 import { canReplay, type ReplayLog } from '../meta/Replay';
-import { decode, encode, type SaveCodePreview } from '../meta/SaveCode';
+import { encode, type SaveCodePreview } from '../meta/SaveCode';
+import { createSaveImport } from '../ui/saveImport';
 import type { SaveData } from '../meta/SaveManager';
 import { Services } from '../meta/services';
 import { modalGuardTarget } from '../ui/Modal';
@@ -756,12 +757,12 @@ export class ProfileScene extends Phaser.Scene {
   private openCompactImport(): void {
     const type = theme.compactType;
     const P = PROFILE_COMPACT;
-    let decodedSave: SaveData | null = null;
     const frame = this.compactSaveFrame({
       title: 'Import save',
       depth: theme.depth.modal,
       guardTargets: this.profileInteractiveTargets,
       onClose: () => {
+        session.close();
         this.importInput?.destroy();
         this.importInput = null;
         this.importStatus = null;
@@ -808,66 +809,46 @@ export class ProfileScene extends Phaser.Scene {
       height: boxH,
       accessibleName: 'Save import code',
       placeholder: 'DBS1-...',
-      onChange: () => {
-        decodedSave = null;
-        clearPreview();
-        replaceButton.setEnabled(false);
-        setStatus(theme.colors.muted, idle);
-      },
+      onChange: () => session.edit(),
     });
     // 16 px or more, or a phone's browser zooms the page when the field takes focus.
     Object.assign((input.node as HTMLTextAreaElement).style, { font: `${Math.max(16, type.body)}px monospace`, padding: '10px', wordBreak: 'break-all' });
     this.importInput = input;
 
-    const runPreview = (): void => {
+    const session = createSaveImport(input, pickPngFile, (summary, error) => {
       clearPreview();
-      const result = decode(input.getValue());
-      if (!result.ok) {
-        decodedSave = null;
-        replaceButton.setEnabled(false);
-        setStatus(theme.colors.danger, result.error.message);
+      replaceButton.setEnabled(summary !== null);
+      if (!summary) {
+        setStatus(error ? theme.colors.danger : theme.colors.muted, error ?? idle);
         return;
       }
-      decodedSave = result.save;
       const list = this.add.container(0, previewView.y);
-      const text = this.add.text(previewView.x, 0, this.formatSavePreview(result.preview), {
+      const text = this.add.text(previewView.x, 0, this.formatSavePreview(summary), {
         fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.body, lineSpacing: 5, wordWrap: { width: previewView.width - P.thumbLane },
       });
       list.add(text);
       c.add(list);
       bindMenuScroll(this, list, previewView, text.height, undefined, undefined, 0, frame.shell);
       preview = list;
-      replaceButton.setEnabled(true);
       setStatus(theme.colors.success, 'Save code is valid. Review the profile before replacing it.', true);
-    };
+    });
 
     const previewRect = { x: inner.x, y: inner.y + inner.height - COMPACT.touch, width: inner.width, height: COMPACT.touch };
     const cardRect = { x: inner.x, y: previewRect.y - COMPACT.gap - COMPACT.touch, width: inner.width, height: COMPACT.touch };
-    const previewButton = compactButton(this, previewRect, 'Preview save', { onTap: runPreview });
+    const previewButton = compactButton(this, previewRect, 'Preview save', { onTap: session.preview });
     const cardButton = compactButton(this, cardRect, 'From save card…', {
-      onTap: () => {
-        void pickPngFile().then((picked) => {
-          if (!picked || !this.importShell) return;
-          const read = readSaveCode(picked.bytes);
-          if (!read.ok || !read.code) {
-            setStatus(theme.colors.danger, read.message ?? 'That file is not a save card.');
-            return;
-          }
-          input.setValue(read.code);
-          runPreview();
-        });
-      },
+      onTap: () => void session.choose(),
     });
     const replaceButton = compactButton(this, primary, 'Replace save', {
       variant: 'danger',
       onTap: () => {
-        if (decodedSave) this.openImportConfirmation(decodedSave);
+        if (session.candidate) this.openImportConfirmation(session.candidate);
       },
     });
     replaceButton.setEnabled(false);
     col.add([cardButton.container, previewButton.container, replaceButton.container]);
     this.importInteractiveTargets = [...frame.shell.interactiveChildren, cardButton.inputZone, previewButton.inputZone, replaceButton.inputZone];
-    if (this.fixture?.preview) { input.setValue(this.tryEncode(false) ?? ''); runPreview(); }
+    if (this.fixture?.preview) { input.setValue(this.tryEncode(false) ?? ''); session.preview(); }
     input.focus();
   }
 
@@ -1628,9 +1609,7 @@ export class ProfileScene extends Phaser.Scene {
       return;
     }
 
-    let decodedSave: SaveData | null = null;
     let previewText: Phaser.GameObjects.Text | null = null;
-    let previewButton: ThemedButton | null = null;
     const shell = modalShell(this, {
       width: PROFILE_WIDE_MODAL.width,
       height: PROFILE_WIDE_MODAL.height,
@@ -1643,6 +1622,7 @@ export class ProfileScene extends Phaser.Scene {
         guardTargets: this.profileInteractiveTargets.map(modalGuardTarget),
       },
       onClose: () => {
+        session.close();
         this.importInput?.destroy();
         this.importInput = null;
         this.importStatus = null;
@@ -1664,8 +1644,9 @@ export class ProfileScene extends Phaser.Scene {
         })
         .setOrigin(0.5),
     );
+    const idle = 'Paste a save code or choose a save card, then Preview save.';
     const status = this.add
-      .text(L.x, L.statusY, 'Paste a save code or choose a save card, then Preview save.', {
+      .text(L.x, L.statusY, idle, {
         fontFamily: theme.fonts.ui,
         fontSize: `${theme.type.label}px`,
         color: theme.colors.muted,
@@ -1679,32 +1660,20 @@ export class ProfileScene extends Phaser.Scene {
       height: M.input.height,
       accessibleName: 'Save import code',
       placeholder: 'DBS1-...',
-      onChange: () => {
-        decodedSave = null;
-        previewText?.destroy();
-        previewText = null;
-        previewButton?.setEnabled(false);
-        status.setColor(theme.colors.muted).setText('Paste a save code or choose a save card, then Preview save.');
-      },
+      onChange: () => session.edit(),
     });
     this.importInput = input;
 
-    // Shared by the Preview button and the save-card path: a card is just a
-    // carrier, so once the code is in the input the validation is identical.
-    const runPreview = (): void => {
-      const result = decode(input.getValue());
-      if (!result.ok) {
-        decodedSave = null;
-        previewText?.destroy();
-        previewText = null;
-        previewButton?.setEnabled(false);
-        status.setColor(theme.colors.danger).setText(result.error.message);
+    const session = createSaveImport(input, pickPngFile, (summary, error) => {
+      previewText?.destroy();
+      previewText = null;
+      replaceButton.setEnabled(summary !== null);
+      if (!summary) {
+        status.setColor(error ? theme.colors.danger : theme.colors.muted).setText(error ?? idle);
         return;
       }
-      decodedSave = result.save;
-      previewText?.destroy();
       previewText = this.add
-        .text(L.previewX, L.previewTop, this.formatSavePreview(result.preview), {
+        .text(L.previewX, L.previewTop, this.formatSavePreview(summary), {
           fontFamily: theme.fonts.ui,
           fontSize: `${theme.type.caption}px`,
           color: theme.colors.body,
@@ -1712,56 +1681,44 @@ export class ProfileScene extends Phaser.Scene {
         })
         .setOrigin(0, 0);
       c.add(previewText);
-      previewButton?.setEnabled(true);
       status.setColor(theme.colors.success).setText('Save code is valid. Review the profile before replacing it.');
-    };
+    });
 
     const validateButton = themedButton(this, 0, L.footerY, 'Preview save', {
       variant: 'primary',
       minWidth: M.previewMinWidth,
-      onTap: runPreview,
+      onTap: session.preview,
     });
     const cardImportButton = themedButton(this, 0, L.footerY, 'From save card…', {
       variant: 'ghost',
       minWidth: M.cardMinWidth,
-      onTap: () => {
-        void pickPngFile().then((picked) => {
-          if (!picked || !this.importShell) return;
-          const read = readSaveCode(picked.bytes);
-          if (!read.ok || !read.code) {
-            status.setColor(theme.colors.danger).setText(read.message ?? 'That file is not a save card.');
-            return;
-          }
-          input.setValue(read.code);
-          runPreview();
-        });
-      },
+      onTap: () => void session.choose(),
     });
-    previewButton = themedButton(this, 0, L.footerY, 'Replace save', {
+    const replaceButton = themedButton(this, 0, L.footerY, 'Replace save', {
       variant: 'danger',
       minWidth: M.replaceMinWidth,
       enabled: false,
       onTap: () => {
-        if (decodedSave) this.openImportConfirmation(decodedSave);
+        if (session.candidate) this.openImportConfirmation(session.candidate);
       },
     });
     const footerXs = profileImportFooterXs(
       shell.tracks,
       hitWidth(validateButton),
       hitWidth(cardImportButton),
-      hitWidth(previewButton),
+      hitWidth(replaceButton),
     );
     validateButton.container.setX(footerXs[0]);
     cardImportButton.container.setX(footerXs[1]);
-    previewButton.container.setX(footerXs[2]);
-    c.add([validateButton.container, cardImportButton.container, previewButton.container]);
+    replaceButton.container.setX(footerXs[2]);
+    c.add([validateButton.container, cardImportButton.container, replaceButton.container]);
     this.importInteractiveTargets = [
       ...shell.interactiveChildren,
       validateButton.inputZone,
       cardImportButton.inputZone,
-      previewButton.inputZone,
+      replaceButton.inputZone,
     ];
-    if (this.fixture?.preview) { input.setValue(this.tryEncode(false) ?? ''); runPreview(); }
+    if (this.fixture?.preview) { input.setValue(this.tryEncode(false) ?? ''); session.preview(); }
     input.focus();
   }
 
