@@ -50,10 +50,13 @@ export const SCREEN_FIXTURES: readonly ScreenFixture[] = [
 /**
  * Phone Safari with its bars showing (mock P3: the 393 pt screen less its
  * 32 and 48 pt bars, a 297 pt content box): the short variant (M21). Not
- * in `SCREEN_FIXTURES` yet, because only the Duel composes the short variant
- * so far; each scene joins the sweep as it gains one.
+ * in `SCREEN_FIXTURES` yet. Each scene joins the short-screen sweep as it
+ * gains a short variant.
  */
 export const SHORT_SCREEN_FIXTURE: ScreenFixture = fixture('phone-safari', 852, 313, [59, 59, 0], 3, 'iPhone Safari with its bars showing (mock P3)');
+
+/** Android 360 class with browser controls occupying 104 px in landscape. */
+export const ANDROID_BARS_FIXTURE: ScreenFixture = fixture('phone-android-bars', 780, 256, [0, 0, 0], 2.625, 'Android 360 class with browser controls');
 
 /**
  * The fixture a dev URL's `viewport=<name>` names (`?layout=compact&viewport=phone-island`),
@@ -63,7 +66,7 @@ export const SHORT_SCREEN_FIXTURE: ScreenFixture = fixture('phone-safari', 852, 
 export function screenFixtureNamed(search: string): ScreenFixture | null {
   try {
     const name = new URLSearchParams(search).get('viewport');
-    return [...SCREEN_FIXTURES, SHORT_SCREEN_FIXTURE].find((f) => f.name === name) ?? null;
+    return [...SCREEN_FIXTURES, SHORT_SCREEN_FIXTURE, ANDROID_BARS_FIXTURE].find((f) => f.name === name) ?? null;
   } catch {
     return null;
   }

@@ -22,17 +22,19 @@
  */
 
 import Phaser from 'phaser';
+import { bindMenuScroll } from './menuScroll';
 import { ModalGuard } from './Modal';
 import { createStatsPrivacyPanel } from './StatsPrivacyPanel';
 import {
   STATS_NOTICE_COPY,
   STATS_NOTICE_LAYOUT,
   statsNoticeBodyStack,
+  statsNoticeColumns,
   STATS_NOTICE_COMPACT_WIDTH,
   statsNoticeContentWidth,
   statsNoticeFooterCenters,
+  statsNoticeFrame,
   statsNoticeLabelWrapWidth,
-  statsNoticeShellHeight,
   statsNoticeToggleCenterX,
   statsToggleLabel,
   type StatsNoticeController,
@@ -112,12 +114,13 @@ export function createStatsNoticeDialog(
     paragraph2: assurance.height,
     note: noteText === null ? null : noteText.height,
   });
+  const frame = statsNoticeFrame(stack.height, dialogWidth, stage.content.width, maxHeight);
 
   // `mandatory`: no close X, no dim dismissal, no shell-owned Esc. The only
   // ways out are the three this module binds, and all three stamp.
   const shell = modalShell(scene, {
-    width: dialogWidth,
-    height: statsNoticeShellHeight(stack.height, dialogWidth, maxHeight),
+    width: frame.width,
+    height: frame.height,
     dimAlpha: STATS_NOTICE_LAYOUT.dimAlpha,
     depth: STATS_NOTICE_LAYOUT.depth,
     dismissal: 'mandatory',
@@ -139,14 +142,39 @@ export function createStatsNoticeDialog(
       .setOrigin(0, 0.5),
   );
 
-  lead.setPosition(content.x, content.y);
-  assurance.setPosition(content.x, content.y + stack.paragraph2Y);
-  container.add([lead, assurance]);
-  const rowCenterY = content.y + stack.toggleRowCenterY;
-  if (noteText && stack.noteY !== null) {
-    noteText.setPosition(content.x, content.y + stack.noteY);
-    container.add(noteText);
+  const footer = shell.tracks.footerTrack;
+  const label = scene.add.text(0, 0, STATS_NOTICE_COPY.toggleLabel, {
+    fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.body,
+  });
+  const columns = frame.split ? statsNoticeColumns(content, footer, label.width) : null;
+  if (columns) {
+    // Match the compact dialog's whole-line scroll. Only copy moves; the
+    // sharing setting and both actions stay reachable at every offset.
+    const view = columns.copy;
+    const paragraphs = [lead.text, assurance.text];
+    if (noteText) paragraphs.push(noteText.text);
+    assurance.destroy();
+    noteText?.destroy();
+    lead.setText(paragraphs.join('\n\n')).setWordWrapWidth(view.width - theme.space(2)).setPosition(view.x, 0);
+    const lines = lead.getWrappedText().length;
+    const linePitch = (lead.height + lead.lineSpacing) / lines;
+    lead.setData('a11yWholeLines', { lineHeight: linePitch - lead.lineSpacing, linePitch });
+    const visible = Math.floor((view.height + lead.lineSpacing) / linePitch);
+    const column = scene.add.container(0, view.y, [lead]);
+    container.add(column);
+    bindMenuScroll(scene, column, { ...view, height: visible * linePitch - lead.lineSpacing },
+      lead.height, undefined, undefined, linePitch, shell);
+    label.setOrigin(0.5, 1).setPosition(columns.centerX, columns.labelBottom);
+  } else {
+    lead.setPosition(content.x, content.y);
+    assurance.setPosition(content.x, content.y + stack.paragraph2Y);
+    container.add([lead, assurance]);
+    if (noteText && stack.noteY !== null) {
+      noteText.setPosition(content.x, content.y + stack.noteY);
+      container.add(noteText);
+    }
   }
+  const rowCenterY = columns?.toggleY ?? content.y + stack.toggleRowCenterY;
 
   // The toggle: the same look, the same two words and the same immediate write
   // as the Settings row. It shows the SAVED choice even when a browser signal
@@ -160,7 +188,7 @@ export function createStatsNoticeDialog(
     {
       variant: controller.sharing() ? 'selected' : 'ghost',
       size: 'sm',
-      minWidth: STATS_NOTICE_LAYOUT.toggleMinWidth,
+      minWidth: columns?.width ?? STATS_NOTICE_LAYOUT.toggleMinWidth,
       onTap: () => {
         const on = controller.toggle();
         toggle.setLabel(statsToggleLabel(on, opts.browserBlocks));
@@ -172,26 +200,14 @@ export function createStatsNoticeDialog(
   // Right-align to the measured hit box, which a wider fallback font (or the
   // longer "Blocked by browser") grows.
   const alignToggle = (): void => {
-    toggle.container.setX(
-      statsNoticeToggleCenterX(content.x + content.width, toggle.getMeasuredSize().hit.width),
-    );
+    const hitWidth = toggle.getMeasuredSize().hit.width;
+    toggle.container.setX(columns?.centerX ?? statsNoticeToggleCenterX(content.x + content.width, hitWidth));
+    if (!columns) label.setOrigin(0, 0.5).setPosition(content.x, rowCenterY)
+      .setWordWrapWidth(statsNoticeLabelWrapWidth(content.width, hitWidth));
   };
   alignToggle();
-  container.add(toggle.container);
+  container.add([toggle.container, label]);
   shell.interactiveChildren.push(toggle.inputZone);
-
-  container.add(
-    scene.add
-      .text(content.x, rowCenterY, STATS_NOTICE_COPY.toggleLabel, {
-        fontFamily: theme.fonts.ui,
-        fontSize: `${type.body}px`,
-        color: theme.colors.body,
-        wordWrap: {
-          width: statsNoticeLabelWrapWidth(content.width, toggle.getMeasuredSize().hit.width),
-        },
-      })
-      .setOrigin(0, 0.5),
-  );
 
   // ---------------------------------------------------------------------
   // The one exit, and the one thing that stamps.
@@ -208,15 +224,15 @@ export function createStatsNoticeDialog(
     opts.onContinue();
   };
 
-  const footer = shell.tracks.footerTrack;
-  const secondary = themedButton(scene, footer.x, footer.y + footer.height / 2, STATS_NOTICE_COPY.secondaryLabel, {
+  const footerY = footer.y + footer.height / 2;
+  const secondary = themedButton(scene, footer.x, columns?.secondaryY ?? footerY, STATS_NOTICE_COPY.secondaryLabel, {
     variant: 'ghost',
-    minWidth: STATS_NOTICE_LAYOUT.secondaryMinWidth,
+    minWidth: columns?.width ?? STATS_NOTICE_LAYOUT.secondaryMinWidth,
     onTap: () => openPanel(),
   });
-  const primary = themedButton(scene, footer.x, footer.y + footer.height / 2, STATS_NOTICE_COPY.primaryLabel, {
+  const primary = themedButton(scene, footer.x, footerY, STATS_NOTICE_COPY.primaryLabel, {
     variant: 'primary',
-    minWidth: STATS_NOTICE_LAYOUT.primaryMinWidth,
+    minWidth: columns?.width ?? STATS_NOTICE_LAYOUT.primaryMinWidth,
     onTap: () => finish(),
   });
   const centers = statsNoticeFooterCenters(
@@ -224,8 +240,8 @@ export function createStatsNoticeDialog(
     secondary.getMeasuredSize().hit.width,
     primary.getMeasuredSize().hit.width,
   );
-  secondary.container.setX(centers.secondaryX);
-  primary.container.setX(centers.primaryX);
+  secondary.container.setX(columns?.centerX ?? centers.secondaryX);
+  primary.container.setX(columns?.centerX ?? centers.primaryX);
   container.add([secondary.container, primary.container]);
   shell.interactiveChildren.push(secondary.inputZone, primary.inputZone);
 
