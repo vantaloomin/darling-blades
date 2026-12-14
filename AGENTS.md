@@ -30,9 +30,12 @@ branch / commit / PR / merge flow: [docs/git-workflow.md](docs/git-workflow.md).
 | Command | Purpose |
 | --- | --- |
 | `npm run dev` / `npm run build` | dev server (:5173) / typecheck + production build |
-| `npx vitest run` | full suite (~20–25s; win-rate gates included) |
+| `npm run verify:quick` | generate art manifest, typecheck and run focused tests after `npm ci` on Node 24 |
+| `npm test` | full suite including win-rate gates (allow about half an hour on a four-core cloud host) |
+| `npm run test:web` | run the production mouse and touch checks after `npm run build` ([setup](README.md#getting-started)) |
 | `npm run lint` | ESLint over src, tests, scripts (enforces layer purity) |
-| `npm run check-docs` / `check-art-bible` / `gen-docs-tables -- --check` | doc anti-rot checkers (must be green, zero warnings) |
+| `npm run verify:docs` | doc anti-rot checkers including story and release notes (must be green, zero warnings) |
+| `npm run verify:release` | local Pages verification including full tests, required half-resolution art and browser checks ([setup](README.md#getting-started)) |
 | `npx tsx scripts/balance-matrix.ts --avatars --seeds 40` | balance matrices (call tsx directly — PowerShell eats `--` via npm run) |
 | `npm run app:build` / `npm run app:dev` | Tauri desktop app — NSIS installer / dev window (needs Rust + MSVC; see [docs/desktop-build.md](docs/desktop-build.md)) |
 | `npx tsx scripts/showcase-match.ts` / `node scripts/showcase-capture.mjs` | trailer footage: pick a seeded AI-vs-AI showcase duel, then film it frame by frame from the dev server (`?showcase=<name>`); trailers are cut in `trailer/` with HyperFrames. See [docs/trailers.md](docs/trailers.md) |
@@ -48,10 +51,22 @@ branch / commit / PR / merge flow: [docs/git-workflow.md](docs/git-workflow.md).
 - Test gate floors only ratchet upward, with fresh measured numbers.
 - Never `setInteractive` a scaled Container; more traps in the playbook §11.
 
-## Where things live
+## Project map
 
-`docs/` is the doc set (architecture, rules, adding-cards, ai, art-pipeline,
-roadmap, art-bible/, claude-playbook, git-workflow). Balance baseline lives date-stamped in
-`src/data/opponents.ts`. Negative AI-experiment results live in
-`src/ai/determinize.ts`. Session memory (cross-session state) is in the
-Claude memory directory, indexed by `MEMORY.md`.
+Start with [Planned](docs/roadmap.md#planned) and the current [release notes](docs/release-notes/).
+Older roadmap snapshots describe their named releases. Private session memory
+(`MEMORY.md`) can supplement this checkout when available.
+
+| Area | Start here | Tests |
+| --- | --- | --- |
+| Startup, tab ownership, storage errors | `src/main.ts`, `src/gameBoot.ts`, `src/platform/` | `tests/platform/`, `npm run test:web` |
+| Profiles, migration and imports | `src/meta/SaveManager.ts`, `SaveCode.ts`, `src/ui/saveImport.ts` | `tests/meta/`, `tests/ui/saveImport.test.ts` |
+| Rules, decisions and replays | `src/config/rules.ts`, `src/engine/types.ts` (`Awaiting`), `src/meta/Replay.ts` | `tests/engine/`, `tests/meta/` |
+| AI and balance | `src/ai/`, `src/data/opponents.ts` (baseline), `src/ai/determinize.ts` (past experiments) | `tests/ai/` |
+| Layout and controls | `src/scenes/`, `src/ui/`, [design system](docs/design-system.md) | `tests/ui/`, `npm run test:web` |
+| Cards and art | `src/data/catalog.ts`, `src/art/`, [art pipeline](docs/art-pipeline.md) | `tests/data/`, `tests/art/` |
+
+New games start at 25 life. Replay logs before v17 retain 20. Save schema
+v38 and the replay log have separate version numbers. Regenerate the ignored
+art manifest with `npm run gen-art-manifest` before calling bare `tsc` or
+Vitest in a clean checkout.

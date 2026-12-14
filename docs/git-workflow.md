@@ -52,14 +52,17 @@ straight-to-`main` path.
 
 ## Run the ladder locally before you push
 
-CI's `verify` job runs these exact gates; catch failures in ~30 s locally, not
-minutes later on a public red run:
+After `npm ci` and [browser and image tool setup](../README.md#getting-started),
+`npm run verify:release` runs the local Pages checks, including required
+half-resolution art. See [test timing](../AGENTS.md#commands). To
+check individual steps during development, use the following commands.
 
-1. `npx tsc --noEmit`
+1. `npm run verify:quick` (generate the manifest, typecheck and run focused tests)
 2. `npm run lint`
-3. `npx vitest run`
-4. `npm run build` (also regenerates `art-manifest.json`, which `tsc` and CI need)
-5. `npm run check-docs` · `npm run check-art-bible` · `npx tsx scripts/gen-docs-tables.ts --check`
+3. `npm test`
+4. `npm run build` then `npm run test:web` ([browser setup](../README.md#getting-started))
+5. `npm run check-docs`, `npm run check-art-bible`, `npm run check-story`,
+   `npm run check-release-notes`, `npm run gen-docs-tables -- --check`
 
 Full ladder + preview probes: [claude-playbook.md](claude-playbook.md) §8. A red
 tree can't reach `main` anyway — `verify` fails on the PR and blocks the merge —
@@ -174,13 +177,11 @@ and creates or updates the matching GitHub Release with that installer
 attached. The local `npm run app:build` command remains the manual path; this
 tag workflow does not change the `main`-push Pages deployment.
 
-**Nothing you write by hand reaches the Release page.** The workflow sets no
-`name:` and no `body:`/`body_path:`, so the Release title is just the tag and
-the body is GitHub's auto-generated "What's Changed" list plus a compare link.
-It is assembled from **PR titles**, not from the README's "What's new" section
-or the roadmap, which is why PR titles are worth writing as if a player will
-read them. It is also why the release PR must be merged, not squashed (see
-Merging above).
+The workflow opens the Release page with the player-facing notes in
+`docs/release-notes/<tag>.md` when present. GitHub appends the generated
+PR list and compare link. Use descriptive PR titles and merge the release
+branch with a merge commit to preserve that history. A hyphenated tag such
+as `v2.1.0-rc.1` also publishes an installer, marked as a prerelease.
 
 A release cut therefore touches **three** version surfaces, all of which must
 agree before the tag: `package.json`, `src-tauri/tauri.conf.json`, and

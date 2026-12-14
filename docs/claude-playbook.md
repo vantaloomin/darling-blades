@@ -15,24 +15,26 @@ tempting to skip.
 
 ## 1. Orient before acting
 
-- Read, in order: the session memory files (`MEMORY.md` index →
-  `darlingblades-progress`, `darlingblades-design-decisions`), then
-  [roadmap.md](roadmap.md), then whichever doc owns the area you're touching
+- Read the [project map](../AGENTS.md#project-map), the
+  [Planned section](roadmap.md#planned), and the doc for the area you're touching
   ([architecture.md](architecture.md), [rules.md](rules.md),
   [adding-cards.md](adding-cards.md), [ai.md](ai.md),
-  [art-pipeline.md](art-pipeline.md)).
+  [art-pipeline.md](art-pipeline.md)). If available, consult `MEMORY.md`,
+  `darlingblades-progress` and `darlingblades-design-decisions` for extra context.
 - **The docs are the spec.** "What's next" means the roadmap's Planned
   section, not your own invention. Cite the doc; don't work from recall.
 - **Locked design decisions are never relitigated** (MTG-style ruleset,
-  simplified LIFO stack, WUBRG + faction tribes, 60/4/20, rarity + booster
-  economics, procedural placeholder art, pure headless engine). If a task
+  simplified LIFO stack, WUBRG + faction tribes, format-specific deck limits,
+  25 starting life under [the current rules](../src/config/rules.ts), rarity
+  and booster economics, pure headless engine). If a task
   seems to require changing one, stop and surface it instead.
 
 ## 2. Establish the baseline
 
-Before any edit: `npx tsc --noEmit` and `npm run lint` (seconds), and — if
-the tree wasn't verified green this session — `npx vitest run` (~11 min at
-1,803 tests, measured 2026-08-27; the win-rate gates dominate). Never run the suite while a
+On a clean checkout use Node 24 and `npm ci`. Before editing, run
+`npm run verify:quick` (includes the generated art manifest and typecheck)
+and `npm run lint`. If the tree has yet to be verified this session, run
+`npm test` ([timing](../AGENTS.md#commands)). Never run the suite while a
 measurement job saturates the cores — economy-sim tests hit their 5s
 timeouts under the 14-worker sweep load (measured 2026-07-26) and read as
 false regressions; an idle machine or the CI runner is the honest gate.
@@ -234,13 +236,13 @@ code.
 
 Run in this order; each rung is cheaper than debugging the next one:
 
-1. `npx tsc --noEmit`
+1. `npm run verify:quick`
 2. `npm run lint`
 3. Targeted vitest (`npx vitest run tests/<area>`)
-4. Full suite: `npx vitest run`
-5. `npm run build`
-6. Doc checkers: `npm run check-docs`, `npm run check-art-bible`,
-   `npm run gen-docs-tables -- --check`
+4. `npm test`
+5. `npm run build` then `npm run test:web` ([browser setup](../README.md#getting-started))
+6. `npm run check-docs`, `npm run check-art-bible`, `npm run check-story`,
+   `npm run check-release-notes`, `npm run gen-docs-tables -- --check`
 7. Runtime probes in the preview browser (below)
 8. Balance re-measure when AI/decks moved:
    `npx tsx scripts/balance-matrix.ts --avatars --seeds 40`

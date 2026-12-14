@@ -1,4 +1,4 @@
-<!-- source-of-truth: src/data/cards, scripts/blades-db.ts · last-verified: 2026-09-28 · design doc — pool-wide health metrics; re-measure when a set ships -->
+<!-- source-of-truth: src/data/cards · last-verified: 2026-09-28 · design doc — pool-wide health metrics; re-measure when a set ships · local-only reference: scripts/blades-db.ts -->
 
 # Design health
 

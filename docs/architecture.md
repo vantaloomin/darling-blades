@@ -236,14 +236,18 @@ player who must act and the kind of choice:
 
 | `Awaiting.kind`       | Extra fields         | The player must…                                        |
 | --------------------- | -------------------- | ------------------------------------------------------- |
+| `choosePlayDraw`      | —                    | choose to play first or draw first.                    |
 | `mulligan`            | —                    | keep or mulligan the opening hand.                      |
 | `bottomCards`         | `count`              | put `count` cards on the bottom (London mulligan).      |
+| `foresee`             | `cards`              | decide which of the revealed cards to put on the bottom. |
+| `chooseTarget`        | `sourceIid`, `abilityIndex`, `targets`, optional `decision` | choose a target or a permanent to sacrifice. |
 | `main`                | —                    | act in Morning or Afternoon (which one is in `state.step`). |
 | `declareAttackers`    | —                    | pick an attacker set (`[]` skips combat).               |
 | `declareBlockers`     | —                    | assign blockers.                                        |
 | `respond`             | `over` (spell/attackers/blockers) | respond to the named item or pass.        |
 | `endStepWindow`       | —                    | cast an instant at Sunset, or pass.                      |
-| `discardToHandSize`   | `count`              | discard down to the max hand size at cleanup.           |
+| `hauntlinkWindow`     | `over` (trigger/combat damage) | link a Haunt or pass.                       |
+| `discardToHandSize`   | `count`, optional `decision` | discard the required cards.                  |
 | `gameOver`            | —                    | nothing — the game is over (no `player` field).         |
 
 `legalActions` reads `awaiting` and enumerates exactly the actions valid for that
@@ -557,13 +561,19 @@ anywhere:
   Phaser registry or event bus. It holds a single `SaveManager`. Tests construct
   their own `SaveManager` with a fake storage instead.
 - **`SaveManager`** (`SaveManager.ts`) — one versioned JSON blob
-  (`SaveData`, `version: 32`) in `localStorage` under the key `darlingblades.save.v1`.
+  (`SaveData`, `version: 38`) in `localStorage` under the key `darlingblades.save.v1`.
   The key is a storage slot name, not the schema version — the version lives
   inside the blob, and the key deliberately never changes so older builds and
   newer builds read the same slot (the legacy `waifutcg.save.v1` key is still
   read once for save migration — see `src/meta/SaveManager.ts`). Writes are debounced (`touch()` → 250 ms →
-  `flush()`); corrupt or missing data falls back to a fresh save. Any blob that
-  isn't `version: 32` routes through `migrate()`, which forward-migrates
+  `flush()`). A missing save starts fresh. If the save was written by a newer
+  build or access fails, startup stops and the manager refuses all writes.
+  Unreadable saves can start fresh only after the original text is written
+  to `darlingblades.save.unreadable` and read back unchanged. If that fails,
+  the original stays in place and the player can download it or retry.
+  Local loads and imported codes share `migrate()` and the structural check
+  in `hasCompleteSaveShape()`. Imports that fail leave the current save
+  untouched. Supported versions migrate
   **stepwise** so a v1 save walks the whole chain: v1 → v2 (gold / collection /
   decks / stats / settings preserved, `gauntlet` defaults spread in), then
   v2 → v3 (grows `settings.musicOn`, defaulting on), then v3 → v4 (seeds
@@ -591,10 +601,12 @@ anywhere:
   acknowledgement snapshot), v27 -> v28 retires classic into Warchest, and
   v28 -> v29 adds Limited Warchest assignments, v29 -> v30 adds the
   `settings.instantCast` preference, v30 -> v31 adds Trophy Hall pins, and
-  v31 -> v32 adds account cosmetics. Invalid decks and their `activeDeckId` are
-  preserved for the Deck Builder repair flow; an unknown or garbage version
-  starts fresh rather than crash. Storage is injected, so
-  tests pass a plain object.
+  v31 -> v32 adds account cosmetics. Steps v32 through v37 move styles to
+  individual decks, add land confirmation, stats and accessibility settings,
+  and update the Premium Draft note and Hooves and Fire grant. Step v37 to
+  v38 adds open duels, Story Mode and sound style. Decks with rules or
+  ownership problems and their `activeDeckId` stay available for the Deck
+  Builder repair flow. Tests inject a plain storage object.
 - **Economy functions** (`Economy.ts`) — `applyMatchResult`, `spendGold`,
   `todayString`; all constants come from `ECONOMY` in `src/config/rules.ts`.
   Gauntlet completions can optionally record the completed deck's color style

@@ -1,4 +1,4 @@
-<!-- source-of-truth: docs/expansions/dark-tales.md, src/data/cards/dark-tales.ts, src/data/cards/dark-tales-companion.ts, src/data/starterDecks.ts, src/data/opponents.ts, src/engine/types.ts, scripts/blades-db.ts · last-verified: 2026-08-21 · design/plan doc -->
+<!-- source-of-truth: docs/expansions/dark-tales.md, src/data/cards/dark-tales.ts, src/data/cards/dark-tales-companion.ts, src/data/starterDecks.ts, src/data/opponents.ts, src/engine/types.ts · last-verified: 2026-08-21 · design/plan doc · local-only reference: scripts/blades-db.ts -->
 
 **Status: DATA LANDED 2026-08-21 behind FEATURES.dtCompanionLive.**
 

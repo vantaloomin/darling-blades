@@ -1,4 +1,4 @@
-<!-- source-of-truth: scripts/personas/craft.ts, scripts/personas/lever.ts, scripts/personas/measure-worker.ts, scripts/run-sweep.ps1, docs/plan-battle-box.md, memory sweep-running-do-not-disturb · last-verified: 2026-09-28 · levers 1 and 4 shipped, 2 and 3 built behind flags -->
+<!-- source-of-truth: scripts/personas/craft.ts, scripts/personas/lever.ts, scripts/personas/measure-worker.ts, scripts/run-sweep.ps1, docs/plan-battle-box.md · last-verified: 2026-09-28 · levers 1 and 4 shipped, 2 and 3 built behind flags · local-only reference: memory sweep-running-do-not-disturb -->
 
 # Making the metagame sweep fit in a night
 
