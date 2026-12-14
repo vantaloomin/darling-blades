@@ -75,23 +75,36 @@ export function sameCommit(a: string, b: string): boolean {
 
 /**
  * Compare two dotted versions (`1.8.0`, `v1.10.2`) numerically, part by part.
- * A leading `v` and any pre-release or build suffix are ignored. Negative when
- * `a` is older, positive when newer, 0 when equal, and null when either is not
- * a version at all.
+ * Ignore a leading `v` and build metadata. For equal numeric versions, use
+ * SemVer prerelease order so a candidate sees the final release as an update.
+ * Negative when `a` is older, positive when newer, 0 when equal, null if unreadable.
  */
 export function compareVersions(a: string, b: string): number | null {
-  const parse = (value: string): number[] | null => {
-    const core = /^v?(\d+(?:\.\d+)*)/.exec(value.trim());
-    return core ? core[1].split('.').map((part) => Number(part)) : null;
+  const parse = (value: string) => {
+    const match = /^v?(\d+(?:\.\d+)*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/.exec(value.trim());
+    return match ? { core: match[1].split('.').map(Number), pre: match[2]?.split('.') } : null;
   };
   const x = parse(a);
   const y = parse(b);
   if (!x || !y) return null;
-  for (let i = 0; i < Math.max(x.length, y.length); i++) {
-    const diff = (x[i] ?? 0) - (y[i] ?? 0);
+  for (let i = 0; i < Math.max(x.core.length, y.core.length); i++) {
+    const diff = (x.core[i] ?? 0) - (y.core[i] ?? 0);
     if (diff !== 0) return diff;
   }
-  return 0;
+  if (!x.pre) return y.pre ? 1 : 0;
+  if (!y.pre) return -1;
+  for (let i = 0; i < Math.min(x.pre.length, y.pre.length); i++) {
+    const left = x.pre[i];
+    const right = y.pre[i];
+    if (left === right) continue;
+    const leftNumeric = /^\d+$/.test(left);
+    const rightNumeric = /^\d+$/.test(right);
+    if (leftNumeric !== rightNumeric) return leftNumeric ? -1 : 1;
+    if (!leftNumeric) return left < right ? -1 : 1;
+    const diff = Number(left) - Number(right);
+    if (diff !== 0) return diff;
+  }
+  return x.pre.length - y.pre.length;
 }
 
 /** The desktop answer: is GitHub's latest published release newer than this build? */

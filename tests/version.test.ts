@@ -36,20 +36,37 @@ describe('a commit stamp', () => {
 });
 
 describe('version order', () => {
-  it('compares numerically, part by part, ignoring a v prefix and a suffix', () => {
+  it('compares numerically, ignoring a v prefix, trailing zeroes and build metadata', () => {
     expect(compareVersions('1.10.0', '1.9.9')).toBeGreaterThan(0);
     expect(compareVersions('v1.8.0', '1.8.0')).toBe(0);
     expect(compareVersions('1.8', '1.8.0')).toBe(0);
+    expect(compareVersions('v1.8+local-build', '1.8.0+other')).toBe(0);
     expect(compareVersions('1.8.0-rc.1', '1.8.1')).toBeLessThan(0);
+  });
+
+  it('orders prerelease identifiers within a release, comparing candidate numbers numerically', () => {
+    expect(compareVersions('2.1.0-beta', '2.1.0-rc')).toBeLessThan(0);
+    expect(compareVersions('2.1.0-rc', '2.1.0-rc.1')).toBeLessThan(0);
+    expect(compareVersions('2.1.0-rc.1', '2.1.0-rc.next')).toBeLessThan(0);
+    expect(compareVersions('2.1.0-rc.10', '2.1.0-rc.2')).toBeGreaterThan(0);
+    expect(compareVersions('2.1.0-rc.1+local', '2.1.0-rc.1')).toBe(0);
   });
 
   it('refuses something that is not a version', () => {
     expect(compareVersions('latest', '1.8.0')).toBeNull();
     expect(compareVersions('', '1.8.0')).toBeNull();
+    expect(compareVersions('v2.0.3-rc..2', '2.0.3')).toBeNull();
+    expect(compareVersions('2.0.3release', '2.0.3')).toBeNull();
   });
 });
 
 describe('the desktop answer', () => {
+  it('offers a stable release to a candidate of that version without suggesting a downgrade', () => {
+    expect(desktopUpdateStatus('2.1.0-rc.1', 'v2.1.0').state).toBe('available');
+    expect(desktopUpdateStatus('2.1.0', 'v2.1.0-rc.1').state).toBe('current');
+    expect(desktopUpdateStatus('2.1.0-rc.1', 'v2.0.9').state).toBe('current');
+  });
+
   it('says to download a newer release, never to reload', () => {
     const status = desktopUpdateStatus('1.8.0', 'v1.8.1');
     expect(status.state).toBe('available');
