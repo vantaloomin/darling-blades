@@ -80,11 +80,31 @@ The main menu also hosts the daily quest panel, a **Profile** page with your lif
 Node 24 LTS is the supported toolchain (`.nvmrc` carries the pin).
 
 ```bash
-npm install
-npm run dev      # Vite dev server at :5173
-npm run build    # typecheck + production build
-npx vitest run    # full test suite (~15 min; AI win-rate gates included)
+npm ci
+npm run verify:quick  # generate the art manifest, typecheck and run focused tests
+npm run dev           # Vite dev server at :5173
+npm test              # full suite, including AI win-rate gates
+npm run build         # typecheck and build the game and Forge
 ```
+
+After the build, check startup, save recovery and the first-run controls
+in Chromium. The mouse check also claims a starter and keeps a hand in
+Practice. The touch check uses a 780x256 viewport. Both run with temporary
+saves, external requests blocked and Canvas rendering for headless CI.
+
+CI uses Python 3.12. If Chromium is already installed, set `CHROME` to its
+executable path and skip the browser installation.
+
+```bash
+python -m pip install playwright==1.62.0
+python -m playwright install --only-shell chromium
+npm run test:web
+```
+
+For all local release checks, also install `python -m pip install pillow==12.3.0`
+and run `npm run verify:release`. This generates the mobile art, checks both
+art tiers, runs the full suite and lint, builds the game, exercises it in
+Chromium and checks the docs. It does not publish anything.
 
 On Windows you can also double-click **`run-dev.bat`** or **`run-production.bat`**; both install dependencies if missing.
 
@@ -94,13 +114,13 @@ Darling Blades is TypeScript on Vite, rendered with Phaser 3 (pinned; never v4),
 
 The codebase is split into two halves. `src/engine/` is a pure, Phaser-free, deterministic rules engine: given decklists, a seed, and a sequence of actions, it produces the same game state and event stream on every machine, every time. The Phaser scenes only consume that event stream to animate, and hold no rules logic of their own. The AI plays through the same engine via the identical redacted view a human sees, which is what makes "the AI never reads hidden information" structural rather than a promise in a comment.
 
-That separation is what makes a real test suite possible: **6,241 tests across 402 files**, from engine rules and save migrations to the win-rate gates, in about twenty minutes on four workers.
+The headless tests cover engine rules, save migrations and AI win rates. The win-rate checks take most of the time, so use `npm run verify:quick` for a shorter feedback loop while editing.
 
 For deeper dives: [docs/architecture.md](docs/architecture.md) (layers, the event model, determinism), [docs/rules.md](docs/rules.md) (the full ruleset as implemented), [docs/adding-cards.md](docs/adding-cards.md) (the card schema), [docs/ai.md](docs/ai.md) (how each difficulty thinks and how the bosses are measured), [docs/design-system.md](docs/design-system.md) (the visual language), [docs/art-pipeline.md](docs/art-pipeline.md) (the art pipeline), and [docs/roadmap.md](docs/roadmap.md) (current status in detail).
 
 ## Project status
 
-**Darling Blades is 2.0.0** (tag v2.0.0). The full solo loop is wired end to end, all 1,898 collectible cards have finished art, the 28-rung tower is measured against win-rate floors, and the test suite is green.
+**[Patch 2.0.3](docs/release-notes/v2.0.3.md) is staged for review.** It follows [2.0.2](docs/release-notes/v2.0.2.md) with fixes for save recovery, startup, the stats notice on phones and desktop update checks.
 
 **Coming next:** an itch.io release, and Story Mode's next acts. Multiplayer is not planned; the game is single-player by design.
 
