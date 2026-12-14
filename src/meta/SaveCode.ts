@@ -1,5 +1,5 @@
 import { deflateSync, Inflate, strFromU8, strToU8 } from 'fflate';
-import { CURRENT_SAVE_VERSION, freshSave, SaveManager, type SaveData } from './SaveManager';
+import { CURRENT_SAVE_VERSION, hasCompleteSaveShape, SaveManager, type SaveData } from './SaveManager';
 
 /** The stable text prefix and codec identifier for local save exports. */
 export const SAVE_CODE_MAGIC = 'DBS1' as const;
@@ -221,7 +221,7 @@ export function decode(code: string): SaveCodeDecodeResult {
   if (save.version !== CURRENT_SAVE_SCHEMA_VERSION) {
     return failure('invalid', 'This save code could not be migrated to the current save format.');
   }
-  if (!hasCompleteSaveShape(save)) {
+  if (!hasCompleteSaveShape(save, raw)) {
     return failure('invalid', 'This save code does not contain an importable save profile.');
   }
 
@@ -274,39 +274,6 @@ function withoutReplays(save: SaveData): Omit<SaveData, 'replays'> {
   const copy: Partial<SaveData> = { ...save };
   delete copy.replays;
   return copy as Omit<SaveData, 'replays'>;
-}
-
-function hasCompleteSaveShape(save: SaveData): boolean {
-  const expected = freshSave(0) as unknown as Record<string, unknown>;
-  const candidate = save as unknown as Record<string, unknown>;
-  for (const key of Object.keys(expected)) {
-    if (!Object.prototype.hasOwnProperty.call(candidate, key) || !matchesSaveField(candidate[key], expected[key])) return false;
-  }
-  return hasCompleteStoryShape(save.story);
-}
-
-/** The story record one level down: migrate normalizes it, so anything else is a bug. */
-function hasCompleteStoryShape(story: unknown): boolean {
-  if (!isPlainObject(story)) return false;
-  const expected = freshSave(0).story as unknown as Record<string, unknown>;
-  for (const key of Object.keys(expected)) {
-    if (!Object.prototype.hasOwnProperty.call(story, key)) return false;
-    // The fresh run is null, but a run in progress is an object, not a string.
-    const matches = key === 'activeRun'
-      ? story.activeRun === null || isPlainObject(story.activeRun)
-      : matchesSaveField(story[key], expected[key]);
-    if (!matches) return false;
-  }
-  return Array.isArray(story.unlockedCharacterIds) && story.unlockedCharacterIds.length > 0;
-}
-
-function matchesSaveField(value: unknown, expected: unknown): boolean {
-  if (expected === null) return value === null || typeof value === 'string';
-  if (Array.isArray(expected)) return Array.isArray(value);
-  if (typeof expected === 'number') return typeof value === 'number' && Number.isFinite(value);
-  if (typeof expected === 'boolean') return typeof value === 'boolean';
-  if (typeof expected === 'object') return isPlainObject(value);
-  return typeof value === typeof expected;
 }
 
 function previewFor(save: SaveData, sourceSchemaVersion: number): SaveCodePreview {

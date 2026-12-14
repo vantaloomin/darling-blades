@@ -96,6 +96,78 @@ describe('SaveManager', () => {
     expect(storage.raw.get(UNREADABLE_SAVE_KEY)).toBe('{not json');
   });
 
+  it.each(['darlingblades.save.v1', 'waifutcg.save.v1'])(
+    'keeps %s intact after a transient read failure until a new load succeeds',
+    (slot) => {
+      const storage = fakeStorage();
+      const original = JSON.stringify({ ...freshSave(0), gold: 1000 });
+      storage.raw.set(slot, original);
+      const read = vi.spyOn(storage, 'getItem').mockImplementation((key) => {
+        if (key === slot) throw new Error('Storage busy');
+        return storage.raw.get(key) ?? null;
+      });
+      const blocked = new SaveManager(storage);
+      read.mockRestore();
+      expect(blocked.loadStatus).toBe('unavailable');
+      expect(blocked.readOnly).toBe(true);
+      blocked.touch();
+      blocked.flush();
+      expect(blocked.replace(freshSave(1))).toBe(false);
+      blocked.reset();
+      expect(storage.raw).toEqual(new Map([[slot, original]]));
+      const retry = new SaveManager(storage);
+      expect(retry.readOnly).toBe(false);
+      expect(retry.data.gold).toBe(1000);
+    },
+  );
+
+  it.each(['no room', 'missing copy', 'wrong copy', 'unreadable copy'])(
+    'protects the original through a background flush when backup verification fails (%s)',
+    (failure) => {
+      const storage = fakeStorage();
+      const original = '{"version":38,"gold":999';
+      storage.raw.set('darlingblades.save.v1', original);
+      const blocked = new SaveManager({
+        ...storage,
+        setItem(key, value) {
+          if (key === UNREADABLE_SAVE_KEY) {
+            if (failure === 'no room') throw new Error('QuotaExceededError');
+            if (failure === 'missing copy') return;
+            if (failure === 'wrong copy') value = 'older backup';
+          }
+          storage.setItem(key, value);
+        },
+        getItem(key) {
+          if (key === UNREADABLE_SAVE_KEY && failure === 'unreadable copy') throw new Error('Storage busy');
+          return storage.getItem(key);
+        },
+      });
+      expect(blocked.loadStatus).toBe('backup-failed');
+      expect(blocked.unbackedSave).toBe(original);
+      expect(blocked.readOnly).toBe(true);
+      blocked.flush();
+      expect(blocked.replace(freshSave(1))).toBe(false);
+      blocked.reset();
+      expect(storage.getItem('darlingblades.save.v1')).toBe(original);
+      // After freeing space, a reload can finally resume safe writes.
+      const retry = new SaveManager(storage);
+      expect(retry.loadStatus).toBe('recovered');
+      retry.data.gold = 321;
+      retry.flush();
+      expect(storage.getItem(UNREADABLE_SAVE_KEY)).toBe(original);
+      expect(new SaveManager(storage).data.gold).toBe(321);
+    },
+  );
+
+  it('does not mistake an empty unreadable slot for a first launch', () => {
+    const storage = fakeStorage();
+    storage.raw.set('darlingblades.save.v1', '');
+    const manager = new SaveManager(storage);
+    expect(manager.loadStatus).toBe('recovered');
+    manager.flush();
+    expect(storage.getItem(UNREADABLE_SAVE_KEY)).toBe('');
+  });
+
   it('keeps a copy when the blob has no usable version, or migration throws on it', () => {
     const storage = fakeStorage();
     storage.raw.set('darlingblades.save.v1', '{"gold":5}');

@@ -17,12 +17,18 @@ const memoryStorage = (): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> =>
   };
 };
 
+// Browsers can throw on the localStorage getter itself. Defer access until
+// SaveManager's guarded read, and reserve memory storage for headless tools.
 const save = new SaveManager(
-  typeof localStorage !== 'undefined' ? localStorage : memoryStorage(),
+  !('window' in globalThis) && !('localStorage' in globalThis) ? memoryStorage() : {
+    getItem: (key) => localStorage.getItem(key),
+    setItem: (key, value) => localStorage.setItem(key, value),
+    removeItem: (key) => localStorage.removeItem(key),
+  },
 );
 // A Tower, Limited or Story duel left unfinished last session counts as a loss now,
 // before any scene can offer the same deal again.
-const abandonedDuel = settleAbandonedDuel(save.data, todayString());
+const abandonedDuel = save.readOnly ? null : settleAbandonedDuel(save.data, todayString());
 if (abandonedDuel) save.flush();
 
 export const Services = {
