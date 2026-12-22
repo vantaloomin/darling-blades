@@ -68,6 +68,7 @@ import {
 } from '../meta/Replay';
 import { Services } from '../meta/services';
 import { applyStoryDuelResult, storyDuelSetupFor, type StoryDuelRef, type StoryDuelSetup } from '../meta/story/StoryProgress';
+import { uncountedRunFights } from '../meta/story/storyFlow';
 import { storyCharacterById } from '../data/story/characters';
 import { checkpointAchievements } from '../meta/achievementCheckpoint';
 import { deckColorStyle, type DeckColorStyle } from '../meta/deckColorIdentity';
@@ -163,6 +164,8 @@ import {
   combatForecastCopy,
   concedeConfirmLabel,
   defeatReasonCopy,
+  duelOutcome,
+  practiceResultHeadline,
   resultReasonCopy,
   rewardBreakdown,
   type RewardBreakdownRow,
@@ -749,6 +752,8 @@ export class DuelScene extends Phaser.Scene {
   private lastAutoSkipAt = -Infinity;
   private skipText!: Phaser.GameObjects.Text;
   private ended = false;
+  /** The engine ended this duel in a draw (`winner: 'draw'`). Scored as a loss; only the result copy names it. */
+  private drawnResult = false;
   /** Device-level touch profile (copy text only — behavior gates per-pointer). */
   private touch = false;
   /** Right-edge move-history slide-out (mirrors the log feed). */
@@ -1103,6 +1108,7 @@ export class DuelScene extends Phaser.Scene {
     this.coinChoiceTimer = null;
     this.lastAutoSkipAt = -Infinity;
     this.ended = false;
+    this.drawnResult = false;
     // End-turn mode is per-match; clear it (and its stale timer handle) on every
     // create()/gauntlet restart — the old scene clock died with the run.
     this.endingTurn = false;
@@ -4140,11 +4146,14 @@ export class DuelScene extends Phaser.Scene {
         // New sound style only; a batch of draws collapses to one slide.
         if (!this.replayMode && e.player === HUMAN) Sfx.playTexture('draw');
         break;
-      case 'gameEnded':
+      case 'gameEnded': {
         this.ended = true;
+        const outcome = duelOutcome(e.winner, HUMAN);
+        this.drawnResult = outcome.drawn;
         if (this.replayMode) this.completeReplayPlayback();
-        else this.showResults(e.winner === HUMAN, e.reason);
+        else this.showResults(outcome.won, e.reason);
         break;
+      }
       default:
         break;
     }
@@ -11892,6 +11901,7 @@ export class DuelScene extends Phaser.Scene {
 
   /** What a practice result's own pay is for on the phone's reward list ("Win · Medium", "Loss"). */
   private practiceRewardLabel(won: boolean): string {
+    if (this.drawnResult) return 'Draw';
     return won ? `Win · ${this.difficulty[0].toUpperCase()}${this.difficulty.slice(1)}` : 'Loss';
   }
 
@@ -11901,6 +11911,8 @@ export class DuelScene extends Phaser.Scene {
    */
   private showPhoneResults(opts: {
     won: boolean;
+    /** A drawn duel: the headline and hairlines take the neutral heading colour. */
+    drawn?: boolean;
     headline: string;
     /** Muted lines under the headline: the reason, the run or record. */
     lines: readonly string[];
@@ -11925,7 +11937,7 @@ export class DuelScene extends Phaser.Scene {
     const wrap = main.width - 48;
     const headline = this.add.text(cx, 0, opts.headline, {
       fontFamily: theme.fonts.display, fontSize: `${Math.round(type.displayXL * 1.5)}px`, fontStyle: theme.weight.w700,
-      color: opts.won ? theme.colors.gold : theme.colors.danger, align: 'center', wordWrap: { width: wrap },
+      color: opts.drawn ? theme.colors.heading : opts.won ? theme.colors.gold : theme.colors.danger, align: 'center', wordWrap: { width: wrap },
     }).setOrigin(0.5, 0);
     const texts: Phaser.GameObjects.GameObject[] = [headline];
     const stack: { obj: Phaser.GameObjects.Text | Phaser.GameObjects.Container; h: number; gap: number }[] = [{ obj: headline, h: headline.height, gap: 0 }];
@@ -11958,7 +11970,7 @@ export class DuelScene extends Phaser.Scene {
     const top = main.y + (main.height - bandH) / 2;
     const band = this.add.graphics();
     band.fillStyle(theme.graphics.panelFill, 0.94).fillRect(main.x - 4, top, main.width + 8, bandH);
-    band.lineStyle(1.5, colorInt(opts.won ? theme.colors.gold : theme.colors.danger), 0.55)
+    band.lineStyle(1.5, colorInt(opts.drawn ? theme.colors.heading : opts.won ? theme.colors.gold : theme.colors.danger), 0.55)
       .lineBetween(main.x + 24, top, main.x + main.width - 24, top)
       .lineBetween(main.x + 24, top + bandH, main.x + main.width - 24, top + bandH);
     c.add(band);
@@ -12010,8 +12022,9 @@ export class DuelScene extends Phaser.Scene {
     if (this.phoneChrome) {
       this.showPhoneResults({
         won,
-        headline: won ? 'VICTORY' : 'DEFEAT',
-        lines: [resultReasonCopy(won, reason)],
+        drawn: this.drawnResult,
+        headline: practiceResultHeadline(won, this.drawnResult),
+        lines: [resultReasonCopy(won, reason, this.drawnResult)],
         gold: breakdown ? rewardCopy : null,
         breakdown,
         note: breakdown ? null : `${rewardCopy}.`,
@@ -12034,14 +12047,14 @@ export class DuelScene extends Phaser.Scene {
       },
     });
     const c = shell.container;
-    const reasonCopy = resultReasonCopy(won, reason);
+    const reasonCopy = resultReasonCopy(won, reason, this.drawnResult);
     c.add(
       this.add
-        .text(640, 278, won ? 'VICTORY' : 'DEFEAT', {
+        .text(640, 278, practiceResultHeadline(won, this.drawnResult), {
           fontFamily: theme.fonts.display,
           fontSize: `${theme.type.displayXL}px`,
           fontStyle: theme.weight.w700,
-          color: won ? theme.colors.goldHover : theme.colors.danger,
+          color: this.drawnResult ? theme.colors.heading : won ? theme.colors.goldHover : theme.colors.danger,
         })
         .setOrigin(0.5),
     );
@@ -12114,7 +12127,7 @@ export class DuelScene extends Phaser.Scene {
       this.showPhoneResults({
         won,
         headline: reward.runOver ? 'LIMITED COMPLETE' : won ? 'MATCH WON' : 'MATCH LOST',
-        lines: [`Record ${reward.wins}-${reward.losses}`, resultReasonCopy(won, reason)],
+        lines: [`Record ${reward.wins}-${reward.losses}`, resultReasonCopy(won, reason, this.drawnResult)],
         gold: this.rewardLine(reward.gold + streak.gold, reward.firstWinBonus, streak.advanced ? streak.count : 0, complete),
         breakdown: rewardBreakdown({
           label: won ? (complete ? 'Win · draft complete' : 'Match win') : 'Match loss',
@@ -12144,7 +12157,7 @@ export class DuelScene extends Phaser.Scene {
       },
     });
     const c = shell.container;
-    const reasonCopy = resultReasonCopy(won, reason);
+    const reasonCopy = resultReasonCopy(won, reason, this.drawnResult);
 
     const headline = reward.runOver ? 'LIMITED COMPLETE' : won ? 'MATCH WON' : 'MATCH LOST';
     c.add(
@@ -12264,6 +12277,8 @@ export class DuelScene extends Phaser.Scene {
       act1Cleared: applied.ok && applied.act1Cleared,
       loopCleared: applied.ok ? applied.loopCleared : null,
       endlessLoopsBefore,
+      // The ended run is `runBefore`: recordFight counted this fight into it.
+      uncountedFights: applied.ok && !won && runBefore ? uncountedRunFights(save.story, runBefore) : null,
       unlockedNames: applied.ok
         ? applied.unlocked.map((id) => storyCharacterById(id)?.name ?? id)
         : [],
@@ -12279,7 +12294,7 @@ export class DuelScene extends Phaser.Scene {
       this.showPhoneResults({
         won,
         headline: copy.headline,
-        lines: [copy.runLine, resultReasonCopy(won, reason), copy.unlockLine ?? ''],
+        lines: [copy.runLine, resultReasonCopy(won, reason, this.drawnResult), copy.unlockLine ?? ''],
         gold: rewardCopy,
         breakdown: rewardCopy ? rewardBreakdown({
           label: won ? 'Story win' : 'Loss',
@@ -12321,7 +12336,7 @@ export class DuelScene extends Phaser.Scene {
       },
     });
     const c = shell.container;
-    const reasonCopy = resultReasonCopy(won, reason);
+    const reasonCopy = resultReasonCopy(won, reason, this.drawnResult);
     c.add(
       this.add
         .text(640, at(262), copy.headline, {
@@ -12444,7 +12459,7 @@ export class DuelScene extends Phaser.Scene {
       this.showPhoneResults({
         won,
         headline: 'RUNG CLEARED',
-        lines: [`Defeated ${this.opponent!.name}`, resultReasonCopy(won, reason)],
+        lines: [`Defeated ${this.opponent!.name}`, resultReasonCopy(won, reason, this.drawnResult)],
         gold: bonusLine,
         breakdown,
         note: null,
@@ -12472,7 +12487,7 @@ export class DuelScene extends Phaser.Scene {
       },
     });
     const c = shell.container;
-    const reasonCopy = resultReasonCopy(won, reason);
+    const reasonCopy = resultReasonCopy(won, reason, this.drawnResult);
 
     const headline = 'RUNG CLEARED';
     c.add(
@@ -12562,7 +12577,7 @@ export class DuelScene extends Phaser.Scene {
       this.showPhoneResults({
         won: completed,
         headline: completed ? 'SUCCESS' : 'FAILURE',
-        lines: [completed ? 'Tower cleared' : `Stopped at Rung ${failedRung ?? 1}. ${defeatReasonCopy(reason) ?? 'The run ended.'}`],
+        lines: [completed ? 'Tower cleared' : `Stopped at Rung ${failedRung ?? 1}. ${(this.drawnResult ? resultReasonCopy(false, reason, true) : defeatReasonCopy(reason)) ?? 'The run ended.'}`],
         gold: completed ? rewardLine : `Final match reward: ${rewardLine}`,
         breakdown,
         note: null,
@@ -12588,7 +12603,7 @@ export class DuelScene extends Phaser.Scene {
 
     // Share the same defeat table as practice/Limited so raw engine reason
     // enums never leak into any results surface.
-    const endedCopy = defeatReasonCopy(reason) ?? 'The run ended.';
+    const endedCopy = (this.drawnResult ? resultReasonCopy(false, reason, true) : defeatReasonCopy(reason)) ?? 'The run ended.';
 
     c.add(
       this.add

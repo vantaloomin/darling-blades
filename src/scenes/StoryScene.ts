@@ -60,6 +60,7 @@ import { applyBackdrop, sceneStage } from '../ui/SceneBackdrop';
 import { sceneSubtitle, sceneTitle } from '../ui/sceneTitle';
 import {
   abandonNote,
+  boonText,
   cardCount,
   colourWords,
   deckEntries,
@@ -76,6 +77,7 @@ import {
   nodeActionLabel,
   nodeSummary,
   recordLine,
+  restFloorNote,
   shopCartState,
   shortName,
   stageLabel,
@@ -765,7 +767,7 @@ export class StoryScene extends Phaser.Scene {
     let selected: StoryBoonId | null = null;
     const blocks = boons.map((boon) => {
       const name = this.text(0, 0, boon.name, theme.type.h2, theme.colors.heading, { display: true, wrap: textW });
-      const body = this.text(0, 0, boon.text, theme.type.body, theme.colors.body, { wrap: textW });
+      const body = this.text(0, 0, boonText(boon, character, CARD_DB), theme.type.body, theme.colors.body, { wrap: textW });
       return { boon, name, body, height: name.height + theme.space(3) + body.height };
     });
     const tileH = Math.max(160, ...blocks.map((b) => b.height + 2 * inset));
@@ -1192,7 +1194,7 @@ export class StoryScene extends Phaser.Scene {
     const canTrim = run.deck.length - 1 >= minDeck;
     const top = this.subtitle(canTrim
       ? 'You rest. You may remove one card from your run deck, or keep it whole.'
-      : `You rest. Your run deck is at its smallest (${cardCount(minDeck)}), so no card can be removed.`);
+      : `You rest. ${restFloorNote(minDeck)}`);
     const pick: CardPick = { picked: [], limit: canTrim ? 1 : 0 };
     const rest = this.button('Rest', 'primary', () => {
       const result = resolveRest(this.story, pick.picked[0] ?? null);

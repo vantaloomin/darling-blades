@@ -34,6 +34,7 @@ import {
   retellValue,
   skimValue,
   whispersValue,
+  withoutSelfLethalCasts,
 } from './value';
 
 /**
@@ -55,6 +56,7 @@ export class EasyAI implements AIPlayer {
   }
 
   chooseAction(view: PlayerView, legal: Action[]): Action {
+    legal = withoutSelfLethalCasts(view, this.db, legal);
     // Never hunt its own creature, or aim a friendly Provoked source, by
     // choice (B5; A2.b). It runs before the target policy keeps one variant.
     legal = applyHuntPolicy(view, this.db, legal, NEVER_BY_CHOICE);

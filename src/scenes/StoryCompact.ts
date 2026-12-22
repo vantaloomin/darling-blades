@@ -56,6 +56,7 @@ import { STORY_COMPACT, storyCardRow, storyMapPlan, storySceneLayout, storyScree
 import { addStopMedallion, bakeStopGlow, reachableNodeIds, stopFace, trailDots, type StopFace } from '../ui/storyMapStops';
 import {
   abandonNote,
+  boonText,
   cardCount,
   colourWords,
   dailyBestLine,
@@ -74,6 +75,7 @@ import {
   nodeActionLabel,
   nodeSummary,
   recordLine,
+  restFloorNote,
   shopCartState,
   shortName,
   stageLabel,
@@ -745,7 +747,7 @@ export class StoryCompact {
       const inner = r.width - 2 * STORY_COMPACT.pad;
       const disc = Math.round(Math.min(r.width * 0.42, 66 * layout.k));
       const name = this.text(r.x + r.width / 2, 0, boon.name, type.h2, theme.colors.heading, { display: true, bold: true, wrap: inner, align: 'center' }).setOrigin(0.5, 0);
-      const text = this.text(r.x + r.width / 2, 0, boon.text, type.body, theme.colors.body, { wrap: inner, align: 'center' }).setOrigin(0.5, 0);
+      const text = this.text(r.x + r.width / 2, 0, boonText(boon, character, CARD_DB), type.body, theme.colors.body, { wrap: inner, align: 'center' }).setOrigin(0.5, 0);
       const block = disc + 12 + name.height + 8 + text.height;
       const top = r.y + Math.max(STORY_COMPACT.pad, (r.height - block) / 2);
       const cx = r.x + r.width / 2;
@@ -1008,7 +1010,7 @@ export class StoryCompact {
     const layout = this.layout();
     const minDeck = storyActByNumber(run.act)?.economy.minDeckSize ?? 0;
     const canTrim = run.deck.length - 1 >= minDeck;
-    this.header(layout, 'Rest', canTrim ? 'Remove one card from your run deck, or keep it whole' : 'Your run deck is at its smallest', run);
+    this.header(layout, 'Rest', canTrim ? 'Remove one card from your run deck, or keep it whole' : 'Your run deck stays whole', run);
     let picked: string | null = null;
     const col = layout.column;
     const rest = compactButton(this.scene, col.foot, 'Rest', { variant: 'primary', onTap: () => {
@@ -1020,7 +1022,7 @@ export class StoryCompact {
     let detail: Phaser.GameObjects.GameObject[] = [];
     const hint = canTrim
       ? `Tap a card to remove it as you rest; ${readHint()}.\n\nRun deck ${cardCount(run.deck.length)}.`
-      : `No card can be removed below ${cardCount(minDeck)}. Rest to go on.`;
+      : `${restFloorNote(minDeck)} Rest to go on.`;
     const redraw = this.deckGrid(layout.shell.main, layout.k, deckEntries(run.deck), (id) => (id === picked ? 1 : 0), canTrim ? (id) => {
       picked = picked === id ? null : id;
       refresh();

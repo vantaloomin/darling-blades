@@ -106,7 +106,7 @@ const NAV_LABEL_END = 4;
 
 const ANIM_CHIPS: { value: AnimationLevel; label: string }[] = [
   { value: 'full', label: 'Full' },
-  { value: 'reduced', label: 'Reduced' },
+  { value: 'reduced', label: 'Fewer effects' },
   { value: 'off', label: 'Off' },
 ];
 const RENDER_CHIPS: { value: RenderScaleSetting; label: string; heavy: boolean }[] = [
