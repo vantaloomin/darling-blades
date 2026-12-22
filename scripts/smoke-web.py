@@ -70,6 +70,9 @@ def press(page: Page, key: str, *labels: str, touch: bool = False) -> str:
     except PlaywrightTimeout as exc:
         scenes = page.evaluate("window.__game?.scene.getScenes(true).map(s => s.scene.key)")
         raise AssertionError(f"Missing {labels} in {key}. Active scenes {scenes}") from exc
+    # Phaser adds a new control to its hit-test list at the start of the next
+    # frame. A press sent in the frame that created it lands on nothing.
+    page.evaluate("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
     action = page.touchscreen.tap if touch else page.mouse.click
     print(f"Pressing {control['name']} in {key}", flush=True)
     action(control["x"], control["y"])
