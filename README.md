@@ -120,7 +120,7 @@ For deeper dives: [docs/architecture.md](docs/architecture.md) (layers, the even
 
 ## Project status
 
-**[Patch 2.0.5](docs/release-notes/v2.0.5.md) is the current release.** It follows [2.0.4](docs/release-notes/v2.0.4.md) by moving the Mandate's seal off the portraits' faces in the desktop duel.
+**[Patch 2.0.6](docs/release-notes/v2.0.6.md) is the current release.** It follows [2.0.5](docs/release-notes/v2.0.5.md) with a set of fixes: a drawn game says DRAW, Easy and Medium opponents stop finishing themselves off with their own spells, and a Story run deck cannot be trimmed below 28 cards.
 
 **Coming next:** an itch.io release, and Story Mode's next acts. Multiplayer is not planned; the game is single-player by design.
 
