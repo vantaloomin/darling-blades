@@ -25,6 +25,7 @@ import {
   LAND_DROP_NOTICE,
   opponentReservePileBounds,
   orderedGraveyardSlots,
+  isFreshConfirmPress,
   shouldArmLandDrop,
   presentationRectsOverlap,
   SACRIFICE_CHOOSER_CENTER_X,
@@ -475,5 +476,33 @@ describe('orthogonal live tile presentation', () => {
       .toMatchObject({ chip: 'Blocks', lifted: false });
     expect(duelTilePresentation({ ...base, context: 'declareBlockers', pendingBlocker: true }))
       .toMatchObject({ state: 'pendingBlocker', lifted: true });
+  });
+});
+
+describe('held confirm key', () => {
+  // The smart button's land-drop path: the first press arms, the next commits.
+  // Phaser passes the OS's auto-repeat keydowns through as `keydown-SPACE`, so
+  // a held key reaches the handler as one fresh press followed by repeats.
+  const turnEndsAfter = (keys: { repeat: boolean }[]): boolean => {
+    const guard = { landDropAvailable: true, turnEnds: true, confirmEnabled: true, armed: false, suppressed: false };
+    for (const key of keys) {
+      if (!isFreshConfirmPress(key)) continue;
+      if (shouldArmLandDrop(guard)) guard.armed = true;
+      else return true;
+    }
+    return false;
+  };
+
+  it('a held press only arms the two-press guard', () => {
+    const held = [{ repeat: false }, ...Array.from({ length: 6 }, () => ({ repeat: true }))];
+    expect(turnEndsAfter(held)).toBe(false);
+  });
+
+  it('two separate presses still confirm', () => {
+    expect(turnEndsAfter([{ repeat: false }, { repeat: false }])).toBe(true);
+  });
+
+  it('treats an event with no repeat flag as a fresh press', () => {
+    expect(isFreshConfirmPress({})).toBe(true);
   });
 });

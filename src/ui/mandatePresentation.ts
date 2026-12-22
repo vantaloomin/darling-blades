@@ -35,13 +35,14 @@ export function mandateSpot(holder: PlayerId | null | undefined, human: PlayerId
   return holder === human ? 'you' : 'opponent';
 }
 
-/** The seal's centre beside the holder's life badge. */
-export function mandateSealCenter(spot: MandateSpot): { x: number; y: number } {
+/** The seal's centre beside the holder's life badge (`life` is the scene's own badge position when it has moved one). */
+export function mandateSealCenter(
+  spot: MandateSpot,
+  life: { x: number; y: number } = spot === 'you' ? DUEL_LAYOUT.myLife : DUEL_LAYOUT.oppLife,
+): { x: number; y: number } {
   const offset = LIFE_BADGE_REACH + SEAL_GAP + MANDATE_SEAL_SIZE / 2;
-  // Each life badge sits at its portrait's outer corner; the seal sits inboard of it.
-  return spot === 'you'
-    ? { x: DUEL_LAYOUT.myLife.x + offset, y: DUEL_LAYOUT.myLife.y }
-    : { x: DUEL_LAYOUT.oppLife.x - offset, y: DUEL_LAYOUT.oppLife.y };
+  // Each life badge sits in its portrait's board-facing corner; the seal sits inside the portrait beside it.
+  return { x: life.x + (spot === 'you' ? -offset : offset), y: life.y };
 }
 
 /** The seal's hover line, which also names it for assistive reading. */

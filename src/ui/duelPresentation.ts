@@ -413,6 +413,17 @@ export function shouldArmLandDrop(input: LandDropGuardInput): boolean {
 }
 
 /**
+ * Whether a Space/Enter keydown is a fresh press the smart button may act on.
+ * Phaser emits `keydown-SPACE` for the OS's auto-repeat keydowns too (its
+ * repeat filter only covers keys registered with `addKey`), so without this a
+ * single held press arms a two-press guard (land drop, empty block) and then
+ * confirms it by itself about half a second later.
+ */
+export function isFreshConfirmPress(event: { repeat?: boolean }): boolean {
+  return event.repeat !== true;
+}
+
+/**
  * Which action chip a graveyard tile carries. A `ZoneContentsEntry` has one
  * action slot, so a card offering both graveyard actions has to pick: Retell
  * wins, because it is the one that puts a spell on the stack, and Preserve
