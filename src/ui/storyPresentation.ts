@@ -5,9 +5,9 @@
  * em-dashes, no other game's terms (the boon is the "opening boon").
  */
 
-import type { Color } from '../engine/types';
+import type { CardDb, Color } from '../engine/types';
 import { STORY_STOP_NAMES, STORY_STOP_ORDER, STORY_STOP_SUMMARY } from '../data/glossary';
-import type { StoryCharacter, StoryNodeKind } from '../data/story/types';
+import type { StoryBoon, StoryCharacter, StoryNodeKind } from '../data/story/types';
 import type { StoryUnlockProgress } from '../meta/story/storyFlow';
 import { RUN_COUNT_FIGHTS, type StoryRun } from '../meta/story/storyState';
 
@@ -153,6 +153,22 @@ export function loopTitleCard(loop: number, claimant: string, holdsMandate: bool
       : 'She starts the duel holding it.');
   }
   return { title: `Loop ${loop}`, lines };
+}
+
+/**
+ * An opening boon's words for this heroine. The SR boon picks from the SR
+ * cards in her pool; when the pool has only one, "random" would be false, so
+ * the line names the card she will get.
+ */
+export function boonText(boon: StoryBoon, character: Pick<StoryCharacter, 'rewardPool'> | undefined, db: CardDb): string {
+  if (boon.id !== 'sr-card' || !character) return boon.text;
+  const srs = character.rewardPool.filter((id) => db[id]?.rarity === 'sr');
+  return srs.length === 1 ? `Add ${db[srs[0]].name}, an SR card, to your run deck.` : boon.text;
+}
+
+/** The rest screen's line when the run deck is at the floor and nothing can be removed. */
+export function restFloorNote(minDeck: number): string {
+  return `A run deck needs at least ${cardCount(minDeck)}, so no card can be removed.`;
 }
 
 /** The standing note under Abandon, then the armed consequence (R9). */

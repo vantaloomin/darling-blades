@@ -1,4 +1,5 @@
 /** Pure player-facing copy shared by DuelScene and headless UI tests. */
+import { RUN_COUNT_FIGHTS } from '../meta/story/storyState';
 import { formatCount, formatGold } from './goldFormat';
 import type { ToastNotice } from './toastQueue';
 
@@ -55,11 +56,37 @@ export function defeatReasonCopy(reason: string): string | null {
 }
 
 /**
+ * How a finished duel reads to the human seat. The engine ends a game with a
+ * winning seat or `'draw'`; a draw is scored as a loss (`won` is false, so it
+ * pays and records exactly as a loss does) and `drawn` only changes the copy.
+ */
+export function duelOutcome(winner: number | 'draw', human: number): { won: boolean; drawn: boolean } {
+  return { won: winner === human, drawn: winner === 'draw' };
+}
+
+/** The practice result headline: a draw is named, not shown as a defeat. */
+export function practiceResultHeadline(won: boolean, drawn = false): 'VICTORY' | 'DEFEAT' | 'DRAW' {
+  return drawn ? 'DRAW' : won ? 'VICTORY' : 'DEFEAT';
+}
+
+/**
+ * A drawn game (the engine's `winner: 'draw'`): both players at 0 life in the
+ * same check, or the turn limit. Neither side "reached 0" alone, so the defeat
+ * line would be false.
+ */
+const DRAW_REASON_COPY: Readonly<Partial<Record<EngineEndReason, string>>> = {
+  life: 'Both players reached 0 life.',
+  turnLimit: 'The turn limit was reached.',
+};
+
+/**
  * Caption below a match result. Ordinary lethal victory is intentionally
  * captionless. The shipped AI never concedes, so that impossible victory also
- * has no dedicated caption.
+ * has no dedicated caption. A draw (`drawn`) is scored as a loss but captioned
+ * as what happened.
  */
-export function resultReasonCopy(won: boolean, reason: string): string {
+export function resultReasonCopy(won: boolean, reason: string, drawn = false): string {
+  if (drawn) return (isEngineEndReason(reason) ? DRAW_REASON_COPY[reason] : undefined) ?? 'The match was drawn.';
   if (!won) return defeatReasonCopy(reason) ?? 'The match ended.';
   return isEngineEndReason(reason) ? VICTORY_REASON_COPY[reason] : 'The match ended.';
 }
@@ -115,6 +142,11 @@ export interface StoryResultCopyInput {
   loopCleared?: number | null;
   /** On an endless run: the loops it had cleared before this duel; null outside endless. */
   endlessLoopsBefore?: number | null;
+  /**
+   * A loss ended the run before it counted toward an unlock that is still
+   * open: the fights it had (`uncountedRunFights`). Null or absent otherwise.
+   */
+  uncountedFights?: number | null;
   /** Names of characters this result unlocked. */
   unlockedNames: readonly string[];
 }
@@ -131,11 +163,16 @@ export interface StoryResultCopy {
 export function storyResultCopy(input: StoryResultCopyInput): StoryResultCopy {
   const loop = input.loopCleared ?? null;
   const before = input.endlessLoopsBefore ?? null;
+  const uncounted = input.uncountedFights ?? null;
   const headline = input.won ? (input.act1Cleared ? 'ACT CLEARED' : loop !== null ? 'LOOP CLEARED' : 'VICTORY') : 'DEFEAT';
   const runLine = input.alreadyRecorded
     ? 'This duel was already recorded.'
     : !input.won
-      ? before === null ? 'Your run is over.' : `Your run is over: ${before} ${before === 1 ? 'loop' : 'loops'} cleared.`
+      ? before !== null
+        ? `Your run is over: ${before} ${before === 1 ? 'loop' : 'loops'} cleared.`
+        : uncounted !== null
+          ? `Your run is over. It had ${uncounted} of ${RUN_COUNT_FIGHTS} fights, so it does not count toward unlocks.`
+          : 'Your run is over.'
       : input.act1Cleared
         ? 'Act 1 is cleared. Keep one card from your run deck.'
         : loop !== null

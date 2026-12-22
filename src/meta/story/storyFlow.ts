@@ -104,6 +104,18 @@ export function storyUnlockProgress(story: StoryState, character: StoryCharacter
   };
 }
 
+/**
+ * For a run a loss just ended: how many fights it had, when that is too few to
+ * count (R9) and its heroine's runs still feed an unlock. Null when the run
+ * counted, or when no locked character is waiting on her runs.
+ */
+export function uncountedRunFights(story: StoryState, run: Pick<StoryRun, 'characterId' | 'counted' | 'fightsPlayed'>): number | null {
+  if (run.counted) return null;
+  const feedsUnlock = STORY_CHARACTERS.some((character) =>
+    character.unlock?.predecessorId === run.characterId && !story.unlockedCharacterIds.includes(character.id));
+  return feedsUnlock ? run.fightsPlayed : null;
+}
+
 /** Every character in unlock order, with her progress. */
 export function storyRoster(story: StoryState): StoryUnlockProgress[] {
   return STORY_CHARACTERS.map((character) => storyUnlockProgress(story, character));

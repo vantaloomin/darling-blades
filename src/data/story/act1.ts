@@ -44,7 +44,7 @@ export const ACT1: StoryAct = {
     shopPrice: { c: 30, r: 50, sr: 80, ssr: 120, ur: 150 },
     shopStock: 3,
     rewardChoices: 3,
-    minDeckSize: 12,
+    minDeckSize: 28,
   },
 };
 

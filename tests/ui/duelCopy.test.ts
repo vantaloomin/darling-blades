@@ -1,12 +1,30 @@
 import { describe, expect, it } from 'vitest';
+import type { GameEvent } from '../../src/engine/events';
+import { endGame } from '../../src/engine/phases';
+import { checkStateBased } from '../../src/engine/sba';
 import {
   combatForecastCopy,
   concedeConfirmLabel,
   defeatReasonCopy,
+  duelOutcome,
+  practiceResultHeadline,
   resultReasonCopy,
   rewardBreakdown,
   storyResultCopy,
 } from '../../src/ui/duelCopy';
+import { makeTestState, TEST_DB } from '../helpers';
+
+/**
+ * The Practice result panel's headline and caption for an engine-ended game,
+ * read off its gameEnded event the way the duel reads it (`duelOutcome`, seat 0
+ * as the human).
+ */
+function resultFor(events: GameEvent[]): { headline: string; caption: string } {
+  const ended = events.find((e) => e.e === 'gameEnded');
+  if (!ended || ended.e !== 'gameEnded') throw new Error('the game did not end');
+  const { won, drawn } = duelOutcome(ended.winner, 0);
+  return { headline: practiceResultHeadline(won, drawn), caption: resultReasonCopy(won, ended.reason, drawn) };
+}
 
 describe('Duel player-facing copy', () => {
   it('asks a touch player to tap and a mouse player to click to confirm Concede', () => {
@@ -37,12 +55,52 @@ describe('Duel player-facing copy', () => {
     expect(resultReasonCopy(true, 'concede')).toBe('');
   });
 
+  it('names a mutual-lethal draw instead of telling the player only their life reached 0', () => {
+    const state = makeTestState({});
+    state.players[0].life = 0;
+    state.players[1].life = 0;
+    const events: GameEvent[] = [];
+    checkStateBased(state, TEST_DB, (e) => events.push(e));
+    expect(resultFor(events)).toEqual({ headline: 'DRAW', caption: 'Both players reached 0 life.' });
+  });
+
+  it('names a turn-limit draw as a draw', () => {
+    const state = makeTestState({});
+    const events: GameEvent[] = [];
+    endGame(state, (e) => events.push(e), 'draw', 'turnLimit');
+    expect(resultFor(events)).toEqual({ headline: 'DRAW', caption: 'The turn limit was reached.' });
+  });
+
+  it('scores a draw as a loss for the human seat, so it pays and records as one', () => {
+    const state = makeTestState({});
+    state.players[0].life = 0;
+    state.players[1].life = 0;
+    const events: GameEvent[] = [];
+    checkStateBased(state, TEST_DB, (e) => events.push(e));
+    const ended = events.find((e) => e.e === 'gameEnded');
+    if (!ended || ended.e !== 'gameEnded') throw new Error('the game did not end');
+    expect(duelOutcome(ended.winner, 0).won).toBe(false);
+    expect(duelOutcome(ended.winner, 1).won).toBe(false);
+  });
+
+  it('still calls a one-sided lethal a win for one seat and a defeat for the other', () => {
+    const state = makeTestState({});
+    state.players[0].life = 0;
+    const events: GameEvent[] = [];
+    checkStateBased(state, TEST_DB, (e) => events.push(e));
+    expect(resultFor(events)).toEqual({ headline: 'DEFEAT', caption: 'Your life total reached 0.' });
+    const ended = events.find((e) => e.e === 'gameEnded');
+    if (!ended || ended.e !== 'gameEnded') throw new Error('the game did not end');
+    expect(duelOutcome(ended.winner, 1)).toEqual({ won: true, drawn: false });
+  });
+
   it('never uses em-dashes in mapped player copy', () => {
     const copy = [
       combatForecastCopy({ attackers: 2, damage: 2, lifeBefore: 4, lifeAfter: 2, lethal: false }),
       ...['life', 'deck', 'concede', 'turnLimit'].flatMap((reason) => [
         resultReasonCopy(true, reason),
         resultReasonCopy(false, reason),
+        resultReasonCopy(false, reason, true),
       ]),
     ];
     expect(copy.join('\n')).not.toContain('—');
@@ -80,5 +138,12 @@ describe('storyResultCopy in endless', () => {
     expect(storyResultCopy({ ...base, won: false, endlessLoopsBefore: 1 }).runLine).toBe('Your run is over: 1 loop cleared.');
     expect(storyResultCopy({ ...base, won: false, endlessLoopsBefore: 0 }).runLine).toBe('Your run is over: 0 loops cleared.');
     expect(storyResultCopy({ ...base, won: false }).runLine).toBe('Your run is over.');
+  });
+
+  it('tells a loss before the third fight that the run does not count toward unlocks', () => {
+    const early = storyResultCopy({ ...base, won: false, uncountedFights: 2 }).runLine;
+    expect(early).toContain('2 of 3 fights');
+    expect(early).toContain('does not count');
+    expect(storyResultCopy({ ...base, won: false, uncountedFights: null }).runLine).not.toContain('count');
   });
 });

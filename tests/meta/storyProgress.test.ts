@@ -26,9 +26,11 @@ import {
   storyDuelSetup,
   takeCardReward,
 } from '../../src/meta/story/StoryProgress';
+import { uncountedRunFights } from '../../src/meta/story/storyFlow';
 import { resolveStoryEventByRule } from '../../src/meta/story/storyEvents';
 import { isDuelNode } from '../../src/meta/story/storyMap';
 import { freshStoryState, normalizeStoryState, type StoryState } from '../../src/meta/story/storyState';
+import { boonText } from '../../src/ui/storyPresentation';
 
 const NOW = 1_700_000_000_000;
 const guanYu = STORY_CHARACTERS.find((c) => c.id === GUAN_YU_ID)!;
@@ -138,6 +140,31 @@ describe('StoryProgress: opening boons (R5)', () => {
     expect(CARD_DB[added].rarity).toBe('sr');
     expect(guanYu.rewardPool).toContain(added);
     expect(srBoonCard(story.activeRun!, CARD_DB)).toBe(added);
+  });
+
+  it("tells a heroine with one SR in her pool which card the SR boon adds, and the others that it is random", () => {
+    const sr = STORY_BOONS.find((boon) => boon.id === 'sr-card')!;
+    const seed = seedOffering('sr-card');
+    for (const character of STORY_CHARACTERS) {
+      const given = new Set<string>();
+      for (let s = seed; given.size < 2 && s < seed + 40; s++) given.add(srBoonCard({ seed: s, characterId: character.id }, CARD_DB)!);
+      const text = boonText(sr, character, CARD_DB);
+      if (given.size === 1) {
+        expect(text).toContain(CARD_DB[[...given][0]].name);
+        expect(text).not.toMatch(/random/i);
+      } else {
+        expect(text).toMatch(/random/i);
+      }
+    }
+  });
+
+  it('keeps the trim-two boon usable on a starter deck: it lands exactly on the run-deck floor', () => {
+    const seed = seedOffering('trim-two');
+    const story = freshStoryState();
+    startRun(story, GUAN_YU_ID, seed, NOW);
+    const [a, b] = guanYu.starterDeck;
+    expect(chooseBoon(story, CARD_DB, 'trim-two', { removeCardIds: [a, b] }).ok).toBe(true);
+    expect(story.activeRun!.deck.length).toBe(ACT1.economy.minDeckSize);
   });
 
   it('removes exactly the two chosen cards, and refuses cards the deck lacks', () => {
@@ -257,6 +284,30 @@ describe('StoryProgress: run counting (R9) and unlocks (R4, R10)', () => {
     walk(story, 3, (i) => (i === 2 ? 'loss' : 'win'));
     expect(story.activeRun).toBeNull();
     expect(story.countedRuns[GUAN_YU_ID]).toBe(1);
+  });
+
+  it('reports the fights of a run a loss ended before it counted, while an unlock still waits on it', () => {
+    const story = freshStoryState();
+    begin(story);
+    walk(story, 1);
+    const run = story.activeRun!;
+    walk(story, 1, () => 'loss');
+    expect(story.activeRun).toBeNull();
+    expect(uncountedRunFights(story, run)).toBe(2);
+
+    // A run lost on its third fight counted, so there is nothing to report.
+    begin(story);
+    walk(story, 2);
+    const third = story.activeRun!;
+    walk(story, 1, () => 'loss');
+    expect(uncountedRunFights(story, third)).toBeNull();
+
+    // With Persephone open, Guan Yu's runs feed no unlock, so an early loss is only a loss.
+    story.unlockedCharacterIds.push(PERSEPHONE_ID);
+    begin(story);
+    const open = story.activeRun!;
+    walk(story, 1, () => 'loss');
+    expect(uncountedRunFights(story, open)).toBeNull();
   });
 
   it('unlocks Persephone after three counted Guan Yu runs, not before', () => {
