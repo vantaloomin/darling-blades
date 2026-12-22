@@ -120,7 +120,7 @@ For deeper dives: [docs/architecture.md](docs/architecture.md) (layers, the even
 
 ## Project status
 
-**[Patch 2.0.4](docs/release-notes/v2.0.4.md) is the current release.** It follows [2.0.3](docs/release-notes/v2.0.3.md) with deck codes that import without owning every card, duel life totals moved off the portraits' faces, and a fix for held Space or Enter confirming two-press prompts.
+**[Patch 2.0.5](docs/release-notes/v2.0.5.md) is the current release.** It follows [2.0.4](docs/release-notes/v2.0.4.md) by moving the Mandate's seal off the portraits' faces in the desktop duel.
 
 **Coming next:** an itch.io release, and Story Mode's next acts. Multiplayer is not planned; the game is single-player by design.
 

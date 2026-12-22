@@ -4,7 +4,7 @@
  * decides when it moves.
  *
  * Placement follows the owner's mobile calls (ruled 2026-10-10): M1, the held
- * seal sits beside its holder's life badge, on the commander portrait and
+ * seal sits with its holder's life badge (below yours, above the foe's), on the commander portrait and
  * never over the life number; M2, nothing is shown while no one holds it.
  */
 import type { GameEvent } from '../engine/events';
@@ -35,14 +35,19 @@ export function mandateSpot(holder: PlayerId | null | undefined, human: PlayerId
   return holder === human ? 'you' : 'opponent';
 }
 
-/** The seal's centre beside the holder's life badge (`life` is the scene's own badge position when it has moved one). */
+/**
+ * The seal's centre on the holder's portrait (`life` is the scene's own badge
+ * position when it has moved one). It stacks with the life badge along the
+ * portrait's board-facing edge, below your badge and above the foe's, so it
+ * keeps off the face in the middle of the art (owner, 2.0.5).
+ */
 export function mandateSealCenter(
   spot: MandateSpot,
   life: { x: number; y: number } = spot === 'you' ? DUEL_LAYOUT.myLife : DUEL_LAYOUT.oppLife,
 ): { x: number; y: number } {
   const offset = LIFE_BADGE_REACH + SEAL_GAP + MANDATE_SEAL_SIZE / 2;
-  // Each life badge sits in its portrait's board-facing corner; the seal sits inside the portrait beside it.
-  return { x: life.x + (spot === 'you' ? -offset : offset), y: life.y };
+  // Your badge is in its portrait's upper corner and the foe's in its lower one; the seal takes the edge beyond each.
+  return { x: life.x, y: life.y + (spot === 'you' ? offset : -offset) };
 }
 
 /** The seal's hover line, which also names it for assistive reading. */
