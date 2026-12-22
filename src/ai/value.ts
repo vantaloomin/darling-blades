@@ -1675,11 +1675,14 @@ function symmetricCreatureSweepValue(
     const dies =
       (op.op === 'damage' && op.n !== 'X' && op.n >= remainingDefense) ||
       (op.op === 'boost' && remainingDefense + op.t <= 0);
+    // A boost sweep's stat loss wears off at Sunset, so a survivor is worth
+    // nothing to it: pricing the shrink as a hit fired Creeping Malaise into
+    // boards where nothing died.
     const impact = dies
       ? removalTargetValue(battlefield, db, perm, includeActivated)
       : op.op === 'damage'
         ? op.n === 'X' ? 0 : op.n * 0.5
-        : (Math.abs(op.p) + Math.abs(op.t)) / 2;
+        : 0;
     value += perm.controller === opponent ? impact : -impact;
     if (damage > 0) struck.push(perm);
   }
@@ -2123,6 +2126,45 @@ export function dawnSelfBleed(
     }
   }
   return Math.max(0, n);
+}
+
+/**
+ * NET life a cast takes from its own caster as it resolves: the fixed damage
+ * its spell, or its creature's arrival, deals to "you" (Night Extortion,
+ * Night-Market Bargain, Ink-Contract Clerk), less life the same cast gains
+ * (an Empower that gains life counts only when it is paid). The damage lands
+ * before the life check, so a net cost at or above the caster's life kills it.
+ */
+export function castSelfDamage(db: CardDb, cardId: string, empowered = false): number {
+  const d = def(db, cardId);
+  const ops = [
+    ...(d.abilities ?? []).filter((ab) => ab.when === 'spell' || ab.when === 'arrives').flatMap((ab) => ab.ops ?? []),
+    ...(empowered ? d.empower?.ops ?? [] : []),
+  ];
+  let n = 0;
+  for (const op of ops) {
+    if (op.op === 'damage' && op.to === 'controller' && op.n !== 'X') n += op.n;
+    else if (op.op === 'gainLife') n -= op.n;
+  }
+  return n;
+}
+
+/**
+ * Drop every cast that would deal its own caster lethal damage. Medium and
+ * Easy price a spell's damage to "you" at nothing (opImpactValue), so at 2
+ * life they cast Night Extortion and lose on the spot; Hard's lookahead sees
+ * the loss and never does. Passing is always legal, so the list never empties.
+ */
+export function withoutSelfLethalCasts(view: PlayerView, db: CardDb, legal: Action[]): Action[] {
+  const kept = legal.filter((action) => {
+    if (action.type !== 'castSpell' && action.type !== 'castDarling') return true;
+    const cardId = action.type === 'castDarling'
+      ? view.you.darlingZone
+      : (action.retell || action.whispers) && action.graveIndex !== undefined
+        ? view.you.graveyard[action.graveIndex] : view.you.hand[action.handIndex];
+    return !cardId || castSelfDamage(db, cardId, action.type === 'castSpell' && !!action.empowered) < view.you.life;
+  });
+  return kept.length > 0 ? kept : legal;
 }
 
 /**

@@ -167,7 +167,7 @@ export function buildDialAI(
   if (search && brain !== 'hard') throw new Error(`search options need the hard brain, not ${brain}`);
   const ai = search ? new HardAI(db, personality, search) : buildAI(brain, db, seed, personality);
   // Decorrelate the noise stream from EasyAI's own rng (both are seeded).
-  return noise > 0 ? new NoisyAI(ai, (seed ^ 0x51d3ba11) >>> 0, noise) : ai;
+  return noise > 0 ? new NoisyAI(ai, (seed ^ 0x51d3ba11) >>> 0, noise, db) : ai;
 }
 
 /** Build a tower-only tier without changing the shared difficulty factory. */

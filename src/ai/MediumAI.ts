@@ -53,6 +53,7 @@ import {
   spellUntargetedBodyImpact,
   targetValueForAbility,
   whispersValue,
+  withoutSelfLethalCasts,
 } from './value';
 
 type SpellCast = Extract<Action, { type: 'castSpell' }>;
@@ -74,6 +75,7 @@ export class MediumAI implements AIPlayer {
   ) {}
 
   chooseAction(view: PlayerView, legal: Action[]): Action {
+    legal = withoutSelfLethalCasts(view, this.db, legal);
     legal = legal.filter((action) => usefulMarkCast(view, this.db, action));
     // A self-Hunt or a friendly Provoked source only when it beats the plain
     // choice by a card (A2.b). It runs before the target policy keeps one variant.
