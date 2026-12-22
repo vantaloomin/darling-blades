@@ -20,7 +20,7 @@ const RULES_W = 300;
 
 /**
  * The Mandate on the duel board (2.0 lane B4): one gold seal with a star,
- * beside its holder's life; nothing while no one holds it. Hover (or tap on
+ * with its holder's life (below yours, above the foe's); nothing while no one holds it. Hover (or tap on
  * touch) shows who holds it and the rules reminder.
  *
  * The seal is a plain Container that is never interactive; its 44px hit area

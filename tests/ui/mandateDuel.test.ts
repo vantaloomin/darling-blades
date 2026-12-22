@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameEvent } from '../../src/engine/events';
 import { sequencedBatchRoutes } from '../../src/ui/combatSequence';
 import { eventHistoryLine, type EventLineLookup } from '../../src/ui/duelPresentation';
-import { DUEL_LAYOUT, LIFE_BADGE_REACH } from '../../src/ui/duelLayout';
+import { DUEL_LAYOUT, LIFE_BADGE_REACH, PORTRAIT_NAME_PLATE_H } from '../../src/ui/duelLayout';
 import {
   MANDATE_SEAL_HIT, MANDATE_SEAL_SIZE, mandateCareRows, mandateClaimCards, mandateSealCenter, mandateSpot,
 } from '../../src/ui/mandatePresentation';
@@ -24,13 +24,26 @@ const db = dbOf(usurp, banner);
 describe('where the seal docks', () => {
   const lifeOf = { you: DUEL_LAYOUT.myLife, opponent: DUEL_LAYOUT.oppLife } as const;
 
-  it('beside the holder\'s life badge, clear of the badge and its target ring', () => {
+  it('below your life badge and above the foe\'s, clear of the badge and its target ring', () => {
     for (const spot of ['you', 'opponent'] as const) {
       const seal = mandateSealCenter(spot);
       const life = lifeOf[spot];
-      expect(seal.y).toBe(life.y);
-      expect(Math.abs(seal.x - life.x) - MANDATE_SEAL_SIZE / 2).toBeGreaterThan(LIFE_BADGE_REACH);
+      expect(seal.x).toBe(life.x);
+      expect(Math.sign(seal.y - life.y)).toBe(spot === 'you' ? 1 : -1);
+      expect(Math.abs(seal.y - life.y) - MANDATE_SEAL_SIZE / 2).toBeGreaterThan(LIFE_BADGE_REACH);
     }
+  });
+
+  it('on its holder\'s portrait with its whole touch area, clear of the name plate', () => {
+    const you = mandateSealCenter('you');
+    const foe = mandateSealCenter('opponent');
+    const half = MANDATE_SEAL_HIT / 2;
+    const mine = DUEL_LAYOUT.portrait;
+    const theirs = DUEL_LAYOUT.oppPortrait;
+    expect(you.x + half).toBeLessThanOrEqual(mine.x + mine.w);
+    expect(you.y + half).toBeLessThanOrEqual(mine.y + mine.h - PORTRAIT_NAME_PLATE_H);
+    expect(foe.x - half).toBeGreaterThanOrEqual(theirs.x);
+    expect(foe.y - half).toBeGreaterThanOrEqual(theirs.y);
   });
 
   it('inside the title-safe frame with its whole touch area', () => {
