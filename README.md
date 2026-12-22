@@ -120,7 +120,7 @@ For deeper dives: [docs/architecture.md](docs/architecture.md) (layers, the even
 
 ## Project status
 
-**[Patch 2.0.3](docs/release-notes/v2.0.3.md) is staged for review.** It follows [2.0.2](docs/release-notes/v2.0.2.md) with fixes for save recovery, startup, the stats notice on phones and desktop update checks.
+**[Patch 2.0.4](docs/release-notes/v2.0.4.md) is the current release.** It follows [2.0.3](docs/release-notes/v2.0.3.md) with deck codes that import without owning every card, duel life totals moved off the portraits' faces, and a fix for held Space or Enter confirming two-press prompts.
 
 **Coming next:** an itch.io release, and Story Mode's next acts. Multiplayer is not planned; the game is single-player by design.
 
