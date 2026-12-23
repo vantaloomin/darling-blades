@@ -4,6 +4,7 @@ import { ART_LOADING_TEXTURE, Art, ArtResolver, bakeArtLoadingTexture, type ArtR
 import { artFileUrl, artKeyFor, artTextureKey } from '../art/artLoader';
 import { CARD_DB } from '../data/catalog';
 import type { CardDb, CardDef } from '../engine/types';
+import type { CardVariant } from '../meta/variants';
 import { bakeCardFrames } from '../ui/CardFrameFactory';
 import { CARD_H, CARD_W, CardView } from '../ui/CardView';
 import { bakeFxTextures } from '../ui/fx/HoloEffects';
@@ -103,6 +104,17 @@ export interface CardImage {
 }
 
 interface PixelRect { x: number; y: number; w: number; h: number }
+
+/** One face of a print sheet: a card, its look, and its own image when it shows one. */
+export interface PrintFace {
+  card: CardDef;
+  frame: CardVariant['frame'];
+  fullArt: boolean;
+  custom?: CustomArt;
+}
+
+/** The texture a print face's own image is composed into while that face is drawn. */
+const PRINT_ART_TEXTURE = 'forge-print-art';
 
 /** Pixels of the frame just drawn, top row first, straight (not premultiplied) alpha. */
 function readFramePixels(game: Phaser.Game, rect: PixelRect): Uint8ClampedArray {
@@ -256,9 +268,13 @@ export class CardBuilderScene extends Phaser.Scene {
   private unsubscribeImages: (() => void) | null = null;
   /** Art keys already handed to the loader (loaded, in flight, or failed). */
   private readonly requestedArt = new Set<string>();
+  /** Texture keys whose file failed to load; the loading stand-in is all they will show. */
+  private readonly failedArt = new Set<string>();
   /** What the custom-art texture was last composed from, so an unchanged card skips the redraw. */
   private composedFrom: string | null = null;
   private drag: PanDrag | null = null;
+  /** True while a print sheet's faces are being drawn (capturePrintFaces). */
+  private printing = false;
   /** `performance.now()` when the first card was drawn (read by the ?qa=1 probe). */
   firstDrawnAt: number | null = null;
   /** The art texture the card was last drawn with (read by the ?qa=1 probe). */
@@ -295,7 +311,8 @@ export class CardBuilderScene extends Phaser.Scene {
   }
 
   private renderCard(): void {
-    if (!this.store || !this.view) return;
+    // A print run borrows the art override; the card is redrawn when it ends.
+    if (!this.store || !this.view || this.printing) return;
     const state = this.store.getState();
     const card = toCardDef(state) as CardDef;
     const customTexture = this.customArtTexture(state);
@@ -427,6 +444,7 @@ export class CardBuilderScene extends Phaser.Scene {
   }
 
   private onArtLoadError(file: Phaser.Loader.File): void {
+    this.failedArt.add(file.key);
     // The card keeps the loading stand-in; the page stays usable.
     console.warn(`The Forge could not load card art: ${file.key} (${String(file.url)})`);
   }
@@ -459,27 +477,122 @@ export class CardBuilderScene extends Phaser.Scene {
     view.setPosition(width / 2, height / 2).setScale(CARD_IMAGE_SCALE);
     camera.setBackgroundColor('rgba(0,0,0,0)');
     try {
-      const pixels = await new Promise<Uint8ClampedArray>((resolve, reject) => {
-        const renderer = this.game.renderer;
-        const onFrame = (): void => {
-          window.clearTimeout(timer);
-          try {
-            resolve(readFramePixels(this.game, rect));
-          } catch (error) {
-            reject(error instanceof Error ? error : new Error(String(error)));
-          }
-        };
-        const timer = window.setTimeout(() => {
-          renderer.off(Phaser.Renderer.Events.POST_RENDER, onFrame);
-          reject(new Error('The card was not drawn in time'));
-        }, timeoutMs);
-        renderer.once(Phaser.Renderer.Events.POST_RENDER, onFrame);
-      });
+      const pixels = await this.nextFramePixels(rect, timeoutMs);
       return await encodePng(pixels, rect.w, rect.h);
     } finally {
       this.scale.setGameSize(base.width, base.height);
       view.setPosition(base.width / 2, base.height / 2).setScale(CARD_SCALE);
       camera.setBackgroundColor(BACKGROUND);
+    }
+  }
+
+  /** The pixels of `rect` as the next frame finishes drawing. The game loop must be running. */
+  private nextFramePixels(rect: PixelRect, timeoutMs: number): Promise<Uint8ClampedArray> {
+    return new Promise<Uint8ClampedArray>((resolve, reject) => {
+      const renderer = this.game.renderer;
+      const onFrame = (): void => {
+        window.clearTimeout(timer);
+        try {
+          resolve(readFramePixels(this.game, rect));
+        } catch (error) {
+          reject(error instanceof Error ? error : new Error(String(error)));
+        }
+      };
+      const timer = window.setTimeout(() => {
+        renderer.off(Phaser.Renderer.Events.POST_RENDER, onFrame);
+        reject(new Error('The card was not drawn in time'));
+      }, timeoutMs);
+      renderer.once(Phaser.Renderer.Events.POST_RENDER, onFrame);
+    });
+  }
+
+  /** Have a card's art file loaded before it is drawn. A file that fails leaves the loading stand-in. */
+  private loadArt(cardId: string): Promise<void> {
+    const artKey = artKeyFor(cardId);
+    const textureKey = artTextureKey(artKey);
+    if (!REAL_ART.has(artKey) || this.textures.exists(textureKey) || this.failedArt.has(textureKey)) return Promise.resolve();
+    return new Promise<void>((resolve) => {
+      const done = (): void => {
+        this.load.off(`filecomplete-image-${textureKey}`, done);
+        this.load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, failed);
+        resolve();
+      };
+      const failed = (file: Phaser.Loader.File): void => { if (file.key === textureKey) done(); };
+      this.load.once(`filecomplete-image-${textureKey}`, done);
+      this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, failed);
+      if (!this.requestedArt.has(artKey)) {
+        this.requestedArt.add(artKey);
+        this.load.image(textureKey, forgeArtUrl(artKey));
+        this.load.start();
+      }
+    });
+  }
+
+  /** A print face's own image, composed into the print texture. False when the image is no longer stored. */
+  private async composePrintArt(custom: CustomArt, frame: ArtFrame): Promise<boolean> {
+    if (!this.images || await this.images.whenSettled(custom.image) !== 'ready') return false;
+    const bitmap = this.images.bitmap(custom.image);
+    if (!bitmap) return false;
+    const texture = this.textures.exists(PRINT_ART_TEXTURE)
+      ? this.textures.get(PRINT_ART_TEXTURE) as Phaser.Textures.CanvasTexture
+      : this.textures.createCanvas(PRINT_ART_TEXTURE, ART_FILE_W, ART_FILE_H);
+    if (!texture) return false;
+    composeCustomArt(texture.getContext(), bitmap, custom, frame);
+    texture.refresh();
+    return true;
+  }
+
+  /**
+   * The faces of a print sheet, each as Save Image would make it (a PNG at
+   * CARD_IMAGE_SCALE on a clear background) with two differences that suit
+   * paper: no holo finish, and every face the same 600 x 840, so a legendary
+   * card's crown stops at the card's top edge. Each face is drawn on a card of
+   * its own while the editor's card is hidden, one frame per face; the editor
+   * is put back as it was. The game loop must be running.
+   */
+  async capturePrintFaces(faces: readonly PrintFace[], onFace: (done: number) => void = () => {}, timeoutMs = 20000): Promise<CardImage[]> {
+    const editorView = this.view;
+    if (!editorView || this.printing) throw new Error('The Forge is not ready to draw a print sheet');
+    const base = CARD_BUILDER_GAME_CONFIG;
+    const factor = CARD_IMAGE_SCALE / CARD_SCALE;
+    const width = 2 * Math.ceil((base.width * factor) / 2);
+    const height = 2 * Math.ceil((base.height * factor) / 2);
+    const rect: PixelRect = {
+      x: width / 2 - (CARD_W * CARD_IMAGE_SCALE) / 2,
+      y: height / 2 - (CARD_H * CARD_IMAGE_SCALE) / 2,
+      w: CARD_W * CARD_IMAGE_SCALE,
+      h: CARD_H * CARD_IMAGE_SCALE,
+    };
+    const resolver = Art.resolver as ForgeArtResolver | null;
+    const camera = this.cameras.main;
+    const images: CardImage[] = [];
+    this.printing = true;
+    this.drag = null;
+    editorView.setVisible(false);
+    this.scale.setGameSize(width, height);
+    camera.setBackgroundColor('rgba(0,0,0,0)');
+    const printView = new CardView(this, width / 2, height / 2).setScale(CARD_IMAGE_SCALE);
+    try {
+      for (const face of faces) {
+        const ownImage = face.custom ? await this.composePrintArt(face.custom, face.fullArt ? 'fullArt' : 'standard') : false;
+        resolver?.setOverride(ownImage ? { cardId: face.card.id, textureKey: PRINT_ART_TEXTURE } : null);
+        if (!ownImage) await this.loadArt(face.card.id);
+        printView.setCard(face.card, {
+          fx: 'static',
+          variant: face.frame === 'white' && !face.fullArt ? undefined : { frame: face.frame, holo: 'none', fullArt: face.fullArt },
+          fullArt: face.fullArt,
+        });
+        images.push(await encodePng(await this.nextFramePixels(rect, timeoutMs), rect.w, rect.h));
+        onFace(images.length);
+      }
+      return images;
+    } finally {
+      printView.destroy();
+      this.scale.setGameSize(base.width, base.height);
+      camera.setBackgroundColor(BACKGROUND);
+      editorView.setVisible(true);
+      this.printing = false;
+      this.renderCard();
     }
   }
 

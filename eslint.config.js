@@ -57,6 +57,7 @@ export default tseslint.config(
       'src/forge/markup.ts',
       'src/forge/framing.ts',
       'src/forge/customArt.ts',
+      'src/forge/printSheet.ts',
     ],
     rules: {
       'no-restricted-imports': [

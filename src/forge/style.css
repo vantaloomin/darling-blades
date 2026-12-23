@@ -636,3 +636,50 @@ summary.warning-head:hover { color: var(--heading); }
   .pip-stepper button::after { inset: 0; }
   .applied-chip button::after { inset: -12px; }
 }
+
+/* ── Print Sheet ─────────────────────────────────────────────────────────── */
+/* One page is drawn in millimetres times --unit: a fraction of a millimetre in the dialog's preview, a whole one on paper. */
+.print-dialog { width: min(1080px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 0; border: 1px solid var(--stroke); border-radius: 8px; background: var(--panel); color: var(--body); box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55); }
+.print-dialog[open] { display: grid; grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); }
+.print-dialog::backdrop { background: rgba(10, 8, 18, 0.72); }
+.print-controls { display: flex; flex-direction: column; gap: 12px; padding: 20px; overflow-y: auto; border-right: 1px solid var(--stroke-soft); }
+.print-controls .section-heading, .print-controls p { margin: 0; }
+.print-source { margin: 0; padding: 6px 12px; border: 1px solid var(--stroke-soft); border-radius: 6px; }
+.print-source legend { padding: 0 4px; color: var(--muted); font-size: var(--fs-xs); font-weight: 600; }
+.print-source input[type='radio'] { width: 16px; min-height: 16px; height: 16px; padding: 0; accent-color: var(--gold); }
+#print-code { min-height: 76px; font-family: ui-monospace, Consolas, monospace; font-size: var(--fs-sm); word-break: break-all; }
+.print-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.print-buttons .small-button { min-height: 40px; padding: 8px 18px; font-size: var(--fs-md); }
+.print-preview { --unit: 0.42mm; display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: center; gap: 16px; min-height: 320px; padding: 20px; overflow-y: auto; background: var(--panel-deep); }
+.print-preview:empty::before { content: 'Your pages show here.'; align-self: center; color: var(--muted); font-size: var(--fs-md); }
+.print-page { position: relative; flex: 0 0 auto; width: calc(var(--paper-w) * var(--unit)); height: calc(var(--paper-h) * var(--unit)); overflow: hidden; background: #fff; }
+.print-preview .print-page { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); }
+/* Black under the faces, so the sliver outside a card's rounded corner cuts clean. */
+.print-grid { position: absolute; left: calc(var(--margin-x) * var(--unit)); top: calc(var(--margin-y) * var(--unit)); display: grid; grid-template-columns: repeat(3, calc(63 * var(--unit))); grid-auto-rows: calc(88 * var(--unit)); }
+.print-face { display: block; width: 100%; height: 100%; background: #000; }
+.print-mark { position: absolute; background: #777; }
+.print-mark-top, .print-mark-bottom { left: calc((var(--margin-x) + var(--at)) * var(--unit)); width: 1px; height: calc(4 * var(--unit)); margin-left: -0.5px; }
+.print-mark-top { top: calc((var(--margin-y) - 5) * var(--unit)); }
+.print-mark-bottom { bottom: calc((var(--margin-y) - 5) * var(--unit)); }
+.print-mark-left, .print-mark-right { top: calc((var(--margin-y) + var(--at)) * var(--unit)); height: 1px; width: calc(4 * var(--unit)); margin-top: -0.5px; }
+.print-mark-left { left: calc((var(--margin-x) - 5) * var(--unit)); }
+.print-mark-right { right: calc((var(--margin-x) - 5) * var(--unit)); }
+.print-root { display: none; --unit: 1mm; }
+
+@media (max-width: 760px) {
+  .print-dialog[open] { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
+  .print-controls { overflow: visible; border-right: 0; border-bottom: 1px solid var(--stroke-soft); }
+  .print-preview { --unit: 0.36mm; overflow: visible; }
+}
+
+/* On paper: the sheet alone, at true size, one .print-page per sheet of paper (the @page size is set with the sheet). */
+@media print {
+  html, body { min-width: 0; min-height: 0; overflow: visible; background: #fff; }
+  body > :not(.print-root) { display: none !important; }
+  .print-root { display: block; }
+  html, body { margin: 0; padding: 0; }
+  /* A hair under the paper's height, so rounding never spills a sheet onto a blank page. */
+  .print-root .print-page { height: calc(var(--paper-h) * 1mm - 0.5mm); break-after: page; break-inside: avoid; }
+  .print-root .print-page:last-child { break-after: auto; }
+  .print-grid, .print-face, .print-mark { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
