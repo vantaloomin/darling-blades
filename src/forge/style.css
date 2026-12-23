@@ -655,7 +655,7 @@ summary.warning-head:hover { color: var(--heading); }
 .print-page { position: relative; flex: 0 0 auto; width: calc(var(--paper-w) * var(--unit)); height: calc(var(--paper-h) * var(--unit)); overflow: hidden; background: #fff; }
 .print-preview .print-page { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); }
 /* Black under the faces, so the sliver outside a card's rounded corner cuts clean. */
-.print-grid { position: absolute; left: calc(var(--margin-x) * var(--unit)); top: calc(var(--margin-y) * var(--unit)); display: grid; grid-template-columns: repeat(3, calc(63 * var(--unit))); grid-auto-rows: calc(88 * var(--unit)); }
+.print-grid { position: absolute; left: calc(var(--margin-x) * var(--unit)); top: calc(var(--margin-y) * var(--unit)); display: grid; grid-template-columns: repeat(3, calc(63 * var(--unit))); grid-auto-rows: calc(88 * var(--unit)); gap: calc(var(--gap, 0) * var(--unit)); }
 .print-face { display: block; width: 100%; height: 100%; background: #000; }
 .print-mark { position: absolute; background: #777; }
 .print-mark-top, .print-mark-bottom { left: calc((var(--margin-x) + var(--at)) * var(--unit)); width: 1px; height: calc(4 * var(--unit)); margin-left: -0.5px; }

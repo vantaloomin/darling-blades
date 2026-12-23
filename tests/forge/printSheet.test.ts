@@ -3,10 +3,12 @@ import { ALL_CARDS } from '../../src/data/catalog';
 import { encodeDeck } from '../../src/meta/DeckCode';
 import {
   LAYOUT_IDS,
+  MAX_GAP_MM,
   MAX_PRINT_FACES,
   PAPERS,
   PAPER_IDS,
   PRINT_CARD_MM,
+  PRINTER_BORDER_MM,
   defaultPaper,
   faceCount,
   linesFromDeckCode,
@@ -93,16 +95,27 @@ describe('print sheet pages', () => {
     expect(faces.length).toBe(faceCount(result.lines));
   });
 
-  it('fits the grid on each paper in each layout with a border a home printer can leave blank', () => {
-    // Home printers cannot print the outer ~6.4 mm (a quarter inch) of a sheet.
+  it('fits the grid on each paper in each layout, butted or spaced, inside the border a home printer leaves blank', () => {
     for (const paper of PAPER_IDS) {
       for (const layout of LAYOUT_IDS) {
-        const { pageW, pageH, marginX, marginY } = sheetGeometry(paper, layout);
-        expect(marginX, `${paper} ${layout} side border`).toBeGreaterThanOrEqual(6.4);
-        expect(marginY, `${paper} ${layout} top border`).toBeGreaterThanOrEqual(6.4);
-        expect([pageW, pageH].sort(), `${paper} ${layout} is the paper`).toEqual([PAPERS[paper].w, PAPERS[paper].h].sort());
+        for (const spaced of [false, true]) {
+          const { pageW, pageH, marginX, marginY } = sheetGeometry(paper, layout, spaced);
+          const name = `${paper} ${layout}${spaced ? ' spaced' : ''}`;
+          expect(marginX, `${name} side border`).toBeGreaterThanOrEqual(PRINTER_BORDER_MM);
+          expect(marginY, `${name} top border`).toBeGreaterThanOrEqual(PRINTER_BORDER_MM);
+          expect([pageW, pageH].sort(), `${name} is the paper`).toEqual([PAPERS[paper].w, PAPERS[paper].h].sort());
+        }
       }
     }
+  });
+
+  it('spaces cards by the full gap where the paper has room, and by what fits where it does not', () => {
+    expect(sheetGeometry('a4', '3x3').gap).toBe(0);
+    expect(sheetGeometry('a4', '3x3', true).gap).toBe(MAX_GAP_MM);
+    expect(sheetGeometry('a4', '3x2', true).gap).toBe(MAX_GAP_MM);
+    expect(sheetGeometry('letter', '3x2', true).gap).toBe(MAX_GAP_MM);
+    // Nine cards fill all but 15 mm of a Letter page's height: 1 mm between rows is all it can spare.
+    expect(sheetGeometry('letter', '3x3', true).gap).toBe(1);
   });
 
   it('turns the paper on its side for the three by two layout, where the grid is wider than tall', () => {

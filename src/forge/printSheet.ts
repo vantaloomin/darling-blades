@@ -48,20 +48,44 @@ export const PAPERS: Readonly<Record<PaperId, Paper>> = {
 
 export const PAPER_IDS = Object.keys(PAPERS) as PaperId[];
 
+/** The outer strip of a sheet a home printer cannot print: about a quarter inch. */
+export const PRINTER_BORDER_MM = 6.4;
+/** The space left between cards when it is asked for, where the paper has room for it. */
+export const MAX_GAP_MM = 3;
+
 export interface SheetGeometry {
   /** The page as it is printed, millimetres: the paper, turned on its side for a landscape layout. */
   pageW: number;
   pageH: number;
+  /** The space between neighbouring cards: 0 when they are butted edge to edge. */
+  gap: number;
   /** The blank border left around the grid once it is centred on the page. */
   marginX: number;
   marginY: number;
 }
 
-export function sheetGeometry(paper: PaperId, layout: LayoutId): SheetGeometry {
+/**
+ * Where the grid sits. With `spaced`, cards stand apart by MAX_GAP_MM, or by
+ * the most whole millimetres that still leave the printer its border (three by
+ * three on US Letter has room for 1 mm), so every card can be cut on its own.
+ */
+export function sheetGeometry(paper: PaperId, layout: LayoutId, spaced = false): SheetGeometry {
   const { columns, rows, landscape } = LAYOUTS[layout];
   const pageW = landscape ? PAPERS[paper].h : PAPERS[paper].w;
   const pageH = landscape ? PAPERS[paper].w : PAPERS[paper].h;
-  return { pageW, pageH, marginX: (pageW - columns * PRINT_CARD_MM.w) / 2, marginY: (pageH - rows * PRINT_CARD_MM.h) / 2 };
+  const room = (page: number, count: number, card: number): number => (
+    count > 1 ? (page - 2 * PRINTER_BORDER_MM - count * card) / (count - 1) : MAX_GAP_MM
+  );
+  const gap = spaced
+    ? Math.max(0, Math.min(MAX_GAP_MM, Math.floor(room(pageW, columns, PRINT_CARD_MM.w)), Math.floor(room(pageH, rows, PRINT_CARD_MM.h))))
+    : 0;
+  return {
+    pageW,
+    pageH,
+    gap,
+    marginX: (pageW - columns * PRINT_CARD_MM.w - (columns - 1) * gap) / 2,
+    marginY: (pageH - rows * PRINT_CARD_MM.h - (rows - 1) * gap) / 2,
+  };
 }
 
 /** Letter where it is the everyday paper (the US, Canada, Mexico, the Philippines), A4 everywhere else. */
