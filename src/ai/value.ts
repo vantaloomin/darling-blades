@@ -2128,41 +2128,144 @@ export function dawnSelfBleed(
   return Math.max(0, n);
 }
 
-/**
- * NET life a cast takes from its own caster as it resolves: the fixed damage
- * its spell, or its creature's arrival, deals to "you" (Night Extortion,
- * Night-Market Bargain, Ink-Contract Clerk), less life the same cast gains
- * (an Empower that gains life counts only when it is paid). The damage lands
- * before the life check, so a net cost at or above the caster's life kills it.
- */
-export function castSelfDamage(db: CardDb, cardId: string, empowered = false): number {
-  const d = def(db, cardId);
-  const ops = [
-    ...(d.abilities ?? []).filter((ab) => ab.when === 'spell' || ab.when === 'arrives').flatMap((ab) => ab.ops ?? []),
-    ...(empowered ? d.empower?.ops ?? [] : []),
+/** What an action costs the player who takes it, as its effects resolve. */
+export interface SelfCost {
+  /** NET life it takes from them: damage to themselves, less life it gains. */
+  life: number;
+  /** True when it draws from an empty library, which loses the game at once. */
+  decksOut: boolean;
+}
+
+interface SelfCostWalk extends SelfCost {
+  /** Cards left in the library at this point of the walk. */
+  left: number;
+}
+
+/** Nested arrivals (a raised creature that raises another) are followed this deep. */
+const SELF_COST_DEPTH = 3;
+
+/** What a card does to its controller as it enters the battlefield: its arrival, and a Quest's first chapter. */
+function arrivalOps(d: ReturnType<typeof def>): EffectOp[] {
+  return [
+    ...(d.abilities ?? []).filter((ab) => ab.when === 'arrives').flatMap((ab) => ab.ops ?? []),
+    ...(d.chapters?.[0] ?? []),
   ];
-  let n = 0;
+}
+
+function walkSelfCost(
+  view: PlayerView,
+  db: CardDb,
+  ops: readonly EffectOp[],
+  walk: SelfCostWalk,
+  cast: { targets?: readonly TargetRef[]; x?: number },
+  depth = 0,
+): void {
+  const me = view.myId;
+  const targets = cast.targets ?? [];
   for (const op of ops) {
-    if (op.op === 'damage' && op.to === 'controller' && op.n !== 'X') n += op.n;
-    else if (op.op === 'gainLife') n -= op.n;
+    const refs = 'targetIndex' in op && op.targetIndex !== undefined ? targets.slice(op.targetIndex, op.targetIndex + 1) : targets;
+    if (op.op === 'damage') {
+      const n = op.n === 'X' ? cast.x ?? 0 : op.n;
+      if (op.to === 'controller') walk.life += n;
+      else if (op.to === 'target' && refs.some((ref) => ref.kind === 'player' && ref.player === me)) walk.life += n;
+    } else if (op.op === 'gainLife') {
+      walk.life -= op.n;
+    } else if (op.op === 'draw') {
+      if (op.n > walk.left) walk.decksOut = true;
+      walk.left = Math.max(0, walk.left - op.n);
+    } else if ((op.op === 'grind' || op.op === 'severTop') && op.who === 'self') {
+      walk.left = Math.max(0, walk.left - op.n);
+    } else if (op.op === 'raise' && depth < SELF_COST_DEPTH) {
+      // The creature it returns arrives too. Hel mills before she raises, so a
+      // milled creature can take the top one's place; the one on top now is
+      // what comes back when the mill turns up none, and is the one read here.
+      const grave = view.you.graveyard;
+      let raised: string | undefined;
+      if (op.to === 'top') {
+        raised = [...grave].reverse().find((cardId) => isType(def(db, cardId), 'creature'));
+      } else {
+        const ref = refs.find((r) => r.kind === 'grave' && r.player === me);
+        raised = ref?.kind === 'grave' ? grave[ref.index] : undefined;
+      }
+      if (raised) walkSelfCost(view, db, arrivalOps(def(db, raised)), walk, {}, depth + 1);
+    }
   }
-  return n;
 }
 
 /**
- * Drop every cast that would deal its own caster lethal damage. Medium and
- * Easy price a spell's damage to "you" at nothing (opImpactValue), so at 2
- * life they cast Night Extortion and lose on the spot; Hard's lookahead sees
- * the loss and never does. Passing is always legal, so the list never empties.
+ * What a cast costs its own caster as it resolves, before the life check: the
+ * net life it takes and whether it draws from an empty library. It reads the
+ * ops the cast will run, in order: the spell's own (its chosen modes, or its
+ * Retell text), a permanent's arrival and a Quest's first chapter, a paid
+ * Empower, damage the cast aims at its caster, and the arrival of a creature
+ * it returns from the graveyard (Call the Einherjar on a Seeress of the Mist
+ * Well). The library count runs through self-mill and draws, so "mill three,
+ * then draw" is deadly at three cards or fewer.
+ *
+ * An arrival's condition is taken as met, since the arriving card can be what
+ * meets it. Not counted: branches that wait on a target's fate, a creature
+ * the same cast mills and then returns (it cannot be known), and what other
+ * permanents trigger when the cast or its creature lands.
+ */
+export function castSelfCost(
+  view: PlayerView,
+  db: CardDb,
+  cardId: string,
+  cast: { empowered?: boolean; retell?: boolean; modes?: readonly number[]; targets?: readonly TargetRef[]; x?: number } = {},
+): SelfCost {
+  const d = def(db, cardId);
+  const walk: SelfCostWalk = { life: 0, decksOut: false, left: view.you.deckCount };
+  if (d.modal && cast.modes) {
+    // Each chosen mode owns the next target slots, in printed order (resolveModalSpell).
+    let slot = 0;
+    for (const index of cast.modes) {
+      const mode = d.modal.modes[index];
+      if (!mode) continue;
+      const width = mode.targets?.length ?? 0;
+      walkSelfCost(view, db, mode.ops, walk, { targets: (cast.targets ?? []).slice(slot, slot + width) });
+      slot += width;
+    }
+    return walk;
+  }
+  const own = cast.retell && d.retell?.ops
+    ? d.retell.ops
+    : [
+      ...(d.abilities ?? []).filter((ab) => ab.when === 'spell' && publicCondition(view, db, ab.condition)).flatMap((ab) => ab.ops ?? []),
+      ...arrivalOps(d),
+    ];
+  walkSelfCost(view, db, own, walk, cast);
+  if (cast.empowered && d.empower) walkSelfCost(view, db, d.empower.ops, walk, cast);
+  return walk;
+}
+
+/**
+ * Drop every action that would lose the game for the player taking it, on the
+ * spot: a cast whose net damage to its caster reaches their life, or a cast,
+ * a Skim or an activated ability that draws from an empty library. Medium and
+ * Easy price neither a spell's damage to "you" nor its draw against what is
+ * left (opImpactValue), so at 2 life they cast Night Extortion and with three
+ * cards left they cast Seeress of the Mist Well; a random Tower mistake
+ * (NoisyAI) can pick any of them. Hard's lookahead sees the loss and never
+ * does. Passing is always legal, so the list never empties.
  */
 export function withoutSelfLethalCasts(view: PlayerView, db: CardDb, legal: Action[]): Action[] {
+  const survives = (cost: SelfCost): boolean => !cost.decksOut && cost.life < view.you.life;
   const kept = legal.filter((action) => {
+    if (action.type === 'skim') return view.you.deckCount > 0;
+    if (action.type === 'activate') {
+      const source = view.battlefield.find((perm) => perm.iid === action.iid);
+      const ability = source && activatedAbilitiesOf(def(db, source.cardId))[action.abilityIndex ?? 0];
+      if (!ability) return true;
+      const walk: SelfCostWalk = { life: 0, decksOut: false, left: view.you.deckCount };
+      walkSelfCost(view, db, ability.ops, walk, action);
+      return survives(walk);
+    }
     if (action.type !== 'castSpell' && action.type !== 'castDarling') return true;
     const cardId = action.type === 'castDarling'
       ? view.you.darlingZone
       : (action.retell || action.whispers) && action.graveIndex !== undefined
         ? view.you.graveyard[action.graveIndex] : view.you.hand[action.handIndex];
-    return !cardId || castSelfDamage(db, cardId, action.type === 'castSpell' && !!action.empowered) < view.you.life;
+    return !cardId || survives(castSelfCost(view, db, cardId, action));
   });
   return kept.length > 0 ? kept : legal;
 }
