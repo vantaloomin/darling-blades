@@ -758,6 +758,23 @@ export interface Avatar {
  * floors are tier 6 PROVISIONAL; numeric win-rate floors come from wave 4's
  * measured band. The dedicated 40-seed pair gate fields all 400 games with
  * zero draws (123.66 s including Vitest startup).
+ *
+ * 2026-12-23 - 2.0.7, THE LIBRARY RUNWAY (owner's pick). Opponents hold a
+ * cast that mills their own library once it would leave fewer than six
+ * cards (LIBRARY_RUNWAY, src/ai/value.ts), and Hard's evaluation counts a
+ * short library against its owner (src/ai/evaluate.ts). Hel's list can mill
+ * 43 cards from a 35-card library and she was losing to her own empty
+ * library in 151 of 1,000 games (docs/plan-2.0-floor-reset.md). Her list is
+ * unchanged. `--avatars --seeds 200 --only hel,the-drowned-deacon`:
+ *
+ *                            Muster  Communion   Tides  Mandate  Harvest |  avg
+ *   R9  Hel         [hard]      68         97      78       82       74 | 79.8
+ *   R25 Deacon      [hard]      50         78      67       88       79 | 72.4
+ *
+ * Hel was 67.6 at the 2026-10-16 reset; RUNG_BANDS 9 ratchets .61 -> .73.
+ * She now reads above R10 Brunhild (79.5 at the reset). `--avatars --seeds
+ * 40`, same seeds before and after: Hel 66 -> 79, the Deacon 69 -> 72, the
+ * other 26 rungs identical to the cell.
  */
 export const AVATARS: readonly Avatar[] = [
   // ---------------------------------------------------------------------

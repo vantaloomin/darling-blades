@@ -25,7 +25,7 @@ function currentGame(
 ): Game {
   const state = makeTestState({ battlefield, hands: [hand, []], active: 0 });
   state.rulesRev = 3;
-  state.players[0].deck = ['bear'];
+  state.players[0].deck = Array(12).fill('bear');
   return Game.restore(state, HAUNTLINK_DB);
 }
 

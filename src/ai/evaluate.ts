@@ -38,6 +38,14 @@ export const DEFAULT_EVAL_WEIGHTS: Readonly<EvalWeights> = Object.freeze({
  * with tapped/sick discounts, card advantage, mana development, and a clock
  * term. Terminal states dominate everything.
  */
+/** Below this many cards a library starts to count against its owner. */
+export const LIBRARY_SHORT = 10;
+export const LIBRARY_SHORT_WEIGHT = 0.3;
+
+function libraryShortfall(cards: number): number {
+  return Math.max(0, LIBRARY_SHORT - cards) ** 2;
+}
+
 export function evaluate(state: GameState, db: CardDb, me: PlayerId, w: Readonly<EvalWeights> = DEFAULT_EVAL_WEIGHTS): number {
   const opp = opponentOf(me);
   if (state.winner === me) return 1e6;
@@ -119,6 +127,13 @@ export function evaluate(state: GameState, db: CardDb, me: PlayerId, w: Readonly
   if (myBleed > 0) score -= lifeWorth(my.life) - lifeWorth(my.life - 3 * myBleed);
   const theirBleed = dawnSelfBleed(state.battlefield, db, opp);
   if (theirBleed > 0) score += lifeWorth(their.life) - lifeWorth(their.life - 3 * theirBleed);
+
+  // A short library is a clock too, and the lookahead ends before the empty
+  // draw that loses. Without this the search tier kept milling itself with
+  // Hel: 8% of her tier-6 games ended on her own empty library (400 seeds,
+  // 2026-12-23), 2% with it, wins 83 -> 88. Convex below LIBRARY_SHORT and
+  // nothing above it, for both sides.
+  score -= LIBRARY_SHORT_WEIGHT * (libraryShortfall(my.deck.length) - libraryShortfall(their.deck.length));
 
   return score;
 }

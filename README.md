@@ -120,7 +120,7 @@ For deeper dives: [docs/architecture.md](docs/architecture.md) (layers, the even
 
 ## Project status
 
-**[Patch 2.0.6](docs/release-notes/v2.0.6.md) is the current release.** It follows [2.0.5](docs/release-notes/v2.0.5.md) with a set of fixes: a drawn game says DRAW, Easy and Medium opponents stop finishing themselves off with their own spells, and a Story run deck cannot be trimmed below 28 cards.
+**[Patch 2.0.7](docs/release-notes/v2.0.7.md) is the current release.** It follows [2.0.6](docs/release-notes/v2.0.6.md) with two fixes: Easy and Medium opponents no longer lose by drawing from an empty library on their own card, and opponents stop milling their own library once six or fewer cards would be left, which makes Hel a harder fight.
 
 **Coming next:** an itch.io release, and Story Mode's next acts. Multiplayer is not planned; the game is single-player by design.
 
