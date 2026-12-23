@@ -101,7 +101,7 @@ import { bindTapButton } from '../platform/gestures';
 
 export type { ProfileStatTab } from '../ui/profilePresentation';
 
-const DIFFICULTY_LABEL: Record<Difficulty, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+const DIFFICULTY_LABEL: Record<Difficulty, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard', expert: 'Expert', master: 'Master' };
 
 /** Hit width of a built button: what measure-then-place packs by. */
 const hitWidth = (button: ThemedButton): number => button.getMeasuredSize().hit.width;

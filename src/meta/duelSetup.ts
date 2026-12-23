@@ -23,9 +23,9 @@ export const PRACTICE_LEVEL_LABELS: Readonly<Record<PracticeLevel, string>> = {
 
 export interface PracticeDuelLaunchData {
   opponentId: string;
-  /** The brain, and what rewards and records count the duel as: Expert and Master are Hard here. */
+  /** The brain, and what rewards and play stats count the duel as: Expert and Master are Hard here. */
   difficulty: Difficulty;
-  /** Set only above Hard. */
+  /** Set only above Hard; the save's record counts the duel under it. */
   practiceLevel?: PracticeSearchLevel;
 }
 

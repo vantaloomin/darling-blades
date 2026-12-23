@@ -498,7 +498,8 @@ describe('achievements', () => {
   it('claimAll claims every unclaimed unlocked reward and leaves claimed rewards alone', () => {
     const save = freshSave(0);
     save.stats.wins = 10;
-    save.stats.byDifficulty.hard.w = 1;
+    // A win above Hard earns the Hard win too.
+    save.stats.byDifficulty.master.w = 1;
     syncAchievements(save, DB);
     claimAchievement(save, 'first-win');
     const before = save.gold;

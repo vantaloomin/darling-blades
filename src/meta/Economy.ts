@@ -30,6 +30,8 @@ export function applyMatchResult(
   won: boolean,
   today: string, // YYYY-MM-DD
   turns: number,
+  /** The level the record keeps it under: Practice's Expert and Master pay as Hard but count as themselves. */
+  recordAs: keyof SaveData['stats']['byDifficulty'] = difficulty,
 ): MatchReward {
   let gold: number;
   let firstWinBonus = false;
@@ -37,7 +39,7 @@ export function applyMatchResult(
   if (won) {
     gold = ECONOMY.winGold[difficulty];
     save.stats.wins++;
-    save.stats.byDifficulty[difficulty].w++;
+    save.stats.byDifficulty[recordAs].w++;
     if (save.stats.lastWinDay !== today) {
       save.stats.lastWinDay = today;
       gold += ECONOMY.firstWinOfDayBonus;
@@ -47,7 +49,7 @@ export function applyMatchResult(
     tooEarly = turns < ECONOMY.minTurnsForLossGold;
     gold = tooEarly ? 0 : ECONOMY.lossGold;
     save.stats.losses++;
-    save.stats.byDifficulty[difficulty].l++;
+    save.stats.byDifficulty[recordAs].l++;
   }
   save.gold += gold;
   return { gold, firstWinBonus, tooEarly };

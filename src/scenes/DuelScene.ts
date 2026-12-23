@@ -481,7 +481,7 @@ export class DuelScene extends Phaser.Scene {
   private combatPreviewText!: Phaser.GameObjects.Text;
   private ai!: AIPlayer;
   private difficulty: Difficulty = 'easy';
-  /** Practice's Expert or Master, else null. Rewards and records count it as Hard. */
+  /** Practice's Expert or Master, else null. Rewards count it as Hard; the record keeps its own count. */
   private practiceLevel: PracticeSearchLevel | null = null;
   private opponent: Avatar | null = null; // set in gauntlet mode
   private gauntletRung: number | null = null;
@@ -11892,7 +11892,7 @@ export class DuelScene extends Phaser.Scene {
     }
     const save = Services.save.data;
     const today = todayString();
-    const reward = applyMatchResult(save, this.difficulty, won, today, this.duel.state.turn);
+    const reward = applyMatchResult(save, this.difficulty, won, today, this.duel.state.turn, this.practiceLevel ?? this.difficulty);
     const streak = won ? recordDailyWin(save, today) : { advanced: false, count: save.daily.streak.count, gold: 0 };
     const checkpoint = checkpointAchievements(save, CARD_DB);
     Services.save.flush();

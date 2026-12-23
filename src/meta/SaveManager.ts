@@ -15,7 +15,7 @@ import { DEFAULT_TEXT_SCALE, normalizeHighContrast, normalizeTextScale } from '.
 import { DEFAULT_SOUND_STYLE, normalizeSoundStyle, type SoundStyle } from './soundStyle';
 import { freshStoryState, normalizeStoryState, type StoryState } from './story/storyState';
 
-export const CURRENT_SAVE_VERSION = 38 as const;
+export const CURRENT_SAVE_VERSION = 39 as const;
 
 /** The theme deck whose 1.9.1 list upgrade the v36 -> v37 step back-grants. */
 export const HOOVES_AND_FIRE_DECK_ID = 'theme-first-dawn';
@@ -328,7 +328,8 @@ export interface SaveData {
   stats: {
     wins: number;
     losses: number;
-    byDifficulty: Record<'easy' | 'medium' | 'hard', { w: number; l: number }>;
+    /** Wins and losses by AI level. Expert and Master (Practice only) are a v39 addition. */
+    byDifficulty: Record<'easy' | 'medium' | 'hard' | 'expert' | 'master', { w: number; l: number }>;
     packsOpened: number;
     lastWinDay: string | null; // YYYY-MM-DD of last first-win-of-day bonus
   };
@@ -470,7 +471,7 @@ export function freshSave(now: number): SaveData {
     stats: {
       wins: 0,
       losses: 0,
-      byDifficulty: { easy: { w: 0, l: 0 }, medium: { w: 0, l: 0 }, hard: { w: 0, l: 0 } },
+      byDifficulty: { easy: { w: 0, l: 0 }, medium: { w: 0, l: 0 }, hard: { w: 0, l: 0 }, expert: { w: 0, l: 0 }, master: { w: 0, l: 0 } },
       packsOpened: 0,
       lastWinDay: null,
     },
@@ -756,7 +757,8 @@ export class SaveManager {
    * and the Story Mode `story` record (fresh for older saves: only the first
    * character unlocked, no counts, no run; a v38 save without one, or with a
    * malformed one, normalizes to the same default) and `settings.soundStyle`
-   * (Classic for older saves; a v38 save's own value, normalized).
+   * (Classic for older saves; a v38 save's own value, normalized); v38 -> v39
+   * counts Practice's Expert and Master in `stats.byDifficulty`, from zero.
    * An unknown/garbage version starts fresh rather than crash. (A load never
    * reaches that fallback: `load` keeps a copy of a blob it cannot walk and
    * refuses a newer one before calling this.)
@@ -1050,7 +1052,7 @@ export class SaveManager {
     // Every version from 22 upward is enumerated BY HAND, including the
     // outgoing current one. A bump that forgets to add the version it is
     // replacing makes every save sitting at it skip this whole block.
-    if (cur.version === 22 || cur.version === 23 || cur.version === 24 || cur.version === 25 || cur.version === 26 || cur.version === 27 || cur.version === 28 || cur.version === 29 || cur.version === 30 || cur.version === 31 || cur.version === 32 || cur.version === 33 || cur.version === 34 || cur.version === 35 || cur.version === 36 || cur.version === 37 || cur.version === CURRENT_SAVE_VERSION) {
+    if (cur.version === 22 || cur.version === 23 || cur.version === 24 || cur.version === 25 || cur.version === 26 || cur.version === 27 || cur.version === 28 || cur.version === 29 || cur.version === 30 || cur.version === 31 || cur.version === 32 || cur.version === 33 || cur.version === 34 || cur.version === 35 || cur.version === 36 || cur.version === 37 || cur.version === 38 || cur.version === CURRENT_SAVE_VERSION) {
       const decks = Array.isArray(cur.decks)
         ? (cur.decks as Array<Record<string, unknown>>).map((deck) => ({
             ...deck,
@@ -1337,6 +1339,17 @@ export class SaveManager {
       const soundStyle = arrivedAtVersion >= 38 ? normalizeSoundStyle(s.soundStyle) : DEFAULT_SOUND_STYLE;
       const settings = { ...(rest.settings as object), soundStyle };
       cur = { ...rest, version: 38, story, settings, ...(openDuel ? { openDuel } : {}) };
+    }
+    if (cur.version === 38) {
+      // v39 records Practice's Expert and Master apart from Hard. No older
+      // build offered them, so their counts start at zero and Hard keeps its own.
+      const stats = cur.stats as SaveData['stats'];
+      // A v39 save re-walks this step on every load and keeps its counts.
+      const none = { w: 0, l: 0 };
+      const byDifficulty = arrivedAtVersion >= 39
+        ? stats.byDifficulty
+        : { ...stats.byDifficulty, expert: { ...none }, master: { ...none } };
+      cur = { ...cur, version: 39, stats: { ...stats, byDifficulty } } as unknown as typeof cur;
     }
     if (cur.version === CURRENT_SAVE_VERSION) {
       const legacyHero = typeof cur.heroCardId === 'string' ? cur.heroCardId : null;
