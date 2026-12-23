@@ -1,6 +1,6 @@
 /**
- * The Print Sheet dialog: pick what to print (a deck code or Your Set) and the
- * paper, have the scene draw each face once, preview the pages, and hand them
+ * The Print Sheet dialog: pick what to print (a deck code or Your Set), the
+ * paper and the layout, have the scene draw each face once, preview the pages, and hand them
  * to the browser's own print window. What goes where is printSheet.ts; the
  * faces are drawn by scene.ts (capturePrintFaces).
  *
@@ -14,17 +14,18 @@
 import type { CardDef } from '../engine/types';
 import { appearanceVariant, toCardDef } from './logic';
 import {
+  LAYOUTS,
+  LAYOUT_IDS,
   MAX_SET_COPIES,
   PAPERS,
   PAPER_IDS,
   PRINT_CARD_MM,
-  PRINT_COLUMNS,
-  PRINT_ROWS,
   defaultPaper,
   linesFromDeckCode,
   linesFromSet,
   paginate,
   sheetGeometry,
+  type LayoutId,
   type PaperId,
   type PrintLine,
   type PrintLinesResult,
@@ -49,11 +50,12 @@ export interface PrintSheet {
   pages: number;
   faces: number;
   paper: PaperId;
+  layout: LayoutId;
 }
 
 export interface PrintSheetPanel {
   /** Build the sheet for `lines` without opening the dialog (the ?qa=1 probe). */
-  make(lines: PrintLinesResult, paper: PaperId): Promise<PrintSheet | null>;
+  make(lines: PrintLinesResult, paper: PaperId, layout: LayoutId): Promise<PrintSheet | null>;
   clear(): void;
 }
 
@@ -67,8 +69,8 @@ const cardCount = (n: number): string => `${n} ${n === 1 ? 'card' : 'cards'}`;
 const pageCount = (n: number): string => `${n} ${n === 1 ? 'page' : 'pages'}`;
 
 /** Where a cut line ends are marked: short ticks in the paper's border, in line with every card edge. */
-function cutMarks(page: HTMLElement): void {
-  for (let column = 0; column <= PRINT_COLUMNS; column += 1) {
+function cutMarks(page: HTMLElement, layout: LayoutId): void {
+  for (let column = 0; column <= LAYOUTS[layout].columns; column += 1) {
     for (const edge of ['top', 'bottom'] as const) {
       const mark = document.createElement('span');
       mark.className = `print-mark print-mark-${edge}`;
@@ -76,7 +78,7 @@ function cutMarks(page: HTMLElement): void {
       page.append(mark);
     }
   }
-  for (let row = 0; row <= PRINT_ROWS; row += 1) {
+  for (let row = 0; row <= LAYOUTS[layout].rows; row += 1) {
     for (const edge of ['left', 'right'] as const) {
       const mark = document.createElement('span');
       mark.className = `print-mark print-mark-${edge}`;
@@ -86,14 +88,14 @@ function cutMarks(page: HTMLElement): void {
   }
 }
 
-function buildPages(host: HTMLElement, pages: readonly string[][], urls: ReadonlyMap<string, string>, paper: PaperId): void {
-  const geometry = sheetGeometry(paper);
+function buildPages(host: HTMLElement, pages: readonly string[][], urls: ReadonlyMap<string, string>, paper: PaperId, layout: LayoutId): void {
+  const geometry = sheetGeometry(paper, layout);
   host.replaceChildren(...pages.map((keys, index) => {
     const page = document.createElement('div');
     page.className = 'print-page';
     page.dataset.page = String(index + 1);
-    page.style.setProperty('--paper-w', String(PAPERS[paper].w));
-    page.style.setProperty('--paper-h', String(PAPERS[paper].h));
+    page.style.setProperty('--paper-w', String(geometry.pageW));
+    page.style.setProperty('--paper-h', String(geometry.pageH));
     page.style.setProperty('--margin-x', String(geometry.marginX));
     page.style.setProperty('--margin-y', String(geometry.marginY));
     const grid = document.createElement('div');
@@ -107,7 +109,7 @@ function buildPages(host: HTMLElement, pages: readonly string[][], urls: Readonl
       grid.append(face);
     }
     page.append(grid);
-    cutMarks(page);
+    cutMarks(page, layout);
     return page;
   }));
 }
@@ -122,6 +124,7 @@ export function initPrintSheet({ gameCards, forgeSet, drawFaces }: PrintSheetOpt
   const copiesField = element<HTMLLabelElement>('print-copies-field');
   const copies = element<HTMLInputElement>('print-copies');
   const paperSelect = element<HTMLSelectElement>('print-paper');
+  const layoutInputs = [...document.querySelectorAll<HTMLInputElement>('input[name="print-layout"]')];
   const makeButton = element<HTMLButtonElement>('print-make');
   const printButton = element<HTMLButtonElement>('print-go');
   const message = element<HTMLParagraphElement>('print-message');
@@ -133,6 +136,8 @@ export function initPrintSheet({ gameCards, forgeSet, drawFaces }: PrintSheetOpt
   const gameCardById = new Map(gameCards.map((card) => [card.id, card]));
   const gameCardIds = [...gameCardById.keys()];
   let faceUrls: string[] = [];
+  /** The drawn faces of the sheet on show: its lines, and each line's face. Laid out again when the paper or layout changes. */
+  let drawnSheet: { lines: PrintLine[]; urls: Map<string, string> } | null = null;
   let sheet: PrintSheet | null = null;
   let busy = false;
 
@@ -142,6 +147,7 @@ export function initPrintSheet({ gameCards, forgeSet, drawFaces }: PrintSheetOpt
 
   const source = (): 'deck' | 'set' => (sourceInputs.find((input) => input.checked)?.value === 'set' ? 'set' : 'deck');
   const paper = (): PaperId => (paperSelect.value === 'letter' ? 'letter' : 'a4');
+  const layout = (): LayoutId => LAYOUT_IDS.find((id) => layoutInputs.some((input) => input.checked && input.value === id)) ?? '3x3';
 
   function say(text: string, problem = false): void {
     message.textContent = text;
@@ -153,6 +159,7 @@ export function initPrintSheet({ gameCards, forgeSet, drawFaces }: PrintSheetOpt
     root.replaceChildren();
     for (const url of faceUrls) URL.revokeObjectURL(url);
     faceUrls = [];
+    drawnSheet = null;
     sheet = null;
     printButton.disabled = true;
   }
@@ -183,7 +190,21 @@ export function initPrintSheet({ gameCards, forgeSet, drawFaces }: PrintSheetOpt
     };
   }
 
-  async function make(lines: PrintLinesResult, onPaper: PaperId): Promise<PrintSheet | null> {
+  /** Put the drawn faces on pages of this paper and layout, in the preview and for print. */
+  function layOut(onPaper: PaperId, inLayout: LayoutId): PrintSheet | null {
+    if (!drawnSheet) return null;
+    const pages = paginate(drawnSheet.lines, inLayout);
+    buildPages(preview, pages, drawnSheet.urls, onPaper, inLayout);
+    buildPages(root, pages, drawnSheet.urls, onPaper, inLayout);
+    const { pageW, pageH } = sheetGeometry(onPaper, inLayout);
+    pageRule.textContent = `@page { size: ${pageW}mm ${pageH}mm; margin: 0; }`;
+    sheet = { pages: pages.length, faces: pages.reduce((sum, page) => sum + page.length, 0), paper: onPaper, layout: inLayout };
+    printButton.disabled = false;
+    say(`${cardCount(sheet.faces)} on ${pageCount(sheet.pages)} of ${PAPERS[onPaper].label}${LAYOUTS[inLayout].landscape ? ', sideways' : ''}.`);
+    return sheet;
+  }
+
+  async function make(lines: PrintLinesResult, onPaper: PaperId, inLayout: LayoutId): Promise<PrintSheet | null> {
     if (busy) return null;
     if (!lines.ok) {
       say(lines.message, true);
@@ -208,15 +229,11 @@ export function initPrintSheet({ gameCards, forgeSet, drawFaces }: PrintSheetOpt
       }
       const images = await pending;
       faceUrls = images.map((image) => URL.createObjectURL(image.blob));
-      const urls = new Map(drawn.map((item, index) => [item.line.key, faceUrls[index]]));
-      const pages = paginate(drawn.map((item) => item.line));
-      buildPages(preview, pages, urls, onPaper);
-      buildPages(root, pages, urls, onPaper);
-      pageRule.textContent = `@page { size: ${PAPERS[onPaper].w}mm ${PAPERS[onPaper].h}mm; margin: 0; }`;
-      sheet = { pages: pages.length, faces: pages.reduce((sum, page) => sum + page.length, 0), paper: onPaper };
-      printButton.disabled = false;
-      say(`${cardCount(sheet.faces)} on ${pageCount(sheet.pages)} of ${PAPERS[onPaper].label}.`);
-      return sheet;
+      drawnSheet = {
+        lines: drawn.map((item) => item.line),
+        urls: new Map(drawn.map((item, index) => [item.line.key, faceUrls[index]])),
+      };
+      return layOut(onPaper, inLayout);
     } catch {
       clear();
       say(PRINT_SHEET_COPY.failed, true);
@@ -233,17 +250,14 @@ export function initPrintSheet({ gameCards, forgeSet, drawFaces }: PrintSheetOpt
   });
   element<HTMLButtonElement>('print-close').addEventListener('click', () => dialog.close());
   for (const input of sourceInputs) input.addEventListener('change', renderSource);
-  // A sheet is laid out for one paper, so a change of paper asks for it to be made again.
-  paperSelect.addEventListener('change', () => {
-    if (!sheet) return;
-    clear();
-    say('Paper changed. Press Make Sheet again.');
-  });
+  // The faces are already drawn, so a change of paper or layout only lays them out again.
+  paperSelect.addEventListener('change', () => { layOut(paper(), layout()); });
+  for (const input of layoutInputs) input.addEventListener('change', () => { layOut(paper(), layout()); });
   makeButton.addEventListener('click', () => {
     const lines = source() === 'set'
       ? linesFromSet(forgeSet(), Number(copies.value))
       : linesFromDeckCode(code.value, gameCardIds);
-    void make(lines, paper());
+    void make(lines, paper(), layout());
   });
   printButton.addEventListener('click', () => {
     if (sheet) window.print();

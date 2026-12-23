@@ -1,7 +1,9 @@
 /**
  * The print sheet: which card faces go on which page, and where the grid sits
- * on the paper. Nine faces a page, three by three, each 63 x 88 mm (the size a
- * standard card sleeve holds), butted edge to edge so one cut frees two cards.
+ * on the paper. Each face is 63 x 88 mm (the size a standard card sleeve
+ * holds), butted edge to edge so one cut frees two cards: nine a page, three
+ * by three, on upright paper, or six a page, three by two, on paper turned
+ * on its side, which leaves a wider border for printers that need one.
  *
  * Headless: no Phaser, no DOM. The faces are drawn by scene.ts and laid out on
  * the page by printSheetPanel.ts.
@@ -10,11 +12,24 @@ import { decodeDeck, deckCodeErrorMessage } from '../meta/DeckCode';
 import type { ForgeSet } from './setModel';
 
 export const PRINT_CARD_MM = { w: 63, h: 88 } as const;
-export const PRINT_COLUMNS = 3;
-export const PRINT_ROWS = 3;
-export const PRINT_PER_PAGE = PRINT_COLUMNS * PRINT_ROWS;
-/** Thirty pages. Every face on the sheet is a decoded image, so the sheet is bounded. */
-export const MAX_PRINT_FACES = 30 * PRINT_PER_PAGE;
+export type LayoutId = '3x3' | '3x2';
+
+export interface SheetLayout {
+  columns: number;
+  rows: number;
+  /** The paper is turned on its side. */
+  landscape: boolean;
+}
+
+export const LAYOUTS: Readonly<Record<LayoutId, SheetLayout>> = {
+  '3x3': { columns: 3, rows: 3, landscape: false },
+  '3x2': { columns: 3, rows: 2, landscape: true },
+};
+
+export const LAYOUT_IDS = Object.keys(LAYOUTS) as LayoutId[];
+export const perPage = (layout: LayoutId): number => LAYOUTS[layout].columns * LAYOUTS[layout].rows;
+/** Every different face on the sheet is a decoded image, so the sheet is bounded: thirty pages of nine. */
+export const MAX_PRINT_FACES = 270;
 export const MAX_SET_COPIES = 4;
 
 export type PaperId = 'letter' | 'a4';
@@ -33,11 +48,20 @@ export const PAPERS: Readonly<Record<PaperId, Paper>> = {
 
 export const PAPER_IDS = Object.keys(PAPERS) as PaperId[];
 
-/** The grid's size, and the blank border left around it once it is centred on the paper. */
-export function sheetGeometry(paper: PaperId): { gridW: number; gridH: number; marginX: number; marginY: number } {
-  const gridW = PRINT_COLUMNS * PRINT_CARD_MM.w;
-  const gridH = PRINT_ROWS * PRINT_CARD_MM.h;
-  return { gridW, gridH, marginX: (PAPERS[paper].w - gridW) / 2, marginY: (PAPERS[paper].h - gridH) / 2 };
+export interface SheetGeometry {
+  /** The page as it is printed, millimetres: the paper, turned on its side for a landscape layout. */
+  pageW: number;
+  pageH: number;
+  /** The blank border left around the grid once it is centred on the page. */
+  marginX: number;
+  marginY: number;
+}
+
+export function sheetGeometry(paper: PaperId, layout: LayoutId): SheetGeometry {
+  const { columns, rows, landscape } = LAYOUTS[layout];
+  const pageW = landscape ? PAPERS[paper].h : PAPERS[paper].w;
+  const pageH = landscape ? PAPERS[paper].w : PAPERS[paper].h;
+  return { pageW, pageH, marginX: (pageW - columns * PRINT_CARD_MM.w) / 2, marginY: (pageH - rows * PRINT_CARD_MM.h) / 2 };
 }
 
 /** Letter where it is the everyday paper (the US, Canada, Mexico, the Philippines), A4 everywhere else. */
@@ -97,10 +121,11 @@ export function linesFromSet(set: ForgeSet, copies: number): PrintLinesResult {
   return bounded(lines, 'Your set has no cards yet. Save one to it first.');
 }
 
-/** The sheet's pages: each a list of line keys, one per face, nine to a page. */
-export function paginate(lines: readonly PrintLine[]): string[][] {
+/** The sheet's pages: each a list of line keys, one per face, as many to a page as the layout holds. */
+export function paginate(lines: readonly PrintLine[], layout: LayoutId): string[][] {
   const faces = lines.flatMap((line) => Array.from({ length: line.copies }, () => line.key));
+  const size = perPage(layout);
   const pages: string[][] = [];
-  for (let start = 0; start < faces.length; start += PRINT_PER_PAGE) pages.push(faces.slice(start, start + PRINT_PER_PAGE));
+  for (let start = 0; start < faces.length; start += size) pages.push(faces.slice(start, start + size));
   return pages;
 }

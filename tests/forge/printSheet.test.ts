@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { ALL_CARDS } from '../../src/data/catalog';
 import { encodeDeck } from '../../src/meta/DeckCode';
 import {
+  LAYOUT_IDS,
   MAX_PRINT_FACES,
+  PAPERS,
   PAPER_IDS,
-  PRINT_PER_PAGE,
+  PRINT_CARD_MM,
   defaultPaper,
   faceCount,
   linesFromDeckCode,
@@ -78,22 +80,39 @@ describe('print sheet from a set', () => {
 });
 
 describe('print sheet pages', () => {
-  it('puts nine faces on a page, keeps a card\'s copies together and loses none', () => {
+  it('puts nine faces on an upright page and six on a sideways one, keeps copies together and loses none', () => {
     const result = linesFromSet(setOf(7), 3);
     if (!result.ok) throw new Error('expected lines');
-    const pages = paginate(result.lines);
-    expect(pages.map((page) => page.length)).toEqual([9, 9, 3]);
-    expect(pages.flat()).toEqual(result.lines.flatMap((line) => [line.key, line.key, line.key]));
-    expect(pages.flat().length).toBe(faceCount(result.lines));
-    expect(PRINT_PER_PAGE).toBe(9);
+    const faces = result.lines.flatMap((line) => [line.key, line.key, line.key]);
+    const upright = paginate(result.lines, '3x3');
+    expect(upright.map((page) => page.length)).toEqual([9, 9, 3]);
+    expect(upright.flat()).toEqual(faces);
+    const sideways = paginate(result.lines, '3x2');
+    expect(sideways.map((page) => page.length)).toEqual([6, 6, 6, 3]);
+    expect(sideways.flat()).toEqual(faces);
+    expect(faces.length).toBe(faceCount(result.lines));
   });
 
-  it('fits the grid on each paper with a border a home printer can leave blank', () => {
+  it('fits the grid on each paper in each layout with a border a home printer can leave blank', () => {
     // Home printers cannot print the outer ~6.4 mm (a quarter inch) of a sheet.
     for (const paper of PAPER_IDS) {
-      const { marginX, marginY } = sheetGeometry(paper);
-      expect(marginX, `${paper} side border`).toBeGreaterThanOrEqual(6.4);
-      expect(marginY, `${paper} top border`).toBeGreaterThanOrEqual(6.4);
+      for (const layout of LAYOUT_IDS) {
+        const { pageW, pageH, marginX, marginY } = sheetGeometry(paper, layout);
+        expect(marginX, `${paper} ${layout} side border`).toBeGreaterThanOrEqual(6.4);
+        expect(marginY, `${paper} ${layout} top border`).toBeGreaterThanOrEqual(6.4);
+        expect([pageW, pageH].sort(), `${paper} ${layout} is the paper`).toEqual([PAPERS[paper].w, PAPERS[paper].h].sort());
+      }
+    }
+  });
+
+  it('turns the paper on its side for the three by two layout, where the grid is wider than tall', () => {
+    for (const paper of PAPER_IDS) {
+      const sideways = sheetGeometry(paper, '3x2');
+      expect(sideways.pageW).toBeGreaterThan(sideways.pageH);
+      expect(sideways.pageW - 2 * sideways.marginX).toBeCloseTo(3 * PRINT_CARD_MM.w, 6);
+      expect(sideways.pageH - 2 * sideways.marginY).toBeCloseTo(2 * PRINT_CARD_MM.h, 6);
+      const upright = sheetGeometry(paper, '3x3');
+      expect(upright.pageH).toBeGreaterThan(upright.pageW);
     }
   });
 

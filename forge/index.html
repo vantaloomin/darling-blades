@@ -377,7 +377,7 @@
     <dialog id="print-dialog" class="print-dialog" aria-labelledby="print-heading">
       <div class="print-controls">
         <div class="section-heading"><h2 id="print-heading">Print Sheet</h2><button id="print-close" class="ghost-button" type="button">Close</button></div>
-        <p class="field-note">Nine cards a page, each 63 × 88 mm, the size a standard card sleeve holds.</p>
+        <p class="field-note">Each card prints at 63 × 88 mm, the size a standard card sleeve holds.</p>
         <fieldset class="print-source">
           <legend>Cards to print</legend>
           <label class="check-row"><input type="radio" name="print-source" value="deck" checked /> A deck code</label>
@@ -386,6 +386,11 @@
         <label id="print-code-field">Deck Code<textarea id="print-code" rows="3" spellcheck="false" autocomplete="off" placeholder="DBD3-…"></textarea></label>
         <label id="print-copies-field" hidden>Copies of Each<input id="print-copies" type="number" min="1" max="4" value="1" inputmode="numeric" /></label>
         <label>Paper<select id="print-paper"></select></label>
+        <fieldset class="print-source">
+          <legend>Layout</legend>
+          <label class="check-row"><input type="radio" name="print-layout" value="3x3" checked /> 3 × 3, upright page (nine cards)</label>
+          <label class="check-row"><input type="radio" name="print-layout" value="3x2" /> 3 × 2, sideways page (six cards)</label>
+        </fieldset>
         <div class="print-buttons">
           <button id="print-make" class="primary-button" type="button">Make Sheet</button>
           <button id="print-go" class="small-button" type="button" disabled>Print</button>

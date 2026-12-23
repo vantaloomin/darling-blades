@@ -50,7 +50,7 @@ game.
   legendary card, whose crown rises above the frame), named after the card. The
   canvas renders one frame at twice the card's canonical size, the resolution
   the frames and card text are baked at, so nothing is upscaled.
-- **Print Sheet.** For a kitchen-table print: Print Sheet (beside Save Image) opens a dialog that lays cards out nine to a page, three by three, each 63 x 88 mm (the size a standard sleeve holds), butted edge to edge with cut marks in the paper's border. The cards come from a deck code pasted from the game (the Darling, the deck and its Warchest Reserves, copies together) or from Your Set (1 to 4 copies of each, with its own images). Paper is US Letter or A4, chosen from the browser's region to start. Make Sheet draws each different face once with the game's own `CardView` (600 x 840, no holo finish, a legendary crown stopping at the card's top edge), shows the pages, and Print hands them to the browser's print window, where Save as PDF keeps a file. The print window must be at 100% scale for true size. A sheet holds up to 270 cards (30 pages). Nothing is uploaded or stored.
+- **Print Sheet.** For a kitchen-table print: Print Sheet (beside Save Image) opens a dialog that lays cards out at 63 x 88 mm each (the size a standard sleeve holds), butted edge to edge with cut marks in the paper's border. Layout switches between three by three on an upright page (nine cards) and three by two on a page turned sideways (six cards, with a wider border for printers that need one). The cards come from a deck code pasted from the game (the Darling, the deck and its Warchest Reserves, copies together) or from Your Set (1 to 4 copies of each, with its own images). Paper is US Letter or A4, chosen from the browser's region to start. Make Sheet draws each different face once with the game's own `CardView` (600 x 840, no holo finish, a legendary crown stopping at the card's top edge), shows the pages (changing the paper or the layout afterwards lays the same faces out again without redrawing them), and Print hands them to the browser's print window, where Save as PDF keeps a file. The print window must be at 100% scale for true size. A sheet holds up to 270 cards (30 pages). Nothing is uploaded or stored.
 - **Your own image.** The Art section switches between **Game Art** (borrow
   any card's art, as before) and **Your Image**: choose a PNG, JPEG, WebP or
   GIF of up to 20 MB, or drop one on the panel or on the card, and frame it in
@@ -210,7 +210,7 @@ where the server serves the page at `/forge/` and `public/` at `/`.
   probe), `scene.ts` (the Phaser scenes, art streaming, font wait, Save Image,
   and the own image: the composed texture, the `ForgeArtResolver` and the drag
   on the card), `gameFiles.ts`, `fxSupportStub.ts` and `style.css`.
-- **The print sheet.** Headless: `printSheet.ts` (what a deck code or a set puts on the sheet, the pages, the paper sizes and the border the grid leaves). Browser-side: `printSheetPanel.ts` (the dialog, the preview and `#print-root`, the one element a print shows; the `@media print` rules are at the end of `style.css`) and `CardBuilderScene.capturePrintFaces` in `scene.ts`, which draws each face on a card of its own while the editor's card is hidden and puts the editor back.
+- **The print sheet.** Headless: `printSheet.ts` (what a deck code or a set puts on the sheet, the pages, the two layouts, the paper sizes and the border the grid leaves). Browser-side: `printSheetPanel.ts` (the dialog, the preview and `#print-root`, the one element a print shows; the `@media print` rules are at the end of `style.css`) and `CardBuilderScene.capturePrintFaces` in `scene.ts`, which draws each face on a card of its own while the editor's card is hidden and puts the editor back.
 - **The player's own image.** Headless: `framing.ts` (the framing model and
   its math: cover, contain, the zoom floor, pan room, Fit, Fill, Reset, the
   drag conversion, and whether the frame shows empty) and `customArt.ts` (the
@@ -470,7 +470,7 @@ reaches a server.
 - `tests/forge/storage.test.ts`: the autosave touches only its own key (a
   recording Storage fake), round-trips, keeps an own image by id and never
   writes image bytes, and survives corrupt or blocked storage.
-- `tests/forge/printSheet.test.ts`: a deck code's whole deck reaches the sheet (Darling and Warchest Reserves included, copies gathered), unreadable codes and unknown cards are refused, the page cap, set copies, nine faces a page with none lost, and the grid leaving a border a home printer can keep blank on both papers.
+- `tests/forge/printSheet.test.ts`: a deck code's whole deck reaches the sheet (Darling and Warchest Reserves included, copies gathered), unreadable codes and unknown cards are refused, the page cap, set copies, nine faces a page upright and six sideways with none lost, and the grid leaving a border a home printer can keep blank on both papers in both layouts.
 - `tests/forge/markup.test.ts`: a hostile card name is escaped in text and in
   attributes of the set row and warning chips.
 - `tests/forge/ledger.test.ts` and `ledgerNames.test.ts`: every breakdown label
