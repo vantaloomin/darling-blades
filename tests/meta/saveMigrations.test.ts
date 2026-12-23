@@ -1107,6 +1107,11 @@ describe('SaveData v36 migration (text size, high contrast, stored Premium note)
       settings: { ...GOLDEN_V35_BLOB.settings, textScale: 1, highContrast: false, soundStyle: 'classic' },
       // v38's Story Mode record arrives fresh on any older save.
       story: freshSave(0).story,
+      // v39 counts Expert and Master from zero.
+      stats: {
+        ...GOLDEN_V35_BLOB.stats,
+        byDifficulty: { ...GOLDEN_V35_BLOB.stats.byDifficulty, expert: { w: 0, l: 0 }, master: { w: 0, l: 0 } },
+      },
     });
   });
 
@@ -1515,7 +1520,7 @@ describe('SaveData v38 migration (open-duel mark)', () => {
 
     const migrated = load(blob);
 
-    expect(migrated.version).toBe(38);
+    expect(migrated.version).toBe(CURRENT_SAVE_VERSION);
     expect(migrated.gauntlet.run?.rung).toBe(12);
     expect(migrated).not.toHaveProperty('openDuel');
   });
@@ -1665,5 +1670,45 @@ describe('SaveData v38 migration (sound style)', () => {
     first.data.settings.soundStyle = 'new';
     first.flush();
     expect(new SaveManager(storage, 456).data.settings.soundStyle).toBe('new');
+  });
+});
+
+/** v39 counts Practice's Expert and Master duels apart from Hard's. */
+describe('SaveData v39 migration (Expert and Master records)', () => {
+  function load(blob: unknown): SaveData {
+    const storage = fakeStorage();
+    storage.raw.set('darlingblades.save.v1', JSON.stringify(blob));
+    return new SaveManager(storage, 456).data;
+  }
+
+  it('keeps a v38 save\'s record, run and mark, and starts the new levels at zero', () => {
+    const save = freshSave(1);
+    const { easy, medium } = save.stats.byDifficulty;
+    const blob = {
+      ...save,
+      version: 38,
+      gold: 4321,
+      stats: { ...save.stats, wins: 9, losses: 4, byDifficulty: { easy, medium, hard: { w: 9, l: 4 } } },
+      settings: { ...save.settings, soundStyle: 'new' },
+      openDuel: { mode: 'gauntlet', rung: 3, difficulty: 'hard' },
+    };
+
+    const migrated = load(blob);
+
+    expect(migrated.version).toBe(39);
+    expect(migrated.stats).toMatchObject({ wins: 9, losses: 4 });
+    expect(migrated.stats.byDifficulty).toEqual({
+      easy, medium, hard: { w: 9, l: 4 }, expert: { w: 0, l: 0 }, master: { w: 0, l: 0 },
+    });
+    expect(migrated.gold).toBe(4321);
+    expect(migrated.settings.soundStyle).toBe('new');
+    expect(migrated.openDuel).toEqual(blob.openDuel);
+  });
+
+  it('keeps Expert and Master counts across a reload', () => {
+    const save = freshSave(1);
+    save.stats.byDifficulty.expert = { w: 3, l: 5 };
+    save.stats.byDifficulty.master = { w: 1, l: 7 };
+    expect(load(save).stats.byDifficulty).toEqual(save.stats.byDifficulty);
   });
 });

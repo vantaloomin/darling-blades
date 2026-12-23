@@ -8,7 +8,7 @@ import type { SaveData } from './SaveManager';
  * fields — no mutation, no schema change.
  */
 
-export type Difficulty = 'easy' | 'medium' | 'hard';
+export type Difficulty = keyof SaveData['stats']['byDifficulty'];
 
 export interface DifficultyRate {
   key: Difficulty;
@@ -35,7 +35,7 @@ export function winRate(w: number, l: number): number | null {
   return games > 0 ? w / games : null;
 }
 
-const DIFFICULTY_ORDER: Difficulty[] = ['easy', 'medium', 'hard'];
+const DIFFICULTY_ORDER: Difficulty[] = ['easy', 'medium', 'hard', 'expert', 'master'];
 
 /** Fold the tracked stats + gauntlet progress into a display-ready summary. */
 export function computeProfile(save: Pick<SaveData, 'stats' | 'gauntlet'>): ProfileSummary {

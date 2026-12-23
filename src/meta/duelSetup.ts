@@ -12,14 +12,28 @@ import {
   WARCHEST_HAND_SIZE,
 } from './warchest';
 
+/** Practice's levels above Hard: the Hard brain with Duel any Deck's wider search (src/ai/ladder.ts). */
+export type PracticeSearchLevel = 'expert' | 'master';
+/** Every strength Practice offers, weakest first. */
+export type PracticeLevel = Difficulty | PracticeSearchLevel;
+export const PRACTICE_LEVELS: readonly PracticeLevel[] = ['easy', 'medium', 'hard', 'expert', 'master'];
+export const PRACTICE_LEVEL_LABELS: Readonly<Record<PracticeLevel, string>> = {
+  easy: 'Easy', medium: 'Medium', hard: 'Hard', expert: 'Expert', master: 'Master',
+};
+
 export interface PracticeDuelLaunchData {
   opponentId: string;
+  /** The brain, and what rewards and play stats count the duel as: Expert and Master are Hard here. */
   difficulty: Difficulty;
+  /** Set only above Hard; the save's record counts the duel under it. */
+  practiceLevel?: PracticeSearchLevel;
 }
 
 /** Keep the selected practice rival and AI strength in one launch payload. */
-export function practiceDuelLaunchData(opponentId: string, difficulty: Difficulty): PracticeDuelLaunchData {
-  return { opponentId, difficulty };
+export function practiceDuelLaunchData(opponentId: string, level: PracticeLevel): PracticeDuelLaunchData {
+  return level === 'expert' || level === 'master'
+    ? { opponentId, difficulty: 'hard', practiceLevel: level }
+    : { opponentId, difficulty: level };
 }
 
 export interface AvatarReserveSide {

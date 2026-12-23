@@ -466,6 +466,17 @@ describe('collection and economy', () => {
     expect(quickWin.gold).toBeGreaterThan(0);
   });
 
+  it('pays a Master win as Hard but records it under Master only', () => {
+    const hard = freshSave(0);
+    const master = freshSave(0);
+    const hardPay = applyMatchResult(hard, 'hard', true, '2026-07-02', 5);
+    const masterPay = applyMatchResult(master, 'hard', true, '2026-07-02', 5, 'master');
+    expect(masterPay).toEqual(hardPay);
+    expect(master.stats.wins).toBe(1);
+    expect(master.stats.byDifficulty.master).toEqual({ w: 1, l: 0 });
+    expect(master.stats.byDifficulty.hard).toEqual({ w: 0, l: 0 });
+  });
+
   it('spendGold refuses overdrafts', () => {
     const save = freshSave(0);
     save.gold = 100;

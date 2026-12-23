@@ -1140,9 +1140,12 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     id: 'hard-win',
     bucket: 'mastery',
     title: 'Hard Lesson',
-    description: 'Win a hard practice duel.',
+    description: 'Win a practice duel on Hard or above.',
     reward: { gold: 150 },
-    progress: (save) => ({ current: save.stats.byDifficulty.hard.w, target: 1 }),
+    progress: (save) => {
+      const { hard, expert, master } = save.stats.byDifficulty;
+      return { current: hard.w + expert.w + master.w, target: 1 };
+    },
   },
   {
     id: 'gauntlet-clear',

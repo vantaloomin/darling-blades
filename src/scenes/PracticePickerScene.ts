@@ -8,8 +8,7 @@ import { FEATURES } from '../config/features';
 import { IS_DEV } from '../platform/env';
 import { CARD_DB } from '../data/catalog';
 import { AVATARS } from '../data/opponents';
-import type { Difficulty } from '../meta/Economy';
-import { firstDuelLaunchIssue, practiceDuelLaunchData } from '../meta/duelSetup';
+import { firstDuelLaunchIssue, practiceDuelLaunchData, PRACTICE_LEVELS, PRACTICE_LEVEL_LABELS, type PracticeLevel } from '../meta/duelSetup';
 import { Services } from '../meta/services';
 import { attachTouchGestures } from '../platform/gestures';
 import { TAP_SLOP_PX } from '../platform/gestureCore';
@@ -104,7 +103,7 @@ export class PracticePickerScene extends Phaser.Scene {
     hero: Phaser.GameObjects.GameObject[];
     blurb: Phaser.GameObjects.Container | null;
     launch: CompactButton;
-    difficulty: Difficulty;
+    difficulty: PracticeLevel;
   } | null = null;
   private compactTargets: Phaser.GameObjects.GameObject[] = [];
   private guard = new ModalGuard();
@@ -246,11 +245,14 @@ export class PracticePickerScene extends Phaser.Scene {
     this.compactTargets.push(header.back.inputZone);
     registerSceneBackNavigation(this, () => this.scene.start('Play'));
 
-    const difficulties: readonly Difficulty[] = ['easy', 'medium', 'hard'];
-    const segments = compactSegments(this, layout.segments, ['Easy', 'Medium', 'Hard'], 1, (i) => {
-      if (this.compact) this.compact.difficulty = difficulties[i];
-    });
-    this.compactTargets.push(...segments.zones);
+    // One choice over two tracks: picking in one clears the other.
+    const rows = [PRACTICE_LEVELS.slice(0, 3), PRACTICE_LEVELS.slice(3)];
+    const tracks = [layout.segments, layout.hardSegments].map((rect, row) =>
+      compactSegments(this, rect, rows[row].map((level) => PRACTICE_LEVEL_LABELS[level]), rows[row].indexOf('medium'), (i) => {
+        if (this.compact) this.compact.difficulty = rows[row][i];
+        tracks[1 - row].select(-1);
+      }));
+    this.compactTargets.push(...tracks.flatMap((track) => track.zones));
     const launch = compactButton(this, layout.launch, 'Face', {
       variant: 'primary', fontSize: type.h2, onTap: () => this.startPractice(this.compact?.difficulty ?? 'medium'),
     });
@@ -428,6 +430,12 @@ export class PracticePickerScene extends Phaser.Scene {
     const lines = Math.max(1, blurb.getWrappedText().length);
     const lineHeight = (blurb.height - blurb.lineSpacing * (lines - 1)) / lines;
     const linePitch = lineHeight + blurb.lineSpacing;
+    // The shortest phones have no room for a line of it over "Difficulty".
+    if (rect.height < lineHeight) {
+      blurb.destroy();
+      compact.blurb = null;
+      return;
+    }
     blurb.setData('a11yWholeLines', { lineHeight, linePitch });
     const container = this.add.container(0, rect.y);
     container.add(blurb);
@@ -741,13 +749,11 @@ export class PracticePickerScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    const difficulties: readonly Difficulty[] = ['easy', 'medium', 'hard'];
-    difficulties.forEach((difficulty, index) => {
-      const label = difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
-      themedButton(this, 476 + index * 164, this.picker.difficultyY, label, {
+    PRACTICE_LEVELS.forEach((level, index) => {
+      themedButton(this, 640 + (index - (PRACTICE_LEVELS.length - 1) / 2) * 164, this.picker.difficultyY, PRACTICE_LEVEL_LABELS[level], {
         variant: 'ghost',
         minWidth: 148,
-        onTap: () => this.startPractice(difficulty),
+        onTap: () => this.startPractice(level),
       });
     });
 
@@ -779,7 +785,7 @@ export class PracticePickerScene extends Phaser.Scene {
     if (selected) prefetchDuelArt(this, { opponentId: selected.id });
   }
 
-  private startPractice(difficulty: Difficulty): void {
+  private startPractice(difficulty: PracticeLevel): void {
     const selected = AVATARS.find((av) => av.id === this.selectedAvatarId);
     if (!selected) return;
     const activeDeck = activeVisibleSavedDeck(

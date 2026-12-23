@@ -602,8 +602,8 @@ export function storyDuelSetupFor(
   return storyDuelSetup(story, db);
 }
 
-/** Match difficulty, as the save's stats key it (Economy's `Difficulty`). */
-type StatsDifficulty = keyof SaveData['stats']['byDifficulty'];
+/** Match difficulty, one of the save's stats keys (Economy's `Difficulty`). */
+type StatsDifficulty = 'easy' | 'medium' | 'hard';
 
 export interface StoryDuelOutcome extends FightRecord {
   /** Save gold paid: only the first-win-of-day bonus, as Limited pays it. */

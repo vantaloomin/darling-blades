@@ -65,7 +65,7 @@ The main menu routes to:
 | **Play → Story** | Pick a heroine and play a run of duels across the Act 1 map, then go on into endless. |
 | **Play → Avatar Gauntlet** | Climb the 28-rung ladder of named bosses, with per-rung gold and a completion bonus. |
 | **Play → Draft** | Draft against seven named AI drafters, build a deck, and play three matches. |
-| **Play → Practice** | A one-off duel against any tower boss or a plain Easy / Medium / Hard opponent. |
+| **Play → Practice** | A one-off duel against any tower boss at Easy, Medium, Hard, Expert or Master. |
 | **Play → Duel any Deck** | Paste a deck code or pick one of your decks, and the AI pilots it against you at Hard, Expert or Master. |
 | **Shop** | Buy any set's booster, or whole decks from the Decks tab, each with a full preview. |
 | **Collection** | A binder of every card you own, filterable, with a Craft action on anything you're missing. |
@@ -120,7 +120,7 @@ For deeper dives: [docs/architecture.md](docs/architecture.md) (layers, the even
 
 ## Project status
 
-**[Patch 2.0.7](docs/release-notes/v2.0.7.md) is the current release.** It follows [2.0.6](docs/release-notes/v2.0.6.md) with two fixes: Easy and Medium opponents no longer lose by drawing from an empty library on their own card, and opponents stop milling their own library once six or fewer cards would be left, which makes Hel a harder fight.
+**[Patch 2.0.8](docs/release-notes/v2.0.8.md) is the current release.** It follows [2.0.7](docs/release-notes/v2.0.7.md) with two additions: Practice offers Expert and Master above Hard, and the Forge prints a deck as sheets of cards.
 
 **Coming next:** an itch.io release, and Story Mode's next acts. Multiplayer is not planned; the game is single-player by design.
 

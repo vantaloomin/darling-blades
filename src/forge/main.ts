@@ -104,6 +104,8 @@ import {
   keywordWorthSentence,
   type OpKind,
 } from './vocab';
+import { linesFromSet } from './printSheet';
+import { initPrintSheet } from './printSheetPanel';
 import { createBuilderStore } from './store';
 import {
   CARD_BUILDER_GAME_CONFIG,
@@ -1543,6 +1545,14 @@ saveImageButton.addEventListener('click', () => {
     .finally(() => { saveImageButton.disabled = false; });
 });
 
+// ── Print Sheet ─────────────────────────────────────────────────────────────
+
+const printSheet = initPrintSheet({
+  gameCards: LIVE_CARDS as readonly CardDef[],
+  forgeSet: () => forgeSet,
+  drawFaces: (faces, onFace) => cardScene()?.capturePrintFaces(faces, onFace) ?? null,
+});
+
 // ── Start From a Card ───────────────────────────────────────────────────────
 
 const loadCards = [...LIVE_CARDS].sort((left, right) => (
@@ -2046,6 +2056,7 @@ interface CardBuilderQaResult {
   set?: { savedCards: number; editingAfterSave: number; exportedChars: number; importedCards: number; roundTripSame: boolean; scoresSame: boolean };
   share?: { payloadChars: number; urlChars: number; decodedSame: boolean; openedAsNewUnsaved: boolean; setUnchanged: boolean };
   image?: { type: string; width: number; height: number; bytes: number };
+  printSheet?: { setCards: number; pages: number; faces: number; distinct: number; faceWidth: number; faceHeight: number; editorRestored: boolean };
   customArt?: CustomArtQaResult;
   storage?: { keysBefore: number; changedKeys: string[]; forgeKeyWritten: boolean; forgeKeyRestored: boolean };
   /** Images the probe made and deleted again, and any it could not. */
@@ -2278,6 +2289,27 @@ async function runBrowserQa(): Promise<void> {
     const size = await pngSize(image.blob);
     qaResult.image = { type: image.blob.type, width: size?.width ?? 0, height: size?.height ?? 0, bytes: image.blob.size };
     if (image.blob.type !== 'image/png' || !size || size.height < 700) throw new Error('Save Image did not make a PNG at least 700 px tall');
+
+    // Print Sheet: every set card twice, without the print window. The editor's card must come back as it was.
+    const cardBeforeSheet = cardScene()?.renderedArtTexture ?? null;
+    const sheet = await printSheet.make(linesFromSet(forgeSet, 2), 'a4', '3x3');
+    const sheetFaces = [...document.querySelectorAll<HTMLImageElement>('#print-root .print-face')];
+    await Promise.all(sheetFaces.map((face) => face.decode()));
+    const sheetCards = forgeSet.cards.length;
+    qaResult.printSheet = {
+      setCards: sheetCards,
+      pages: sheet?.pages ?? 0,
+      faces: sheetFaces.length,
+      distinct: new Set(sheetFaces.map((face) => face.src)).size,
+      faceWidth: sheetFaces[0]?.naturalWidth ?? 0,
+      faceHeight: sheetFaces[0]?.naturalHeight ?? 0,
+      editorRestored: cardScene()?.renderedArtTexture === cardBeforeSheet && cardScene()?.cardPlacement()?.scale === 1.45,
+    };
+    printSheet.clear();
+    const sheetOk = sheetCards > 0 && qaResult.printSheet.pages === Math.ceil((sheetCards * 2) / 9)
+      && qaResult.printSheet.faces === sheetCards * 2 && qaResult.printSheet.distinct === sheetCards
+      && sheetFaces.every((face) => face.naturalWidth === 600 && face.naturalHeight === 840) && qaResult.printSheet.editorRestored;
+    if (!sheetOk) throw new Error('Print Sheet did not draw two 600 x 840 faces per set card and put the editor back');
 
     // Storage: only the Forge's own key may have changed.
     flushAutosave();

@@ -23,7 +23,7 @@ describe('profileStats', () => {
       stats: {
         wins: 10,
         losses: 5,
-        byDifficulty: { easy: { w: 2, l: 1 }, medium: { w: 3, l: 2 }, hard: { w: 5, l: 2 } },
+        byDifficulty: { easy: { w: 2, l: 1 }, medium: { w: 3, l: 2 }, hard: { w: 2, l: 2 }, expert: { w: 2, l: 0 }, master: { w: 1, l: 0 } },
         packsOpened: 12,
         lastWinDay: null,
       },
@@ -35,9 +35,9 @@ describe('profileStats', () => {
     expect(summary.packsOpened).toBe(12);
     expect(summary.bestRung).toBe(4);
     expect(summary.completions).toBe(1);
-    // by-difficulty preserves easy→medium→hard order with per-tier rates
-    expect(summary.byDifficulty.map((d) => d.key)).toEqual(['easy', 'medium', 'hard']);
-    expect(summary.byDifficulty[2]).toEqual({ key: 'hard', w: 5, l: 2, rate: 5 / 7 });
+    // by-difficulty preserves weakest-to-strongest order with per-tier rates
+    expect(summary.byDifficulty.map((d) => d.key)).toEqual(['easy', 'medium', 'hard', 'expert', 'master']);
+    expect(summary.byDifficulty[2]).toEqual({ key: 'hard', w: 2, l: 2, rate: 0.5 });
   });
 
   it('computeProfile handles a fresh save (no games) without dividing by zero', () => {
@@ -45,7 +45,7 @@ describe('profileStats', () => {
       stats: {
         wins: 0,
         losses: 0,
-        byDifficulty: { easy: { w: 0, l: 0 }, medium: { w: 0, l: 0 }, hard: { w: 0, l: 0 } },
+        byDifficulty: { easy: { w: 0, l: 0 }, medium: { w: 0, l: 0 }, hard: { w: 0, l: 0 }, expert: { w: 0, l: 0 }, master: { w: 0, l: 0 } },
         packsOpened: 0,
         lastWinDay: null,
       },
