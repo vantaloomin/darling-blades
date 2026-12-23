@@ -499,7 +499,10 @@ export const RUNG_BANDS: Readonly<Record<number, RungBand>> = Object.freeze({
   6: { minAvg: 0.395, maxAvg: 0.72 },
   7: { minAvg: 0.695 },
   8: { minAvg: 0.635 },
-  9: { minAvg: 0.61 },
+  // R9 RATCHETS UP 2026-12-23 (2.0.7, LIBRARY_RUNWAY): Hel stops milling
+  // her own library near its end. `--avatars --seeds 200 --only hel` reads
+  // 79.8 (68/97/78/82/74); 79.8 - 6.5 = 73.3, so .61 -> .73.
+  9: { minAvg: 0.73 },
   10: { minAvg: 0.73 },
   11: { minAvg: 0.645 },
   // 12-20 re-centred 2026-07-31 from the W7 combined re-baseline (200

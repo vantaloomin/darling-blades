@@ -2128,18 +2128,34 @@ export function dawnSelfBleed(
   return Math.max(0, n);
 }
 
+/**
+ * How many cards a cast that mills its own caster must leave in the library.
+ * No brain prices its library as finite, so a mill deck kept milling until it
+ * had nothing left to draw: Hel's Warchest list can mill 43 cards from a
+ * 35-card library, and she lost to an empty one in 13% of her games on Hard
+ * and 26% on the mid-Tower tier, about her twelfth turn, often while ahead.
+ * Six cards is six more turns. Measured 2026-12-23, Hel against the five
+ * starters, 400 seeds a brain, wins / losses to an empty library: tier 1
+ * 10 / 34 -> 22 / 11, tier 3 41 / 26 -> 54 / 4, tier 4 58 / 17 -> 68 / 4,
+ * Hard 71 / 13 -> 82 / 0.2. Three reads 20 / 16, 50 / 11, 67 / 5, 81 / 2 and
+ * ten reads 23 / 6, 53 / 2, 68 / 1, 83 / 0: three leaves deck-outs on the
+ * table and ten buys nothing more.
+ */
+export const LIBRARY_RUNWAY = 6;
+
 /** What an action costs the player who takes it, as its effects resolve. */
 export interface SelfCost {
   /** NET life it takes from them: damage to themselves, less life it gains. */
   life: number;
   /** True when it draws from an empty library, which loses the game at once. */
   decksOut: boolean;
+  /** Cards left in the library once it has resolved. */
+  left: number;
+  /** Cards it mills from its own caster's library. */
+  milled: number;
 }
 
-interface SelfCostWalk extends SelfCost {
-  /** Cards left in the library at this point of the walk. */
-  left: number;
-}
+type SelfCostWalk = SelfCost;
 
 /** Nested arrivals (a raised creature that raises another) are followed this deep. */
 const SELF_COST_DEPTH = 3;
@@ -2174,6 +2190,7 @@ function walkSelfCost(
       if (op.n > walk.left) walk.decksOut = true;
       walk.left = Math.max(0, walk.left - op.n);
     } else if ((op.op === 'grind' || op.op === 'severTop') && op.who === 'self') {
+      walk.milled += Math.min(op.n, walk.left);
       walk.left = Math.max(0, walk.left - op.n);
     } else if (op.op === 'raise' && depth < SELF_COST_DEPTH) {
       // The creature it returns arrives too. Hel mills before she raises, so a
@@ -2214,7 +2231,7 @@ export function castSelfCost(
   cast: { empowered?: boolean; retell?: boolean; modes?: readonly number[]; targets?: readonly TargetRef[]; x?: number } = {},
 ): SelfCost {
   const d = def(db, cardId);
-  const walk: SelfCostWalk = { life: 0, decksOut: false, left: view.you.deckCount };
+  const walk: SelfCostWalk = { life: 0, decksOut: false, left: view.you.deckCount, milled: 0 };
   if (d.modal && cast.modes) {
     // Each chosen mode owns the next target slots, in printed order (resolveModalSpell).
     let slot = 0;
@@ -2246,17 +2263,20 @@ export function castSelfCost(
  * left (opImpactValue), so at 2 life they cast Night Extortion and with three
  * cards left they cast Seeress of the Mist Well; a random Tower mistake
  * (NoisyAI) can pick any of them. Hard's lookahead sees the loss and never
- * does. Passing is always legal, so the list never empties.
+ * does. A cast that mills its own caster below LIBRARY_RUNWAY is held as
+ * well: it does not lose on the spot, but it spends the turns the caster has
+ * left. Passing is always legal, so the list never empties.
  */
 export function withoutSelfLethalCasts(view: PlayerView, db: CardDb, legal: Action[]): Action[] {
-  const survives = (cost: SelfCost): boolean => !cost.decksOut && cost.life < view.you.life;
+  const survives = (cost: SelfCost): boolean =>
+    !cost.decksOut && cost.life < view.you.life && !(cost.milled > 0 && cost.left < LIBRARY_RUNWAY);
   const kept = legal.filter((action) => {
     if (action.type === 'skim') return view.you.deckCount > 0;
     if (action.type === 'activate') {
       const source = view.battlefield.find((perm) => perm.iid === action.iid);
       const ability = source && activatedAbilitiesOf(def(db, source.cardId))[action.abilityIndex ?? 0];
       if (!ability) return true;
-      const walk: SelfCostWalk = { life: 0, decksOut: false, left: view.you.deckCount };
+      const walk: SelfCostWalk = { life: 0, decksOut: false, left: view.you.deckCount, milled: 0 };
       walkSelfCost(view, db, ability.ops, walk, action);
       return survives(walk);
     }

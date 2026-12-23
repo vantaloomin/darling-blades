@@ -22,6 +22,11 @@ const DB: CardDb = {
   }),
   // "Return target creature card from your graveyard to the battlefield",
   // shaped like Call the Einherjar.
+  // "Put the top three cards of your library into your graveyard", shaped like Hel's Handmaiden.
+  digger: card('digger', {
+    types: ['creature'], attack: 3, defense: 3,
+    abilities: [{ when: 'arrives', ops: [{ op: 'grind', n: 3, who: 'self' }] }],
+  }),
   summons: card('summons', { abilities: [{ when: 'spell', targets: [{ what: 'yourGraveCreature' }], ops: [{ op: 'raise' }] }] }),
   bolt: card('bolt', { abilities: [{ when: 'spell', targets: [{ what: 'any' }], ops: [{ op: 'damage', n: 3, to: 'target' }] }] }),
   page: card('page', { types: ['creature'], cost: { generic: 9, pips: {} }, colors: [], attack: 1, defense: 1, skim: { cost: { generic: 1, pips: {} } } }),
@@ -73,14 +78,21 @@ describe('a cast that loses the game for its own caster', () => {
     expect(decide(make, { hand: ['study'], library: 2 })).toMatchObject(cast);
   });
 
-  it.each(brains)('%s holds a mill-three-then-draw creature with three cards left, and casts it with four', (_name, make) => {
+  it.each(brains)('%s holds a mill-three-then-draw creature with three cards left, and casts it from a full library', (_name, make) => {
     expect(decide(make, { hand: ['seer'], library: 3 })).toMatchObject(held);
-    expect(decide(make, { hand: ['seer'], library: 4 })).toMatchObject(cast);
+    expect(decide(make, { hand: ['seer'], library: 10 })).toMatchObject(cast);
   });
 
-  it.each(brains)('%s does not return that creature from its graveyard with three cards left, and does with four', (_name, make) => {
+  it.each(brains)('%s does not return that creature from its graveyard with three cards left, and does from a full library', (_name, make) => {
     expect(decide(make, { hand: ['summons'], graveyard: ['seer'], library: 3 })).toMatchObject(held);
-    expect(decide(make, { hand: ['summons'], graveyard: ['seer'], library: 4 })).toMatchObject(cast);
+    expect(decide(make, { hand: ['summons'], graveyard: ['seer'], library: 10 })).toMatchObject(cast);
+  });
+
+  // Not a loss on the spot, but the turns it has left: a mill deck that never
+  // stops milling is empty about its twelfth turn (LIBRARY_RUNWAY).
+  it.each(brains)('%s holds a self-mill creature that would leave five cards in its library, and casts it to leave six', (_name, make) => {
+    expect(decide(make, { hand: ['digger'], library: 8 })).toMatchObject(held);
+    expect(decide(make, { hand: ['digger'], library: 9 })).toMatchObject(cast);
   });
 
   it.each(brains)('%s holds a Quest whose first chapter would kill it, and casts it with life to spare', (_name, make) => {
