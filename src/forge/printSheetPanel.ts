@@ -56,9 +56,16 @@ export interface PrintSheet {
   gap: number;
 }
 
+/** How the faces go on paper: what the dialog's Paper, Layout and Space Between Cards say. */
+export interface PageChoice {
+  paper: PaperId;
+  layout: LayoutId;
+  spaced: boolean;
+}
+
 export interface PrintSheetPanel {
   /** Build the sheet for `lines` without opening the dialog (the ?qa=1 probe). */
-  make(lines: PrintLinesResult, paper: PaperId, layout: LayoutId, spaced?: boolean): Promise<PrintSheet | null>;
+  make(lines: PrintLinesResult, page: () => PageChoice): Promise<PrintSheet | null>;
   clear(): void;
 }
 
@@ -162,6 +169,8 @@ export function initPrintSheet({ gameCards, forgeSet, drawFaces }: PrintSheetOpt
   const paper = (): PaperId => (paperSelect.value === 'letter' ? 'letter' : 'a4');
   const layout = (): LayoutId => LAYOUT_IDS.find((id) => layoutInputs.some((input) => input.checked && input.value === id)) ?? '3x3';
 
+  const pageChoice = (): PageChoice => ({ paper: paper(), layout: layout(), spaced: spacedInput.checked });
+
   function say(text: string, problem = false): void {
     message.textContent = text;
     message.classList.toggle('problem', problem);
@@ -204,7 +213,7 @@ export function initPrintSheet({ gameCards, forgeSet, drawFaces }: PrintSheetOpt
   }
 
   /** Put the drawn faces on pages of this paper and layout, in the preview and for print. */
-  function layOut(onPaper: PaperId, inLayout: LayoutId, spaced: boolean): PrintSheet | null {
+  function layOut({ paper: onPaper, layout: inLayout, spaced }: PageChoice): PrintSheet | null {
     if (!drawnSheet) return null;
     const pages = paginate(drawnSheet.lines, inLayout);
     const geometry = sheetGeometry(onPaper, inLayout, spaced);
@@ -220,7 +229,7 @@ export function initPrintSheet({ gameCards, forgeSet, drawFaces }: PrintSheetOpt
     return sheet;
   }
 
-  async function make(lines: PrintLinesResult, onPaper: PaperId, inLayout: LayoutId, spaced = false): Promise<PrintSheet | null> {
+  async function make(lines: PrintLinesResult, page: () => PageChoice): Promise<PrintSheet | null> {
     if (busy) return null;
     if (!lines.ok) {
       say(lines.message, true);
@@ -249,7 +258,8 @@ export function initPrintSheet({ gameCards, forgeSet, drawFaces }: PrintSheetOpt
         lines: drawn.map((item) => item.line),
         urls: new Map(drawn.map((item, index) => [item.line.key, faceUrls[index]])),
       };
-      return layOut(onPaper, inLayout, spaced);
+      // Read now, not when the drawing began: the controls stay live while the faces are drawn.
+      return layOut(page());
     } catch {
       clear();
       say(PRINT_SHEET_COPY.failed, true);
@@ -267,13 +277,13 @@ export function initPrintSheet({ gameCards, forgeSet, drawFaces }: PrintSheetOpt
   element<HTMLButtonElement>('print-close').addEventListener('click', () => dialog.close());
   for (const input of sourceInputs) input.addEventListener('change', renderSource);
   // The faces are already drawn, so a change of paper, layout or spacing only lays them out again.
-  const relay = (): void => { layOut(paper(), layout(), spacedInput.checked); };
+  const relay = (): void => { layOut(pageChoice()); };
   for (const control of [paperSelect, spacedInput, ...layoutInputs]) control.addEventListener('change', relay);
   makeButton.addEventListener('click', () => {
     const lines = source() === 'set'
       ? linesFromSet(forgeSet(), Number(copies.value))
       : linesFromDeckCode(code.value, gameCardIds);
-    void make(lines, paper(), layout(), spacedInput.checked);
+    void make(lines, pageChoice);
   });
   printButton.addEventListener('click', () => {
     if (sheet) window.print();
