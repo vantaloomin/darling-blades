@@ -27,7 +27,8 @@ describe('the compact Practice picker (mock M-Practice)', () => {
     expect(l.tileW).toBeGreaterThanOrEqual(PRACTICE_COMPACT.minTileW);
     expect(l.launch).toEqual(l.shell.primary?.visual);
     expect(l.segments.height).toBe(44);
-    expect(l.segments.y + l.segments.height).toBeLessThan(l.launch.y);
+    expect(l.segments.y + l.segments.height).toBeLessThan(l.hardSegments.y);
+    expect(l.hardSegments.y + l.hardSegments.height).toBeLessThan(l.launch.y);
     expect(l.difficultyLabel.y + 17).toBeLessThanOrEqual(l.segments.y);
     expect(l.blurb.y + l.blurb.height).toBeLessThan(l.difficultyLabel.y);
     expect(l.grid.x).toBeGreaterThan(l.hero.x + l.hero.width);
@@ -36,7 +37,7 @@ describe('the compact Practice picker (mock M-Practice)', () => {
   it('keeps every part inside the content box, apart, on every landscape fixture', () => {
     for (const { name, m } of landscape) {
       const l = compactPracticeLayout(m.content, 21);
-      const parts = [l.hero, l.grid, l.blurb, l.segments, l.launch];
+      const parts = [l.hero, l.grid, l.blurb, l.segments, l.hardSegments, l.launch];
       for (const r of parts) expect(inside(r, m.content), name).toBe(true);
       for (let i = 0; i < parts.length; i++) {
         for (let j = i + 1; j < parts.length; j++) expect(overlap(parts[i], parts[j]), `${name} ${i}/${j}`).toBe(false);

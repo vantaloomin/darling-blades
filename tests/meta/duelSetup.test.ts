@@ -32,6 +32,15 @@ describe('duel setup', () => {
     });
   });
 
+  it('launches Expert and Master as the Hard brain with their own search level', () => {
+    expect(practiceDuelLaunchData('artoria', 'master')).toEqual({
+      opponentId: 'artoria',
+      difficulty: 'hard',
+      practiceLevel: 'master',
+    });
+    expect(practiceDuelLaunchData('artoria', 'hard')).not.toHaveProperty('practiceLevel');
+  });
+
   it('lets an explicit practice difficulty override the avatar tower tier', () => {
     expect(resolveDuelDifficulty(undefined, 'medium', 'hard')).toBe('medium');
   });

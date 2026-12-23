@@ -27,6 +27,8 @@ export const PRACTICE_COMPACT = {
   labelGap: 6,
   /** Above the difficulty segments' label, under the blurb. */
   blurbGap: 12,
+  /** Between the two difficulty tracks. */
+  segmentGap: 6,
   /** A tile name's inset each side. */
   nameInset: 3,
   /** How far the picked rival's column narrows at a time to give the grid room. */
@@ -54,8 +56,10 @@ export interface CompactPracticeLayout {
   textPanel: Rect | null;
   /** "Difficulty": its top-left. */
   difficultyLabel: { x: number; y: number };
-  /** The three difficulty segments' track. */
+  /** Easy, Medium and Hard's track. */
   segments: Rect;
+  /** Expert and Master's track, under it: five names do not fit the column in one row. */
+  hardSegments: Rect;
   /** "Face <rival>", the column's foot. */
   launch: Rect;
 }
@@ -108,7 +112,8 @@ export function compactPracticeLayout(content: Rect, labelH: number, opts: Pract
     }
   }
   const launch = shell.primary?.visual ?? { x: column.x, y: column.y + column.height - COMPACT.touch, width: column.width, height: COMPACT.touch };
-  const segments = { x: column.x, y: launch.y - COMPACT.gap * 3 - COMPACT.touch, width: column.width, height: COMPACT.touch };
+  const hardSegments = { x: column.x, y: launch.y - COMPACT.gap * 3 - COMPACT.touch, width: column.width, height: COMPACT.touch };
+  const segments = { ...hardSegments, y: hardSegments.y - P.segmentGap - COMPACT.touch };
   const tp = opts.textPanel;
   const labelY = segments.y - P.labelGap - labelH - (tp?.padY ?? 0);
   const blurb = tp
@@ -116,7 +121,7 @@ export function compactPracticeLayout(content: Rect, labelH: number, opts: Pract
     : { x: column.x, y: column.y, width: column.width, height: Math.max(0, labelY - P.blurbGap - column.y) };
   const textPanel = tp ? { x: column.x, y: column.y, width: column.width, height: labelY + labelH + tp.padY - column.y } : null;
   const difficultyLabel = { x: column.x + (tp ? tp.inset : 2), y: labelY };
-  return { shell, hero, grid, gridView, gridStep, columns, tileW, tileH, blurb, textPanel, difficultyLabel, segments, launch };
+  return { shell, hero, grid, gridView, gridStep, columns, tileW, tileH, blurb, textPanel, difficultyLabel, segments, hardSegments, launch };
 }
 
 /**

@@ -65,7 +65,7 @@ The main menu routes to:
 | **Play → Story** | Pick a heroine and play a run of duels across the Act 1 map, then go on into endless. |
 | **Play → Avatar Gauntlet** | Climb the 28-rung ladder of named bosses, with per-rung gold and a completion bonus. |
 | **Play → Draft** | Draft against seven named AI drafters, build a deck, and play three matches. |
-| **Play → Practice** | A one-off duel against any tower boss or a plain Easy / Medium / Hard opponent. |
+| **Play → Practice** | A one-off duel against any tower boss at Easy, Medium, Hard, Expert or Master. |
 | **Play → Duel any Deck** | Paste a deck code or pick one of your decks, and the AI pilots it against you at Hard, Expert or Master. |
 | **Shop** | Buy any set's booster, or whole decks from the Decks tab, each with a full preview. |
 | **Collection** | A binder of every card you own, filterable, with a Craft action on anything you're missing. |

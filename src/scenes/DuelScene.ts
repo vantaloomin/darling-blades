@@ -2,12 +2,12 @@ import Phaser from 'phaser';
 import { formatGold } from '../ui/goldFormat';
 import type { DuelA11yFixtureName, DuelA11yFixture } from '../dev/duelA11yFixtures';
 import type { AIPlayer } from '../ai/AIPlayer';
-import { buildTierAI, floorTier } from '../ai/tiers';
+import { buildDialAI, buildTierAI, floorTier } from '../ai/tiers';
 import { Music } from '../audio/music';
 import { selectDuelMood } from '../audio/musicPatterns';
 import { Sfx } from '../audio/sfx';
 import { buildAI } from '../ai/personality';
-import { buildLadderAI } from '../ai/ladder';
+import { buildLadderAI, LADDER_SEARCH } from '../ai/ladder';
 import { ECONOMY, RULES, type ReserveFormat } from '../config/rules';
 import { FEATURES } from '../config/features';
 import { CARD_DB } from '../data/catalog';
@@ -46,6 +46,8 @@ import {
   firstDuelLaunchIssue,
   firstReserveConfigIssue,
   avatarReserveSide,
+  PRACTICE_LEVEL_LABELS,
+  type PracticeSearchLevel,
   resolveDuelDifficulty,
   resolveDuelStartingHandSize,
 } from '../meta/duelSetup';
@@ -285,6 +287,8 @@ export interface DuelSceneData {
   /** Dev-only, with `a11yFixture`: open the full-card inspect on this card. */
   a11yInspectCardId?: string;
   difficulty?: Difficulty;
+  /** Practice above Hard: the Hard brain with this level's wider search. `difficulty` stays 'hard'. */
+  practiceLevel?: PracticeSearchLevel;
   opponentId?: string;
   gauntletRung?: number;
   // Tutorial overrides (src/data/tutorial.ts): a fixed scripted duel. Absent
@@ -477,6 +481,8 @@ export class DuelScene extends Phaser.Scene {
   private combatPreviewText!: Phaser.GameObjects.Text;
   private ai!: AIPlayer;
   private difficulty: Difficulty = 'easy';
+  /** Practice's Expert or Master, else null. Rewards and records count it as Hard. */
+  private practiceLevel: PracticeSearchLevel | null = null;
   private opponent: Avatar | null = null; // set in gauntlet mode
   private gauntletRung: number | null = null;
   /** Live run roster cached before results can clear the run from the save. */
@@ -979,6 +985,8 @@ export class DuelScene extends Phaser.Scene {
     );
     this.tutorial = story ? false : data.tutorial ?? false;
     this.limited = story ? null : data.limited ?? null;
+    this.practiceLevel = !story && !codeDuel && !this.replayMode && !this.tutorial && !this.limited
+      && this.gauntletRung === null && this.difficulty === 'hard' ? data.practiceLevel ?? null : null;
     this.limitedPersona = !this.replayMode && this.limited?.opponentPersonaId
       ? draftPersonaById(this.limited.opponentPersonaId)
       : null;
@@ -1410,7 +1418,10 @@ export class DuelScene extends Phaser.Scene {
       : codeDuel
         // Duel any Deck: Hard, Expert or Master, piloting the code's deck (src/ai/ladder.ts).
         ? buildLadderAI(codeDuel.level, CARD_DB, codeDuel.deck.cards)
-        : buildAI(this.difficulty, CARD_DB, aiSeed, personality));
+        : this.practiceLevel
+          // Practice's Expert and Master: the rival's own temperament on the wider search.
+          ? buildDialAI('hard', 0, CARD_DB, aiSeed, personality, LADDER_SEARCH[this.practiceLevel])
+          : buildAI(this.difficulty, CARD_DB, aiSeed, personality));
     // Deterministic replay recording (1.2): every non-tutorial duel records
     // its inputs (seed + decks + every successful submit); the log persists
     // only when the duel completes (showResults). The tutorial is scripted
@@ -11902,7 +11913,7 @@ export class DuelScene extends Phaser.Scene {
   /** What a practice result's own pay is for on the phone's reward list ("Win · Medium", "Loss"). */
   private practiceRewardLabel(won: boolean): string {
     if (this.drawnResult) return 'Draw';
-    return won ? `Win · ${this.difficulty[0].toUpperCase()}${this.difficulty.slice(1)}` : 'Loss';
+    return won ? `Win · ${PRACTICE_LEVEL_LABELS[this.practiceLevel ?? this.difficulty]}` : 'Loss';
   }
 
   /**

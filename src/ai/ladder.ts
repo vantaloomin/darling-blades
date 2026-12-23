@@ -6,7 +6,8 @@ import { DEFAULT_PERSONALITY } from './personality';
 
 /**
  * Duel any Deck's three AI levels (2.0, owner 2026-10-16): Hard is the base,
- * Expert and Master sit above it. All three are the Hard brain on the same
+ * Expert and Master sit above it. Practice offers the same Expert and Master
+ * searches with the rival's own personality (owner 2026-12-23). All three are the Hard brain on the same
  * redacted view; the higher levels search wider and further. None reads a
  * hidden card.
  * Nothing here touches the Tower's tier dial (src/ai/tiers.ts).
