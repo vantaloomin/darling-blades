@@ -28,7 +28,8 @@ import {
   spendGold,
   type GrantedDeckBuild,
 } from '../meta/Economy';
-import { openPack, openPacks } from '../meta/PackOpener';
+import { FIRST_WIN_PACK_SKU, openFirstWinPack } from '../meta/firstWinPack';
+import { openPack, openPacks, type PackResult } from '../meta/PackOpener';
 import { BOOSTER_SKUS, packPriceForSku, type BoosterSku } from '../meta/boosterSkus';
 import { packPoolSummary, type PackPoolSummary } from '../meta/packSummary';
 import { Services } from '../meta/services';
@@ -856,7 +857,8 @@ export class ShopScene extends Phaser.Scene {
     // requires the deck to be a starter the player does not already own, so an
     // unspent marker alone opened Decks on a shop with no claim to make.
     const freeClaimAvailable = [...STARTER_DECKS, ...DARLINGS_PRECONS].some((deck) => this.isFreeClaim(deck));
-    this.tab = data.tab ?? (freeClaimAvailable ? 'decks' : 'boosters');
+    // The first win's free pack comes before either: the menu's badge points at it.
+    this.tab = data.tab ?? (freeClaimAvailable && !this.freePackWaiting() ? 'decks' : 'boosters');
     // The Decks sub-tab opens where a free claim is waiting, standard first —
     // same onboarding logic as the top-level default above.
     this.deckTab = !STARTER_DECKS.some((deck) => this.isFreeClaim(deck)) &&
@@ -1051,7 +1053,7 @@ export class ShopScene extends Phaser.Scene {
       const short = Math.max(0, total - gold);
       const anyAffordable = this.skuButtons.some(({ price }) => gold >= price * this.qty);
       this.boosterQtyStatus.setText(
-        `You need ${formatGold(short)} more to buy ${this.qty} ${this.qty === 1 ? 'pack' : 'packs'} at a time.`,
+        `You need ${formatGold(short)} more to buy ${this.qty === 1 ? 'a pack' : `${this.qty} packs`}.`,
       );
       this.boosterQtyStatus.setVisible(this.skuButtons.length > 0 && !anyAffordable);
     }
@@ -1534,21 +1536,31 @@ export class ShopScene extends Phaser.Scene {
     spendGold(save, unitPrice * n);
     Sfx.play('coin');
     const rng = createRngState(Date.now() & 0x7fffffff);
+    this.revealPacks(n === 1 ? openPack(save, CARD_DB, rng, set) : { batch: openPacks(save, CARD_DB, rng, n, set) }, sku);
+  }
+
+  /** The first win's free Core pack is still unopened. */
+  private freePackWaiting(): boolean {
+    return this.saveData.firstWinPack === 'ready';
+  }
+
+  /** Open the first win's free Core pack. Its cards and its spent mark are saved together, before the reveal starts. */
+  private openFreePack(): void {
+    if (this.fixture || this.buying) return;
+    const result = openFirstWinPack(this.saveData, CARD_DB, createRngState(Date.now() & 0x7fffffff));
+    if (!result) return;
+    this.buying = true;
+    Sfx.play('coin');
+    this.revealPacks(result, FIRST_WIN_PACK_SKU);
+  }
+
+  /** Save what the packs held, then hand them to Pack Opening. */
+  private revealPacks(opened: PackResult | { batch: PackResult[] }, sku: BoosterSku): void {
+    const achievementIds = this.checkpointAchievementUnlocks();
+    Services.save.flush();
+    queueAchievementUnlockToasts(achievementIds);
     // Pack Opening carries the strip position and hands it back on return.
-    const shopBoosterIndex = this.boosterStripIndex;
-    if (n === 1) {
-      const result = openPack(save, CARD_DB, rng, set);
-      const achievementIds = this.checkpointAchievementUnlocks();
-      Services.save.flush();
-      queueAchievementUnlockToasts(achievementIds);
-      this.scene.start('PackOpening', { ...result, sku, shopBoosterIndex });
-    } else {
-      const packs = openPacks(save, CARD_DB, rng, n, set);
-      const achievementIds = this.checkpointAchievementUnlocks();
-      Services.save.flush();
-      queueAchievementUnlockToasts(achievementIds);
-      this.scene.start('PackOpening', { batch: packs, sku, shopBoosterIndex });
-    }
+    this.scene.start('PackOpening', { ...opened, sku, shopBoosterIndex: this.boosterStripIndex });
   }
 
   // --- Decks tab ------------------------------------------------------------
@@ -2754,7 +2766,8 @@ export class ShopScene extends Phaser.Scene {
     const skus = visibleBoosterSkus();
     // The drop rates open on their own pack, chosen in the column beside them.
     const oddsIndex = skus.findIndex((sku) => sku.sku === this.fixture?.odds);
-    const pack = oddsIndex >= 0 ? oddsIndex : Math.min(Math.max(0, Math.trunc(data.boosterIndex ?? 0)), Math.max(0, skus.length - 1));
+    const opening = this.freePackWaiting() ? skus.findIndex((sku) => sku.sku === FIRST_WIN_PACK_SKU) : 0;
+    const pack = oddsIndex >= 0 ? oddsIndex : Math.min(Math.max(0, Math.trunc(data.boosterIndex ?? opening)), Math.max(0, skus.length - 1));
     this.boosterStripIndex = pack;
     this.compactUi = {
       main: shell.main, column,
@@ -2894,7 +2907,8 @@ export class ShopScene extends Phaser.Scene {
         ellipsizeText(name, item.label.width, sku.label);
         content.add(name);
       }
-      if (sku.sku === NEWEST_SKU) content.add(this.compactChip(item.art.x + 10, item.art.y + 10, 'New'));
+      const tag = sku.sku === FIRST_WIN_PACK_SKU && this.freePackWaiting() ? 'Free' : sku.sku === NEWEST_SKU ? 'New' : null;
+      if (tag) content.add(compactChip(this, item.art.x + 10, item.art.y + 10, tag));
     });
     ui.stripContent = content;
     // One target over the pane: a drag scrolls the strip, a tap chooses the pack under it.
@@ -2934,19 +2948,6 @@ export class ShopScene extends Phaser.Scene {
     const max = packStripMaxScroll(ui.strip, ui.main.width);
     ui.stripArrows.left.setEnabled(ui.stripOffset > 0);
     ui.stripArrows.right.setEnabled(ui.stripOffset < max);
-  }
-
-  /** A gold-bordered tag with its top-left at (x, y): the newest pack's "New". */
-  private compactChip(x: number, y: number, label: string): Phaser.GameObjects.Container {
-    const text = this.add.text(10, 3, label, {
-      fontFamily: theme.fonts.ui, fontSize: `${theme.compactType.label}px`, fontStyle: theme.weight.w700, color: theme.colors.gold,
-    });
-    const w = text.width + 20;
-    const h = text.height + 6;
-    const plate = this.add.graphics()
-      .fillStyle(theme.graphics.rowFillActive, 0.94).fillRoundedRect(0, 0, w, h, h / 2)
-      .lineStyle(theme.control.borderWidth, colorInt(theme.colors.gold), 1).strokeRoundedRect(0, 0, w, h, h / 2);
-    return this.add.container(x, y, [plate, text]);
   }
 
   private setCompactStripOffset(offset: number): void {
@@ -3205,7 +3206,11 @@ export class ShopScene extends Phaser.Scene {
     else text.setText(`${words.slice(0, lo).join(' ').replace(/[,.;:]$/, '')}…`);
   }
 
-  /** The packs column (S-Shop-Packs): the pack's name and blurb, Drop rates, the quantity and Buy. */
+  /**
+   * The packs column (S-Shop-Packs): the pack's name and blurb, Drop rates,
+   * the quantity and Buy. While the first win's free pack waits, opening it
+   * takes the place of buying more of the same.
+   */
   private drawCompactPackColumn(layer: Phaser.GameObjects.Container): void {
     const ui = this.compactUi!;
     const col = ui.column;
@@ -3214,32 +3219,14 @@ export class ShopScene extends Phaser.Scene {
     const sku = visibleBoosterSkus()[ui.pack];
     if (!sku) return;
     const price = packPriceForSku(sku.sku);
-    const quantities = [1, 5, 10];
-    const qtyIndex = Math.max(0, quantities.indexOf(this.qty));
-    this.qty = quantities[qtyIndex];
     const total = price * this.qty;
+    const free = sku.sku === FIRST_WIN_PACK_SKU && this.freePackWaiting();
 
-    // From the foot up: Buy, the quantity, its caption.
-    const buyRect = { x: col.x, y: col.y + col.height - COMPACT.touch, width: col.width, height: COMPACT.touch };
-    const buy = compactButton(this, buyRect, this.qty > 1 ? `Buy ×${this.qty} · ${goldPrice(total)}` : `Buy · ${goldPrice(price)}`, {
-      variant: 'primary',
-      onTap: () => this.buyPacks(price, packSetForSku(sku.sku), sku.sku),
-    });
-    buy.setEnabled(gold >= total);
-    const qtyRect = { x: col.x, y: buyRect.y - COMPACT.gap - COMPACT.touch, width: col.width, height: COMPACT.touch };
-    const qty = compactSegments(this, qtyRect, quantities.map((n) => `×${n}`), qtyIndex, (i) => {
-      this.qty = quantities[i];
-      this.renderCompactColumn();
-    });
-    // Not even one pack: the whole buying block reads as out of reach (S-Shop-Packs-Short).
-    if (gold < price) qty.container.setAlpha(0.6);
-    const caption = this.add.text(col.x, 0, 'Buy quantity', { fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.muted });
-    caption.setY(qtyRect.y - 4 - caption.height);
-    layer.add([buy.container, qty.container, caption]);
-    ui.columnZones.push(buy.inputZone, ...qty.zones);
+    const footRect = { x: col.x, y: col.y + col.height - COMPACT.touch, width: col.width, height: COMPACT.touch };
+    const footTop = free ? this.drawFreePackAction(layer, footRect) : this.drawBuyPackActions(layer, footRect, sku.sku, price);
 
-    // From the top down: the name, the blurb, Drop rates, and the shortfall.
-    const room = caption.y - COMPACT.gap - col.y - 2 * this.columnTextPadY();
+    // From the top down: the name, the blurb, Drop rates, and the free pack's note or the shortfall.
+    const room = footTop - COMPACT.gap - col.y - 2 * this.columnTextPadY();
     const ink = this.columnTextRect();
     // Gold, like the chosen pack's outline, so the column reads as that pack's.
     const name = this.add.text(ink.x, col.y, sku.label, {
@@ -3257,24 +3244,58 @@ export class ShopScene extends Phaser.Scene {
         if (ui.sheetKind === 'odds') this.closeCompactSheet();
         else this.openCompactOdds(sku.sku);
       });
-    const short = gold < total
-      ? this.compactNote(ink.x, 0, ink.width, 'info', `You need ${formatGold(total - gold)} more to buy ${this.qty} ${this.qty === 1 ? 'pack' : 'packs'} at a time.`, theme.colors.body)
-      : null;
+    const note = free
+      ? this.compactNote(ink.x, 0, ink.width, 'star', 'Free for your first win.', theme.colors.gold)
+      : gold < total
+        ? this.compactNote(ink.x, 0, ink.width, 'info', `You need ${formatGold(total - gold)} more to buy ${this.qty === 1 ? 'a pack' : `${this.qty} packs`}.`, theme.colors.body)
+        : null;
     name.setY(col.y + this.columnTextPadY());
-    const fixed = name.height + 4 + COMPACT.gap + rowH + (short ? COMPACT.gap + short.height : 0);
+    const fixed = name.height + 4 + COMPACT.gap + rowH + (note ? COMPACT.gap + note.height : 0);
     this.trimToHeight(blurb, room - fixed);
     blurb.setY(name.y + name.height + 4);
     const rowY = (blurb.visible ? blurb.y + blurb.height : name.y + name.height) + COMPACT.gap;
     rowLayer.setY(rowY);
     layer.add([name, blurb, rowLayer]);
     let bottom = rowY + rowH;
-    if (short) {
+    if (note) {
       const shift = rowY + rowH + COMPACT.gap;
-      for (const object of short.objects) (object as Phaser.GameObjects.Image).y += shift;
-      layer.add(short.objects);
-      bottom = shift + short.height;
+      for (const object of note.objects) (object as Phaser.GameObjects.Image).y += shift;
+      layer.add(note.objects);
+      bottom = shift + note.height;
     }
     this.addColumnTextPanel(layer, col.y, bottom + this.columnTextPadY());
+  }
+
+  /** The free pack's one button, at the column's foot. Returns the block's top. */
+  private drawFreePackAction(layer: Phaser.GameObjects.Container, rect: Rect): number {
+    const open = compactButton(this, rect, 'Open free pack', { variant: 'primary', icon: 'star', onTap: () => this.openFreePack() });
+    layer.add(open.container);
+    this.compactUi!.columnZones.push(open.inputZone);
+    return rect.y;
+  }
+
+  /** From the foot up: Buy, the quantity, its caption. Returns the block's top. */
+  private drawBuyPackActions(layer: Phaser.GameObjects.Container, buyRect: Rect, sku: BoosterSku, price: number): number {
+    const gold = this.saveData.gold;
+    const quantities = [1, 5, 10];
+    const total = price * this.qty;
+    const buy = compactButton(this, buyRect, this.qty > 1 ? `Buy ×${this.qty} · ${goldPrice(total)}` : `Buy · ${goldPrice(price)}`, {
+      variant: 'primary',
+      onTap: () => this.buyPacks(price, packSetForSku(sku), sku),
+    });
+    buy.setEnabled(gold >= total);
+    const qtyRect = { ...buyRect, y: buyRect.y - COMPACT.gap - COMPACT.touch };
+    const qty = compactSegments(this, qtyRect, quantities.map((n) => `×${n}`), quantities.indexOf(this.qty), (i) => {
+      this.qty = quantities[i];
+      this.renderCompactColumn();
+    });
+    // Not even one pack: the whole buying block reads as out of reach (S-Shop-Packs-Short).
+    if (gold < price) qty.container.setAlpha(0.6);
+    const caption = this.add.text(buyRect.x, 0, 'Buy quantity', { fontFamily: theme.fonts.ui, fontSize: `${theme.compactType.label}px`, color: theme.colors.muted });
+    caption.setY(qtyRect.y - 4 - caption.height);
+    layer.add([buy.container, qty.container, caption]);
+    this.compactUi!.columnZones.push(buy.inputZone, ...qty.zones);
+    return caption.y;
   }
 
   /**

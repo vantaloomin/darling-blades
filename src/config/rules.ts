@@ -51,7 +51,7 @@ export const RULES = {
 } as const;
 
 export const ECONOMY = {
-  startingGold: 250, // granted with the starter deck — one booster to crack
+  startingGold: 250, // paid when the tutorial is finished or skipped; under one pack, so the first win brings a free one (src/meta/firstWinPack.ts)
   packPrice: 450, // Base and back-catalog boosters
   premiumPackPrice: 525,
   premiumSetCount: 3, // newest live expansions in BOOSTER_SKUS release order

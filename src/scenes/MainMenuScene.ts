@@ -323,9 +323,10 @@ export class MainMenuScene extends Phaser.Scene {
         icon: entry.icon, align: 'left', radius: theme.radius.panel, onTap: () => this.scene.start(entry.scene),
       });
       this.menuItems.push(row.inputZone);
-      if (entry.scene === 'Achievements' && claimable > 0) {
-        this.addClaimBadge(rect.x + rect.width - 16 - 13, rect.y + rect.height / 2, claimable);
-      }
+      // Something to claim behind a row: unclaimed achievements, or the first win's free pack.
+      const waiting = entry.scene === 'Achievements' ? claimable
+        : entry.scene === 'Shop' && Services.save.data.firstWinPack === 'ready' ? 1 : 0;
+      if (waiting > 0) this.addClaimBadge(rect.x + rect.width - 16 - 13, rect.y + rect.height / 2, waiting);
     });
     const play = compactButton(this, layout.play, 'Play', {
       variant: 'primary', icon: 'sword', fontSize: type.h2, onTap: () => this.scene.start('Play'),
@@ -792,7 +793,7 @@ export class MainMenuScene extends Phaser.Scene {
   }
 
   /**
-   * Small gold circle badge with the unlocked-but-unclaimed achievement count.
+   * Small gold circle badge with the count of what waits to be claimed.
    * Non-interactive (the row button is the tap target). At animations 'full'
    * it breathes with a soft, slow scale/alpha pulse — subtle over flashy;
    * 'reduced'/'off' render it static, no tween at all.

@@ -123,15 +123,16 @@ describe('Expansion shop retail', () => {
       const save = freshSave(0);
       const start = vi.fn();
       const insufficientFunds = vi.fn();
-      const buy = sceneMethod<(price: number, set: CardDef['set'], sku: Sku) => void>('buyPacks', {
+      const bindings = {
         Services: { save: { data: save, flush: vi.fn() } },
         spendGold, createRngState, openPack, openPacks, CARD_DB,
         Sfx: { play: vi.fn() }, queueAchievementUnlockToasts: vi.fn(),
         Date: { now: () => 12345 },
-      });
+      };
+      const buy = sceneMethod<(price: number, set: CardDef['set'], sku: Sku) => void>('buyPacks', bindings);
       const scene = {
         saveData: save, qty: 1, boosterStripIndex: 0, insufficientFunds, closeOverlay: vi.fn(),
-        checkpointAchievementUnlocks: () => [], scene: { start },
+        checkpointAchievementUnlocks: () => [], scene: { start }, revealPacks: sceneMethod<() => void>('revealPacks', bindings),
       };
       save.gold = price - 1;
       buy.call(scene, packPriceForSku(sku), shop.packSetForSku(sku) as CardDef['set'], sku);

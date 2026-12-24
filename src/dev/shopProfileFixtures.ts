@@ -16,6 +16,14 @@ export function wave2CShopSave(gold = 9_999_999) {
   return save;
 }
 
+/** A new player's Shop: the starters free to claim, or the first win's pack waiting. */
+export function newPlayerShopSave(firstWinPack: 'locked' | 'ready') {
+  const save = wave2CShopSave(firstWinPack === 'ready' ? 425 : 250);
+  save.firstWinPack = firstWinPack;
+  if (firstWinPack === 'locked') save.starterChosen = null;
+  return save;
+}
+
 export function wave2CProfileSave() {
   const save = wave2BFixtureSave();
   save.achievements.pinned = [...ACHIEVEMENTS].sort((a, b) => b.title.length - a.title.length).slice(0, 3).map((a) => a.id);

@@ -6,6 +6,7 @@ import type { CardDb } from '../engine/types';
 import { def } from '../engine/types';
 import { addCard } from './Collection';
 import { generateDeckId } from './DeckStorage';
+import { recordWin } from './firstWinPack';
 import type { OpenDuel, SaveData, SavedDeck } from './SaveManager';
 import type { LimitedDeckStyle } from './Limited';
 import { applyStoryDuelResult } from './story/StoryProgress';
@@ -38,8 +39,7 @@ export function applyMatchResult(
   let tooEarly = false;
   if (won) {
     gold = ECONOMY.winGold[difficulty];
-    save.stats.wins++;
-    save.stats.byDifficulty[recordAs].w++;
+    recordWin(save, recordAs);
     if (save.stats.lastWinDay !== today) {
       save.stats.lastWinDay = today;
       gold += ECONOMY.firstWinOfDayBonus;
@@ -99,8 +99,7 @@ export function applyGauntletResult(
 
   if (won) {
     gold = ECONOMY.gauntletRungGold[rung - 1] ?? 0;
-    save.stats.wins++;
-    save.stats.byDifficulty[difficulty].w++;
+    recordWin(save, difficulty);
     if (save.stats.lastWinDay !== today) {
       save.stats.lastWinDay = today;
       gold += ECONOMY.firstWinOfDayBonus;
@@ -152,8 +151,7 @@ export function applyLimitedMatchResult(
   let firstWinBonus = false;
   if (won) {
     run.wins++;
-    save.stats.wins++;
-    save.stats.byDifficulty[difficulty].w++;
+    recordWin(save, difficulty);
     if (save.stats.lastWinDay !== today) {
       save.stats.lastWinDay = today;
       gold += ECONOMY.firstWinOfDayBonus;

@@ -48,7 +48,7 @@
 
 import Phaser from 'phaser';
 import { WAVE_2D_COACH_CUE, WAVE_2D_COACH_INFO, WAVE_2D_DARLING, WAVE_2D_IIDS, type DuelA11yFixtureName } from './duelA11yFixtures';
-import { wave2CShopSave, wave2CProfileSave, WAVE_2C_LONGEST_DECKS, WAVE_2C_DARLINGS } from './shopProfileFixtures';
+import { newPlayerShopSave, wave2CShopSave, wave2CProfileSave, WAVE_2C_LONGEST_DECKS, WAVE_2C_DARLINGS } from './shopProfileFixtures';
 import { REPLAY_LOG_VERSION, replayDbStamp, type ReplayLog } from '../meta/Replay';
 import { AVATARS } from '../data/opponents';
 import { wave2BFixtureSave, WAVE_2B_FIXTURE_IDS, WAVE_2B_LONGEST_CARD_IDS } from './deckCollectionFixtures';
@@ -302,6 +302,10 @@ export const WAVE_2C_SCENES: readonly ProbeScene[] = [
     label: `Shop / packs ${boosterIndex} / quantity ${quantity}`, key: 'Shop',
     data: { tab: 'boosters', boosterIndex, a11yFixture: { save: wave2CShopSave(), quantity } },
   }))),
+  { label: 'Shop / first-win pack', key: 'Shop', data: { a11yFixture: { save: newPlayerShopSave('ready') } } },
+  ...[0, 1, 2, 3, 4].map((deckIndex) => ({
+    label: `Shop / free starter ${deckIndex}`, key: 'Shop', data: { tab: 'decks', a11yFixture: { save: newPlayerShopSave('locked'), deckIndex } },
+  })),
   { label: 'Shop / insufficient gold', key: 'Shop', data: { tab: 'boosters', a11yFixture: { save: wave2CShopSave(0), quantity: 10 } } },
   ...(['standard', 'darlings'] as const).flatMap((deckTab) => [0, 100].map((deckIndex) => ({
     label: `Shop / ${deckTab} / ${deckIndex}`, key: 'Shop', data: { tab: 'decks', a11yFixture: { save: wave2CShopSave(), deckTab, deckIndex } },
