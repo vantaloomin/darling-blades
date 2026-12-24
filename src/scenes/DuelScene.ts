@@ -7091,7 +7091,10 @@ export class DuelScene extends Phaser.Scene {
         ? { kind: 'lock' }
         : { kind: 'remove', onTap: () => this.onBattlefieldClick(iid) }));
       return {
-        panel: { kind: 'combat', heading: 'Your combat', face: null, title: 'Tap a creature to attack.', forecast: null, rows },
+        panel: {
+          kind: 'combat', heading: 'Your combat', face: null, forecast: null, rows,
+          title: eligibleAttackers(st, CARD_DB, HUMAN).length > 0 ? 'Tap a creature to attack.' : 'Nothing can attack.',
+        },
         foot: {
           left: {
             label: 'Clear',
