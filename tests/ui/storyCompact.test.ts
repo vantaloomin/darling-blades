@@ -6,7 +6,7 @@ import { generateStoryMap } from '../../src/meta/story/storyMap';
 import { storyActByNumber } from '../../src/meta/story/storyState';
 import { GAP_FLOORS, inactiveGap, type Rect } from '../../src/ui/layout';
 import { resolveType, TEXT_SCALES } from '../../src/ui/accessibility';
-import { STOP_LABEL_GAP, storyCardRow, storyMapColumn, storyMapPlan, storySceneLayout, storyScreenLayout, storyTiles } from '../../src/ui/storyCompact';
+import { STOP_LABEL_GAP, storyCardRow, storyFaceRow, storyMapColumn, storyMapPlan, storySceneLayout, storyScreenLayout, storyTiles } from '../../src/ui/storyCompact';
 
 const landscape = [
   ...SCREEN_FIXTURES.filter((f) => f.viewportWidth > f.viewportHeight).map((f) => ({ name: f.name, content: resolveScreenMetrics(f).content })),
@@ -78,6 +78,32 @@ describe('the compact Story screens (frames N-31 to N-37)', () => {
       expect(overlap(s.portrait!, s.text) || overlap(s.text, s.column.foot) || overlap(s.hint, s.column.foot), name).toBe(false);
       const c = storySceneLayout(content, true, true, 18);
       expect(overlap(c.text, c.column.body) || overlap(c.portrait!, c.text), name).toBe(false);
+    }
+  });
+});
+
+const expectApart = (rects: readonly (readonly [string, Rect])[], where: string): void => {
+  for (const [i, [a, ra]] of rects.entries()) for (const [b, rb] of rects.slice(i + 1)) expect(overlap(ra, rb), `${where}: ${a} over ${b}`).toBe(false);
+};
+
+describe('offered cards as full faces on desktop', () => {
+  it('sets three to five faces in one row with their heading and prices, inside the pane and apart, three of them large enough to read', () => {
+    const { shell } = storyScreenLayout(desktopCompactMetrics().content);
+    const aspect = 1.4;
+    for (const scale of TEXT_SCALES) {
+      const headH = resolveType(scale, 'compact').h2 * 1.3;
+      for (const captions of [false, true]) {
+        for (const count of [3, 4, 5]) {
+          const where = `${count} faces at ${scale}, prices ${captions}`;
+          const row = storyFaceRow(shell.main, count, aspect, headH, captions);
+          const heading = { x: shell.main.x, y: row.headY, width: shell.main.width, height: headH };
+          const parts: [string, Rect][] = [['heading', heading], ...row.cards.map((r, i): [string, Rect] => [`card ${i}`, r]), ...(captions ? row.captions.map((r, i): [string, Rect] => [`price ${i}`, r]) : [])];
+          expectApart(parts, where);
+          for (const [part, r] of parts) expect(inside(r, shell.main), `${where}: ${part}`).toBe(true);
+          for (const c of row.cards) expect(c.height / c.width, where).toBeCloseTo(aspect, 1);
+          if (count === 3) expect(row.cards[0].width, where).toBeGreaterThanOrEqual(200);
+        }
+      }
     }
   });
 });

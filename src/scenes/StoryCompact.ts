@@ -38,7 +38,7 @@ import { bindTapButton, isTouchDevice, pressVerb } from '../platform/gestures';
 import { currentAccessibility } from '../ui/accessibility';
 import { awaitArt } from '../ui/artGate';
 import { CARD_H, CARD_W, CardView } from '../ui/CardView';
-import { COMPACT, type CompactShell } from '../ui/compactLayout';
+import { COMPACT, isDesktopStage, type CompactShell } from '../ui/compactLayout';
 import { dutyRowPips } from '../ui/duelPresentation';
 import { COMPACT_DRAG_SLOP, compactButton, compactDialog, compactHeader, compactIconButton, compactScrim, compactSegments, coverFitImage, desktopTextPanel, type CompactButton } from '../ui/compactWidgets';
 import { GAP_FLOORS, type Rect } from '../ui/layout';
@@ -50,9 +50,9 @@ import { fitMenuListName } from '../ui/menuText';
 import { ModalGuard } from '../ui/Modal';
 import { PackTile } from '../ui/PackTile';
 import { addPortraitArt } from '../ui/portraitArt';
-import { rulesText, typeLine } from '../ui/rulesText';
+import { cardGlossaryEntries, rulesText, typeLine } from '../ui/rulesText';
 import { sceneStage } from '../ui/SceneBackdrop';
-import { STOP_LABEL_GAP, STORY_COMPACT, storyCardRow, storyMapColumn, storyMapPlan, storyOverFoot, storySceneLayout, storyScreenLayout, storyTiles, type StoryScreenLayout } from '../ui/storyCompact';
+import { STOP_LABEL_GAP, STORY_COMPACT, storyCardRow, storyFaceRow, storyMapColumn, storyMapPlan, storyOverFoot, storySceneLayout, storyScreenLayout, storyTiles, type StoryScreenLayout } from '../ui/storyCompact';
 import { addStopMedallion, bakeStopGlow, reachableNodeIds, stopFace, trailDots, type StopFace } from '../ui/storyMapStops';
 import {
   abandonNote,
@@ -108,6 +108,8 @@ const ABANDON_ARM_MS = 4000;
 const EARLIER_LINES = 'Earlier lines';
 /** A hold this long on a card opens it in full. */
 const HOLD_MS = 450;
+/** A full card face's corner, at the size the desktop rows draw it. */
+const FACE_RADIUS = 12;
 
 /** What the compact screens need from the Story scene. */
 export interface StoryCompactHost {
@@ -140,6 +142,17 @@ interface FootLine {
   size?: number;
   /** Dropped when keeping it would make the words scroll. */
   spare?: boolean;
+}
+
+/** Offered cards on screen: tiles on the phone, full faces on desktop. */
+interface OfferedRow {
+  /** Each card, and the band under it for its price. */
+  tiles: Rect[];
+  captionRects: Rect[];
+  /** Draw the chosen mark round a card, or clear it with null. */
+  mark(g: Phaser.GameObjects.Graphics, r: Rect | null): void;
+  /** Fade a card that cannot be taken. */
+  dim(index: number, on: boolean): void;
 }
 
 interface TextOpts {
@@ -196,6 +209,10 @@ export class StoryCompact {
 
   private get stage(): ReturnType<typeof sceneStage> {
     return sceneStage(this.scene);
+  }
+
+  private get desktop(): boolean {
+    return isDesktopStage(this.stage);
   }
 
   private layout(): StoryScreenLayout {
@@ -311,10 +328,12 @@ export class StoryCompact {
       return { feet, height: feet.reduce((sum, t) => sum + gap + t.height, 0) };
     };
     const room = body.height - 2 * textPadY;
-    let { feet, height } = lineUp(foot);
-    if (end + height > room && foot.some((l) => l.spare)) {
+    let lines = foot;
+    let { feet, height } = lineUp(lines);
+    for (let spare = lines.find((l) => l.spare); spare && end + height > room; spare = lines.find((l) => l.spare)) {
+      lines = lines.filter((l) => l !== spare);
       for (const t of feet) t.destroy();
-      ({ feet, height } = lineUp(foot.filter((l) => !l.spare)));
+      ({ feet, height } = lineUp(lines));
     }
     const viewH = Math.max(0, Math.min(end, room - height));
     const plate = desktopTextPanel(this.scene, { ...body, height: opts.fill ? body.height : viewH + height + 2 * textPadY }, 0);
@@ -358,33 +377,50 @@ export class StoryCompact {
   }
 
   /**
-   * A card in the column: its name, its cost beside its type line, then its
-   * rules text, scrolling when it is longer than the column, over the `foot`
-   * lines. Returns everything drawn, so a re-selection can clear it.
+   * A card in the column: its name, its cost beside its type line, then what
+   * the screen does not already show: over a tile its rules, beside a whole
+   * face what its keywords mean. On the phone the rules are at reading size
+   * and come before the type line, and a column too short for all of it gives
+   * up the eyebrow and the name's size first: the ring and the check already
+   * mark the pick. It scrolls when it is longer than the column, over the
+   * `foot` lines. Returns everything drawn, so a re-selection can clear it.
    */
-  private cardDetail(body: Rect, eyebrow: string, card: CardDef, foot: readonly FootLine[]): Phaser.GameObjects.GameObject[] {
+  private cardDetail(body: Rect, eyebrow: string, card: CardDef, foot: readonly FootLine[], faceShown = false): Phaser.GameObjects.GameObject[] {
+    const { type, desktop } = this;
+    const tight = !desktop && body.height < 12 * type.body;
+    const [nameSize, longNameSize] = desktop ? [type.h1, type.h2] : tight ? [type.body, type.label] : [type.h2, type.body];
+    const terms = cardGlossaryEntries(card).map((term) => `${term.name}: ${term.reminder}${/[.!?]$/.test(term.reminder) ? '' : '.'}`);
+    const rules = rulesText(card);
+    const copy = faceShown && terms.length ? terms : rules ? [rules] : [];
+    // Over a tile the keywords are explained too, where that keeps the rules from scrolling.
+    const spare = faceShown ? [] : terms.map((text) => ({ copy: text, spare: true }));
     return this.columnText(body, (x, width) => {
-      let y = this.eyebrow(x, 0, eyebrow, width);
-      const name = this.text(x, y, card.name, this.type.h1, theme.colors.heading, { display: true, bold: true, wrap: width });
+      let y = tight ? 0 : this.eyebrow(x, 0, eyebrow, width);
+      const name = this.text(x, y, card.name, nameSize, theme.colors.heading, { display: true, bold: true, wrap: width });
       // A long name at large text would push the rules out of view.
-      if (name.getWrappedText().length > 2) name.setFontSize(this.type.h2);
-      y += name.height + 6;
-      const pip = Math.round(this.type.body * 1.2);
-      const pipsRight = this.pips(card, x, y + pip / 2, pip);
-      const lineX = pipsRight > x ? pipsRight + 4 : x;
-      const kind = this.text(lineX, y, typeLine(card), this.type.label, theme.colors.body, { wrap: Math.max(40, x + width - lineX) });
-      kind.setY(y + Math.max(0, (pip - kind.height) / 2));
-      y += Math.max(pip, kind.height);
-      const rules = rulesText(card);
-      return rules ? y + 6 + this.rules(x, y + 6, rules, this.type.label, theme.colors.body, width) : y;
-    }, foot);
+      if (name.getWrappedText().length > 2) name.setFontSize(longNameSize);
+      y += name.height;
+      const kindLine = (): void => {
+        y += 6;
+        const pip = Math.round(type.body * 1.2);
+        const pipsRight = this.pips(card, x, y + pip / 2, pip);
+        const lineX = pipsRight > x ? pipsRight + 4 : x;
+        const kind = this.text(lineX, y, typeLine(card), type.label, theme.colors.body, { wrap: Math.max(40, x + width - lineX) });
+        kind.setY(y + Math.max(0, (pip - kind.height) / 2));
+        y += Math.max(pip, kind.height);
+      };
+      if (desktop) kindLine();
+      for (const text of copy) y += 6 + this.rules(x, y + 6, text, desktop ? type.label : type.body, desktop ? theme.colors.body : theme.colors.heading, width);
+      if (!desktop) kindLine();
+      return y;
+    }, [...spare, ...foot]);
   }
 
   /**
    * A grid or row of card tiles under one zone: a tap calls `onTap`, a hold
    * (or a right-click) opens the card in full. `indexAt` maps a pointer to a tile.
    */
-  private tileInput(area: Rect, indexAt: (p: Phaser.Input.Pointer) => number, ids: readonly string[], onTap: (index: number) => void, parent: Phaser.GameObjects.Container | null = null): void {
+  private tileInput(area: Rect, indexAt: (p: Phaser.Input.Pointer) => number, ids: readonly string[], onTap: (index: number) => void, parent: Phaser.GameObjects.Container | null = null, onHover?: (index: number) => void): void {
     const zone = this.scene.add.zone(area.x + area.width / 2, area.y + area.height / 2, area.width, area.height).setInteractive({ useHandCursor: true });
     parent?.add(zone);
     const blocked = (): boolean => this.inspecting !== null;
@@ -415,6 +451,10 @@ export class StoryCompact {
     zone.on('pointerout', () => {
       hold?.remove(false);
       hold = null;
+      onHover?.(-1);
+    });
+    if (onHover) zone.on('pointermove', (p: Phaser.Input.Pointer) => {
+      if (!p.wasTouch) onHover(blocked() ? -1 : indexAt(p));
     });
   }
 
@@ -432,6 +472,23 @@ export class StoryCompact {
     const cy = inside ? r.y + d * 0.62 : r.y + d * 0.35;
     g.fillStyle(gold, 1).fillCircle(cx, cy, d / 2);
     g.lineStyle(2.5, colorInt(theme.colors.onGold), 1)
+      .beginPath().moveTo(cx - d * 0.22, cy).lineTo(cx - d * 0.05, cy + d * 0.18).lineTo(cx + d * 0.24, cy - d * 0.16).strokePath();
+  }
+
+  /** A chosen full card's mark: a gold rim with a glow outside the frame, and a check on its corner. */
+  private markFace(g: Phaser.GameObjects.Graphics, r: Rect | null): void {
+    g.clear();
+    if (!r) return;
+    const gold = colorInt(theme.colors.gold);
+    const ring = (out: number, width: number, alpha: number): Phaser.GameObjects.Graphics =>
+      g.lineStyle(width, gold, alpha).strokeRoundedRect(r.x - out, r.y - out, r.width + 2 * out, r.height + 2 * out, FACE_RADIUS + out);
+    for (const [out, alpha] of [[11, 0.08], [8, 0.14], [5.5, 0.24]] as const) ring(out, 4, alpha);
+    ring(2.5, 4, 1);
+    const cx = r.x + r.width - 6;
+    const cy = r.y + 6;
+    const d = 28;
+    g.fillStyle(theme.graphics.dim, 1).fillCircle(cx, cy, d / 2 + 2.5).fillStyle(gold, 1).fillCircle(cx, cy, d / 2);
+    g.lineStyle(3, colorInt(theme.colors.onGold), 1)
       .beginPath().moveTo(cx - d * 0.22, cy).lineTo(cx - d * 0.05, cy + d * 0.18).lineTo(cx + d * 0.24, cy - d * 0.16).strokePath();
   }
 
@@ -867,16 +924,39 @@ export class StoryCompact {
    * line over the tiles, a tap selecting (the shop's toggling its cart), a
    * hold reading a card in full. Returns the tiles' rects and their captions.
    */
-  private cardRowScreen(layout: StoryScreenLayout, heading: string, ids: readonly string[], captions: boolean, onTap: (index: number) => void): { tiles: Rect[]; captionRects: Rect[]; marks: Phaser.GameObjects.Graphics; art: PackTile[] } {
+  private cardRowScreen(layout: StoryScreenLayout, heading: string, ids: readonly string[], captions: boolean, onTap: (index: number) => void): OfferedRow {
+    if (this.desktop) return this.faceRowScreen(layout, heading, ids, captions, onTap);
     const main = layout.shell.main;
     const head = this.text(main.x + main.width / 2, main.y, heading, this.type.body, theme.colors.body, { wrap: main.width, align: 'center' }).setOrigin(0.5, 0);
     const area = { x: main.x, y: head.y + head.height + COMPACT.gap, width: main.width, height: Math.max(0, main.y + main.height - head.y - head.height - COMPACT.gap) };
     const row = storyCardRow(area, ids.length, layout.k, captions);
     const art = ids.map((id, i) => new PackTile(this.scene, row.tiles[i]).showFace(def(CARD_DB, id), 'white'));
-    const marks = this.scene.add.graphics();
     const indexAt = (p: Phaser.Input.Pointer): number => row.tiles.findIndex((t) => p.worldX >= t.x && p.worldX <= t.x + t.width && p.worldY >= t.y && p.worldY <= t.y + t.height + (captions ? STORY_COMPACT.captionH : 0));
     this.tileInput(area, indexAt, ids, onTap);
-    return { tiles: row.tiles, captionRects: row.captions, marks, art };
+    return { tiles: row.tiles, captionRects: row.captions, mark: (g, r) => this.markTile(g, r), dim: (i, on) => art[i].setAlpha(on ? 0.45 : 1) };
+  }
+
+  /** The same row on desktop: whole card faces, so every offer can be read against the others. */
+  private faceRowScreen(layout: StoryScreenLayout, heading: string, ids: readonly string[], captions: boolean, onTap: (index: number) => void): OfferedRow {
+    const main = layout.shell.main;
+    const head = this.text(main.x + main.width / 2, 0, heading, this.type.h2, theme.colors.heading, { bold: true, align: 'center' }).setOrigin(0.5, 0);
+    const row = storyFaceRow(main, ids.length, CARD_H / CARD_W, head.height, captions);
+    head.setY(row.headY).setShadow(0, 1, theme.colors.panelFill, 6, false, true);
+    const cards = row.cards;
+    ids.forEach((id, i) => {
+      const c = cards[i];
+      new CardView(this.scene, c.x + c.width / 2, c.y + c.height / 2).setScale(c.width / CARD_W).setCard(def(CARD_DB, id), { fx: 'full', artTier: 'primary' });
+    });
+    // A shade over the face, not the card's own alpha: its layers would show through each other.
+    const shades = cards.map((c) => this.scene.add.graphics().fillStyle(theme.graphics.dim, 0.6).fillRoundedRect(c.x, c.y, c.width, c.height, FACE_RADIUS).setVisible(false));
+    const hover = this.scene.add.graphics();
+    const under = captions ? COMPACT.gap + STORY_COMPACT.priceH : 0;
+    const indexAt = (p: Phaser.Input.Pointer): number => cards.findIndex((c) => p.worldX >= c.x && p.worldX <= c.x + c.width && p.worldY >= c.y && p.worldY <= c.y + c.height + under);
+    this.tileInput(main, indexAt, ids, onTap, null, (i) => {
+      hover.clear();
+      if (i >= 0) hover.lineStyle(2, colorInt(theme.colors.heading), 0.85).strokeRoundedRect(cards[i].x - 2, cards[i].y - 2, cards[i].width + 4, cards[i].height + 4, FACE_RADIUS + 2);
+    });
+    return { tiles: cards, captionRects: row.captions, mark: (g, r) => this.markFace(g, r), dim: (i, on) => shades[i].setVisible(on) };
   }
 
   /** The card reward (N-35): the offers, the pick in the column, Skip and Add to deck. */
@@ -910,20 +990,21 @@ export class StoryCompact {
       selected = selected === i ? -1 : i;
       refresh();
     });
+    const marks = this.scene.add.graphics();
     compactButton(this.scene, col.secondary, secondary, { onTap: onSecondary });
     const add = compactButton(this.scene, col.primary, 'Add to deck', { variant: 'primary', onTap: () => {
       if (selected >= 0) onTake(options[selected]);
     } });
     this.noticeLine(col.body);
     const refresh = (): void => {
-      this.markTile(row.marks, selected >= 0 ? row.tiles[selected] : null);
+      row.mark(marks, selected >= 0 ? row.tiles[selected] : null);
       add.setEnabled(selected >= 0);
       for (const obj of detail) obj.destroy();
       if (selected < 0) {
         detail = this.columnHint(col.body, `${pressVerb()} a card to choose it. ${readHint()}`, [{ copy: `Run deck: ${cardCount(run.deck.length)}.` }]);
         return;
       }
-      detail = this.cardDetail(col.body, 'Your pick', def(CARD_DB, options[selected]), [{ copy: `Run deck ${run.deck.length} → ${cardCount(run.deck.length + 1)}.` }]);
+      detail = this.cardDetail(col.body, 'Your pick', def(CARD_DB, options[selected]), [{ copy: `Run deck ${run.deck.length} → ${cardCount(run.deck.length + 1)}.`, spare: true }], this.desktop);
     };
     refresh();
   }
@@ -933,7 +1014,6 @@ export class StoryCompact {
   /** The shop (N-36): the stock with prices, the last card tapped in the column, and the way out, which buys the cart. */
   buildShop(run: StoryRun, node: StoryNode): void {
     const layout = this.layout();
-    const type = this.type;
     const stock = shopStock(run, node, CARD_DB);
     const floor = runMap(run).floors.findIndex((f) => f.some((n) => n.id === node.id)) + 1;
     this.header(layout, 'Shop', `${floor > 0 ? `Floor ${floor} · ` : ''}spend run gold, then leave`, run);
@@ -947,16 +1027,7 @@ export class StoryCompact {
       focus = i;
       refresh();
     });
-    const coin = Math.round(type.label * 1.2);
-    const prices = stock.map((offer, i) => {
-      const r = row.captionRects[i];
-      const t = this.text(0, r.y + r.height / 2, String(offer.price), type.label, theme.colors.gold, { bold: true }).setOrigin(0, 0.5);
-      const w = coin + 4 + t.width;
-      const x = r.x + (r.width - w) / 2;
-      const icon = this.scene.add.image(x + coin / 2, r.y + r.height / 2, bakeUiIcon(this.scene, 'gold')).setDisplaySize(coin, coin);
-      t.setX(x + coin + 4);
-      return { t, icon };
-    });
+    const prices = stock.map((offer, i) => (this.desktop ? this.pricePlate(row.captionRects[i], offer.price) : this.priceLine(row.captionRects[i], offer.price)));
     const col = layout.column;
     // Buying ends the visit, so one gold button says both; with a cart, leaving without it takes its own.
     const leaveWith = (cards: readonly string[]): void => {
@@ -977,12 +1048,11 @@ export class StoryCompact {
       stock.forEach((offer, i) => {
         const inCart = cart.includes(offer.cardId);
         const can = state.addable.has(offer.cardId);
-        row.art[i].setAlpha(inCart || can ? 1 : 0.45);
-        prices[i].t.setColor(inCart ? theme.colors.gold : can ? theme.colors.heading : theme.colors.muted);
-        prices[i].icon.setAlpha(inCart || can ? 1 : 0.45);
+        row.dim(i, !inCart && !can);
+        prices[i](inCart, can);
         if (!inCart) return;
         const g = this.scene.add.graphics();
-        this.markTile(g, row.tiles[i]);
+        row.mark(g, row.tiles[i]);
         cartMarks.push(g);
       });
       const body = cart.length ? overBody : col.body;
@@ -998,11 +1068,48 @@ export class StoryCompact {
       const inCart = cart.includes(offer.cardId);
       const can = state.addable.has(offer.cardId);
       detail = this.cardDetail(body, inCart ? 'In your cart' : 'Selected', def(CARD_DB, offer.cardId), [
-        inCart || can ? { copy: `${offer.price} gold. For this run only.` } : { copy: `${offer.price} gold: not enough left.`, color: theme.colors.danger },
-        { copy: status, color: theme.colors.gold },
-      ]);
+        inCart || can ? { copy: `${offer.price} gold. For this run only.`, spare: true } : { copy: `${offer.price} gold: not enough left.`, color: theme.colors.danger },
+        { copy: status, color: theme.colors.gold, spare: true },
+      ], this.desktop);
     };
     refresh();
+  }
+
+  /** A price under a tile: the coin and the number. Returns its redraw for the cart's state. */
+  private priceLine(r: Rect, price: number): (inCart: boolean, can: boolean) => void {
+    const coin = Math.round(this.type.label * 1.2);
+    const t = this.text(0, r.y + r.height / 2, String(price), this.type.label, theme.colors.gold, { bold: true }).setOrigin(0, 0.5);
+    const w = coin + 4 + t.width;
+    const x = r.x + (r.width - w) / 2;
+    const icon = this.scene.add.image(x + coin / 2, r.y + r.height / 2, bakeUiIcon(this.scene, 'gold')).setDisplaySize(coin, coin);
+    t.setX(x + coin + 4);
+    return (inCart, can) => {
+      t.setColor(inCart ? theme.colors.gold : can ? theme.colors.heading : theme.colors.muted);
+      icon.setAlpha(inCart || can ? 1 : 0.45);
+    };
+  }
+
+  /** A price under a full card, on its own plate, which also says when it is in the cart or out of reach. */
+  private pricePlate(r: Rect, price: number): (inCart: boolean, can: boolean) => void {
+    const size = this.type.h2;
+    const coin = Math.round(size * 1.1);
+    const cy = r.y + r.height / 2;
+    const plate = this.scene.add.graphics();
+    const icon = this.scene.add.image(0, cy, bakeUiIcon(this.scene, 'gold')).setDisplaySize(coin, coin);
+    const amount = this.text(0, cy, String(price), size, theme.colors.gold, { bold: true }).setOrigin(0, 0.5);
+    const note = this.text(0, cy, '', this.type.label, theme.colors.body, { bold: true }).setOrigin(0, 0.5);
+    return (inCart, can) => {
+      note.setText(inCart ? 'In your cart' : can ? '' : 'Not enough gold').setColor(inCart ? theme.colors.gold : theme.colors.danger);
+      amount.setColor(can || inCart ? theme.colors.gold : theme.colors.body);
+      const w = 14 + coin + 6 + amount.width + (note.text ? 10 + note.width : 0) + 14;
+      const x = Math.round(r.x + (r.width - w) / 2);
+      plate.clear()
+        .fillStyle(theme.graphics.panelFill, theme.alpha.panel).fillRoundedRect(x, r.y, w, r.height, r.height / 2)
+        .lineStyle(inCart ? 2 : theme.control.borderWidth, inCart ? colorInt(theme.colors.gold) : theme.graphics.panelStroke, 1).strokeRoundedRect(x, r.y, w, r.height, r.height / 2);
+      icon.setX(x + 14 + coin / 2);
+      amount.setX(x + 14 + coin + 6);
+      note.setX(amount.x + amount.width + 10);
+    };
   }
 
   // ------------------------------------------------------------------ the run deck as a grid
@@ -1069,7 +1176,7 @@ export class StoryCompact {
       redraw();
       rest.setLabel(picked ? 'Remove and rest' : 'Rest');
       for (const obj of detail) obj.destroy();
-      detail = this.gridDetail(col.body, 'Remove', picked, hint, [{ copy: `Run deck ${run.deck.length} → ${cardCount(run.deck.length - 1)}.` }]);
+      detail = this.gridDetail(col.body, 'Remove', picked, hint, [{ copy: `Run deck ${run.deck.length} → ${cardCount(run.deck.length - 1)}.`, spare: true }]);
     };
     refresh();
   }
@@ -1101,7 +1208,7 @@ export class StoryCompact {
       for (const obj of detail) obj.destroy();
       detail = this.gridDetail(col.body, 'You keep', picked,
         { copy: `${pressVerb()} the card you want to keep. It joins your collection. ${rest}` },
-        [{ copy: `It joins your collection. ${rest}` }]);
+        [{ copy: `It joins your collection. ${rest}`, spare: true }]);
     };
     refresh();
   }

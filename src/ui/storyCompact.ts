@@ -38,6 +38,9 @@ export const STORY_COMPACT = {
   bossD: 46,
   /** The map's inset from its panel's edge, beyond a medallion's radius. */
   mapPad: 14,
+  /** Desktop's offered cards: the gap between two faces, and the price band under them. */
+  faceGap: 16,
+  priceH: 30,
 } as const;
 
 /** The compact scale for a content box (the Limited screens' own). */
@@ -146,6 +149,31 @@ export function storyCardRow(area: Rect, count: number, k: number, captions: boo
 
 /** Between a stop on the map and the word over or under it. */
 export const STOP_LABEL_GAP = 4;
+
+export interface StoryFaceRow {
+  /** The row's heading, just over the cards. */
+  headY: number;
+  cards: Rect[];
+  captions: Rect[];
+}
+
+/**
+ * Offered cards on desktop: full faces of `aspect` side by side, as large as
+ * the pane allows under a heading `headH` tall and over a price band (with
+ * `captions`). Heading, cards and prices sit together, centred in the area.
+ */
+export function storyFaceRow(area: Rect, count: number, aspect: number, headH: number, captions: boolean): StoryFaceRow {
+  const C = STORY_COMPACT;
+  if (count <= 0) return { headY: area.y, cards: [], captions: [] };
+  const head = headH + COMPACT.gap * 1.5;
+  const band = captions ? COMPACT.gap + C.priceH : 0;
+  const w = Math.max(0, Math.floor(Math.min((area.width - C.faceGap * (count - 1)) / count, (area.height - head - band) / aspect)));
+  const h = Math.round(w * aspect);
+  const x0 = Math.round(area.x + (area.width - count * w - (count - 1) * C.faceGap) / 2);
+  const headY = Math.round(area.y + Math.max(0, (area.height - head - h - band) / 2));
+  const cards = Array.from({ length: count }, (_, i) => ({ x: x0 + i * (w + C.faceGap), y: Math.round(headY + head), width: w, height: h }));
+  return { headY, cards, captions: cards.map((c) => ({ x: c.x, y: c.y + c.height + COMPACT.gap, width: c.width, height: C.priceH })) };
+}
 
 export interface StoryMapPlan {
   /** Each stop's centre and diameter, by node id. */
