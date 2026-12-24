@@ -214,11 +214,16 @@ describe('tutorialCue (pure guide)', () => {
     hasLegalBlocker: false,
     blockAssigned: false,
     isTouch: false,
+    buttonLabel: 'To Combat',
+    moveOpen: false,
     goalShown: false,
     warchestInfoShown: false,
+    manaInfoShown: true,
     sicknessShown: false,
     inspectShown: false,
     healInfoShown: false,
+    attacked: false,
+    attackInfoShown: false,
     blocked: false,
     ritualCast: false,
     ritualInfoShown: false,
@@ -246,9 +251,11 @@ describe('tutorialCue (pure guide)', () => {
     const afterWarchest = { ...afterGoal, warchestInfoShown: true };
     const land = tutorialCue(afterWarchest);
     expect(land.kind).toBe('playLand');
-    expect(land.text).toBe('Click your Warchest, then take a land.');
-    expect(tutorialCue({ ...afterWarchest, isTouch: true }).text).toBe('Tap your Warchest, then take a land.');
+    expect(land.text).toMatch(/^Click your Warchest/);
+    expect(tutorialCue({ ...afterWarchest, isTouch: true }).text).toMatch(/^Tap your Warchest/);
     const landDown = { ...afterWarchest, canPlayLand: false, hasCastableCreature: true };
+    // What the land gives is said before the first card that needs mana.
+    expect(tutorialCue({ ...landDown, manaInfoShown: false }).kind).toBe('manaInfo');
     expect(tutorialCue(landDown).kind).toBe('playCreature');
     const creatureDown = { ...landDown, myCreatureCount: 1, hasCastableCreature: false };
     expect(tutorialCue(creatureDown).kind).toBe('sickness');
@@ -290,6 +297,33 @@ describe('tutorialCue (pure guide)', () => {
     const info = tutorialCue({ ...g, awaitingKind: 'endStepWindow', charmCast: true });
     expect(info.kind).toBe('charmInfo');
     expect(info.text).toContain('foe');
+  });
+
+  it('explains that attackers tap once, before the foe can attack back', () => {
+    const attacked = { ...base, goalShown: true, warchestInfoShown: true, canPlayLand: false, attacked: true, step: 'main2' };
+    expect(tutorialCue(attacked).kind).toBe('attackInfo');
+    expect(tutorialCue({ ...attacked, attackInfoShown: true }).kind).not.toBe('attackInfo');
+  });
+
+  it('names the button on the screen in every cue that points at it', () => {
+    const g = { ...base, goalShown: true, warchestInfoShown: true, sicknessShown: true, inspectShown: true, canPlayLand: false, buttonLabel: 'Some label' };
+    const states: Partial<TutorialCueInput>[] = [
+      { step: 'main1' },
+      { step: 'main2' },
+      { blocked: true, healInfoShown: true, handHasCharm: true },
+      { awaitingKind: 'declareAttackers' },
+      { awaitingKind: 'declareAttackers', eligibleAttackerCount: 1, attackerSelected: true },
+      { awaitingKind: 'declareBlockers' },
+      { awaitingKind: 'declareBlockers', hasLegalBlocker: true, blockAssigned: true },
+      { awaitingKind: 'endStepWindow' },
+      { awaitingKind: 'respond' },
+      // On the phone the opened card or Warchest is finished by the same button.
+      { canPlayLand: true, moveOpen: true },
+      { hasCastableCreature: true, moveOpen: true },
+      { hasCastableRitual: true, myCreatureCount: 1, moveOpen: true },
+      { awaitingKind: 'endStepWindow', hasCastableCharm: true, moveOpen: true },
+    ];
+    for (const s of states) expect(tutorialCue({ ...g, isTouch: true, ...s }).text).toContain('Tap Some label.');
   });
 
   it('uses "Click" copy on desktop and "Tap" on touch', () => {

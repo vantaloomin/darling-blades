@@ -109,6 +109,7 @@ export type TutorialCueKind =
   | 'goal' // info card: the win condition
   | 'warchestInfo' // info card: lands live in the Warchest, one per turn
   | 'playLand' // spotlight the Warchest Reserves pile (lands are never in hand)
+  | 'manaInfo' // info card: what the land just played gives
   | 'playCreature' // spotlight a castable creature in hand
   | 'sickness' // info card: summoning sickness
   | 'inspectInfo' // info card: right-click / long-press inspect + keyword reminders
@@ -120,6 +121,7 @@ export type TutorialCueKind =
   | 'advance' // spotlight the smart button (pass / to-combat / next / hold)
   | 'selectAttacker' // spotlight an eligible attacker tile
   | 'confirmAttack' // spotlight the smart button to confirm the swing
+  | 'attackInfo' // info card: attackers tap, so they can't block next turn
   | 'selectBlocker' // spotlight an eligible blocker tile
   | 'selectAttackerToBlock' // spotlight the incoming attacker tile
   | 'confirmBlock' // spotlight the smart button to confirm the block
@@ -151,11 +153,18 @@ export interface TutorialCueInput {
   blockAssigned: boolean;
   /** Instruction copy uses "Click" on desktop, "Tap" on touch. */
   isTouch: boolean;
+  /** What the main button says right now ("To Combat", "Skip combat"): a cue names the button on the screen. */
+  buttonLabel: string;
+  /** On the phone: the card or the Warchest is open, and the main button finishes the move ("Cast"). */
+  moveOpen: boolean;
   goalShown: boolean;
   warchestInfoShown: boolean;
+  manaInfoShown: boolean;
   sicknessShown: boolean;
   inspectShown: boolean;
   healInfoShown: boolean;
+  attacked: boolean;
+  attackInfoShown: boolean;
   blocked: boolean;
   ritualCast: boolean;
   ritualInfoShown: boolean;
@@ -167,7 +176,7 @@ export interface TutorialCueInput {
 
 export interface TutorialCue {
   kind: TutorialCueKind;
-  /** ≤ ~8 words, one concept per cue (NN/g coach-mark guidance). */
+  /** One concept per cue, in one or two short sentences (NN/g coach-mark guidance). */
   text: string;
 }
 
@@ -178,13 +187,17 @@ export function tutorialCue(i: TutorialCueInput): TutorialCue {
   // Info cards fire the moment their spell resolves, whatever the phase.
   if (i.ritualCast && !i.ritualInfoShown)
     return { kind: 'ritualInfo', text: 'Rituals cast only on your own turn.' };
+  // The attack lesson's follow-up, at the next window after the first attack.
+  if (i.attacked && !i.attackInfoShown)
+    return { kind: 'attackInfo', text: "Attackers tap. They can't block on your foe's next turn." };
   // The block lesson's follow-up: marked damage is temporary. Fires at the
   // player's next window after they declare a block (combat has resolved).
   if (i.blocked && !i.healInfoShown)
     return { kind: 'healInfo', text: 'Combat wounds are not permanent. Creatures heal back to full at Sunset.' };
   if (i.charmCast && !i.charmInfoShown)
-    return { kind: 'charmInfo', text: 'Charm spells can be cast at any time. Even during your foe’s turn!' };
+    return { kind: 'charmInfo', text: "Charm spells can be cast at any time, even on your foe's turn." };
   const use = i.isTouch ? 'Tap' : 'Click';
+  const press = `${use} ${i.buttonLabel}.`;
 
   switch (i.awaitingKind) {
     case 'main':
@@ -197,10 +210,18 @@ export function tutorialCue(i: TutorialCueInput): TutorialCue {
             kind: 'warchestInfo',
             text: 'Your lands are not in your deck. They wait in your Warchest, and you take one every turn.',
           };
-        return { kind: 'playLand', text: `${use} your Warchest, then take a land.` };
+        return { kind: 'playLand', text: i.moveOpen ? press : `${use} your Warchest, then Play land.` };
       }
-      if (i.myCreatureCount === 0 && i.hasCastableCreature)
-        return { kind: 'playCreature', text: 'Spend mana to play a creature.' };
+      if (!i.manaInfoShown) return { kind: 'manaInfo', text: 'Each land gives 1 mana every turn.' };
+      if (i.myCreatureCount === 0 && i.hasCastableCreature) {
+        // How to read the card, said while its face is on the screen: in the
+        // desktop hand, or once the phone has opened it.
+        const read = 'Bottom left is its mana cost. Bottom right is its Attack and Defense.';
+        return {
+          kind: 'playCreature',
+          text: i.moveOpen ? `${read} ${press}` : i.isTouch ? 'Spend mana to play a creature.' : `${read} ${use} it to play it.`,
+        };
+      }
       if (i.myCreatureCount >= 1 && !i.sicknessShown)
         return { kind: 'sickness', text: "A new creature can't attack this turn." };
       // With the first creature on the board, teach how to read any card:
@@ -213,21 +234,21 @@ export function tutorialCue(i: TutorialCueInput): TutorialCue {
             : 'Right-click any card to inspect it. Keywords are explained there.',
         };
       if (!i.ritualCast && i.hasCastableRitual)
-        return { kind: 'castRitual', text: 'Cast this Ritual spell.' };
+        return { kind: 'castRitual', text: i.moveOpen ? press : 'Cast this Ritual spell.' };
       // After the block lesson, keep mana open so the Charm can be cast at the
       // end of this turn (its instant-timing lesson).
       if (i.blocked && !i.charmCast && i.handHasCharm)
-        return { kind: 'advance', text: `Let's save our mana for now. ${use} to Combat.` };
-      return { kind: 'advance', text: i.step === 'main1' ? 'Advance to combat ▶' : 'Advance ▶' };
+        return { kind: 'advance', text: `Save your mana for now. ${press}` };
+      return { kind: 'advance', text: press };
 
     case 'declareAttackers':
-      if (i.eligibleAttackerCount === 0) return { kind: 'advance', text: 'Nothing can attack. Advance ▶' };
+      if (i.eligibleAttackerCount === 0) return { kind: 'advance', text: `Nothing can attack. ${press}` };
       if (!i.attackerSelected) return { kind: 'selectAttacker', text: `${use} a creature to attack.` };
-      return { kind: 'confirmAttack', text: 'Confirm your attack ▶' };
+      return { kind: 'confirmAttack', text: press };
 
     case 'declareBlockers':
-      if (i.blockAssigned) return { kind: 'confirmBlock', text: 'Confirm your block ▶' };
-      if (!i.hasLegalBlocker) return { kind: 'advance', text: 'Advance ▶' };
+      if (i.blockAssigned) return { kind: 'confirmBlock', text: press };
+      if (!i.hasLegalBlocker) return { kind: 'advance', text: `Nothing can block. ${press}` };
       if (i.pendingBlocker) return { kind: 'selectAttackerToBlock', text: `Now ${use.toLowerCase()} the attacker.` };
       return { kind: 'selectBlocker', text: `${use} your creature to block.` };
 
@@ -235,13 +256,10 @@ export function tutorialCue(i: TutorialCueInput): TutorialCue {
       // The Charm lesson: cast it at the END of your own turn (after attacking).
       // The info card then teaches it could also be cast on the foe's turn.
       if (!i.charmCast && i.hasCastableCharm)
-        return { kind: 'castCharm', text: 'Cast this Charm spell.' };
-      return { kind: 'advance', text: 'Pass ▶' };
-
-    case 'respond':
-      return { kind: 'advance', text: 'Pass ▶' };
+        return { kind: 'castCharm', text: i.moveOpen ? press : 'Cast this Charm spell.' };
+      return { kind: 'advance', text: press };
 
     default:
-      return { kind: 'advance', text: 'Advance ▶' };
+      return { kind: 'advance', text: press };
   }
 }

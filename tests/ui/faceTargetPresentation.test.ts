@@ -4,6 +4,7 @@ import {
   faceTargetSeatStates,
   faceTargetSurfaceState,
 } from '../../src/ui/faceTargetPresentation';
+import { theme } from '../../src/ui/theme';
 
 describe('face target presentation', () => {
   it('raises an armed portrait above interactive board surfaces', () => {
@@ -12,6 +13,12 @@ describe('face target presentation', () => {
       depth: FACE_TARGET_DEPTH.armed,
     });
     expect(FACE_TARGET_DEPTH.armed).toBeGreaterThan(40);
+  });
+
+  it('keeps an armed phone portrait above the board and under its own life plate', () => {
+    const { depth } = faceTargetSurfaceState(true, true);
+    expect(depth).toBeGreaterThan(40);
+    expect(depth).toBeLessThan(theme.depth.hud);
   });
 
   it('restores ordinary portrait priority when targeting disarms', () => {
