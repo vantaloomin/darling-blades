@@ -3,6 +3,7 @@ import { RULES } from '../config/rules';
 import { cardHasProvoked } from '../engine/creatureDamage';
 import { arrivalHuntIndex } from '../engine/effects/EffectInterpreter';
 import { combineManaCosts, solveMana } from '../engine/mana';
+import { controlsPearl, isPearl } from '../engine/pearls';
 import { castTargetSpecsFor } from '../engine/resolve';
 import { getEffectiveStats, isQuestActive, isSwornActive } from '../engine/statics';
 import type { AbilityDef, ActivatedDef, CardDb, EffectOp, Keyword, ManaCost, Permanent, PlayerId, TargetRef, TargetSpec } from '../engine/types';
@@ -10,6 +11,7 @@ import { activatedAbilitiesOf, def, effectOpUsesTarget, isTargetBranchOp, isType
 import type { PlayerView } from '../engine/view';
 import { extraManaByTurn, RAMP_ANCHOR, RAMP_DAWN_SHARE, RAMP_STACK, RAMP_TURN_DECAY } from '../power/scoreCore';
 import { determinize } from './determinize';
+import { HOARD_HOLD_WEIGHT, PEARL_BOARD_SHARE, PEARL_SPEND_FLOOR, pearlHoldValue, pearlTokenGain } from './pearls';
 
 type ManaSpendAction = Extract<Action, { type: 'castSpell' | 'castDarling' | 'activate' }>;
 
@@ -96,7 +98,7 @@ export function empowerOpportunityCost(
   const creatureCount = view.battlefield.filter((p) => p.controller === view.myId &&
     isType(def(db, p.cardId), 'creature') && !firstSacrifices.includes(p.iid)).length;
   const noncreature = (d: typeof firstDef) => !isType(d, 'creature') && !isType(d, 'land') &&
-    (isType(d, 'artifact') || isType(d, 'enchantment')) && !d.subtypes.includes('Aura');
+    (isType(d, 'artifact') || isType(d, 'enchantment')) && !d.subtypes.includes('Aura') && !isPearl(d);
   const permanentCount = view.battlefield.filter((p) => p.controller === view.myId && p.attachedTo === undefined &&
     noncreature(def(db, p.cardId))).length;
   let best = 0;
@@ -276,6 +278,10 @@ export function abilityConditionMultiplier(condition: AbilityDef['condition'], q
   if (condition === 'youDontHoldMandate') return 0.75;
   if (condition === 'youGainedLifeThisTurn') return 0.6;
   if (typeof condition === 'object' && condition.kind === 'controlsOther') return 0.65;
+  // A Pearl deck held at least one Pearl on 53% of its turns in the 2.1
+  // sandbox (100 Medium games). One named kind is an estimate until the lab.
+  if (condition === 'hoard') return 0.5;
+  if (typeof condition === 'object' && condition.kind === 'controlsPearl') return 0.35;
   if (condition === 'controlMarked') return 0.55;
   if (typeof condition === 'object' && condition.kind === 'markedThreshold') return 0.5;
   return 1;
@@ -1086,7 +1092,8 @@ export function opImpactValue(op: EffectOp, activated?: ActivatedImpactContext, 
       return op.n * 1;
     case 'createToken':
       // A token made for the target's controller is theirs, a cost to us.
-      return (op.for === 'targetController' ? -1 : 1) * op.count * (1.5 + (op.marks ?? 0) * 1.2);
+      return (op.for === 'targetController' ? -1 : 1) *
+        ((ramp && pearlTokenGain(ramp.view.battlefield, ramp.db, ramp.view.myId, op)) ?? op.count * (1.5 + (op.marks ?? 0) * 1.2));
     case 'addCounters':
       return op.n * (op.to === 'self' ? 1.5 : 1.2);
     case 'propagate':
@@ -1235,7 +1242,18 @@ function activatedOpImpact(op: EffectOp, ctx: ActivatedImpactContext): number {
     };
     return cheapest(false) - (op.who === 'each' ? cheapest(true) : 0);
   }
-  if (op.op === 'severSelf') return -Math.max(1.5, material(source));
+  if (op.op === 'createToken') {
+    const pearls = pearlTokenGain(view.battlefield, db, view.myId, op);
+    if (pearls !== undefined) return pearls;
+  }
+  if (op.op === 'severSelf') {
+    if (!isPearl(def(db, source.cardId))) return -Math.max(1.5, material(source));
+    // A Pearl exists to be spent. Its potential (not live) is read in full;
+    // spending one costs whatever Hoard it was keeping on.
+    if (!ctx.live) return 0;
+    return -Math.max(PEARL_SPEND_FLOOR, HOARD_HOLD_WEIGHT * pearlHoldValue(view.battlefield, db, source, keywordScore,
+      (ability) => (ability.ops ?? []).reduce((sum, nested) => sum + opImpactValue(nested, undefined, undefined, { view, db }), 0)));
+  }
   if (op.op === 'massDestroy') {
     return view.battlefield.reduce((sum, perm) => {
       const card = def(db, perm.cardId);
@@ -1530,6 +1548,10 @@ function publicCondition(view: PlayerView, db: CardDb, condition: AbilityDef['co
   if (condition === 'youHoldMandate') return view.mandateHolder === view.myId;
   if (condition === 'youDontHoldMandate') return view.mandateHolder !== view.myId;
   if (condition === 'youGainedLifeThisTurn') return view.gainedLifeThisTurn?.includes(view.myId) ?? false;
+  if (condition === 'hoard') return controlsPearl(view.battlefield, db, view.myId);
+  if (typeof condition === 'object' && condition.kind === 'controlsPearl') {
+    return controlsPearl(view.battlefield, db, view.myId, condition.pearl);
+  }
   const mine = view.battlefield.filter((p) => p.controller === view.myId && isType(def(db, p.cardId), 'creature'));
   if (condition === 'controlMarked') return mine.some((p) => p.plusOneCounters > 0);
   if (condition.kind === 'controlsOther') return mine.some((p) => def(db, p.cardId).subtypes.includes(condition.subtype));
@@ -1840,7 +1862,8 @@ export function conditionalAbilityValue(db: CardDb, cardId: string, view?: Playe
     const vocabularyTrigger = ['allyDies', 'youGainLife', 'youCastCharm', 'youClaimMandate', 'allyAttacks', 'sunset'].includes(ab.when);
     const vocabularyCondition = ab.condition === 'creatureDiedThisTurn' || ab.condition === 'swornActive' ||
       ab.condition === 'youHoldMandate' || ab.condition === 'youDontHoldMandate' || ab.condition === 'youGainedLifeThisTurn' ||
-      typeof ab.condition === 'object' && ab.condition.kind === 'controlsOther';
+      ab.condition === 'hoard' ||
+      typeof ab.condition === 'object' && (ab.condition.kind === 'controlsOther' || ab.condition.kind === 'controlsPearl');
     if (!markedOps && !markedCondition && !vocabularyTrigger && !vocabularyCondition &&
       !(view && ab.condition === 'questActive')) continue;
     value += (ab.ops ?? []).reduce((sum, op, index) => sum + opImpactValue(op, undefined,
@@ -2497,7 +2520,8 @@ export function permValue(
     const potentials = activatedAbilitiesOf(d).map((ability, index) =>
       cachedActivatedPotential(battlefield, db, perm, ability, index, activatedCache));
     // Every Duty spends the same tap: value the best available use, not their sum.
-    v += Math.max(0, ...potentials) * (isType(d, 'creature') ? 2 : 3);
+    // A Pearl has one use in it, not a run of them.
+    v += Math.max(0, ...potentials) * (isPearl(d) ? PEARL_BOARD_SHARE : isType(d, 'creature') ? 2 : 3);
   }
   return v;
 }

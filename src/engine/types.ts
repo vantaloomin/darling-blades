@@ -174,9 +174,12 @@ export type EffectOp =
   | { op: 'hunt'; hunter: 'self' | 'target'; prey?: HuntPrey } // see the Hunt note above the union
   | { op: 'claimMandate' }; // the effect's controller claims the Mandate; trigger-safe, no target
 
+/** The five kinds of Pearl (2.1, Pearls and Plunder). A Pearl's subtypes are its kind, then `Pearl`. */
+export type PearlKind = 'Tide' | 'Ember' | 'Jade' | 'Mist' | 'Night';
+
 export interface StaticDef {
   /** Read from the source controller's public board. */
-  condition?: 'questActive' | 'swornActive' | 'youHoldMandate';
+  condition?: 'questActive' | 'swornActive' | 'youHoldMandate' | 'hoard' | { kind: 'controlsPearl'; pearl: PearlKind };
   scope: 'self' | 'attached' | 'filter';
   /** filter scope: your creatures matching; `other` excludes the source. */
   filter?: {
@@ -208,6 +211,10 @@ export interface AbilityDef {
     | 'controlMarked'
     | 'creatureDiedThisTurn'
     | { kind: 'controlsOther'; subtype: string }
+    /** Hoard (2.1): the source's controller controls a Pearl of any kind. */
+    | 'hoard'
+    /** The source's controller controls this kind of Pearl (2.1, the Festival Dragon). */
+    | { kind: 'controlsPearl'; pearl: PearlKind }
     // `permanents` remains a replay-compatible legacy value. Mark conditions
     // are creature-scoped regardless of this subject field.
     | { kind: 'markedThreshold'; n: number; subject: 'permanents' | 'creatures' };

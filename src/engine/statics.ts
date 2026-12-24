@@ -14,6 +14,7 @@ export interface StaticBoard {
 export type BoardInput = readonly Permanent[] | StaticBoard;
 export const boardOf = (input: BoardInput): StaticBoard =>
   Array.isArray(input) ? { battlefield: input as readonly Permanent[] } : input as StaticBoard;
+import { controlsPearl } from './pearls';
 import { def, isType, opponentOf } from './types';
 
 export interface EffectiveStats {
@@ -73,6 +74,10 @@ function staticConditionSatisfied(
     return battlefield.some((perm) => perm.controller === controller &&
       perm.iid !== sourceIid && isType(def(db, perm.cardId), 'creature') &&
       def(db, perm.cardId).subtypes.includes(condition.subtype));
+  }
+  if (condition === 'hoard') return controlsPearl(battlefield, db, controller);
+  if (typeof condition === 'object' && condition.kind === 'controlsPearl') {
+    return controlsPearl(battlefield, db, controller, condition.pearl);
   }
   if (condition === 'controlMarked') {
     // Keep the legacy condition name, but only marked creatures satisfy it.

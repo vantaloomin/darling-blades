@@ -28,6 +28,7 @@ explicitly in the appendix. All the numbers below come from `RULES` in
 | Max mulligans per player  | 3         | `RULES.maxMulligans`             |
 | Max window reopens/step   | 8         | `RULES.maxWindowReopensPerStep`  |
 | Max Overcharges/creature  | 3         | `RULES.overchargeLimit`          |
+| Duplicate Pearl sale life | 1         | `RULES.pearlSaleLife`            |
 
 <!-- END GENERATED -->
 
@@ -1083,7 +1084,15 @@ Two per-player caps are enforced at **cast legality** (`castBlockers` in
   counts enchantments and artifacts, but **attached permanents are exempt**
   (Auras and linked Hauntlinks do not occupy a board slot while attached).
 
-Token creation also respects the creature cap: `createToken` in
+**Pearls have a limit of their own (2.1; the owner's rulings, 2026-12-24).** A
+Pearl (`src/engine/pearls.ts`) is an artifact token of one of five kinds, and a
+player controls at most **one of each kind**. Pearls count toward neither cap
+above. When an effect would create a Pearl you already control, it does not
+enter: it is **sold**, and you gain `RULES.pearlSaleLife` (1) life, an ordinary
+life gain that fires whatever watches for one. No card in the live pool makes
+Pearls yet; they arrive with the Pearls and Plunder set.
+
+Creating a creature token also respects the creature cap: `createToken` in
 `src/engine/effects/EffectInterpreter.ts` re-checks `RULES.maxCreatures` before
 each token. A token that would be created at the cap is **not created**; it
 **Overcharges** its namesake instead (below), and the op goes on to its next

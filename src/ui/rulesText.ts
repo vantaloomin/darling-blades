@@ -507,11 +507,14 @@ export function hauntlinkText(d: CardDef): string | undefined {
   return `Hauntlink ${manaCostText(d.hauntlink.cost)}: At Charm speed, link this to a creature you control or move it to another. Linked: The linked creature ${benefit}. This dies with its host.`;
 }
 
+/** Conditions a card prints as one word and a colon; the glossary carries the rule. */
+const CONDITION_WORDS: Readonly<Record<string, string>> = { swornActive: 'Sworn', hoard: 'Hoard' };
+
 function conditionPhrase(ab: AbilityDef, additionalDawn = false): string | undefined {
   const condition = ab.condition ?? ab.static?.condition;
   if (condition === undefined) return undefined;
   if (condition === 'questActive') return 'While a Quest is active';
-  if (condition === 'swornActive') return 'Sworn';
+  if (condition === 'swornActive' || condition === 'hoard') return CONDITION_WORDS[condition];
   if (condition === 'youHoldMandate') return ab.when === 'static' ? 'While you hold the Mandate' : 'If you hold the Mandate';
   if (condition === 'youDontHoldMandate') return "If you don't hold the Mandate";
   if (condition === 'youGainedLifeThisTurn') return 'If you gained life this turn';
@@ -521,18 +524,20 @@ function conditionPhrase(ab: AbilityDef, additionalDawn = false): string | undef
     return `If you ${also}control a Marked creature`;
   }
   if (condition.kind === 'controlsOther') return `If you ${also}control another ${condition.subtype}`;
+  if (condition.kind === 'controlsPearl') return `${ab.when === 'static' ? 'While' : 'If'} you ${also}control ${condition.pearl === 'Ember' ? 'an' : 'a'} ${condition.pearl} Pearl`;
   return `If you ${also}control ${countWord(condition.n)} or more Marked creatures`;
 }
 
 function abilityText(ab: AbilityDef, d: CardDef, additionalDawn = false): string {
-  // Sworn is a condition word, not a clause: "Sworn: this gets +1/+1."
-  if ((ab.condition ?? ab.static?.condition) === 'swornActive') {
+  // Sworn and Hoard are condition words, not clauses: "Sworn: this gets +1/+1."
+  const word = CONDITION_WORDS[String(ab.condition ?? ab.static?.condition)];
+  if (word) {
     const bare = abilityText({
       ...ab,
       condition: undefined,
       ...(ab.static ? { static: { ...ab.static, condition: undefined } } : {}),
     }, d, additionalDawn);
-    return bare ? `Sworn: ${lowerFirst(bare)}` : '';
+    return bare ? `${word}: ${lowerFirst(bare)}` : '';
   }
   const questCondition = (ab.condition ?? ab.static?.condition) === 'questActive';
   const conditionalArrival = questCondition && ab.when === 'arrives';

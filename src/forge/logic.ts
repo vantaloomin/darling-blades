@@ -371,6 +371,10 @@ function conditionFromDef(
   if (typeof condition === 'object' && condition.kind === 'controlsOther') {
     return { condition: 'controlsOther', conditionN: 3, conditionSubject: null, conditionSubtype: condition.subtype };
   }
+  // Loud on purpose: no card the Forge can open carries one until 2.1's set is in the catalog.
+  if (condition === 'hoard' || (typeof condition === 'object' && condition.kind === 'controlsPearl')) {
+    throw new Error('The Forge does not know Pearl conditions yet');
+  }
   if (typeof condition === 'object') {
     return {
       condition: 'markedThreshold',

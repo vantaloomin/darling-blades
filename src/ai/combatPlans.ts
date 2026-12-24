@@ -2,6 +2,7 @@ import { canBlock, compelledAttackers, eligibleAttackers } from '../engine/comba
 import { getEffectiveStats, type BoardInput } from '../engine/statics';
 import type { CardDb, CombatState, Permanent, PlayerId } from '../engine/types';
 import { def, isType, opponentOf } from '../engine/types';
+import { plunderValue } from './pearls';
 import { DEFAULT_PERSONALITY, type Personality } from './personality';
 import { createPermanentValuer, dawnSelfBleed, MANDATE_COMBAT_VALUE, provokedValue } from './value';
 
@@ -161,6 +162,7 @@ function level<K, V>(map: Map<K, Map<number, V>>, key: K): Map<number, V> {
 class BoardMemo {
   private readonly combatants = new Map<number, Map<number, Combatant>>();
   private readonly values = new Map<number, number>();
+  private readonly plunders = new Map<number, number>();
   /** defender -> blocker -> attacker. */
   private readonly blockable = new Map<PlayerId, Map<number, Map<number, boolean>>>();
   /** trickBuff -> blocker -> attacker. */
@@ -194,6 +196,16 @@ class BoardMemo {
       this.valuer ??= createPermanentValuer(this.bf, this.db);
       v = this.valuer(iid);
       this.values.set(iid, v);
+    }
+    return v;
+  }
+
+  /** What this creature's Plunder is worth to its controller if it connects; 0 without Plunder. */
+  plunder(iid: number): number {
+    let v = this.plunders.get(iid);
+    if (v === undefined) {
+      v = plunderValue(this.bf, this.db, this.bf.find((perm) => perm.iid === iid)!);
+      this.plunders.set(iid, v);
     }
     return v;
   }
@@ -395,7 +407,10 @@ function scoreAttackWith(
     if (!A.sentinel) total -= holdbackPenalty;
     const myBlockers = blocks.filter((b) => b.attacker === iid).map((b) => b.blocker);
     if (myBlockers.length === 0) {
-      if (fullDamage(A) > 0 && !A.damagePrevented) connects = true;
+      if (fullDamage(A) > 0 && !A.damagePrevented) {
+        connects = true;
+        total += memo.plunder(iid);
+      }
       total += fullDamage(A) * dmgWeight;
       if (fullDamage(A) >= oppLife) total += 100; // lethal connection
       continue;
@@ -417,7 +432,10 @@ function scoreAttackWith(
       const overflow = exchange.damage;
       if (overflow > 0) {
         total += overflow * dmgWeight;
-        if (!A.damagePrevented) connects = true;
+        if (!A.damagePrevented) {
+          connects = true;
+          total += memo.plunder(iid);
+        }
       }
     }
   }
@@ -600,6 +618,7 @@ function chooseBlocksWith(
         (iKill ? memo.value(aIid) : 0) -
         (iDie ? memo.value(B.iid) : 0) +
         fullDamage(memo.combatant(aIid)) * lifePressure +
+        memo.plunder(aIid) +
         provoked;
       pairs.push({ blocker: B.iid, attacker: aIid, score });
     }

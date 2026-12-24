@@ -702,6 +702,7 @@ function whose(side: DuelSide, leading: boolean): string {
  *   until Sunset.”" ("once" for one use), the effect quoted as a Duty's is.
  * - `overcharged`: the approved Overcharge line.
  * - `tokenRefused`: the approved board-full explanation when no Overcharge is possible.
+ * - `pearlSold` (2.1): a duplicate Pearl became life instead of entering.
  * - `mandateChanged` (2.0): "You claim the Mandate", or "Your opponent takes the
  *   Mandate in combat" when combat damage took it.
  * - `mandateDraw` (2.0): the holder's extra dawn draw, said once before it.
@@ -733,6 +734,10 @@ export function eventHistoryLine(e: GameEvent, lookup: EventLineLookup): string 
     case 'tokenRefused': {
       const side = lookup.sideOf(e.player) === 'you' ? 'your' : "the opponent's";
       return `Board full: no room for ${side} ${lookup.cardRef(e.tokenCardId)}`;
+    }
+    case 'pearlSold': {
+      const you = lookup.sideOf(e.player) === 'you';
+      return `${you ? 'You sell' : 'Your opponent sells'} a second ${lookup.cardRef(e.tokenCardId)} for ${e.life} life`;
     }
     case 'mandateChanged': {
       const you = lookup.sideOf(e.to) === 'you';
