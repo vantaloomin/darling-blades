@@ -3,12 +3,13 @@ import type { Action } from '../../src/engine/actions';
 import type { GameEvent } from '../../src/engine/events';
 import { compelledAttackers, validateAttackers } from '../../src/engine/combat/legality';
 import { Game } from '../../src/engine/Game';
-import type { CardDb, CardDef, EffectOp } from '../../src/engine/types';
+import type { CardDb, CardDef, EffectOp, TargetRef } from '../../src/engine/types';
 import {
   OPPONENT_RESERVE_CLEARANCE,
   TARGET_ARROW_HEAD_LENGTH,
   attackButtonLabel,
   duelTilePresentation,
+  firstMarkedTarget,
   attackDeclaration,
   forcedAttackNotice,
   hauntlinkActionLabel,
@@ -476,6 +477,39 @@ describe('orthogonal live tile presentation', () => {
       .toMatchObject({ chip: 'Blocks', lifted: false });
     expect(duelTilePresentation({ ...base, context: 'declareBlockers', pendingBlocker: true }))
       .toMatchObject({ state: 'pendingBlocker', lifted: true });
+  });
+  it('offers your blockers, then points at the attackers the picked one can block', () => {
+    expect(duelTilePresentation({ ...base, context: 'declareBlockers', canBlock: true }))
+      .toMatchObject({ state: 'eligibleBlocker', chip: 'Block', lifted: false });
+    const attacker = { ...base, opponent: true, attacking: true };
+    // Until a blocker is picked no attacker is singled out.
+    expect(duelTilePresentation({ ...attacker, context: 'declareBlockers', blockable: true })).toMatchObject({ state: 'attacking' });
+    expect(duelTilePresentation({ ...attacker, context: 'assignBlock', blockable: true }))
+      .toMatchObject({ state: 'blockableAttacker', lifted: true, chip: null });
+    expect(duelTilePresentation({ ...attacker, context: 'assignBlock', blockable: false }))
+      .toMatchObject({ state: 'attacking', lifted: true });
+  });
+});
+
+describe('the first target Space or Enter marks', () => {
+  const YOU = 0 as const;
+  const FOE = 1 as const;
+  const mine = { kind: 'permanent', iid: 1 } as const;
+  const theirs = { kind: 'permanent', iid: 2 } as const;
+  const controllerOf = (ref: TargetRef) => ref.kind === 'player' ? ref.player
+    : ref.kind === 'permanent' && ref.iid !== 99 ? (ref.iid === 1 ? YOU : FOE) : undefined;
+
+  it("marks one on the foe's side wherever it is listed, and never leaves you marked ahead of them", () => {
+    expect(firstMarkedTarget([mine, theirs], controllerOf, YOU)).toEqual(theirs);
+    expect(firstMarkedTarget([{ kind: 'player', player: YOU }, { kind: 'player', player: FOE }], controllerOf, YOU))
+      .toEqual({ kind: 'player', player: FOE });
+    // A target nobody controls is not the foe's.
+    expect(firstMarkedTarget([{ kind: 'permanent', iid: 99 }, theirs], controllerOf, YOU)).toEqual(theirs);
+  });
+
+  it('falls back to the first listed, and to nothing when there is no target', () => {
+    expect(firstMarkedTarget([mine, { kind: 'player', player: YOU }], controllerOf, YOU)).toEqual(mine);
+    expect(firstMarkedTarget([], controllerOf, YOU)).toBeNull();
   });
 });
 
