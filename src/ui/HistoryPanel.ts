@@ -289,6 +289,7 @@ export class HistoryPanel {
   private toggle(): void {
     if (!this.container.active) return;
     this.open = !this.open;
+    if (this.open) this.page = 0; // the newest lines, wherever you had paged to before
     this.render();
     this.slideTween?.stop();
     this.slideTween = this.scene.tweens.add({

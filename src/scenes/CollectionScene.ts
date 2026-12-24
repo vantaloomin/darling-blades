@@ -266,7 +266,6 @@ export class CollectionScene extends Phaser.Scene {
     this.cells = [];
     this.guardTargets = [];
     this.guard = new ModalGuard();
-    new Toast(this, { modalGuard: this.guard });
     this.pageContainer = null;
     this.outgoing = [];
     this.spreadArt = new PagedArt(this, 'collection');
@@ -297,6 +296,7 @@ export class CollectionScene extends Phaser.Scene {
         bg.fillRect(0, 0, DESIGN_W, DESIGN_H);
       },
     });
+    new Toast(this, { modalGuard: this.guard }); // after the backdrop, which sets the stage its rail hangs from
     this.binderChrome = this.add.graphics();
     this.input.on('gameobjectup', () => Sfx.play('click'));
     Music.setMood('shop'); // the light browsing bed

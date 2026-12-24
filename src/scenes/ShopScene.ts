@@ -3449,7 +3449,14 @@ export class ShopScene extends Phaser.Scene {
         variant: 'primary',
         onTap: () => {
           // Play stands where Claim free or Buy was, so a double-click's second press must not leave the Shop.
-          if (!this.deckCommitTooSoon()) this.scene.start('Play');
+          if (this.deckCommitTooSoon()) return;
+          // Play means this deck, not the one that was active before it.
+          const mine = this.saveData.decks.find((d) => d.id === sku.deck.id);
+          if (mine && this.saveData.activeDeckId !== mine.id) {
+            this.saveData.activeDeckId = mine.id;
+            if (!this.fixtureSave) Services.save.flush();
+          }
+          this.scene.start('Play');
         },
       });
     }

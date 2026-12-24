@@ -125,7 +125,7 @@ export class PracticePickerScene extends Phaser.Scene {
     this.a11yFixture = IS_DEV && data.a11yFixture === true;
     this.fixtureAvatarId = this.a11yFixture && AVATARS.some((av) => av.id === data.a11yAvatarId) ? data.a11yAvatarId! : null;
     // What the caller asks for, then this session's last pick, then the save's record.
-    const kept = lastPick ?? practiceStartPick(Services.save.data.replays, AVATARS);
+    const kept = lastPick ?? practiceStartPick(Services.save.data.replays, AVATARS, Services.save.data.stats.byDifficulty);
     this.opening = {
       rivalId: this.fixtureAvatarId ?? AVATARS.find((av) => av.id === data.rivalId)?.id ?? kept.rivalId,
       difficulty: PRACTICE_LEVELS.find((level) => level === data.difficulty) ?? kept.difficulty,

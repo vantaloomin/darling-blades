@@ -367,8 +367,6 @@ export class PackOpeningScene extends Phaser.Scene {
     }
     Music.setMood('shop'); // continuous with the shop — no-op when arriving from it
 
-    this.toasts = new Toast(this, { held: true, isBlocked: () => this.inspectShell !== null });
-
     // Design-space constants, NOT this.scale (= game size = 1280k×720k under
     // render scale; the camera shows the 1280×720 design window — see
     // src/platform/renderScale.ts). Identical at k=1.
@@ -386,6 +384,8 @@ export class PackOpeningScene extends Phaser.Scene {
         bg.fillRect(0, 0, width, height);
       },
     });
+    // After the backdrop, which sets the stage its rail hangs from.
+    this.toasts = new Toast(this, { held: true, isBlocked: () => this.inspectShell !== null });
     if (sceneStage(this).compact) {
       registerSceneBackNavigation(this, () => this.returnToShop());
       if ('batch' in data) {

@@ -506,6 +506,8 @@ export class DuelScene extends Phaser.Scene {
   private combatPreviewText!: Phaser.GameObjects.Text;
   /** What to do now, in the strip between the boards (`stripLine`). */
   private promptText!: Phaser.GameObjects.Text;
+  /** The duel is over and the result waits for the board (`holdResult`). */
+  private resultHeld = false;
   /** The targeting line the strip shows, set with the target prompt. */
   private targetLine: string | null = null;
   /** Undo target, beside that line. */
@@ -716,6 +718,8 @@ export class DuelScene extends Phaser.Scene {
   private zoneModalReturn: (() => void) | null = null;
   /** Graveyard-target chooser (Summon the Dead etc.): pick which creature to return. */
   private gravePicker: Phaser.GameObjects.Container | null = null;
+  /** Where the open picker drew each option, for the keyboard's mark. */
+  private gravePickerSpots: { ref: TargetRef; x: number; y: number; halfW: number; halfH: number }[] = [];
   private gravePickerGuard = new ModalGuard();
   private empowerChooser: Phaser.GameObjects.Container | null = null;
   private empowerChooserGuard = new ModalGuard();
@@ -1099,6 +1103,7 @@ export class DuelScene extends Phaser.Scene {
     this.keyboardTarget = null;
     this.targetLine = null;
     this.stripUndo = null;
+    this.resultHeld = false;
     this.carryHint = 'unused';
     this.lootPicker = null;
     this.dutyPicker = null;
@@ -1126,7 +1131,7 @@ export class DuelScene extends Phaser.Scene {
           modalGuard: this.guard,
           // A notice's scene action ("open the Tower") would leave a live duel
           // with no result recorded, so the same deal could be dealt again.
-          allowActions: () => this.ended,
+          allowActions: () => this.ended && !this.resultHeld,
           isBlocked: () =>
             this.overlay !== null ||
             this.inspect !== null ||
@@ -3316,10 +3321,8 @@ export class DuelScene extends Phaser.Scene {
       const huntPrompt = huntStepPrompt(card, this.huntTargetSource(duty), step.selected.length,
         duty.type === 'activate' ? duty.abilityIndex ?? 0 : 0);
       // A spell with one target goes on the pick itself: nothing to count, confirm or undo.
-      const oneTarget = step.count === 1 && !this.targetPicksUnordered;
-      const title = !oneTarget ? targetStepTitle(card.name, huntPrompt, targetPromptTitle(card.name), step.countText)
-        : huntPrompt === null ? targetPromptTitle(card.name) : `${card.name}: ${huntPrompt}`;
-      this.targetLine = mark ?? title;
+      const oneTarget = this.pickIsTheCast();
+      this.targetLine = mark ?? this.targetTitle(card, huntPrompt);
       const prompt = this.add.container(0, 0).setDepth(theme.depth.toast);
       if (!this.targetPicksUnordered && step.count > 1 && this.targetPicks.length > 0) {
         this.stripUndo = themedButton(this, 0, this.L.gap.cy, 'Undo target', {
@@ -3388,6 +3391,18 @@ export class DuelScene extends Phaser.Scene {
         .setOrigin(0, 0),
     );
     this.targetPrompt = prompt;
+  }
+
+  /** Whether the pending spell or Duty takes exactly one target, so the pick itself casts it. */
+  private pickIsTheCast(): boolean {
+    return this.pendingTargetStep().count === 1 && !this.targetPicksUnordered;
+  }
+
+  /** What the pending spell asks for, with a count only while there is more than one pick to make. */
+  private targetTitle(card: CardDef, huntPrompt: string | null): string {
+    const title = targetPromptTitle(card.name);
+    if (!this.pickIsTheCast()) return targetStepTitle(card.name, huntPrompt, title, this.pendingTargetStep().countText);
+    return huntPrompt === null ? title : `${card.name}: ${huntPrompt}`;
   }
 
   /** What the strip between the boards says right now, or null for nothing. */
@@ -4370,7 +4385,7 @@ export class DuelScene extends Phaser.Scene {
         else if (batch.length > 0 && e.reason !== 'concede' && this.motionLevel() !== 'off') {
           // A spell or Duty ended it: the board shows the hit first. After a
           // combat sequence the strikes have already played, and the end comes with no batch.
-          this.time.delayedCall(RESULT_HOLD_MS, () => this.showResults(outcome.won, e.reason));
+          this.holdResult(() => this.showResults(outcome.won, e.reason));
         } else this.showResults(outcome.won, e.reason);
         break;
       }
@@ -8184,17 +8199,14 @@ export class DuelScene extends Phaser.Scene {
     if (line && (this.phone || this.choosingSacrifice())) this.showTransientNotice(line);
   }
 
-  /** The mark on a card in the graveyard picker, which the board's tiles cannot show. */
+  /** The mark on a card or a player in the graveyard picker, which the board cannot show under it. */
   private markPickerCard(ref: TargetRef): void {
     if (!this.gravePicker || this.phone) return;
     this.gravePicker.getByName('duel-picker-mark')?.destroy();
-    // The picker lists the legal targets, then any picks no longer among them; players there are buttons, not cards.
-    const cards = this.targetRefsForInput().filter((target) => target.kind !== 'player');
-    const views = this.gravePicker.list.filter((child): child is CardView => child instanceof CardView && child.data?.has('a11yPickBadge') === true);
-    const view = views[cards.findIndex((target) => this.targetRefEquals(target, ref))];
-    if (!view) return;
+    const spot = this.gravePickerSpots.find((option) => this.targetRefEquals(option.ref, ref));
+    if (!spot) return;
     const mark = this.add.graphics().setName('duel-picker-mark');
-    drawFocusBrackets(mark, view.x, view.y, (CARD_W * view.scaleX) / 2 + 6, (CARD_H * view.scaleY) / 2 + 6);
+    drawFocusBrackets(mark, spot.x, spot.y, spot.halfW + 6, spot.halfH + 6);
     this.gravePicker.add(mark);
   }
 
@@ -10148,6 +10160,7 @@ export class DuelScene extends Phaser.Scene {
     const zones = options.map((ref) => this.pickerZoneLabel(ref));
     const mixed = new Set(zones.filter((zone) => zone !== null)).size > 1;
     const top = heading.bottom + 24;
+    this.gravePickerSpots = [];
     const grid = pickerGrid(options.length, { x: 64, y: top, width: 1152, height: 544 - top }, { below: mixed ? theme.type.label + 14 : 0 });
     options.forEach((ref, i) => {
       const { x, y } = grid.spots[i];
@@ -10156,15 +10169,19 @@ export class DuelScene extends Phaser.Scene {
         this.tryTarget(ref);
       };
       if (ref.kind === 'player') {
-        c.add(themedButton(this, x, y, DUTY_PLAYER_LABELS[ref.player], {
+        const button = themedButton(this, x, y, DUTY_PLAYER_LABELS[ref.player], {
           variant: 'emphasis', minWidth: 140,
           onTap: (pointer) => { if (!pointer.rightButtonReleased()) pick(); },
-        }).container);
+        });
+        const { width: w, height: h } = button.getMeasuredBounds().hit;
+        this.gravePickerSpots.push({ ref, x, y, halfW: w / 2, halfH: h / 2 });
+        c.add(button.container);
         return;
       }
       const cardId = this.pickerCardId(ref);
       if (!cardId) return;
       const v = new CardView(this, x, y).setScale(grid.scale);
+      this.gravePickerSpots.push({ ref, x, y, halfW: (CARD_W * grid.scale) / 2, halfH: (CARD_H * grid.scale) / 2 });
       const d = def(CARD_DB, cardId);
       const variant = displayVariantFor(Services.save.data, cardId);
       v.setCard(d, { fx: 'none', variant, fullArt: variant.fullArt });
@@ -10189,8 +10206,10 @@ export class DuelScene extends Phaser.Scene {
       attachTouchGestures(this, v, { card: d, onTap: pick });
     });
     const complete = this.pendingTargetStep().complete;
+    // The pick itself casts a spell with one target, as on the board: nothing to confirm.
+    const confirms = edict !== null || (!mandatory && !this.pickIsTheCast());
     const confirmX = mandatory ? width / 2 : width / 2 + 110;
-    if (!mandatory || edict) {
+    if (confirms) {
       c.add(themedButton(this, confirmX, DECISION_BUTTON_Y, edict ? 'Confirm sacrifice' : duty ? dutyLabel : 'Confirm targets', {
         variant: 'primary', minWidth: 180, enabled: edict ? edict.action !== null : complete !== null,
         onTap: (pointer) => {
@@ -10201,7 +10220,7 @@ export class DuelScene extends Phaser.Scene {
       }).container);
     }
     if (!mandatory) {
-      c.add(themedButton(this, width / 2 - 110, DECISION_BUTTON_Y, 'Cancel', {
+      c.add(themedButton(this, confirms ? width / 2 - 110 : width / 2, DECISION_BUTTON_Y, 'Cancel', {
         minWidth: 180,
         onTap: (pointer) => { if (!pointer.rightButtonReleased()) this.closeGravePicker(); },
       }).container);
@@ -10222,7 +10241,7 @@ export class DuelScene extends Phaser.Scene {
     const abilityIndex = action.type === 'activate' ? action.abilityIndex ?? 0 : 0;
     const huntPrompt = huntStepPrompt(card, this.huntTargetSource(action), step.selected.length, abilityIndex);
     return {
-      title: targetStepTitle(card.name, huntPrompt, targetPromptTitle(card.name), step.countText),
+      title: this.targetTitle(card, huntPrompt),
       text: action.type === 'activate' ? dutyChoices(card, action.iid, [])[abilityIndex]?.line ?? rulesText(card) : rulesText(card),
     };
   }
@@ -11246,8 +11265,11 @@ export class DuelScene extends Phaser.Scene {
       this.syncButton();
     }
     if (this.ended) {
-      // showResults ran before this sync recreated the hand; re-deaden the board
-      this.guard.open(this.overlayGuardTargets());
+      // showResults ran before this sync recreated the hand; re-deaden the
+      // board, but never the phone result's own buttons.
+      const live = new Set<Phaser.GameObjects.GameObject>(
+        this.phoneResult && this.phoneChrome ? [...this.phoneChrome.footTargets(), ...this.phoneChrome.columnTargets()] : []);
+      this.guard.open(this.overlayGuardTargets().filter((target) => !live.has(target)));
       return;
     }
     const a = this.duel.awaiting;
@@ -12243,6 +12265,23 @@ export class DuelScene extends Phaser.Scene {
     return `+${formatGold(totalGold)}${parts.length > 0 ? `  (${parts.join(' + ')})` : ''}`;
   }
 
+  /**
+   * Let the board show the last blow, then open the result. Leaving the page
+   * meanwhile opens it at once: the result is what records the win.
+   */
+  private holdResult(show: () => void): void {
+    this.resultHeld = true;
+    const open = (): void => {
+      if (!this.resultHeld) return;
+      this.resultHeld = false;
+      this.game.events.off(Phaser.Core.Events.HIDDEN, open);
+      show();
+    };
+    this.time.delayedCall(RESULT_HOLD_MS, open);
+    this.game.events.once(Phaser.Core.Events.HIDDEN, open);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.game.events.off(Phaser.Core.Events.HIDDEN, open));
+  }
+
   private showResults(won: boolean, reason: string): void {
     if (this.a11yFixture) {
       this.showPracticeResultPanel(won, reason, this.rewardLine(0, false, 0),
@@ -12430,6 +12469,8 @@ export class DuelScene extends Phaser.Scene {
     };
     this.syncHand();
     this.syncButton();
+    // A sync during the result hold may have deadened the whole board, foot included.
+    this.guard.close();
     const keep = new Set<Phaser.GameObjects.GameObject>([...chrome.footTargets(), ...chrome.columnTargets()]);
     this.guard.open(this.overlayGuardTargets().filter((target) => !keep.has(target)));
     const result = this.phoneResult;

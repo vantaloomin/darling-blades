@@ -786,14 +786,8 @@ export function modalShell(scene: Phaser.Scene, opts: ModalShellOptions): ModalS
     theme.graphics.dim,
     modalDimAlpha(opts.dimAlpha, theme.alpha.overlayDim),
   );
-  const chrome = panel(
-    scene,
-    x - width / 2,
-    y - height / 2,
-    width,
-    height,
-    { alpha: 1 },
-  );
+  const plate = new Phaser.Geom.Rectangle(x - width / 2, y - height / 2, width, height);
+  const chrome = panel(scene, plate.x, plate.y, plate.width, plate.height, { alpha: 1 });
   const container = scene.add.container(0, 0, [dim, chrome]).setDepth(opts.depth ?? theme.depth.modal);
   const interactiveChildren: Phaser.GameObjects.GameObject[] = [];
   const usesCoordinator = opts.coordinator !== undefined;
@@ -834,7 +828,8 @@ export function modalShell(scene: Phaser.Scene, opts: ModalShellOptions): ModalS
   if (dismissal.tapDimToClose) {
     dim.setInteractive({ useHandCursor: true });
     bindTapButton(scene, dim, (pointer) => {
-      if (!pointer.rightButtonReleased()) close();
+      // The dim runs under the panel too: a press resting on the panel's text is not a press beside it.
+      if (!pointer.rightButtonReleased() && !Phaser.Geom.Rectangle.Contains(plate, pointer.worldX, pointer.worldY)) close();
     });
   } else {
     dim.setInteractive();

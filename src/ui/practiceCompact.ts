@@ -185,18 +185,21 @@ export interface PracticePick {
 /**
  * Where the picker opens when neither the caller nor this session's last pick
  * says: the last Practice duel's rival and level, once the kept replays hold a
- * Practice win. Before that, the roster's easiest rival on Easy, so a first
- * duel is not the last rival at Medium.
+ * Practice win. Otherwise the roster's easiest rival, on the hardest of the
+ * Gauntlet's three levels the player has beaten in any mode (Easy for a new
+ * player), so a first duel is not the last rival at Medium.
  */
 export function practiceStartPick(
   replays: readonly { context: Pick<ReplayLog['context'], 'mode' | 'opponentId' | 'difficulty'>; result: ReplayLog['result'] }[],
   roster: readonly Pick<Avatar, 'id' | 'tier'>[],
+  record: Readonly<Record<'easy' | 'medium' | 'hard', { w: number }>>,
 ): PracticePick {
   const practice = replays.filter((r) => r.context.mode === 'practice' && roster.some((av) => av.id === r.context.opponentId));
   const last = practice[0]?.context;
   if (last?.opponentId && practice.some((r) => r.result === 'win')) return { rivalId: last.opponentId, difficulty: last.difficulty };
   const easiest = roster.reduce((low, av) => (av.tier < low.tier ? av : low), roster[0]);
-  return { rivalId: easiest?.id ?? '', difficulty: 'easy' };
+  const beaten = (['hard', 'medium'] as const).find((level) => record[level].w > 0);
+  return { rivalId: easiest?.id ?? '', difficulty: beaten ?? 'easy' };
 }
 
 /**

@@ -125,11 +125,16 @@ describe('practiceStartPick', () => {
   const duel = (mode: Replay['context']['mode'], opponentId: string | null, difficulty: Replay['context']['difficulty'], result: Replay['result']): Replay =>
     ({ context: { mode, opponentId, difficulty }, result });
 
-  it('opens on the easiest rival at Easy until a Practice win, whatever else was won', () => {
+  const record = (easy: number, medium: number, hard: number) => ({ easy: { w: easy }, medium: { w: medium }, hard: { w: hard } });
+
+  it('opens on the easiest rival at Easy for a player who has won nothing yet', () => {
     const easiest = { rivalId: 'gentle', difficulty: 'easy' };
-    expect(practiceStartPick([], roster)).toEqual(easiest);
-    expect(practiceStartPick([duel('practice', 'summit', 'medium', 'loss')], roster)).toEqual(easiest);
-    expect(practiceStartPick([duel('gauntlet', 'summit', 'hard', 'win'), duel('practice', 'summit', 'medium', 'loss')], roster)).toEqual(easiest);
+    expect(practiceStartPick([], roster, record(0, 0, 0))).toEqual(easiest);
+    expect(practiceStartPick([duel('practice', 'summit', 'medium', 'loss')], roster, record(0, 0, 0))).toEqual(easiest);
+  });
+
+  it('keeps a stronger player off Easy when their Practice wins are no longer in the kept replays', () => {
+    expect(practiceStartPick([duel('gauntlet', 'summit', 'hard', 'win')], roster, record(12, 9, 0))).toEqual({ rivalId: 'gentle', difficulty: 'medium' });
   });
 
   it('opens on the newest Practice duel once one was won, skipping duels with no rival of the roster', () => {
@@ -139,6 +144,6 @@ describe('practiceStartPick', () => {
       duel('practice', 'middle', 'hard', 'loss'),
       duel('practice', 'gentle', 'easy', 'win'),
     ];
-    expect(practiceStartPick(replays, roster)).toEqual({ rivalId: 'middle', difficulty: 'hard' });
+    expect(practiceStartPick(replays, roster, record(1, 0, 0))).toEqual({ rivalId: 'middle', difficulty: 'hard' });
   });
 });

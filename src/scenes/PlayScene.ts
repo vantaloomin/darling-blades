@@ -357,14 +357,14 @@ export class PlayScene extends Phaser.Scene {
     const decks = visibleSavedDecks(save.decks, this.reserveFormatsEnabled);
     if (decks.length === 0) {
       // A fresh save: the free starter is claimed in the Shop.
-      const noneYet = save.decks.length === 0;
-      const note = this.add.text(list.x + 2, list.y, noneYet ? 'No deck yet. Claim your free deck in the Shop.' : 'No active deck selected.', {
+      const missing = noDeckNotice(save);
+      const note = this.add.text(list.x + 2, list.y, missing.message, {
         fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.muted, wordWrap: { width: list.width - 4 },
       });
       const cta = compactButton(this, { x: list.x, y: note.y + note.height + 10, width: list.width, height: COMPACT.touch },
-        noneYet ? 'Open Shop' : 'Choose a deck', {
+        missing.label, {
           variant: 'primary',
-          onTap: () => (noneYet ? this.scene.start('Shop', { tab: 'decks' }) : this.scene.start('DeckBuilder')),
+          onTap: () => this.scene.start(missing.scene, missing.data),
         });
       this.menuTargets.push(cta.inputZone);
       return;
