@@ -833,17 +833,49 @@ export class DuelPhoneChrome {
     if (panel.kind === 'inspect' && panel === this.inspectShown) return;
     this.clearColumn();
     if (panel.kind === 'focus') this.drawFocusPanel(panel);
-    else if (panel.kind === 'target') this.drawTargetPanel(panel);
+    else if (panel.kind === 'target') this.drawWithRules((room) => this.drawTargetPanel(panel, room));
     else if (panel.kind === 'combat') this.drawCombatPanel(panel);
     else if (panel.kind === 'recap') this.drawRecapPanel(panel);
-    else if (panel.kind === 'summary') this.drawSummaryPanel(panel);
+    else if (panel.kind === 'summary') this.drawWithRules((room) => this.drawSummaryPanel(panel, room));
     else if (panel.kind === 'zone') this.drawZonePanel(panel);
-    else if (panel.kind === 'choice') this.drawChoicePanel(panel);
+    else if (panel.kind === 'choice') this.drawWithRules((room) => this.drawChoicePanel(panel, room));
     else if (panel.kind === 'coin') this.drawCoinPanel(panel);
     else if (panel.kind === 'menu') this.drawMenuPanel(panel);
     else if (panel.kind === 'claims') this.drawClaimsPanel(panel);
     else if (panel.kind === 'result') this.drawResultPanel(panel);
     else this.drawInspectPanel(panel);
+  }
+
+  /**
+   * Draw a panel that prints a card's rules over rows the player needs. When
+   * it runs past the column (`over`), it is drawn again with the rules
+   * scrolling in what the rows leave.
+   */
+  private drawWithRules(draw: (room: number) => { rules: number; over: number }): void {
+    const { rules, over } = draw(Infinity);
+    if (over <= 0 || rules <= this.leastRules) return;
+    this.clearColumn();
+    draw(Math.max(this.leastRules, rules - over));
+  }
+
+  /** The least height rules scroll in: three lines. */
+  private get leastRules(): number {
+    return this.type.body * 4;
+  }
+
+  /** Rules text across the column, scrolling once it is taller than `room`. Returns the height it takes. */
+  private panelRules(y: number, raw: string, style: Phaser.Types.GameObjects.Text.TextStyle, room: number): number {
+    const pane = this.L.hand;
+    const scrolls = Number.isFinite(room);
+    const text = this.panelText(pane.x + 2, y, raw, style, pane.width - (scrolls ? 12 : 4));
+    const height = text.getBounds().height;
+    if (height <= room) return height;
+    this.handObjects.pop();
+    this.scrollBox({ x: pane.x, y, width: pane.width, height: room }, (list) => {
+      list.add(text.setY(-y));
+      return { height };
+    });
+    return room;
   }
 
   private panelText(x: number, y: number, raw: string, style: Phaser.Types.GameObjects.Text.TextStyle, width: number): Phaser.GameObjects.Container {
@@ -943,7 +975,7 @@ export class DuelPhoneChrome {
     }
   }
 
-  private drawTargetPanel(panel: PhoneTargetPanel): void {
+  private drawTargetPanel(panel: PhoneTargetPanel, room: number): { rules: number; over: number } {
     const scene = this.scene;
     const pane = this.L.hand;
     const x = pane.x + 2;
@@ -987,19 +1019,26 @@ export class DuelPhoneChrome {
     }).setDepth(theme.depth.hand);
     this.handObjects.push(title);
     y += title.height + 6;
+    const rowH = this.L.handRowH + 8;
+    let rules = 0;
     if (panel.text) {
-      const body = this.panelText(x, y, panel.text, { fontFamily: theme.fonts.ui, fontSize: `${this.type.body}px`, color: theme.colors.muted, lineSpacing: 2 }, width);
-      y += body.getBounds().height + 10;
+      rules = this.panelRules(y, panel.text, { fontFamily: theme.fonts.ui, fontSize: `${this.type.body}px`, color: theme.colors.muted, lineSpacing: 2 }, room);
+      y += rules + 10;
     }
+    // Pick rows with no room under the shortest rules are left out below, so the rules keep that space.
+    const fixed = (panel.condition ? rowH + 10 : 0) + (panel.note ? this.type.body + 4 : 0);
+    const heading = this.type.caption * 1.3 + 6;
+    const spare = pane.y + pane.height - (y - rules + Math.min(rules, this.leastRules)) - fixed - heading;
+    const rows = Math.min(panel.picks.length, Math.floor(spare / (rowH + 6)));
+    const fit = { rules, over: y + fixed + (rows > 0 ? heading + rows * (rowH + 6) : 0) - (pane.y + pane.height) };
     if (panel.condition) y = this.drawConditionRow(panel.condition, y);
     // No room for one pick row: the board's numbered ring carries the pick, and no orphan label is drawn.
-    if (panel.picks.length === 0 || y + this.type.caption + 12 + this.L.handRowH + 8 > pane.y + pane.height) return;
+    if (panel.picks.length === 0 || y + this.type.caption + 12 + rowH > pane.y + pane.height) return fit;
     const label = scene.add.text(x, y, (panel.pickLabel ?? 'Target').toUpperCase(), {
       fontFamily: theme.fonts.ui, fontSize: `${this.type.caption}px`, fontStyle: theme.weight.w700, color: theme.colors.gold,
     }).setLetterSpacing(1).setDepth(theme.depth.hand);
     this.handObjects.push(label);
     y += label.height + 6;
-    const rowH = this.L.handRowH + 8;
     for (const pick of panel.picks) {
       if (y + rowH > pane.y + pane.height) break;
       const rect = { x: pane.x, y, width: pane.width, height: rowH };
@@ -1043,6 +1082,7 @@ export class DuelPhoneChrome {
       ellipsizeText(note, width);
       this.handObjects.push(note);
     }
+    return fit;
   }
 
   /** A condition's row (N-08): a check and the line in green when it held, an open ring when not. Returns the y below it. */
@@ -1266,7 +1306,7 @@ export class DuelPhoneChrome {
     this.rowZone({ x: pane.x, y: pane.y, width: pane.width, height: pane.height }, panel.onDismiss).setName('recap:dismiss');
   }
 
-  private drawSummaryPanel(panel: PhoneSummaryPanel): void {
+  private drawSummaryPanel(panel: PhoneSummaryPanel, room: number): { rules: number; over: number } {
     const scene = this.scene;
     const pane = this.L.hand;
     const x = pane.x + 2;
@@ -1292,17 +1332,17 @@ export class DuelPhoneChrome {
       const detail = scene.add.text(tx, name.y + name.height, panel.source.detail, {
         fontFamily: theme.fonts.ui, fontSize: `${this.type.label}px`, color: theme.colors.muted,
       }).setDepth(theme.depth.hand);
+      const pip = 16;
+      const pipsW = panel.source.cost ? pipsFor(panel.source.cost).length * (pip + 2) : 0;
+      ellipsizeText(detail, x + width - tx - (pipsW ? pipsW + 8 : 0));
       this.handObjects.push(detail);
-      if (panel.source.cost) {
-        const pip = 16;
-        const pips = pipsFor(panel.source.cost).length;
-        this.costPips(panel.source.cost, detail.x + detail.width + 8 + pips * (pip + 2), detail.y + detail.height / 2, pip);
-      }
+      if (panel.source.cost) this.costPips(panel.source.cost, detail.x + detail.width + 8 + pipsW, detail.y + detail.height / 2, pip);
       y += Math.max(thumb, detail.y + detail.height - y) + 6;
     }
+    let rules = 0;
     if (panel.text) {
-      const box = this.panelText(x, y, panel.text, { fontFamily: theme.fonts.ui, fontSize: `${this.type.body}px`, color: theme.colors.heading, lineSpacing: 2 }, width);
-      y += box.getBounds().height + 8;
+      rules = this.panelRules(y, panel.text, { fontFamily: theme.fonts.ui, fontSize: `${this.type.body}px`, color: theme.colors.heading, lineSpacing: 2 }, room);
+      y += rules + 8;
     }
     if (panel.source || panel.text) rule();
     if (panel.heading) {
@@ -1328,6 +1368,10 @@ export class DuelPhoneChrome {
       this.handObjects.push(count);
       y += count.height + 8;
     }
+    const rowH = this.L.handRowH + 8;
+    const tail = panel.sections.reduce((sum, section) => sum + this.type.label * 1.3 + 8 + section.lines.length * (this.type.body * 1.3 + 4), 0)
+      + panel.picks.length * (rowH + 6);
+    const over = y + tail - bottom;
     for (const section of panel.sections) {
       if (y + this.type.body > bottom) break;
       const title = scene.add.text(x, y, section.title.toUpperCase(), {
@@ -1354,7 +1398,6 @@ export class DuelPhoneChrome {
       });
       y += 4;
     }
-    const rowH = this.L.handRowH + 8;
     for (const pick of panel.picks) {
       if (y + rowH > bottom) break;
       const rect = { x: pane.x, y, width: pane.width, height: rowH };
@@ -1380,6 +1423,7 @@ export class DuelPhoneChrome {
       }, width);
       if (box.getBounds().bottom > bottom) box.destroy();
     }
+    return { rules, over };
   }
 
   private drawCoinPanel(panel: PhoneCoinPanel): void {
@@ -1650,7 +1694,7 @@ export class DuelPhoneChrome {
     }
   }
 
-  private drawChoicePanel(panel: PhoneChoicePanel): void {
+  private drawChoicePanel(panel: PhoneChoicePanel, room: number): { rules: number; over: number } {
     const scene = this.scene;
     const pane = this.L.hand;
     const x = pane.x + 2;
@@ -1691,9 +1735,10 @@ export class DuelPhoneChrome {
       }
       y = Math.max(y + thumb, textTop) + 8;
     }
+    let rules = 0;
     if (panel.text) {
-      const box = this.panelText(x, y, panel.text, { fontFamily: theme.fonts.ui, fontSize: `${this.type.label}px`, color: theme.colors.body, lineSpacing: 2 }, width);
-      y += box.getBounds().height + 8;
+      rules = this.panelRules(y, panel.text, { fontFamily: theme.fonts.ui, fontSize: `${this.type.label}px`, color: theme.colors.body, lineSpacing: 2 }, room);
+      y += rules + 8;
     }
     if (panel.box) {
       // An ability in its own box (W-Duty).
@@ -1786,6 +1831,8 @@ export class DuelPhoneChrome {
     const markedH = marked.reduce((sum, option) => sum + this.choiceRowHeight(option, width) + gap, 0);
     const squeeze = cards > 0 && markedH > bottom - plainH - y
       ? Math.max(Math.round(COMPACT.touch * 0.8), Math.floor((bottom - plainH - y - marked.length * gap) / marked.length)) : null;
+    // Card rows tighten instead; every other row needs its full height under the rules.
+    const over = cards > 0 ? 0 : y + markedH + plainH - 8 - bottom;
     for (const option of marked) {
       const h = squeeze !== null && option.card ? squeeze : this.choiceRowHeight(option, width);
       if (y + h > bottom) break;
@@ -1800,6 +1847,7 @@ export class DuelPhoneChrome {
       this.drawChoiceRow({ x: pane.x, y: py, width: pane.width, height: h }, option);
       py -= 8;
     }
+    return { rules, over };
   }
 
   private choiceRowHeight(option: PhoneChoiceOption, width: number): number {

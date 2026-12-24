@@ -6961,6 +6961,11 @@ export class DuelScene extends Phaser.Scene {
     return this.phoneCombatPrompt();
   }
 
+  /** A card's rules for a panel or a sheet, its keywords explained when the Keyword reminders setting is on. */
+  private rulesOf(card: CardDef): string {
+    return rulesText(card, { reminders: Services.save.data.settings.keywordReminders });
+  }
+
   /**
    * A window's summary beside its sheet: what Foresee leaves on top and sends
    * to the bottom (W-Foresee), or what you are discarding and why (W-Loot,
@@ -6982,7 +6987,7 @@ export class DuelScene extends Phaser.Scene {
         panel: {
           kind: 'summary',
           source: source ? { card: source, detail: typeLine(source), cost: source.cost ?? null } : null,
-          text: source ? rulesText(source) : null,
+          text: source ? this.rulesOf(source) : null,
           heading: source ? null : `Foresee ${names.length}`,
           sub: null,
           count: null,
@@ -7302,7 +7307,7 @@ export class DuelScene extends Phaser.Scene {
       const source = this.phoneChoiceSource(card);
       return {
         panel: {
-          kind: 'choice', heading: null, source: { ...source, detail: `Opponent · ${source.detail}` }, text: rulesText(card), box: null,
+          kind: 'choice', heading: null, source: { ...source, detail: `Opponent · ${source.detail}` }, text: this.rulesOf(card), box: null,
           caption: `Sacrifice ${edict.count}`, count: `${this.edictPicks.length} of ${edict.count} selected`, price: null, hint, options: [],
         },
         foot: { left: null, primary: { label: 'Confirm sacrifice', enabled: edict.action !== null, onTap: () => this.confirmSacrificeSelection() }, wide: true },
@@ -7312,7 +7317,7 @@ export class DuelScene extends Phaser.Scene {
     const rite = card.rite?.n;
     return {
       panel: {
-        kind: 'choice', heading: null, source: this.phoneChoiceSource(card), text: card.rite ? rulesText(card) : null, box: null,
+        kind: 'choice', heading: null, source: this.phoneChoiceSource(card), text: card.rite ? this.rulesOf(card) : null, box: null,
         caption: rite !== undefined ? `Rite: choose ${rite} ${rite === 1 ? 'creature' : 'creatures'}` : 'Tithe: choose creatures',
         count: `${pick!.selected.length}${rite !== undefined ? `/${rite}` : ''} selected${card.tithe ? ` · ${selection.defense} Defense` : ''}`,
         price: card.tithe ? selection.cost ?? null : null,
@@ -7358,8 +7363,8 @@ export class DuelScene extends Phaser.Scene {
             : `${huntPrompt} (${step.countText})`,
           // An ability's targets read with that ability's words, not the whole card (N-21's five rows).
           text: pending.type === 'activate'
-            ? dutyChoices(card, pending.iid, [])[pending.abilityIndex ?? 0]?.line ?? rulesText(card)
-            : rulesText(card),
+            ? dutyChoices(card, pending.iid, [])[pending.abilityIndex ?? 0]?.line ?? this.rulesOf(card)
+            : this.rulesOf(card),
           ...this.phoneHuntPicks(card, pending),
         },
         foot: {
@@ -9292,7 +9297,7 @@ export class DuelScene extends Phaser.Scene {
         card,
         detail: card ? `${typeLine(card)}${stats}` : '',
         // A land says the mana it makes first (W-Reserves), as its face's tap row does.
-        text: card ? [landManaLine(card), rulesText(card)].filter(Boolean).join('\n') || null : null,
+        text: card ? [landManaLine(card), this.rulesOf(card)].filter(Boolean).join('\n') || null : null,
         deadline: entry?.deadline ?? null,
         actions: rest.map((action) => ({ label: action.label, cost: action.cost ?? null, enabled: action.enabled !== false, onTap: run(action) })),
         note: zone.tab === 'reserves' ? WARCHEST_NOTE : null,
@@ -10312,7 +10317,7 @@ export class DuelScene extends Phaser.Scene {
     const huntPrompt = huntStepPrompt(card, this.huntTargetSource(action), step.selected.length, abilityIndex);
     return {
       title: this.targetTitle(card, huntPrompt),
-      text: action.type === 'activate' ? dutyChoices(card, action.iid, [])[abilityIndex]?.line ?? rulesText(card) : rulesText(card),
+      text: action.type === 'activate' ? dutyChoices(card, action.iid, [])[abilityIndex]?.line ?? this.rulesOf(card) : this.rulesOf(card),
     };
   }
 
@@ -10779,7 +10784,7 @@ export class DuelScene extends Phaser.Scene {
       }));
       if (skims.length > 0) options.unshift({ label: 'Skim', cost: d.skim?.cost ?? null, enabled: true, note: null, go: () => this.act(skims[0]) });
       const keyword = cardGlossaryEntries(d).find((entry) => entry.name === 'Tithe' || entry.name === 'Rite');
-      this.openPhoneChoice(d, 'How will you cast this?', keyword ? `${keyword.name}: ${keyword.reminder}` : rulesText(d), options);
+      this.openPhoneChoice(d, 'How will you cast this?', keyword ? `${keyword.name}: ${keyword.reminder}` : this.rulesOf(d), options);
       return true;
     }
     const c = this.add.container(0, 0).setDepth(105);
@@ -10837,7 +10842,7 @@ export class DuelScene extends Phaser.Scene {
     skims: Extract<Action, { type: 'skim' }>[],
   ): void {
     if (this.phoneChrome) {
-      this.openPhoneChoice(d, 'Cast, or Skim?', rulesText(d), [
+      this.openPhoneChoice(d, 'Cast, or Skim?', this.rulesOf(d), [
         { label: 'Skim', cost: d.skim!.cost, enabled: true, note: null, go: () => this.act(skims[0]) },
         { label: 'Cast', cost: d.cost ?? null, enabled: true, note: null, go: () => this.startCast(casts) },
       ]);
@@ -10913,7 +10918,7 @@ export class DuelScene extends Phaser.Scene {
     hauntlinkedCasts: Extract<Action, { type: 'castSpell' }>[],
   ): void {
     if (this.phoneChrome) {
-      this.openPhoneChoice(d, 'Cast, or Hauntlink?', rulesText(d), [
+      this.openPhoneChoice(d, 'Cast, or Hauntlink?', this.rulesOf(d), [
         // Hauntlink skips startCast because it cannot carry an Empower choice.
         { label: 'Hauntlink', cost: d.hauntlink!.cost, enabled: true, note: null, go: () => this.continueCast(hauntlinkedCasts) },
         { label: 'Cast', cost: d.cost ?? null, enabled: true, note: null, go: () => this.startCast(casts) },
@@ -10997,7 +11002,7 @@ export class DuelScene extends Phaser.Scene {
         const subset = casts.filter((cast) => (cast.empowered ?? false) === empowered);
         if (subset.length > 0) this.continueCast(subset);
       };
-      this.openPhoneChoice(d, 'Cast, or pay more to Empower?', rulesText(d), [
+      this.openPhoneChoice(d, 'Cast, or pay more to Empower?', this.rulesOf(d), [
         { label: 'Empower', cost: combineManaCosts(d.cost!, d.empower!.cost), enabled: true, note: null, go: only(true) },
         { label: 'Cast', cost: d.cost ?? null, enabled: true, note: null, go: only(false) },
       ]);
