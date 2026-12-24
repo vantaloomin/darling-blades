@@ -745,18 +745,20 @@ own sound system is switched off entirely (`audio: { noAudio: true }` in
   (pointerdown/keydown, capture phase), so browsers never log an autoplay
   warning; until then `play()` silently no-ops, and in headless/test
   environments with no `AudioContext` everything no-ops. Identical SFX within
-  45 ms collapse to one play (event batches thump once, not clip). A `bus`
-  getter exposes the shared context + master gain to the music layer (null
-  until the gesture unlock), so master volume, mute, the unlock, and headless
-  no-op behavior apply to SFX and music alike.
+  45 ms collapse to one play (event batches thump once, not clip). Effects and
+  music each run through a bus of their own at its own saved level, and both
+  buses run through one master gain, which only the session mute shuts. The
+  `musicBus` getter hands the music layer the shared context and its bus (null
+  until the gesture unlock), so the music level, mute, the unlock, and headless
+  no-op behavior apply to it without any code of its own.
 - **`sfx.ts`** — the `Sfx` singleton, mirroring how `Services` exposes the meta
-  layer. Volume reads/writes route through the `SaveManager`
-  (`SaveData.settings.volume`), so the setting persists, and playback is gated
-  on the persisted `settings.sfxOn` toggle; both are driven from the
-  `SettingsScene` (gear button on the MainMenu).
+  layer. Both levels read and write through the `SaveManager`
+  (`settings.volume` for the effects, `settings.musicVolume` for the music), so
+  they persist, and effects are gated on the persisted `settings.sfxOn` toggle;
+  all of them are driven from the `SettingsScene` (gear button on the MainMenu).
 
-On top of the SFX sits **generative ambient music** — same context, same
-master gain, no assets:
+Beside the SFX sits **generative ambient music** — same context, its own bus,
+no assets:
 
 - **`musicPatterns.ts`** — the pure pattern core (no browser APIs; unit-tested
   headless in `tests/audio/musicPatterns.test.ts`): a seeded Markov chord walk
@@ -773,6 +775,7 @@ master gain, no assets:
   swells in). `setMood` is a no-op when the mood is unchanged — gauntlet
   rung-to-rung `DuelScene` restarts never stack oscillators — and
   `Music.duck()` briefly dips the bed under the win/loss stings. The music
-  routes through a ~0.3 sub-gain hung off `AudioManager.bus`. Scenes call
+  routes through a ~0.3 gain of its own (the toggle and the ducking) into
+  `AudioManager.musicBus`, which carries the player's level. Scenes call
   `Music.setMood(...)` from `create()`; the Music toggle in `SettingsScene`
   drives it, persisted as `SaveData.settings.musicOn`.

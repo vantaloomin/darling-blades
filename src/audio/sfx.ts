@@ -1,22 +1,24 @@
 import { Services } from '../meta/services';
 import { normalizeSoundStyle } from '../meta/soundStyle';
-import { AudioManager } from './AudioManager';
+import { AudioManager, type SoundBus } from './AudioManager';
+
+/** The save field that holds each bus's level. */
+const LEVEL_FIELD = { sfx: 'volume', music: 'musicVolume' } as const satisfies Record<SoundBus, string>;
 
 /**
  * UI-layer audio singleton, mirroring how Services exposes the meta layer:
- * scenes import { Sfx } directly. Volume reads/writes route through the
- * SaveManager so the setting persists like everything else.
+ * scenes import { Sfx } directly. Both levels read and write through the
+ * SaveManager so they persist like everything else.
  */
 export const Sfx = new AudioManager(
   {
-    get: () => Services.save.data.settings.volume,
-    set: (v) => {
-      Services.save.data.settings.volume = v;
+    get: (bus) => Services.save.data.settings[LEVEL_FIELD[bus]],
+    set: (bus, v) => {
+      Services.save.data.settings[LEVEL_FIELD[bus]] = v;
       Services.save.touch();
     },
   },
-  // Persisted SFX toggle: gates play() only (music rides the same master gain
-  // and stays governed by settings.musicOn instead).
+  // Persisted SFX toggle: gates play() only (settings.musicOn governs the music).
   () => Services.save.data.settings.sfxOn,
   // Classic (procedural) or New (recorded samples); read per play, so the
   // Settings switch applies at once.

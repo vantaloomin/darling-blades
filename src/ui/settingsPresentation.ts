@@ -239,7 +239,7 @@ export const SETTINGS_TABS: readonly { key: SettingsTab; label: string }[] = [
   { key: 'accessibility', label: 'Accessibility' },
 ];
 
-/** A tab's label: the Audio tab reads "Audio & screen" when it carries the Screen section (M8). */
+/** A tab's label: the Audio tab reads "Audio & screen" when it carries the Full screen row (M8). */
 export function settingsTabLabel(tab: { key: SettingsTab; label: string }, fullScreen: boolean): string {
   return tab.key === 'audio' && fullScreen ? 'Audio & screen' : tab.label;
 }
@@ -262,6 +262,7 @@ export type SettingsRowKey =
   | 'sfx'
   | 'volume'
   | 'music'
+  | 'musicVolume'
   | 'soundStyle'
   | 'instantCast'
   | 'landDrop'
@@ -317,23 +318,18 @@ export const SETTINGS_RIGHT_SECTIONS: readonly SettingsSectionSpec[] = [
   { key: 'saveData', title: 'Save data', rows: [{ key: 'reset', caption: true }] },
 ];
 
-export const SETTINGS_AUDIO_SECTIONS: readonly SettingsSectionSpec[] = [
-  {
-    key: 'audio',
-    title: 'Audio',
-    rows: [{ key: 'sfx' }, { key: 'volume', caption: true }, { key: 'music' }, { key: 'soundStyle', caption: true }],
-  },
-];
-
 /**
- * The Audio tab with a "Screen" section under Audio (M8), shown only where the
- * browser offers full screen on a touch device (src/platform/fullscreen.ts).
- * The Game and Accessibility tabs have no room for another row at 130% text.
+ * The Audio tab, with Full screen as its last row (M8) only where the browser
+ * offers full screen on a touch device (src/platform/fullscreen.ts). The Game
+ * and Accessibility tabs have no room for another row at 130% text.
  */
-export const SETTINGS_AUDIO_SECTIONS_WITH_SCREEN: readonly SettingsSectionSpec[] = [
-  ...SETTINGS_AUDIO_SECTIONS,
-  { key: 'screen', title: 'Screen', rows: [{ key: 'fullScreen' }] },
-];
+export function settingsAudioSections(fullScreen: boolean): readonly SettingsSectionSpec[] {
+  const rows: SettingsRowSpec[] = [
+    { key: 'music' }, { key: 'musicVolume' }, { key: 'sfx' }, { key: 'volume' }, { key: 'soundStyle', caption: true },
+  ];
+  if (fullScreen) rows.push({ key: 'fullScreen' });
+  return [{ key: 'audio', title: fullScreen ? 'Audio & screen' : 'Audio', rows }];
+}
 
 /** The Accessibility tab's one section; a hidden control's row is simply absent. */
 export function settingsAccessibilitySections(shown: AccessibilityControlsShown): readonly SettingsSectionSpec[] {
@@ -357,7 +353,7 @@ export function settingsTabColumns(
         { frame: SETTINGS_FRAMES.right, sections: SETTINGS_RIGHT_SECTIONS },
       ];
     case 'audio':
-      return [{ frame: SETTINGS_FRAMES.center, sections: fullScreen ? SETTINGS_AUDIO_SECTIONS_WITH_SCREEN : SETTINGS_AUDIO_SECTIONS }];
+      return [{ frame: SETTINGS_FRAMES.center, sections: settingsAudioSections(fullScreen) }];
     case 'accessibility':
       return [{ frame: SETTINGS_FRAMES.center, sections: settingsAccessibilitySections(shown) }];
   }
@@ -715,6 +711,12 @@ export const VOLUME_BAR_WIDTH =
 /** Each segment's left x within the bar. */
 export function volumeSegmentXs(): number[] {
   return Array.from({ length: VOLUME_BAR.segments }, (_, i) => i * (VOLUME_BAR.segmentWidth + VOLUME_BAR.segmentGap));
+}
+
+/** The level a press `x` along a bar of `width` sets: through the end of the segment under it, 0 left of the bar. */
+export function volumeAtBar(x: number, width: number): number {
+  const segment = Math.ceil((x / width) * VOLUME_BAR.segments);
+  return Math.min(VOLUME_BAR.segments, Math.max(0, segment)) / VOLUME_BAR.segments;
 }
 
 export interface VolumeStepperXs {
