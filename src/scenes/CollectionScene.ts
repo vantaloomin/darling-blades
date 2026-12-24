@@ -2310,7 +2310,7 @@ export class CollectionScene extends Phaser.Scene {
 
       const entries = save.settings.keywordReminders ? cardGlossaryEntries(d) : [];
       if (entries.length > 0) {
-        const items = [text('Keyword Guide', type.body, theme.colors.heading, { fontFamily: theme.fonts.display, fontStyle: theme.weight.w700 })];
+        const items = [text('Keyword guide', type.body, theme.colors.heading, { fontFamily: theme.fonts.display, fontStyle: theme.weight.w700 })];
         const gaps = [6];
         for (const entry of entries) {
           items.push(text(entry.name, type.label, theme.colors.gold, { fontStyle: theme.weight.w700 }));

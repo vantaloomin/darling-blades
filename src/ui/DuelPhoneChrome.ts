@@ -843,7 +843,7 @@ export class DuelPhoneChrome {
     else if (panel.kind === 'recap') this.drawRecapPanel(panel);
     else if (panel.kind === 'summary') this.drawWithRules((room) => this.drawSummaryPanel(panel, room));
     else if (panel.kind === 'zone') this.drawZonePanel(panel);
-    else if (panel.kind === 'choice') this.drawWithRules((room) => this.drawChoicePanel(panel, room));
+    else if (panel.kind === 'choice') this.drawChoice(panel);
     else if (panel.kind === 'coin') this.drawCoinPanel(panel);
     else if (panel.kind === 'menu') this.drawMenuPanel(panel);
     else if (panel.kind === 'claims') this.drawClaimsPanel(panel);
@@ -854,13 +854,21 @@ export class DuelPhoneChrome {
   /**
    * Draw a panel that prints a card's rules over rows the player needs. When
    * it runs past the column (`over`), it is drawn again with the rules
-   * scrolling in what the rows leave.
+   * scrolling in what the rows leave. Returns what still runs past.
    */
-  private drawWithRules(draw: (room: number) => { rules: number; over: number }): void {
+  private drawWithRules(draw: (room: number) => { rules: number; over: number }): number {
     const { rules, over } = draw(Infinity);
-    if (over <= 0 || rules <= this.leastRules) return;
+    if (over <= 0 || rules <= this.leastRules) return over;
     this.clearColumn();
-    draw(Math.max(this.leastRules, rules - over));
+    return draw(Math.max(this.leastRules, rules - over)).over;
+  }
+
+  /** At the largest text the heading, then the card's own line, give way before a row does: the rows still say what to pick. */
+  private drawChoice(panel: PhoneChoicePanel): void {
+    for (const shown of [panel, { ...panel, heading: null }, { ...panel, heading: null, source: null }]) {
+      this.clearColumn();
+      if (this.drawWithRules((room) => this.drawChoicePanel(shown, room)) <= 0) return;
+    }
   }
 
   /** The least height rules scroll in: three lines. */

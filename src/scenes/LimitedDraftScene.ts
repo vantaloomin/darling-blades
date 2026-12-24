@@ -1537,7 +1537,7 @@ export class LimitedDraftScene extends Phaser.Scene {
       c.add([print, ownership]);
       bottom = print.y - 8;
     }
-    y = this.compactGlossary(column, card, x, y, width);
+    if (this.saveData.settings.keywordReminders) y = this.compactGlossary(column, card, x, y, width);
     bindMenuScroll(this, column, { x, y: top, width: width + 8, height: bottom - top }, y, undefined, [], 0, shell);
     const id = this.currentPack()[packIndex];
     const button = compactButton(this, select, this.selectedCell === packIndex ? 'Selected' : 'Select', {

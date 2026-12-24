@@ -362,9 +362,9 @@ export interface SaveData {
      */
     confirmDestructive: boolean;
     /**
-     * Explain a card's keywords beside it in the menus: the Keyword Guide in
-     * the Collection, Deck Builder and Shop, and the reminder lines in the
-     * draft's side panel. Card faces never carry them. v8 addition; defaults on.
+     * Explain a card's keywords beside it: the keyword guide in the
+     * Collection, Deck Builder and Shop, and the reminder lines in the draft's
+     * and the duel's side panels. Card faces never carry them. v8 addition; defaults on.
      */
     keywordReminders: boolean;
     /**

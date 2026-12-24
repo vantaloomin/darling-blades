@@ -542,7 +542,7 @@ export class SettingsScene extends Phaser.Scene {
         return sw('Keyword reminders', () => settings().keywordReminders, () => {
           settings().keywordReminders = !settings().keywordReminders;
           Services.save.touch();
-        }, "Explains a card's keywords beside it in the Collection, Deck Builder, Shop, and draft picks.");
+        }, "Explains a card's keywords beside it in the Collection, Deck Builder, Shop, draft, and duel.");
       case 'noBlock':
         return seg('Ask before you skip blocking', NO_BLOCK_CHIPS, () => settings().confirmNoBlock, (value: ConfirmNoBlockSetting) => {
           settings().confirmNoBlock = value;
