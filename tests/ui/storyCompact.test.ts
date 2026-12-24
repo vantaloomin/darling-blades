@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { desktopCompactMetrics } from '../../src/platform/compactScenes';
-import { SCREEN_FIXTURES } from '../../src/platform/screenFixtures';
+import { ANDROID_BARS_FIXTURE, SCREEN_FIXTURES, SHORT_SCREEN_FIXTURE } from '../../src/platform/screenFixtures';
 import { resolveScreenMetrics } from '../../src/platform/screenMetrics';
+import { STORY_EVENTS, STORY_SCENES } from '../../src/data/story/script';
+import { storySceneById } from '../../src/meta/story/storyEvents';
 import { generateStoryMap } from '../../src/meta/story/storyMap';
 import { storyActByNumber } from '../../src/meta/story/storyState';
+import { COMPACT } from '../../src/ui/compactLayout';
 import { GAP_FLOORS, inactiveGap, type Rect } from '../../src/ui/layout';
 import { resolveType, TEXT_SCALES } from '../../src/ui/accessibility';
-import { STOP_LABEL_GAP, storyCardRow, storyFaceRow, storyMapColumn, storyMapPlan, storySceneLayout, storyScreenLayout, storyTiles } from '../../src/ui/storyCompact';
+import { STOP_LABEL_GAP, STORY_CHOICE_STEPS, storyBandLayout, storyBandWidths, storyCardRow, storyFaceRow, storyMapColumn, storyMapPlan, storyScreenLayout, storyTiles, type StoryBandLayout } from '../../src/ui/storyCompact';
+import { MOVE_ON_LABEL } from '../../src/ui/storyDialogue';
 
 const landscape = [
   ...SCREEN_FIXTURES.filter((f) => f.viewportWidth > f.viewportHeight).map((f) => ({ name: f.name, content: resolveScreenMetrics(f).content })),
@@ -71,20 +75,82 @@ describe('the compact Story screens (frames N-31 to N-37)', () => {
       expect(body.height, name).toBeGreaterThanOrEqual(90);
     }
   });
-
-  it('puts a line’s portrait, text, hint and Continue side by side without overlap', () => {
-    for (const { name, content } of landscape) {
-      const s = storySceneLayout(content, true, false, 18);
-      expect(overlap(s.portrait!, s.text) || overlap(s.text, s.column.foot) || overlap(s.hint, s.column.foot), name).toBe(false);
-      const c = storySceneLayout(content, true, true, 18);
-      expect(overlap(c.text, c.column.body) || overlap(c.portrait!, c.text), name).toBe(false);
-    }
-  });
 });
 
+/** Every landscape stage the band meets, short ones with browser bars included. */
+const stages = [
+  ...[...SCREEN_FIXTURES.filter((f) => f.viewportWidth > f.viewportHeight), SHORT_SCREEN_FIXTURE, ANDROID_BARS_FIXTURE].map((f) => ({ name: f.name, desktop: false, metrics: resolveScreenMetrics(f) })),
+  { name: 'desktop', desktop: true, metrics: desktopCompactMetrics() },
+].map(({ metrics, ...rest }) => ({ ...rest, content: metrics.content, stage: metrics.design }));
+const cells = stages.flatMap((s) => TEXT_SCALES.map((scale) => ({ ...s, where: `${s.name} at ${scale}`, type: resolveType(scale, 'compact') })));
+
+/** Text height at a generous 0.6 em a character, as the Story dialogue tests measure it. */
+const wrapped = (copy: string, size: number, width: number, line = 1.25): number =>
+  Math.ceil(copy.length / Math.max(1, Math.floor(width / (size * 0.6)))) * Math.ceil(size * line);
+const stageRect = (s: { width: number; height: number }): Rect => ({ x: 0, y: 0, ...s });
 const expectApart = (rects: readonly (readonly [string, Rect])[], where: string): void => {
   for (const [i, [a, ra]] of rects.entries()) for (const [b, rb] of rects.slice(i + 1)) expect(overlap(ra, rb), `${where}: ${a} over ${b}`).toBe(false);
 };
+/** How far down a story portrait the lowest chin comes. */
+const FACE_FOOT = 0.45;
+
+describe('a Story scene’s band (frame N-34)', () => {
+  const expectBand = (l: StoryBandLayout, cell: (typeof cells)[number], where: string): void => {
+    const parts: [string, Rect][] = [['words', l.words], ...l.rows.map((r, i): [string, Rect] => [`choice ${i + 1}`, r]), ['the other controls', l.over], ['the gold action', l.primary]];
+    expectApart(parts.filter(([, r]) => r.height > 0), where);
+    for (const [part, r] of parts) expect(inside(r, cell.content) && inside(r, l.band), `${where}: ${part}`).toBe(true);
+    expect(inside(l.band, stageRect(cell.stage)), where).toBe(true);
+    if (l.portrait) {
+      expect(inside(l.portrait, stageRect(cell.stage)), where).toBe(true);
+      expect(l.portrait.y + l.portrait.height * FACE_FOOT, `${where}: her face`).toBeLessThanOrEqual(l.plate.y);
+    }
+  };
+  const lineSize = (cell: (typeof cells)[number]): number => cell.type.body * (cell.desktop ? 1.45 : 1.15);
+  const plateH = (cell: (typeof cells)[number]): number => cell.type.h2 * 1.4 + 8;
+
+  it('holds every scene’s longest line under the painting, clear of Continue and the speaker’s face', () => {
+    for (const cell of cells) {
+      const width = storyBandWidths(cell.content, cell.desktop, 0).words;
+      for (const scene of STORY_SCENES) {
+        const where = `${cell.where}: ${scene.id}`;
+        const l = storyBandLayout(cell.content, cell.stage, {
+          desktop: cell.desktop,
+          nameH: plateH(cell),
+          wordsH: Math.max(...scene.lines.map((line) => wrapped(line.text, lineSize(cell), width, 1.55))),
+          rowHs: [],
+          overH: cell.type.body * 1.25,
+        });
+        expectBand(l, cell, where);
+        expect(l.fits, where).toBe(true);
+      }
+    }
+  });
+
+  it('fits an event’s choices, all refused with their reasons and Move on under them, by the last of its steps', () => {
+    // Above 100% on the 256 px stage the estimate runs a line over what the font sets; the rendered probe covers it.
+    for (const cell of cells.filter((c) => c.name !== ANDROID_BARS_FIXTURE.name || c.type.body === resolveType(1, 'compact').body)) {
+      for (const event of STORY_EVENTS) {
+        const where = `${cell.where}: ${event.id}`;
+        const line = storySceneById(event.id)!.lines.at(-1)!;
+        const labels = [...event.choices.map((c) => c.label), MOVE_ON_LABEL];
+        const width = storyBandWidths(cell.content, cell.desktop, labels.length);
+        const plans = STORY_CHOICE_STEPS.map((step) => {
+          const size = step.small ? cell.type.label : cell.desktop ? cell.type.body * 1.15 : cell.type.body;
+          return storyBandLayout(cell.content, cell.stage, {
+            desktop: cell.desktop,
+            nameH: step.line ? plateH(cell) : 0,
+            wordsH: step.line ? wrapped(line.text, lineSize(cell), width.words, 1.55) : 0,
+            rowHs: labels.map((label, i) => Math.max(COMPACT.touch, wrapped(label, size, width.row - 24) + (i < 2 ? 2 + cell.type.label * 1.25 : 0) + 2 * step.padY)),
+            overH: COMPACT.touch,
+          });
+        });
+        const l = plans.find((p) => p.fits);
+        expect(l, where).toBeDefined();
+        expectBand(l!, cell, where);
+      }
+    }
+  });
+});
 
 describe('offered cards as full faces on desktop', () => {
   it('sets three to five faces in one row with their heading and prices, inside the pane and apart, three of them large enough to read', () => {

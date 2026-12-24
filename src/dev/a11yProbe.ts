@@ -86,7 +86,7 @@ import {
 } from '../meta/story/StoryProgress';
 import { openingSceneFor, resolveStoryEventByRule, storyEventFor, storySceneById } from '../meta/story/storyEvents';
 import { isDuelNode } from '../meta/story/storyMap';
-import { freshStoryState, type StoryState } from '../meta/story/storyState';
+import { freshStoryState, storyActByNumber, type StoryState } from '../meta/story/storyState';
 
 export interface ProbeCell {
   readonly textScale: number;
@@ -442,9 +442,14 @@ function storyDialogueProbeScenes(): ProbeScene[] {
   const event = storyEventFixture();
   const run = event.activeRun!;
   const lines = storySceneById(storyEventFor(run, currentStoryNode(run)!).id)?.lines.length ?? 0;
+  // No gold and a deck at its floor: both choices refused with their reasons, and the way on under them.
+  const stuck = structuredClone(event);
+  stuck.activeRun!.gold = 0;
+  stuck.activeRun!.deck = stuck.activeRun!.deck.slice(0, storyActByNumber(1)!.economy.minDeckSize);
   return [
     { label: 'Story / dialogue', key: 'Story', data: { a11yFixture: { story, at: spoken }, storyScene: { id: opening.id, then: 'screen' } } },
     { label: 'Story / event choices', key: 'Story', data: { a11yFixture: { story: event, at: lines } } },
+    { label: 'Story / three choices', key: 'Story', data: { a11yFixture: { story: stuck, at: lines } } },
   ];
 }
 

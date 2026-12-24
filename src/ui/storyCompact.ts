@@ -6,8 +6,8 @@
  * line of context, and the run's gold and deck size in the right slot; the
  * main pane holds what is being chosen (heroines, boons, cards, the map, the
  * scene); the command column says what the choice does, over the screen's one
- * gold action. A scene's lines put the speaker's portrait left of the text
- * and Continue at the column's foot. One composition serves the phone and the
+ * gold action. A scene's lines and choices sit in a band at the stage's foot,
+ * under the painting and the speaker. One composition serves the phone and the
  * desktop: sizes are compact design px, times `k` (the content box over the
  * reference phone's 718 x 356, up to 1.6) where the frames sized them.
  */
@@ -31,13 +31,22 @@ export const STORY_COMPACT = {
   captionH: 20,
   /** The secondary action's share of a split foot (View deck, Skip, Leave). */
   secondaryShare: 0.42,
-  /** The scene portrait's width over the main pane's height (the frame's 150 x 300). */
-  portraitShare: 0.5,
   /** Map stops: a stop's and the boss's medallion (times `k`). */
   stopD: 36,
   bossD: 46,
   /** The map's inset from its panel's edge, beyond a medallion's radius. */
   mapPad: 14,
+  /** The act-clear portrait's width over the main pane's height. */
+  portraitShare: 0.5,
+  /** The story portraits' shape, and how far down one its face reaches. */
+  portraitAspect: 2 / 3,
+  faceDown: 0.46,
+  /** A speaker drawn shorter than this is left out: there is no room over the band. */
+  portraitMinH: 150,
+  /** A scene's band on desktop: between its parts, the longest line of words, and a choice's least height. */
+  bandGap: 14,
+  bandMeasure: 900,
+  bandRowH: 52,
   /** Desktop's offered cards: the gap between two faces, and the price band under them. */
   faceGap: 16,
   priceH: 30,
@@ -217,37 +226,106 @@ export function storyMapPlan(area: Rect, floors: readonly (readonly { id: string
   return { stops, hit: Math.max(d, Math.min(COMPACT.touch, Math.floor(room) - 2)) };
 }
 
-export interface StorySceneLayout {
+/**
+ * How a choice band gives way when it is too tall for the stage, in order: the
+ * choices drop to the label size, then sit tighter with their line left to
+ * Earlier lines.
+ */
+export const STORY_CHOICE_STEPS = [
+  { small: false, padY: 8, line: true },
+  { small: true, padY: 8, line: true },
+  { small: true, padY: 4, line: false },
+] as const;
+
+export interface StoryBandInput {
+  /** Desktop sets a scene's choices side by side over a row of controls; the phone stacks them beside its command column's foot. */
+  desktop: boolean;
+  /** The speaker's name plate, straddling the band's edge; 0 with no line to name. */
+  nameH: number;
+  /** The line's words, wrapped to `storyBandWidths`; 0 for none. */
+  wordsH: number;
+  /** The choices' rows, wrapped to `storyBandWidths`; none while a scene is read. */
+  rowHs: readonly number[];
+  /** What the phone sets over the gold action: the line count, or Earlier lines. */
+  overH: number;
+}
+
+export interface StoryBandLayout {
   shell: CompactShell;
-  k: number;
-  /** The speaker's portrait panel, left; null on narration (the text takes the pane). */
+  /** The band, the stage's full width and down to its foot. */
+  band: Rect;
+  /** Where the speaker's name plate starts, and its height. */
+  plate: { x: number; y: number; height: number };
+  words: Rect;
+  rows: Rect[];
+  /** The other controls: desktop's row left of the gold action, the phone's slot over it. */
+  over: Rect;
+  primary: Rect;
+  /** The speaker, standing behind the band; null when it leaves her too little room. */
   portrait: Rect | null;
-  /** The line's panel. */
-  text: Rect;
-  /** Under the text, left of the foot: the read-on hint and the line count. */
-  hint: Rect;
-  column: StoryColumn;
+  /** The band and its name plate stop short of the top bar. */
+  fits: boolean;
+}
+
+/** What a line and each of its `choices` wrap to in the band. */
+export function storyBandWidths(content: Rect, desktop: boolean, choices: number): { words: number; row: number } {
+  if (desktop) {
+    const gaps = COMPACT.gap * 1.5 * Math.max(0, choices - 1);
+    return { words: Math.min(content.width, STORY_COMPACT.bandMeasure), row: Math.floor((content.width - gaps) / Math.max(1, choices)) };
+  }
+  const beside = content.width - COMPACT.columnW - 2 * COMPACT.gap;
+  return { words: choices > 0 ? content.width : beside, row: beside };
 }
 
 /**
- * A scene's line (frame N-34): the portrait down the pane's left, the line's
- * panel beside it running across the column's top, and the hint and Continue
- * under it. With `choices` the panel stops at the main pane and the column
- * lists the choices over Choose.
+ * A scene (frame N-34): the painting clear, and a band across the stage's foot
+ * with the line, the choices that answer it and the gold action, which keeps
+ * its place at the column's foot. The band is as tall as its words need, and
+ * the speaker stands behind it at the left, where the paintings leave room,
+ * sized so neither the band nor her name covers her face.
  */
-export function storySceneLayout(content: Rect, portrait: boolean, choices: boolean, hintH: number): StorySceneLayout {
+export function storyBandLayout(content: Rect, stage: { width: number; height: number }, input: StoryBandInput): StoryBandLayout {
+  const C = STORY_COMPACT;
+  const { gap } = COMPACT;
+  const { desktop, nameH, wordsH, rowHs, overH } = input;
   const shell = compactShell(content, { back: true });
-  const k = storyCompactScale(content);
-  const column = storyColumn(shell);
-  const main = shell.main;
-  const pw = portrait ? Math.min(Math.round(main.height * STORY_COMPACT.portraitShare), Math.round(main.width * 0.4)) : 0;
-  const pic = portrait ? { x: main.x, y: main.y, width: pw, height: main.height } : null;
-  const textX = pic ? pic.x + pic.width + COMPACT.gap : main.x;
-  const right = choices ? main.x + main.width : column.foot.x + column.foot.width;
-  const bottom = choices ? main.y + main.height : column.foot.y - COMPACT.gap;
-  const text = { x: textX, y: main.y, width: Math.max(0, right - textX), height: Math.max(0, bottom - main.y) };
-  const hint = choices
-    ? { x: textX, y: bottom, width: 0, height: 0 }
-    : { x: textX, y: column.foot.y + Math.max(0, (column.foot.height - hintH) / 2), width: Math.max(0, column.foot.x - COMPACT.gap - textX), height: hintH };
-  return { shell, k, portrait: pic, text, hint, column };
+  const primary = storyColumn(shell).foot;
+  const bottom = primary.y + primary.height;
+  const width = storyBandWidths(content, desktop, rowHs.length);
+  const between = rowHs.length > 0 && wordsH > 0 ? (desktop ? C.bandGap : gap) : 0;
+  let rows: Rect[];
+  let rowsTop: number;
+  if (desktop) {
+    const h = Math.max(C.bandRowH, ...rowHs);
+    rowsTop = primary.y - C.bandGap - (rowHs.length > 0 ? h : 0);
+    rows = rowHs.map((_, i) => ({ x: content.x + i * (width.row + gap * 1.5), y: rowsTop, width: width.row, height: h }));
+  } else {
+    const side = primary.height + (overH > 0 ? overH + gap : 0);
+    const stacked = rowHs.reduce((sum, h) => sum + h + gap, -gap);
+    const beside = rowHs.length > 0 ? stacked : wordsH;
+    rowsTop = bottom - Math.max(side, beside) + (rowHs.length > 0 ? 0 : wordsH);
+    let y = rowsTop;
+    rows = rowHs.map((h) => {
+      const r = { x: content.x, y, width: width.row, height: h };
+      y += h + gap;
+      return r;
+    });
+  }
+  const words = { x: content.x, y: rowsTop - between - wordsH, width: width.words, height: wordsH };
+  const y = words.y - Math.max(gap, Math.round(nameH / 2) + (desktop ? 11 : 4));
+  const plate = { x: content.x, y: Math.round(y - nameH / 2 - 4), height: nameH };
+  const portraitH = Math.min(stage.height - shell.main.y, Math.round((plate.y - shell.main.y) / C.faceDown));
+  return {
+    shell,
+    band: { x: 0, y, width: stage.width, height: stage.height - y },
+    plate,
+    words,
+    rows,
+    over: desktop
+      ? { x: content.x, y: primary.y, width: primary.x - gap - content.x, height: primary.height }
+      : { x: primary.x, y: primary.y - gap - overH, width: primary.width, height: overH },
+    primary,
+    portrait: portraitH < C.portraitMinH ? null : { x: content.x, y: shell.main.y, width: Math.round(portraitH * C.portraitAspect), height: portraitH },
+    fits: plate.y >= shell.main.y - gap,
+  };
 }

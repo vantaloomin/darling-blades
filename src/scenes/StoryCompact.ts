@@ -40,7 +40,7 @@ import { awaitArt } from '../ui/artGate';
 import { CARD_H, CARD_W, CardView } from '../ui/CardView';
 import { COMPACT, isDesktopStage, type CompactShell } from '../ui/compactLayout';
 import { dutyRowPips } from '../ui/duelPresentation';
-import { COMPACT_DRAG_SLOP, compactButton, compactDialog, compactHeader, compactIconButton, compactScrim, compactSegments, coverFitImage, desktopTextPanel, type CompactButton } from '../ui/compactWidgets';
+import { COMPACT_DRAG_SLOP, compactButton, compactDialog, compactHeader, compactIconButton, compactRowHover, compactScrim, compactSegments, coverFitImage, desktopTextPanel, type CompactButton } from '../ui/compactWidgets';
 import { GAP_FLOORS, type Rect } from '../ui/layout';
 import { limitedTileGrid } from '../ui/limitedBuilderCompact';
 import { ensureNumeralPip, pipsFor } from '../ui/ManaSymbols';
@@ -52,7 +52,7 @@ import { PackTile } from '../ui/PackTile';
 import { addPortraitArt } from '../ui/portraitArt';
 import { cardGlossaryEntries, rulesText, typeLine } from '../ui/rulesText';
 import { sceneStage } from '../ui/SceneBackdrop';
-import { STOP_LABEL_GAP, STORY_COMPACT, storyCardRow, storyFaceRow, storyMapColumn, storyMapPlan, storyOverFoot, storySceneLayout, storyScreenLayout, storyTiles, type StoryScreenLayout } from '../ui/storyCompact';
+import { STOP_LABEL_GAP, STORY_CHOICE_STEPS, STORY_COMPACT, storyBandLayout, storyBandWidths, storyCardRow, storyFaceRow, storyMapColumn, storyMapPlan, storyOverFoot, storyScreenLayout, storyTiles, type StoryBandLayout, type StoryScreenLayout } from '../ui/storyCompact';
 import { addStopMedallion, bakeStopGlow, reachableNodeIds, stopFace, trailDots, type StopFace } from '../ui/storyMapStops';
 import {
   abandonNote,
@@ -106,6 +106,8 @@ export interface StoryDialogueHandle {
 const ABANDON_ARM_MS = 4000;
 /** The lines of a scene read so far, on their button and their sheet. */
 const EARLIER_LINES = 'Earlier lines';
+/** A choice row's words sit this far inside it. */
+const CHOICE_INSET = 12;
 /** A hold this long on a card opens it in full. */
 const HOLD_MS = 450;
 /** A full card face's corner, at the size the desktop rows draw it. */
@@ -153,6 +155,14 @@ interface OfferedRow {
   mark(g: Phaser.GameObjects.Graphics, r: Rect | null): void;
   /** Fade a card that cannot be taken. */
   dim(index: number, on: boolean): void;
+}
+
+/** A choice's words, measured before its row is placed. */
+interface ChoiceWords {
+  label: Phaser.GameObjects.Text;
+  reason: Phaser.GameObjects.Text | null;
+  /** The height its row needs. */
+  h: number;
 }
 
 interface TextOpts {
@@ -230,6 +240,14 @@ export class StoryCompact {
       ...(opts.wrap ? { wordWrap: { width: opts.wrap, useAdvancedWrap: true } } : {}),
       ...(opts.align ? { align: opts.align } : {}),
     });
+  }
+
+  /** How tall `copy` draws, to lay a screen out before drawing it. */
+  private heightOf(copy: string, size: number, opts: TextOpts = {}): number {
+    const probe = this.text(0, 0, copy, size, theme.colors.body, opts);
+    const h = probe.height;
+    probe.destroy();
+    return h;
   }
 
   /** A card's rules with real mana and tap pips (CardView's look, not "{T}"); returns the drawn height. */
@@ -1645,36 +1663,63 @@ export class StoryCompact {
 
   // ------------------------------------------------------------------ scenes and events
 
-  /** A speaker's portrait in its panel (the cutout over the still), the name on a plate at its foot. */
-  private scenePortrait(r: Rect, portrait: StoryPortrait, name: string | null): void {
-    const key = storyTextureKey(portraitArtId(portrait.speakerId, portrait.expression));
-    this.scene.add.graphics().fillStyle(theme.graphics.dim, 0.55).fillRoundedRect(r.x, r.y, r.width, r.height, theme.radius.panel);
-    if (this.scene.textures.exists(key)) {
-      const img = this.scene.add.image(0, 0, key);
-      coverFitImage(img, { x: r.x + 2, y: r.y + 2, width: r.width - 4, height: r.height - 4 }, 0.08);
+  /** A dark edge easing off into a still, so words over it read and it ends without a line. */
+  private fade(r: Rect, alpha: number, from: 'top' | 'bottom'): Phaser.GameObjects.Image {
+    const key = 'story-edge-fade';
+    if (!this.scene.textures.exists(key)) {
+      // Not a power of two: those wrap, and the dark end would show as a line at the clear one.
+      const tex = this.scene.textures.createCanvas(key, 5, 250)!;
+      const ctx = tex.getContext();
+      const g = ctx.createLinearGradient(0, 0, 0, 249);
+      for (const [at, a] of [[0, 1], [0.45, 0.9], [0.75, 0.35], [1, 0]] as const) g.addColorStop(at, `rgba(255, 255, 255, ${a})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 5, 250);
+      tex.refresh();
     }
-    this.scene.add.graphics().lineStyle(2, colorInt(theme.colors.gold), 0.9).strokeRoundedRect(r.x, r.y, r.width, r.height, theme.radius.panel);
-    if (!name) return;
-    const t = this.text(0, 0, name, this.type.label, theme.colors.gold, { display: true, bold: true });
-    const plateW = Math.min(r.width - 12, t.width + 20);
-    const plateH = t.height + 8;
-    const px = r.x + (r.width - plateW) / 2;
-    const py = r.y + r.height - 6 - plateH;
-    this.scene.add.graphics().fillStyle(theme.graphics.panelFill, 0.92).fillRoundedRect(px, py, plateW, plateH, theme.radius.control);
-    this.scene.children.bringToTop(t);
-    if (t.width > plateW - 12) ellipsizeText(t, plateW - 12);
-    t.setOrigin(0.5).setPosition(r.x + r.width / 2, py + plateH / 2);
+    return this.scene.add.image(r.x + r.width / 2, r.y + r.height / 2, key).setDisplaySize(r.width, r.height)
+      .setFlipY(from === 'bottom').setTint(theme.graphics.dim).setAlpha(alpha);
   }
 
-  /** A dark band down from the top over a scene's bright still, so the top bar reads. */
-  private headerScrim(shell: CompactShell): void {
-    const bottom = shell.main.y;
+  /** The size of a scene's words in the band. */
+  private get bandLineSize(): number {
+    return Math.round(this.type.body * (this.desktop ? 1.45 : 1.15));
+  }
+
+  private bandText(copy: string, spoken: boolean, width: number): Phaser.GameObjects.Text {
+    return this.text(0, 0, copy, this.bandLineSize, spoken ? theme.colors.heading : theme.colors.body, { wrap: width }).setLineSpacing(Math.round(this.bandLineSize * 0.3));
+  }
+
+  private bandTextHeight(copy: string, width: number): number {
+    const probe = this.bandText(copy, true, width);
+    const h = probe.height;
+    probe.destroy();
+    return h;
+  }
+
+  private get plateH(): number {
+    return this.heightOf('A', this.type.h2, { display: true, bold: true }) + 8;
+  }
+
+  /** A scene's frame: the painting left clear, the top bar's shade, and the band. */
+  private bandFrame(stage: StoryStage, l: StoryBandLayout): void {
+    stage.setShade(0);
+    this.fade({ x: 0, y: 0, width: this.stage.width, height: l.shell.main.y * 1.95 }, 0.88, 'top');
     const g = this.scene.add.graphics();
-    const bands = 10;
-    const full = bottom * 0.6;
-    g.fillStyle(theme.graphics.dim, 0.7).fillRect(0, 0, this.stage.width, full);
-    const step = (bottom - full) / bands;
-    for (let i = 0; i < bands; i++) g.fillStyle(theme.graphics.dim, 0.7 * (1 - (i + 1) / (bands + 1))).fillRect(0, full + i * step, this.stage.width, step + 0.5);
+    g.fillStyle(theme.graphics.panelFill, 0.95).fillRect(l.band.x, l.band.y, l.band.width, l.band.height);
+    g.fillStyle(colorInt(theme.colors.gold), 0.9).fillRect(l.band.x, l.band.y - 1.5, l.band.width, 1.5);
+  }
+
+  /** A line in the band: the speaker's name on its edge, and her words. */
+  private bandLine(l: StoryBandLayout, name: string | null, copy: string): void {
+    if (name) {
+      const { x, y, height } = l.plate;
+      const t = this.text(x + 14, y + 4, name, this.type.h2, theme.colors.gold, { display: true, bold: true });
+      this.scene.add.graphics()
+        .fillStyle(theme.graphics.panelFill, 1).fillRoundedRect(x, y, t.width + 28, height, theme.radius.control)
+        .lineStyle(1.5, colorInt(theme.colors.gold), 0.9).strokeRoundedRect(x, y, t.width + 28, height, theme.radius.control);
+      this.scene.children.bringToTop(t);
+    }
+    this.bandText(copy, name !== null, l.words.width).setPosition(l.words.x, l.words.y);
   }
 
   /** Whether a portrait's art is loaded (a missing file shows the text alone). */
@@ -1683,16 +1728,15 @@ export class StoryCompact {
   }
 
   /**
-   * A scene's lines (frame N-34's left two thirds): the speaker's portrait,
-   * the line's panel, the read-on hint, and Continue at the column's foot;
-   * Earlier lines and Skip in the top bar. Continue is the button, a tap anywhere,
-   * or Space or Enter. Everything it draws sits over the tap surface.
+   * A scene's lines (frame N-34): the painting, the speaker standing over the
+   * band, her line in it and Continue; Earlier lines and Skip beside them on
+   * desktop and in the phone's top bar. Continue is the button, a tap
+   * anywhere, or Space or Enter. Everything it draws sits over the tap surface.
    */
   dialogue(stage: StoryStage, opts: DialogueOptions & { header: string; subtitle: string }): StoryDialogueHandle {
     const scene = this.scene;
     const content = this.stage.content;
     const type = this.type;
-    const lineSize = Math.round(type.body * 1.15);
     let index = Math.max(0, Math.min(opts.lines.length - 1, opts.startAt ?? 0));
     let finished = false;
     let line: Phaser.GameObjects.GameObject[] = [];
@@ -1701,22 +1745,34 @@ export class StoryCompact {
       for (const o of added) (o as unknown as { setDepth?: (d: number) => void }).setDepth?.(DEPTH.layer);
       return added;
     };
-    stage.setShade(0.5);
-    const probe = this.text(0, 0, pressVerb(), type.label, theme.colors.muted);
-    const hintH = probe.height;
-    probe.destroy();
-    const frame = storySceneLayout(content, true, false, hintH);
+    // Sized to the scene's longest line, so the band holds still from line to line.
+    const wrap = storyBandWidths(content, this.desktop, 0).words;
+    const band = storyBandLayout(content, this.stage, {
+      desktop: this.desktop,
+      nameH: this.plateH,
+      wordsH: Math.max(...['A\nA', ...opts.lines.map((entry) => entry.text)].map((copy) => this.bandTextHeight(copy, wrap))),
+      rowHs: [],
+      overH: opts.lines.length > 1 ? this.heightOf('1 / 1', type.body) : 0,
+    });
     const tapZone = scene.add.zone(this.stage.width / 2, this.stage.height / 2, this.stage.width, this.stage.height).setInteractive().setDepth(DEPTH.tap);
     const base = new Set(scene.children.list);
-    this.headerScrim(frame.shell);
-    compactHeader(scene, frame.shell, { title: opts.header, subtitle: opts.subtitle, onBack: () => this.host.leave() }).subtitle?.setColor(theme.colors.body);
+    this.bandFrame(stage, band);
+    let headerShell = band.shell;
     if (opts.extras) {
-      const right = frame.shell.right;
-      const w = Math.floor((right.width - COMPACT.gap) / 2);
-      const y = right.y + (right.height - COMPACT.touch) / 2;
-      compactButton(scene, { x: right.x, y, width: w, height: COMPACT.touch }, EARLIER_LINES, { onTap: () => this.backlog(opts.lines, index, opts.heroineId, opts.header) });
-      compactButton(scene, { x: right.x + w + COMPACT.gap, y, width: right.width - w - COMPACT.gap, height: COMPACT.touch }, 'Skip', { onTap: () => finish(true) });
+      const skipW = this.labelWidth('Skip');
+      const earlierW = this.labelWidth(EARLIER_LINES);
+      const { right } = band.shell;
+      const bar = { y: right.y + (right.height - COMPACT.touch) / 2, height: COMPACT.touch };
+      const earlier = this.desktop
+        ? { ...band.over, width: earlierW }
+        : { ...bar, x: right.x + right.width - skipW - COMPACT.gap - earlierW, width: earlierW };
+      const skip = { ...earlier, x: earlier.x + earlierW + COMPACT.gap, width: skipW };
+      // On the phone the title stops short of the two buttons.
+      if (!this.desktop) headerShell = { ...band.shell, right: { ...right, x: earlier.x - COMPACT.gap, width: 0 } };
+      compactButton(scene, earlier, EARLIER_LINES, { onTap: () => this.backlog(opts.lines, index, opts.heroineId, opts.header) });
+      compactButton(scene, skip, 'Skip', { onTap: () => finish(true) });
     }
+    compactHeader(scene, headerShell, { title: opts.header, subtitle: opts.subtitle, onBack: () => this.host.leave() }).subtitle?.setColor(theme.colors.body);
     const chrome = lift(base);
     const finish = (skipped: boolean): void => {
       if (finished) return;
@@ -1741,34 +1797,20 @@ export class StoryCompact {
     scene.input.keyboard?.on('keydown', onKey);
     const show = (): void => {
       for (const o of line) o.destroy();
-      const from = new Set(scene.children.list);
       const view = storyLineView(opts.lines[index], opts.heroineId);
       const portrait = opts.portraitFor ? opts.portraitFor(index) : view.portrait;
-      const shown = this.hasPortrait(portrait) ? portrait : null;
-      const l = storySceneLayout(content, shown !== null, false, hintH);
-      stage.setPortrait(null, null);
-      if (shown && l.portrait) this.scenePortrait(l.portrait, shown, view.name);
-      this.panelAt(l.text, 0.94);
-      const pad = STORY_COMPACT.pad + 4;
-      let y = l.text.y + pad;
-      // Narration, or a speaker without art, names the speaker in the panel instead.
-      if (view.name && !shown) {
-        const name = this.text(l.text.x + pad, y, view.name.toUpperCase(), type.label, theme.colors.gold, { bold: true });
-        name.setLetterSpacing(1);
-        y += name.height + 6;
+      // The speaker stands behind the band, so she is not lifted with the line.
+      stage.setPortrait(this.hasPortrait(portrait) ? portrait : null, band.portrait);
+      const from = new Set(scene.children.list);
+      this.bandLine(band, view.name, view.text);
+      const { over, primary } = band;
+      if (opts.lines.length > 1) {
+        const count = this.text(over.x + over.width / 2, over.y + over.height / 2, `${index + 1} / ${opts.lines.length}`, type.body, theme.colors.body).setOrigin(0.5);
+        if (this.desktop) count.setOrigin(1, 0.5).setX(primary.x - 16);
       }
-      const body = this.text(l.text.x + pad, y, view.text, lineSize, view.name ? theme.colors.heading : theme.colors.body, { wrap: l.text.width - 2 * pad });
-      body.setLineSpacing(Math.round(lineSize * 0.35));
       const last = index === opts.lines.length - 1;
-      // The read-on line sits on the still, so it takes a plate the height of Continue.
-      const foot = l.column.foot;
-      this.panelAt({ x: l.hint.x, y: foot.y, width: l.hint.width, height: foot.height });
-      const count = this.text(l.hint.x + l.hint.width - pad, l.hint.y, `${index + 1} / ${opts.lines.length}`, type.label, theme.colors.body).setOrigin(1, 0);
-      const hint = this.text(l.hint.x + pad, l.hint.y, `${pressVerb()} anywhere to continue`, type.label, theme.colors.body);
-      ellipsizeText(hint, Math.max(0, count.x - count.width - 12 - hint.x));
-      compactButton(scene, l.column.foot, last ? opts.finalLabel ?? 'Continue' : 'Continue', { variant: 'primary', onTap: advance });
+      compactButton(scene, primary, last ? opts.finalLabel ?? 'Continue' : 'Continue', { variant: 'primary', onTap: advance });
       line = lift(from);
-      void body;
     };
     const handle: StoryDialogueHandle = {
       advance,
@@ -1811,72 +1853,93 @@ export class StoryCompact {
   }
 
   /**
-   * An event's choices (frame N-34): the speaker and the scene's last line,
-   * then the choices in the column, a tap choosing and Choose going on. A
+   * An event's choices (frame N-34): the scene as it stood, its last line in
+   * the band with the choices under it, a tap choosing and Choose going on. A
    * choice that cannot be taken is faded and says why. Returns the notice line.
    */
   choices(stage: StoryStage, opts: { header: string; subtitle: string; run: StoryRun; speaker: StoryPortrait | null; line: StoryLineView | null; lines: readonly StoryLine[]; heroineId: string | null; rows: readonly ChoiceRowSpec[]; onChoose: (index: number) => void }): Phaser.GameObjects.Text {
     const type = this.type;
-    const shown = this.hasPortrait(opts.speaker) ? opts.speaker : null;
-    stage.setPortrait(null, null);
-    stage.setShade(0.5);
-    const l = storySceneLayout(this.stage.content, shown !== null, true, 0);
-    this.headerScrim(l.shell);
+    const content = this.stage.content;
+    const width = storyBandWidths(content, this.desktop, opts.rows.length);
+    const sizes = { full: this.desktop ? Math.round(type.body * 1.15) : type.body, small: type.label };
+    const plan = (step: (typeof STORY_CHOICE_STEPS)[number]): { words: ChoiceWords[]; l: StoryBandLayout; line: StoryLineView | null; earlierLines: boolean } => {
+      const words = this.choiceWords(opts.rows, width.row, step.small ? sizes.small : sizes.full, step.padY);
+      const line = step.line ? opts.line : null;
+      // Only the last line shows here; the rest of the scene is one press away before choosing.
+      const earlierLines = opts.lines.length > (line ? 1 : 0);
+      return { words, line, earlierLines, l: storyBandLayout(content, this.stage, {
+        desktop: this.desktop,
+        nameH: line ? this.plateH : 0,
+        wordsH: line ? this.bandTextHeight(line.text, width.words) : 0,
+        rowHs: words.map((w) => w.h),
+        overH: earlierLines ? COMPACT.touch : 0,
+      }) };
+    };
+    let band = plan(STORY_CHOICE_STEPS[0]);
+    for (const step of STORY_CHOICE_STEPS.slice(1)) {
+      if (band.l.fits) break;
+      for (const { label, reason } of band.words) for (const t of [label, reason]) t?.destroy();
+      band = plan(step);
+    }
+    const { l, words, line, earlierLines } = band;
+    this.bandFrame(stage, l);
     this.header(l, opts.header, opts.subtitle, opts.run);
-    if (shown && l.portrait) this.scenePortrait(l.portrait, shown, opts.line?.name ?? null);
-    this.panelAt(l.text, 0.94);
-    const pad = STORY_COMPACT.pad + 4;
-    if (opts.line) {
-      const lineSize = Math.round(type.body * 1.15);
-      const t = this.text(l.text.x + pad, l.text.y + pad, opts.line.text, lineSize, theme.colors.heading, { wrap: l.text.width - 2 * pad });
-      t.setLineSpacing(Math.round(lineSize * 0.35));
-    }
-    // Only the last line shows here; the rest of the scene is one press away before choosing.
-    if (opts.lines.length > 1) {
-      const probe = this.text(0, 0, EARLIER_LINES, type.body, theme.colors.body, { bold: true });
-      const w = Math.min(l.text.width - 2 * pad, probe.width + 32);
-      probe.destroy();
-      compactButton(this.scene, { x: l.text.x + pad, y: l.text.y + l.text.height - pad - COMPACT.touch, width: w, height: COMPACT.touch }, EARLIER_LINES,
-        { onTap: () => this.backlog(opts.lines, opts.lines.length - 1, opts.heroineId, opts.header) });
-    }
-    const col = l.column;
-    let picked = -1;
-    const inset = 12;
-    const plates: { g: Phaser.GameObjects.Graphics; r: Rect; enabled: boolean }[] = [];
-    const words = opts.rows.map((row) => {
-      const label = this.text(col.body.x + inset, 0, row.label, type.body, row.reason === null ? theme.colors.heading : theme.colors.body, { bold: true, wrap: col.body.width - 2 * inset });
-      const reason = row.reason ? this.text(col.body.x + inset, 0, row.reason, type.label, theme.colors.danger, { wrap: col.body.width - 2 * inset }) : null;
-      return { label, reason, h: (): number => Math.max(COMPACT.touch, label.height + (reason ? 2 + reason.height : 0) + 16) };
+    stage.setPortrait(this.hasPortrait(opts.speaker) ? opts.speaker : null, l.portrait);
+    if (line) this.bandLine(l, line.name, line.text);
+    this.choiceRows(opts.rows, words, l.rows, l.primary, opts.onChoose);
+    const earlier = this.desktop ? { ...l.over, width: this.labelWidth(EARLIER_LINES) } : l.over;
+    if (earlierLines) compactButton(this.scene, earlier, EARLIER_LINES, { onTap: () => this.backlog(opts.lines, opts.lines.length - 1, opts.heroineId, opts.header) });
+    if (!this.desktop) return this.noticeLine({ ...l.over, y: l.shell.main.y, height: l.band.y - COMPACT.gap - l.shell.main.y });
+    const x = earlier.x + earlier.width + COMPACT.gap;
+    return this.noticeLine({ ...l.over, x, width: l.over.x + l.over.width - x });
+  }
+
+  /** A button's width from its words. */
+  private labelWidth(label: string): number {
+    const probe = this.text(0, 0, label, this.type.body, theme.colors.body, { bold: true });
+    const w = Math.max(COMPACT.touch, Math.ceil(probe.width) + 32);
+    probe.destroy();
+    return w;
+  }
+
+  /** Each choice's words, and the height its row needs at `width`. */
+  private choiceWords(rows: readonly ChoiceRowSpec[], width: number, size: number, padY: number): ChoiceWords[] {
+    const wrap = width - 2 * CHOICE_INSET;
+    return rows.map((row) => {
+      const label = this.text(0, 0, row.label, size, row.reason === null ? theme.colors.heading : theme.colors.body, { bold: true, wrap });
+      const reason = row.reason ? this.text(0, 0, row.reason, this.type.label, theme.colors.danger, { wrap }) : null;
+      return { label, reason, h: Math.max(COMPACT.touch, label.height + (reason ? 2 + reason.height : 0) + 2 * padY) };
     });
-    const rowsH = (): number => words.reduce((sum, w) => sum + w.h() + COMPACT.gap, -COMPACT.gap);
-    // Large text on a short screen: the rows take the eyebrow's room (the button says Choose), then a smaller size.
-    let y = this.eyebrow(col.body.x, col.body.y, 'Choose', col.body.width, col.body.height - rowsH());
-    if (rowsH() > col.body.height) for (const w of words) w.label.setFontSize(type.label);
-    opts.rows.forEach((row, i) => {
+  }
+
+  /** The choices as plates, a press choosing one, and Choose at `foot` going on. A choice that cannot be taken is faded and says why. */
+  private choiceRows(rows: readonly ChoiceRowSpec[], words: readonly ChoiceWords[], cells: readonly Rect[], foot: Rect, onChoose: (index: number) => void): void {
+    let picked = -1;
+    const plates: { g: Phaser.GameObjects.Graphics; r: Rect; enabled: boolean }[] = [];
+    rows.forEach((row, i) => {
       const enabled = row.reason === null;
       const { label, reason } = words[i];
-      const h = words[i].h();
-      const r = { x: col.body.x, y, width: col.body.width, height: h };
+      const r = cells[i];
       const g = this.scene.add.graphics();
       plates.push({ g, r, enabled });
       this.scene.children.bringToTop(label);
-      label.setY(r.y + (h - label.height - (reason ? 2 + reason.height : 0)) / 2);
+      label.setPosition(r.x + CHOICE_INSET, r.y + (r.height - label.height - (reason ? 2 + reason.height : 0)) / 2);
       if (reason) {
         this.scene.children.bringToTop(reason);
-        reason.setY(label.y + label.height + 2);
+        reason.setPosition(label.x, label.y + label.height + 2);
       }
       if (!enabled) label.setAlpha(0.8);
       else {
         const zone = this.scene.add.zone(r.x + r.width / 2, r.y + r.height / 2, r.width, r.height).setInteractive({ useHandCursor: true });
+        compactRowHover(this.scene, zone, r);
         bindTapButton(this.scene, zone, () => {
           picked = i;
           draw();
         });
       }
-      y += h + COMPACT.gap;
     });
-    const choose = compactButton(this.scene, col.foot, 'Choose', { variant: 'primary', onTap: () => {
-      if (picked >= 0) opts.onChoose(picked);
+    const choose = compactButton(this.scene, foot, 'Choose', { variant: 'primary', onTap: () => {
+      if (picked >= 0) onChoose(picked);
     } });
     const draw = (): void => {
       for (const [i, p] of plates.entries()) {
@@ -1890,6 +1953,5 @@ export class StoryCompact {
       choose.setEnabled(picked >= 0);
     };
     draw();
-    return this.noticeLine(col.body);
   }
 }
