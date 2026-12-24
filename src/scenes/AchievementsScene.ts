@@ -1258,7 +1258,7 @@ export class AchievementsScene extends Phaser.Scene {
           const rect = { x: cols.progressX, y: cols.stacked ? (h - (COMPACT.touch + 4 + reward.height)) / 2 : mid - COMPACT.touch / 2, width: cols.progressWidth, height: COMPACT.touch };
           const target = { x: main.x + rect.x + rect.width / 2, y: 0 };
           const button = compactButton(this, rect, 'Claim', {
-            variant: 'primary',
+            variant: 'emphasis',
             onTap: () => {
               disableClaimControls();
               const result = claimAchievement(this.saveData, status.def.id);

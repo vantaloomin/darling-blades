@@ -77,6 +77,8 @@ export type SaveCodeDecodeResult =
   | { ok: false; error: SaveCodeError };
 
 const BASE64URL_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+/** Every way a code can be broken reads the same to the player; `kind` keeps them apart for the code. */
+const DAMAGED_CODE = 'This save code is damaged. Copy it again from the start.';
 const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const INFLATE_INPUT_CHUNK_BYTES = 256;
 
@@ -134,49 +136,49 @@ export function decode(code: string): SaveCodeDecodeResult {
   if (typeof code !== 'string') return failure('invalid', 'This is not a valid Darling Blades save code.');
   if (!code.startsWith(`${SAVE_CODE_MAGIC}-`)) {
     return code.startsWith(SAVE_CODE_MAGIC)
-      ? failure('truncated', 'This save code appears to be truncated. Copy it again and retry.')
+      ? failure('truncated', DAMAGED_CODE)
       : failure('invalid', 'This is not a valid Darling Blades save code.');
   }
 
   const framed = code.slice(SAVE_CODE_MAGIC.length + 1);
-  if (framed.length === 0) return failure('truncated', 'This save code appears to be truncated. Copy it again and retry.');
+  if (framed.length === 0) return failure('truncated', DAMAGED_CODE);
 
   let envelope: unknown;
   try {
     envelope = JSON.parse(strFromU8(fromBase64Url(framed))) as unknown;
   } catch {
-    return failure('truncated', 'This save code appears to be truncated. Copy it again and retry.');
+    return failure('truncated', DAMAGED_CODE);
   }
 
   if (hasDangerousKey(envelope)) {
-    return failure('prototype-pollution-shaped', 'This save code contains unsafe object keys and cannot be imported.');
+    return failure('prototype-pollution-shaped', DAMAGED_CODE);
   }
-  if (!isPlainObject(envelope)) return failure('invalid', 'This save code has an invalid envelope.');
+  if (!isPlainObject(envelope)) return failure('invalid', DAMAGED_CODE);
   const envelopeKeys = Object.keys(envelope).sort();
   if (envelopeKeys.join('\u0000') !== ['checksum', 'codec', 'magic', 'payload', 'schemaVersion'].join('\u0000')) {
-    return failure('invalid', 'This save code has an invalid envelope.');
+    return failure('invalid', DAMAGED_CODE);
   }
 
   const candidate = envelope as Record<string, unknown>;
   if (candidate.magic !== SAVE_CODE_MAGIC || candidate.codec !== SAVE_CODE_CODEC) {
-    return failure('invalid', 'This save code uses an unsupported format.');
+    return failure('invalid', DAMAGED_CODE);
   }
   if (typeof candidate.schemaVersion !== 'number' || !Number.isInteger(candidate.schemaVersion) || candidate.schemaVersion < 1) {
-    return failure('invalid', 'This save code has an invalid schema version.');
+    return failure('invalid', DAMAGED_CODE);
   }
   if (candidate.schemaVersion > CURRENT_SAVE_SCHEMA_VERSION) {
     return failure('future-version', 'This save code was created by a newer version of Darling Blades.');
   }
   if (typeof candidate.checksum !== 'string' || !/^[0-9a-f]{64}$/.test(candidate.checksum)) {
-    return failure('invalid', 'This save code has an invalid checksum field.');
+    return failure('invalid', DAMAGED_CODE);
   }
   if (typeof candidate.payload !== 'string' || candidate.payload.length === 0) {
-    return failure('truncated', 'This save code appears to be truncated. Copy it again and retry.');
+    return failure('truncated', DAMAGED_CODE);
   }
 
   const payload = candidate.payload;
   if (sha256Hex(strToU8(payload)) !== candidate.checksum) {
-    return failure('checksum-failed', 'This save code failed its integrity check. It may have been changed or damaged.');
+    return failure('checksum-failed', DAMAGED_CODE);
   }
 
   let decodedBytes: Uint8Array;
@@ -186,7 +188,7 @@ export function decode(code: string): SaveCodeDecodeResult {
     if (error instanceof DecodedPayloadLimitError) {
       return failure('oversized', 'This save code is too large to import safely.');
     }
-    return failure('invalid', 'This save code contains invalid compressed data.');
+    return failure('invalid', DAMAGED_CODE);
   }
   if (decodedBytes.length > MAX_DECODED_SAVE_BYTES) {
     return failure('oversized', 'This save code is too large to import safely.');
@@ -196,19 +198,19 @@ export function decode(code: string): SaveCodeDecodeResult {
   try {
     raw = JSON.parse(strFromU8(decodedBytes)) as unknown;
   } catch {
-    return failure('malformed-json', 'This save code contains malformed save data.');
+    return failure('malformed-json', DAMAGED_CODE);
   }
   if (hasDangerousKey(raw)) {
-    return failure('prototype-pollution-shaped', 'This save code contains unsafe object keys and cannot be imported.');
+    return failure('prototype-pollution-shaped', DAMAGED_CODE);
   }
-  if (!isPlainObject(raw)) return failure('malformed-json', 'This save code does not contain a save object.');
+  if (!isPlainObject(raw)) return failure('malformed-json', DAMAGED_CODE);
 
   const rawVersion = raw.version;
   if (typeof rawVersion !== 'number' || !Number.isInteger(rawVersion)) {
-    return failure('malformed-json', 'This save code does not contain a valid save version.');
+    return failure('malformed-json', DAMAGED_CODE);
   }
   if (rawVersion !== candidate.schemaVersion) {
-    return failure('invalid', 'This save code has mismatched schema metadata.');
+    return failure('invalid', DAMAGED_CODE);
   }
 
   const now = typeof raw.createdAt === 'number' && Number.isFinite(raw.createdAt) ? raw.createdAt : 0;
@@ -216,13 +218,13 @@ export function decode(code: string): SaveCodeDecodeResult {
   try {
     save = new SaveManager(INERT_STORAGE, now).migrate(raw, now);
   } catch {
-    return failure('invalid', 'This save code does not contain an importable save profile.');
+    return failure('invalid', DAMAGED_CODE);
   }
   if (save.version !== CURRENT_SAVE_SCHEMA_VERSION) {
-    return failure('invalid', 'This save code could not be migrated to the current save format.');
+    return failure('invalid', DAMAGED_CODE);
   }
   if (!hasCompleteSaveShape(save, raw)) {
-    return failure('invalid', 'This save code does not contain an importable save profile.');
+    return failure('invalid', DAMAGED_CODE);
   }
 
   try {
@@ -232,7 +234,7 @@ export function decode(code: string): SaveCodeDecodeResult {
       preview: previewFor(save, candidate.schemaVersion),
     };
   } catch {
-    return failure('invalid', 'This save code does not contain an importable save profile.');
+    return failure('invalid', DAMAGED_CODE);
   }
 }
 

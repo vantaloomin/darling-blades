@@ -24,7 +24,7 @@ import { compactSceneMetrics } from '../platform/compactScenes';
 import { COMPACT } from '../ui/compactLayout';
 import { clipToRoundedRect, compactButton, compactDialog, compactHeader, compactScrim, coverFitImage } from '../ui/compactWidgets';
 import { bindMenuScroll } from '../ui/menuScroll';
-import { compactDeckRows, compactPlayLayout, PLAY_COMPACT } from '../ui/playCompact';
+import { compactDeckRows, compactPlayLayout, draftProgressLabel, noDeckNotice, PLAY_COMPACT, storyProgressLabel } from '../ui/playCompact';
 import { addPortraitArt } from '../ui/portraitArt';
 import { bakeUiIcon } from '../ui/uiIcons';
 import type { Rect } from '../ui/layout';
@@ -243,7 +243,7 @@ export class PlayScene extends Phaser.Scene {
     const blocked = entry.scene === 'Gauntlet' && deck
       ? formatGauntletUnavailableCopy(builderFormatForDeck(deck, this.reserveFormatsEnabled), this.classicRetired)
       : null;
-    const run = entry.scene === 'Gauntlet' ? this.save.gauntlet.run : null;
+    const progress = this.runProgress(entry.scene);
     const plate = this.add.graphics().fillStyle(theme.graphics.panelFill, 1).fillRoundedRect(rect.x, rect.y, rect.width, rect.height, theme.radius.panel);
     if (entry.scene === 'Story') {
       // Story's own still (the Mandate sky, Act 1's backdrop), loaded on demand like the Story scene loads it.
@@ -260,8 +260,7 @@ export class PlayScene extends Phaser.Scene {
       if (art && blocked) art.setAlpha(0.3);
       if (art) clipToRoundedRect(this, rect, theme.radius.panel, [art]);
     }
-    clipToRoundedRect(this, rect, theme.radius.panel, [compactScrim(this, rect, 0.45)]);
-    this.add.graphics()
+    const border = this.add.graphics()
       .lineStyle(theme.control.borderWidth, blocked ? theme.graphics.panelStroke : colorInt(theme.colors.gold), blocked ? theme.alpha.chrome : 0.55)
       .strokeRoundedRect(rect.x, rect.y, rect.width, rect.height, theme.radius.panel);
     const textW = rect.width - 2 * pad;
@@ -274,28 +273,35 @@ export class PlayScene extends Phaser.Scene {
       this.add.image(rect.x + pad + lockSize / 2, reason.y - reason.height + lockSize / 2 + 3, bakeUiIcon(this, 'lock'))
         .setDisplaySize(lockSize, lockSize).setTint(colorInt(theme.colors.danger));
       bottom = reason.y - reason.height - 6;
-    } else if (run) {
-      // A run in progress: the rung it stands on, as a pill.
+    } else if (progress) {
+      // A run in progress: where it stands, as a pill.
       const pillH = 30;
-      const text = this.add.text(0, bottom - pillH / 2, `Rung ${run.rung}`, {
+      const text = this.add.text(0, bottom - pillH / 2, progress, {
         fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, fontStyle: theme.weight.w600, color: theme.colors.gold,
       }).setOrigin(0, 0.5);
       const iconSize = Math.round(type.body * 1.2);
-      const pillW = Math.min(textW, 12 + iconSize + 6 + text.width + 12);
-      ellipsizeText(text, pillW - (12 + iconSize + 6 + 12));
+      // A phone's narrow tile drops the sword, then a text size, before the words are cut.
+      const icon = 12 + iconSize + 6 + text.width + 12 <= textW;
+      const side = icon ? 12 : 9;
+      const lead = icon ? side + iconSize + 6 : side;
+      if (lead + text.width + side > textW) text.setFontSize(type.label);
+      ellipsizeText(text, textW - lead - side);
       this.add.graphics()
         .lineStyle(theme.control.borderWidth, colorInt(theme.colors.gold), 0.9)
-        .strokeRoundedRect(rect.x + pad, bottom - pillH, Math.min(pillW, textW), pillH, pillH / 2);
-      this.add.image(rect.x + pad + 12 + iconSize / 2, bottom - pillH / 2, bakeUiIcon(this, 'sword'))
-        .setDisplaySize(iconSize, iconSize).setTint(colorInt(theme.colors.gold));
-      text.setX(rect.x + pad + 12 + iconSize + 6);
+        .strokeRoundedRect(rect.x + pad, bottom - pillH, lead + text.width + side, pillH, pillH / 2);
+      if (icon) {
+        this.add.image(rect.x + pad + side + iconSize / 2, bottom - pillH / 2, bakeUiIcon(this, 'sword'))
+          .setDisplaySize(iconSize, iconSize).setTint(colorInt(theme.colors.gold));
+      }
+      text.setX(rect.x + pad + lead);
       this.children.bringToTop(text);
       bottom -= pillH + 10;
     }
-    const line = this.add.text(rect.x + pad, bottom, copy.line, {
+    // A run in progress takes the line's place: "Begin a story" over a run reads as if it were gone.
+    const line = progress && !blocked ? null : this.add.text(rect.x + pad, bottom, copy.line, {
       fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.body, wordWrap: { width: textW },
     }).setOrigin(0, 1);
-    const title = this.add.text(rect.x + pad, line.y - line.height - 4, copy.title, {
+    const title = this.add.text(rect.x + pad, line ? line.y - line.height - 4 : bottom, copy.title, {
       fontFamily: theme.fonts.display, fontSize: `${type.h1}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
       wordWrap: { width: textW },
     }).setOrigin(0, 1);
@@ -303,10 +309,28 @@ export class PlayScene extends Phaser.Scene {
     // the h2 size rather than running past the tile's edge.
     if (title.width > textW) title.setFontSize(type.h2);
     if (title.width > textW) ellipsizeText(title, textW);
+    // The dark fade starts as far above the title as the words are tall (on a
+    // short tile, above the tile itself), so the title never sits on bare art.
+    const textTop = title.y - title.height;
+    const fadeFrom = Math.min(0.45, (textTop - (rect.y + rect.height - textTop) - rect.y) / rect.height);
+    const scrim = compactScrim(this, rect, fadeFrom);
+    clipToRoundedRect(this, rect, theme.radius.panel, [scrim]);
+    this.children.moveBelow(scrim, border);
     const zone = this.add.zone(rect.x + rect.width / 2, rect.y + rect.height / 2, rect.width, rect.height)
       .setInteractive({ useHandCursor: true });
     bindTapButton(this, zone, () => this.startPlayEntry(entry.scene, entry.data));
     this.menuTargets.push(zone);
+  }
+
+  /** Where a mode's run in progress stands, for its tile's pill; null with no run. */
+  private runProgress(sceneKey: string): string | null {
+    if (sceneKey === 'Gauntlet') {
+      const run = this.save.gauntlet.run;
+      return run ? `Rung ${run.rung}` : null;
+    }
+    if (sceneKey === 'Story') return this.save.story.activeRun ? storyProgressLabel(this.save.story.activeRun) : null;
+    if (sceneKey === 'Limited') return this.save.limited.activeRun ? draftProgressLabel(this.save.limited.activeRun) : null;
+    return null;
   }
 
   /** A mode tile's art: a scene painting, or the summit rival for Practice. */
@@ -334,11 +358,11 @@ export class PlayScene extends Phaser.Scene {
     if (decks.length === 0) {
       // A fresh save: the free starter is claimed in the Shop.
       const noneYet = save.decks.length === 0;
-      const note = this.add.text(list.x + 2, list.y, noneYet ? 'No deck yet. Claim your free starter first.' : 'No active deck selected.', {
+      const note = this.add.text(list.x + 2, list.y, noneYet ? 'No deck yet. Claim your free deck in the Shop.' : 'No active deck selected.', {
         fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.muted, wordWrap: { width: list.width - 4 },
       });
       const cta = compactButton(this, { x: list.x, y: note.y + note.height + 10, width: list.width, height: COMPACT.touch },
-        noneYet ? 'To Shop' : 'Choose a deck', {
+        noneYet ? 'Open Shop' : 'Choose a deck', {
           variant: 'primary',
           onTap: () => (noneYet ? this.scene.start('Shop', { tab: 'decks' }) : this.scene.start('DeckBuilder')),
         });
@@ -482,12 +506,17 @@ export class PlayScene extends Phaser.Scene {
 
   private startPlayEntry(scene: string, data?: object): void {
     const deck = this.activeDeck();
-    // "Open Decks" opens whichever deck is active when it is pressed, never
+    // "Open decks" opens whichever deck is active when it is pressed, never
     // the one that was active when the notice went up.
     const openDecks = {
-      label: 'Open Decks',
+      label: 'Open decks',
       onTap: () => this.scene.start('DeckBuilder', { deckId: this.activeDeck()?.id }),
     };
+    if (!deck && (scene === 'PracticePicker' || scene === 'Gauntlet')) {
+      const notice = noDeckNotice(this.save);
+      this.showLaunchNotice(notice.message, { label: notice.label, onTap: () => this.scene.start(notice.scene, notice.data) });
+      return;
+    }
     if (scene === 'PracticePicker') {
       const issue = firstDuelLaunchIssue(CARD_DB, this.save, deck);
       if (issue) {
@@ -507,7 +536,7 @@ export class PlayScene extends Phaser.Scene {
       const unavailable = formatGauntletUnavailableCopy(format, this.classicRetired);
       if (unavailable) {
         this.showLaunchNotice(`Cannot start Gauntlet: ${unavailable}`, {
-          label: 'Change Deck',
+          label: 'Change deck',
           onTap: () => this.showDeckSelect(),
         });
         return;

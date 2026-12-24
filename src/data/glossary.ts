@@ -159,7 +159,7 @@ function tierSlotPercent(tier: Rarity): number {
 /** One-line player-facing definitions for the card types. */
 export const CARD_TYPE_DEFINITIONS: Record<CardType, string> = {
   creature: 'A permanent fighter that can attack and block.',
-  charm: 'Cast anytime you have priority, even on the foe\'s turn.',
+  charm: 'Cast whenever you can act, even on the foe\'s turn.',
   ritual: 'Cast only during your own Morning or Afternoon.',
   enchantment: 'A lasting spell that changes a creature or the battlefield.',
   artifact: 'A lasting relic with abilities or ongoing effects.',

@@ -95,7 +95,7 @@ export const DECK_INFO: Record<string, DeckInfo> = {
   // 2026-08-21: live Duat shop SKU pin.
   'theme-sands-of-the-duat': {
     colors: 'W/R',
-    archetype: 'Bastet twinBlades pressure',
+    archetype: 'Fast attackers with Twin Blades',
     plays:
       'Lead with Bastet runners and paired blades, then turn every opening into a fast attack. Rite and Nine Lives keep the pressure coming while Preserve makes the best fallen threat matter again.',
     featured: ['sd-bastet-mistress-of-the-ninth-return', 'sd-war-priestess', 'sd-standard-bearer'],

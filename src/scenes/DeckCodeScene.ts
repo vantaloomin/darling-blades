@@ -9,7 +9,7 @@ import { DECK_CODE_LEVELS, deckCodeOpponent, deckCodeSeatIssue, savedDeckDuelCod
 import { faceCardFor } from '../meta/deckFace';
 import { firstDuelLaunchIssue } from '../meta/duelSetup';
 import { Services } from '../meta/services';
-import { bindTapButton } from '../platform/gestures';
+import { bindTapButton, isTouchDevice, pressVerb } from '../platform/gestures';
 import { bakeUiIcon } from '../ui/uiIcons';
 import { COMPACT } from '../ui/compactLayout';
 import { compactButton, compactHeader, compactSegments, coverFitImage, type CompactButton } from '../ui/compactWidgets';
@@ -163,7 +163,7 @@ export class DeckCodeScene extends Phaser.Scene {
   }
 
   private pasteFromClipboard(): void {
-    const unavailable = 'Paste is not available here. Long-press the field and paste.';
+    const unavailable = `Paste is not available here. ${isTouchDevice() ? 'Long-press the field and paste.' : 'Click the field and press Ctrl+V.'}`;
     if (!navigator.clipboard?.readText) {
       this.setStatus(unavailable, 'danger');
       return;
@@ -183,7 +183,7 @@ export class DeckCodeScene extends Phaser.Scene {
     this.ready = null;
     this.drawPreview(null);
     if (code.length === 0) {
-      this.setStatus('Paste a code someone shared, or tap My decks to duel one of your own.', 'muted');
+      this.setStatus(`Paste a deck code, or ${pressVerb().toLowerCase()} My decks to use one of your own.`, 'muted');
       this.duelButton?.setEnabled(false);
       return;
     }

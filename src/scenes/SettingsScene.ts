@@ -327,6 +327,11 @@ export class SettingsScene extends Phaser.Scene {
         }
         y += this.buildCompactRow(key, list, { x, y, width: layout.rowW, height: 0 }, adapters);
       });
+      if (section.note) {
+        const note = this.compactCaption(x, y + SETTINGS_COMPACT.captionGap, section.note, layout.rowW);
+        list.add(note);
+        y = note.y + note.height + SETTINGS_COMPACT.rowPad;
+      }
     });
     const contentHeight = y;
 
@@ -507,7 +512,7 @@ export class SettingsScene extends Phaser.Scene {
           Services.save.touch();
         }, `Casts spells on a single ${isTouchDevice() ? 'tap' : 'click'} instead of picking the card up.`);
       case 'landDrop':
-        return sw('Confirm land drop', () => settings().confirmLandDrop, () => {
+        return sw('Warn about unplayed land', () => settings().confirmLandDrop, () => {
           settings().confirmLandDrop = !settings().confirmLandDrop;
           Services.save.touch();
         }, 'Ending your turn with a land still unplayed takes a second press.');
@@ -515,9 +520,9 @@ export class SettingsScene extends Phaser.Scene {
         return sw('Auto-skip forced turns', () => settings().autoSkip, () => {
           settings().autoSkip = !settings().autoSkip;
           Services.save.touch();
-        });
+        }, 'Skips steps where you have nothing to do.');
       case 'confirmDestructive':
-        return sw('Confirm destructive actions', () => settings().confirmDestructive, () => {
+        return sw('Ask before deleting or conceding', () => settings().confirmDestructive, () => {
           settings().confirmDestructive = !settings().confirmDestructive;
           Services.save.touch();
         });
@@ -527,7 +532,7 @@ export class SettingsScene extends Phaser.Scene {
           Services.save.touch();
         });
       case 'noBlock':
-        return seg('Confirm no-block', NO_BLOCK_CHIPS, () => settings().confirmNoBlock, (value: ConfirmNoBlockSetting) => {
+        return seg('Ask before you skip blocking', NO_BLOCK_CHIPS, () => settings().confirmNoBlock, (value: ConfirmNoBlockSetting) => {
           settings().confirmNoBlock = value;
           Services.save.touch();
         });
@@ -546,7 +551,7 @@ export class SettingsScene extends Phaser.Scene {
         return seg('Animations', ANIM_CHIPS, () => settings().animations, (value) => {
           settings().animations = value;
           Services.save.touch();
-        }, 'Effect changes apply when you next change screens.');
+        }, 'Fewer effects stops screen shake and softens flashes. Changes apply on the next screen.');
       case 'renderSize': {
         const lite = qualityTier() === 'lite';
         return seg(
