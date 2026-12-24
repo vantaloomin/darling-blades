@@ -581,7 +581,7 @@ export class StoryScene extends Phaser.Scene {
 
   /** A refused meta call is shown, never worked around. */
   private refused(reason: string): void {
-    this.subtitleLine?.setText(reason).setColor(theme.colors.danger);
+    this.subtitleLine?.setText(reason).setColor(theme.colors.danger).setVisible(true);
   }
 
   private subtitleLine: Phaser.GameObjects.Text | null = null;
@@ -1072,7 +1072,7 @@ export class StoryScene extends Phaser.Scene {
       const last = ctx.scene?.lines[ctx.scene.lines.length - 1];
       this.subtitleLine = this.compact.choices(ctx.stage, {
         header: ctx.scene?.title ?? 'Event', subtitle: this.eventLine(run, node), run, speaker,
-        line: last ? storyLineView(last, ctx.heroine) : null, rows, onChoose: choose,
+        line: last ? storyLineView(last, ctx.heroine) : null, lines: ctx.scene?.lines ?? [], heroineId: ctx.heroine, rows, onChoose: choose,
       });
     } else {
       const panel = drawChoicePanel(this, ctx.stage, speaker, `Run gold ${run.gold} · Run deck ${cardCount(run.deck.length)}`, rows, choose);

@@ -42,6 +42,9 @@ export const MAP_KEY_TITLE = 'Map Key';
 export const MAP_KEY_NOTE = 'Stops marked Next are where you can go now. Hover or tap any stop to read it in the side panel.';
 export const MAP_KEY_CLOSE = 'Got It';
 
+/** The stakes, said where a run is chosen and where the map is explained. */
+export const RUN_STAKES = 'Lose one duel and the run ends.';
+
 /**
  * Where a stop the player is only looking at (hovered, or tapped off the
  * route) stands, ahead of its summary in the map's panel. Next stops need no
@@ -78,16 +81,23 @@ export function unlockLines(p: StoryUnlockProgress): { condition: string; progre
   }
   const who = shortName(p.predecessor);
   const clears = p.winsNeeded === 1 ? `Clear Act 1 with ${who}` : `Clear Act 1 ${p.winsNeeded} times with ${who}`;
-  const runs = `${p.runsNeeded} of her runs reach ${RUN_COUNT_FIGHTS} fights`;
   return {
-    condition: `${clears}, or let ${runs}.`,
+    condition: `${clears}, or reach ${RUN_COUNT_FIGHTS} fights in ${p.runsNeeded} ${who} runs.`,
     progress: `${p.runs} of ${p.runsNeeded} runs`,
   };
 }
 
+/** The same condition as one line that names who it opens, for the predecessor's own panel. */
+export function unlockSentence(p: StoryUnlockProgress): string {
+  const { condition } = unlockLines(p);
+  if (!condition) return '';
+  const ask = `${condition.charAt(0).toLowerCase()}${condition.slice(1, -1)}`;
+  return `To unlock ${shortName(p.character)}: ${ask} (${p.runs} of ${p.runsNeeded} done).`;
+}
+
 /** An open heroine's record line: Act 1 clears and counted runs. */
 export function recordLine(wins: number, runs: number): string {
-  return `Act 1 clears ${wins} · Runs counted ${runs}`;
+  return `Act 1 clears: ${wins} · Runs with ${RUN_COUNT_FIGHTS} fights: ${runs}`;
 }
 
 /** "Act 1", or "Loop 3" once the run has gone on into endless. */
@@ -119,7 +129,7 @@ export const STORY_SELECT_MODES: readonly { mode: StorySelectMode; label: string
 ];
 
 /** Endless's top bar line (N-38). */
-export const ENDLESS_SUBTITLE = 'Short maps and stronger claimants, until a loss';
+export const ENDLESS_SUBTITLE = 'Short maps and stronger rivals. One loss ends the run.';
 
 /** The endless screen's seed heading and what it means (E5, E6). */
 export function endlessSeedCopy(daily: boolean, dateKey: string): { heading: string; note: string } {
@@ -132,13 +142,16 @@ export function endlessSeedCopy(daily: boolean, dateKey: string): { heading: str
   };
 }
 
-/** What an endless run from the menu starts with (E3) and what it never pays (E4). */
+/** What an endless run from the menu starts with (E3). */
 export function endlessStartNote(picks: number, gold: number): string {
-  return `You start with the starter deck, ${picks} card picks and ${gold} run gold. You don't keep a card at the end of an endless run.`;
+  return `You start with the starter deck, ${picks} card picks and ${gold} run gold.`;
 }
 
+/** What an endless run never pays (E4). */
+export const ENDLESS_NO_KEEP_NOTE = "You don't keep a card after an Endless run.";
+
 /** The act-clear summary's offer to go on (P9). */
-export const ENDLESS_GO_ON_NOTE = 'Or continue into endless: short maps, each ending at a claimant, until you lose a duel. Your run deck and gold carry over.';
+export const ENDLESS_GO_ON_NOTE = 'You can go on to Endless: short maps, each ending in a boss duel. Your run deck and gold carry over. One loss ends the run.';
 
 /**
  * A loop's title card (E7): the loop and its claimant, plus what she starts

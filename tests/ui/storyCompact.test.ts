@@ -4,8 +4,8 @@ import { SCREEN_FIXTURES } from '../../src/platform/screenFixtures';
 import { resolveScreenMetrics } from '../../src/platform/screenMetrics';
 import { generateStoryMap } from '../../src/meta/story/storyMap';
 import { storyActByNumber } from '../../src/meta/story/storyState';
-import type { Rect } from '../../src/ui/layout';
-import { storyCardRow, storyMapPlan, storySceneLayout, storyScreenLayout, storyTiles } from '../../src/ui/storyCompact';
+import { GAP_FLOORS, inactiveGap, type Rect } from '../../src/ui/layout';
+import { storyCardRow, storyMapColumn, storyMapPlan, storySceneLayout, storyScreenLayout, storyTiles } from '../../src/ui/storyCompact';
 
 const landscape = [
   ...SCREEN_FIXTURES.filter((f) => f.viewportWidth > f.viewportHeight).map((f) => ({ name: f.name, content: resolveScreenMetrics(f).content })),
@@ -49,6 +49,21 @@ describe('the compact Story screens (frames N-31 to N-37)', () => {
         for (const a of hits) for (const b of hits) if (a !== b) expect(overlap(a.rect, b.rect), `${name} seed ${seed}`).toBe(false);
         for (const a of hits) for (const b of hits) if (a.floor < b.floor) expect(a.x, name).toBeLessThan(b.x);
       }
+    }
+  });
+
+  it('keeps Abandon run a destructive gap clear of every other map button, and leaves the stop in view room for its words', () => {
+    for (const { name, content } of landscape) {
+      const col = storyScreenLayout(content).column;
+      const { body, abandon, viewDeck, mapKey } = storyMapColumn(col);
+      for (const other of [viewDeck, mapKey, col.foot]) {
+        const gap = inactiveGap(abandon, other);
+        expect(!gap.intersects && gap.gap >= GAP_FLOORS.destructive, name).toBe(true);
+      }
+      const all = [body, abandon, viewDeck, mapKey, col.foot];
+      for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) expect(overlap(a, b), name).toBe(false);
+      // An eyebrow, the stop's name and two lines about it, at standard text.
+      expect(body.height, name).toBeGreaterThanOrEqual(90);
     }
   });
 
