@@ -398,6 +398,10 @@ const DESKTOP_FX: DuelStageFx = {
 const TARGET_SNAP_R = 60;
 /** How long the board shows the spell or Duty that ended the duel before the result opens. */
 const RESULT_HOLD_MS = 700;
+/** The result opens where the duel's main button was, so a press meant for that one is let go. */
+const RESULT_BUTTONS_DEAF_MS = 400;
+/** A pasted deck without a name, as the result calls it. */
+const SHARED_DECK_RIVAL = 'the shared deck';
 const CHOOSE_TARGET_FIRST = 'Choose a target first.';
 const LEAVING_COUNTS_AS_LOSS = 'Closing the game counts as a loss.';
 const CARRY_HINT = 'Click the board to play this card. Click your hand to put it back.';
@@ -4416,9 +4420,10 @@ export class DuelScene extends Phaser.Scene {
         const outcome = duelOutcome(e.winner, HUMAN);
         this.drawnResult = outcome.drawn;
         if (this.replayMode) this.completeReplayPlayback();
-        else if (batch.length > 0 && e.reason !== 'concede' && this.motionLevel() !== 'off') {
-          // A spell or Duty ended it: the board shows the hit first. After a
-          // combat sequence the strikes have already played, and the end comes with no batch.
+        else if (batch.length > 0 && e.reason !== 'concede' && (this.motionLevel() !== 'off' || this.shownCard)) {
+          // A spell or Duty ended it: the board shows the hit first, and the
+          // opponent's card is read out even with motion off. After a combat
+          // sequence the strikes have already played, and the end comes with no batch.
           this.holdResult(() => this.showResults(outcome.won, e.reason));
         } else this.showResults(outcome.won, e.reason);
         break;
@@ -7130,7 +7135,7 @@ export class DuelScene extends Phaser.Scene {
       return {
         panel: {
           kind: 'combat', heading: 'Your combat', face: null, rows,
-          forecast: declared.length > 0 ? { text: `${unblockedDamage(st, CARD_DB, declared)} damage if unblocked`, danger: false } : null,
+          forecast: declared.length > 0 ? { text: `${unblockedDamage(this.duel, CARD_DB, declared)} damage if unblocked`, danger: false } : null,
           title: eligibleAttackers(st, CARD_DB, HUMAN).length > 0 ? 'Tap a creature to attack.' : 'Nothing can attack.',
         },
         foot: {
@@ -7797,7 +7802,7 @@ export class DuelScene extends Phaser.Scene {
         const label = attackButtonLabel(declared);
         showButton(label);
         if (declared.length === 0 || this.phone) break; // the phone's combat panel says the damage
-        const damage = `${unblockedDamage(this.duel.state, CARD_DB, declared)} damage`;
+        const damage = `${unblockedDamage(this.duel, CARD_DB, declared)} damage`;
         showButton(`${label}\n${damage}`);
         if (this.hud.button.getWrappedText().length > 2) {
           // At the largest text the circle holds the label alone; the board's combat line says the damage.
@@ -12608,6 +12613,12 @@ export class DuelScene extends Phaser.Scene {
     primary: { label: string; onTap: () => void };
     leave: () => void;
   }): void {
+    const openedAt = this.time.now;
+    const meant = (button: { label: string; onTap: () => void }): { label: string; onTap: () => void } => ({
+      label: button.label,
+      onTap: () => { if (this.time.now - openedAt >= RESULT_BUTTONS_DEAF_MS) button.onTap(); },
+    });
+    opts = { ...opts, left: opts.left && meant(opts.left), primary: meant(opts.primary) };
     const { outcome, face, shade, lead, how } = this.resultStory(opts.won, opts.reason);
     const lines = [how, ...(opts.lines ?? [])];
     const news = firstWinPackLine(Services.save.data, opts.won);
@@ -12662,15 +12673,20 @@ export class DuelScene extends Phaser.Scene {
     return {
       outcome, face, shade,
       lead: conceded ? concededCopy(turn) : resultMatchupCopy({ won, drawn }, this.resultRivalName(), turn),
-      how: conceded ? '' : resultReasonCopy(won, reason, drawn),
+      how: conceded ? '' : `${resultReasonCopy(won, reason, drawn)}${drawn && this.isRunDuel() ? ' A draw counts as a loss.' : ''}`,
     };
+  }
+
+  /** A duel of a run, where a loss costs more than the duel. */
+  private isRunDuel(): boolean {
+    return this.story !== null || this.limited !== null || this.gauntletRung !== null;
   }
 
   /** The rival as the result names it; null for the unnamed difficulty AI. */
   private resultRivalName(): string | null {
     const name = this.opponentName();
     if (name === undefined) return null;
-    return this.codeDuel?.name === DECK_CODE_OPPONENT_NAME ? 'the shared deck' : shortCardName(name);
+    return this.codeDuel?.name === DECK_CODE_OPPONENT_NAME ? SHARED_DECK_RIVAL : shortCardName(name);
   }
 
   /** Rendering only, shared with the dev fixture; reward/save work stays with showResults. */

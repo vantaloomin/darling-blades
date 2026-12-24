@@ -3,7 +3,7 @@ import type { Action } from '../../src/engine/actions';
 import type { GameEvent } from '../../src/engine/events';
 import { compelledAttackers, validateAttackers } from '../../src/engine/combat/legality';
 import { Game } from '../../src/engine/Game';
-import type { CardDb, CardDef, EffectOp, TargetRef } from '../../src/engine/types';
+import type { CardDb, CardDef, EffectOp, Permanent, TargetRef } from '../../src/engine/types';
 import {
   OPPONENT_RESERVE_CLEARANCE,
   TARGET_ARROW_HEAD_LENGTH,
@@ -401,24 +401,36 @@ describe('Rage at the attack declaration', () => {
 });
 
 describe('the damage an attack would deal', () => {
-  const state = makeTestState({
-    battlefield: [
-      { iid: 1, cardId: 'bear', controller: 0, plusOneCounters: 2 },
-      { iid: 2, cardId: 'ds_bear', controller: 0 },
-      { iid: 3, cardId: 'bear', controller: 1 },
-    ],
-  });
+  const db: CardDb = {
+    ...TEST_DB,
+    rallier: { ...TEST_DB.bear, id: 'rallier', abilities: [{ when: 'attacks', ops: [{ op: 'boost', p: 1, t: 0, scope: 'allYours' }] }] },
+    lightning: { ...TEST_DB.bear, id: 'lightning', abilities: [{ when: 'attacks', ops: [{ op: 'damage', n: 1, to: 'opponent' }] }] },
+  };
+  const attackWith = (cards: Partial<Permanent>[], fogThisTurn = false): Game => Game.restore({
+    ...makeTestState({ battlefield: [...cards.map((card, i) => ({ iid: i + 1, controller: 0 as const, ...card })), { iid: 9, cardId: 'bear', controller: 1 }] }),
+    step: 'combat',
+    awaiting: { player: 0, kind: 'declareAttackers' },
+    fogThisTurn,
+  }, db);
 
   it('is what the engine takes from the opponent when nothing blocks', () => {
+    const game = attackWith([{ cardId: 'bear', plusOneCounters: 2 }, { cardId: 'ds_bear' }]);
     // Marks count, and Twin Blades hits in both steps.
-    expect(unblockedDamage(state, TEST_DB, [1])).toBe(4);
-    expect(unblockedDamage(state, TEST_DB, [2])).toBe(4);
-    expect(unblockedDamage(state, TEST_DB, [1, 2])).toBe(8);
-    expect(state.combat, 'the forecast leaves the duel alone').toBeNull();
+    expect(unblockedDamage(game, db, [1])).toBe(4);
+    expect(unblockedDamage(game, db, [2])).toBe(4);
+    expect(unblockedDamage(game, db, [1, 2])).toBe(8);
+    expect(game.state.combat, 'the forecast leaves the duel alone').toBeNull();
+  });
+
+  it('counts what the attack itself sets off', () => {
+    const game = attackWith([{ cardId: 'rallier' }, { cardId: 'bear' }, { cardId: 'lightning' }]);
+    expect(unblockedDamage(game, db, [2])).toBe(2);
+    expect(unblockedDamage(game, db, [1, 2])).toBe(6);
+    expect(unblockedDamage(game, db, [2, 3])).toBe(5);
   });
 
   it('is 0 on a turn when combat damage is prevented', () => {
-    expect(unblockedDamage({ ...state, fogThisTurn: true }, TEST_DB, [1, 2])).toBe(0);
+    expect(unblockedDamage(attackWith([{ cardId: 'bear' }], true), db, [1])).toBe(0);
   });
 });
 

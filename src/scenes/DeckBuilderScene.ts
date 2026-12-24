@@ -4056,7 +4056,8 @@ export class DeckBuilderScene extends Phaser.Scene {
       return;
     }
     const capFor = (id: string): number => Math.min(this.copyLimit(), ownedCount(save, id));
-    const addableFor = (index: number): number => capFor(pool[index].id) - this.countIn(this.deck, pool[index].id);
+    const addableFor = (index: number): number =>
+      this.poolBlock(pool[index].id) ? 0 : capFor(pool[index].id) - this.countIn(this.deck, pool[index].id);
     const list = this.add.container(0, pane.y);
     layer.add(list);
     const rows: (Phaser.GameObjects.Container | null)[] = Array.from({ length: Math.ceil(pool.length / grid.columns) }, () => null);

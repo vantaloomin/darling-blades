@@ -1,8 +1,9 @@
 /**
  * The free Base Set pack for a new player's first win. The starting gold and a
  * first win do not add up to a pack, so the win brings one: `save.firstWinPack`
- * goes from `locked` to `ready` with the first win in any mode, and to
- * `opened` when the player opens it in the Shop.
+ * goes from `locked` to `ready` with the first recorded win (every mode but
+ * Duel any Deck, which records none), and to `opened` when the player opens it
+ * in the Shop.
  */
 import type { RngState } from '../engine/rng';
 import type { CardDb } from '../engine/types';

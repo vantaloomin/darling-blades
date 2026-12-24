@@ -8,7 +8,8 @@ import { activatedBlockers, reasonUncastable, type Action } from '../engine/acti
 import { previewCombat } from '../engine/combat/damage';
 import { compelledAttackers } from '../engine/combat/legality';
 import type { GameEvent } from '../engine/events';
-import type { ActivatedDef, CardDb, CardDef, CombatState, GameState, PlayerId, TargetRef } from '../engine/types';
+import type { Game } from '../engine/Game';
+import type { ActivatedDef, CardDb, CardDef, GameState, PlayerId, TargetRef } from '../engine/types';
 import { activatedAbilitiesOf, def, markCostOf, opponentOf } from '../engine/types';
 import { BOOST_CHIP_LABEL, cueIn, tileChipLabel, type BoardCueState, type CueContext, type TileChipInput } from './boardCuePresentation';
 import { foreseeRank } from './duelCompact';
@@ -545,10 +546,20 @@ export function attackButtonLabel(declared: readonly number[]): string {
   return declared.length > 0 ? `Attack (${declared.length})` : 'Skip combat';
 }
 
-/** The life the defender loses if these attack and nothing blocks, played out by the engine's own combat. */
-export function unblockedDamage(state: GameState, db: CardDb, attackers: readonly number[]): number {
-  const combat: CombatState = { attackers: [...attackers], blocks: [], damagePrevented: false, phase: 'attackersDeclared' };
-  return Math.max(0, -previewCombat({ ...state, combat }, db, []).lifeDelta[opponentOf(state.activePlayer)]);
+/**
+ * The life the defender loses if these attack and nothing blocks. The attack is
+ * declared on a copy of the duel, so what triggers on it ("Whenever this
+ * attacks") counts, and the strikes are the engine's own preview.
+ */
+export function unblockedDamage(game: Game, db: CardDb, attackers: readonly number[]): number {
+  const trial = game.clone();
+  const attacker = trial.state.activePlayer;
+  const defender = opponentOf(attacker);
+  const before = trial.state.players[defender].life;
+  trial.submit(attacker, { type: 'declareAttackers', attackers: [...attackers] });
+  const after = trial.state;
+  const strikes = after.combat && after.winner === null ? previewCombat(after, db, []).lifeDelta[defender] : 0;
+  return Math.max(0, before - after.players[defender].life - strikes);
 }
 
 /**
@@ -659,7 +670,7 @@ export function phaseSkippedNotice(step: 'main1' | 'main2'): string {
 /** The keys a Duel answers to, for its menu. */
 export const DUEL_KEYS: readonly { readonly keys: string; readonly does: string }[] = [
   { keys: 'Space or Enter', does: 'Press the main button, or pick the marked target' },
-  { keys: 'Space', does: "Keep the opponent's card open, on their turn" },
+  { keys: 'Space', does: "Keep the opponent's card open, while nothing is asked of you" },
   { keys: 'Arrows', does: 'Mark a target or a choice' },
   { keys: 'Backspace', does: 'Undo a target' },
   { keys: 'Esc', does: 'Cancel, close or open this menu' },

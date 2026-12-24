@@ -5,6 +5,7 @@ import { Sfx } from '../audio/sfx';
 import { ECONOMY } from '../config/rules';
 import { CARD_DB } from '../data/catalog';
 import { draftPersonaById } from '../data/draftPersonas';
+import { PLAYSET } from '../meta/Collection';
 import { LIMITED_DECK_SIZE } from '../meta/DeckStorage';
 import {
   clampLimitedSeed,
@@ -417,7 +418,7 @@ export class LimitedScene extends Phaser.Scene {
     const price = formatGold(ECONOMY.premiumDraftEntry);
     this.premiumPrompt = compactDialog(this, {
       title: 'Start a Premium Draft?',
-      message: `It costs ${price}. When the draft ends, you keep every card you picked. It pays no gold.`,
+      message: `It costs ${price}. When the draft ends, you keep the cards you picked. Plain copies past ${PLAYSET} are sold for gold. Winning pays no gold.`,
       secondary: { label: 'Cancel', onTap: (close) => close() },
       primary: { label: `Pay ${price}`, onTap: (close) => { close(); this.startPremium(); } },
       dismissal: 'dismissible',

@@ -433,7 +433,8 @@ export class StoryCompact {
     const { type, desktop } = this;
     const tight = !desktop && body.height < 12 * type.body;
     const [nameSize, longNameSize] = desktop ? [type.h1, type.h2] : tight ? [type.body, type.label] : [type.h2, type.body];
-    const terms = cardGlossaryEntries(card).map((term) => `${term.name}: ${term.reminder}${/[.!?]$/.test(term.reminder) ? '' : '.'}`);
+    const reminders = Services.save.data.settings.keywordReminders;
+    const terms = (reminders ? cardGlossaryEntries(card) : []).map((term) => `${term.name}: ${term.reminder}${/[.!?]$/.test(term.reminder) ? '' : '.'}`);
     const rules = rulesText(card);
     const copy = faceShown && terms.length ? terms : rules ? [rules] : [];
     // Over a tile the keywords are explained too, where that keeps the rules from scrolling.
