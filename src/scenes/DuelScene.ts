@@ -12573,7 +12573,7 @@ export class DuelScene extends Phaser.Scene {
       const toDraft = (): void => { this.scene.start('Limited'); };
       this.showPhoneResults({
         won,
-        headline: reward.runOver ? 'LIMITED COMPLETE' : won ? 'MATCH WON' : 'MATCH LOST',
+        headline: reward.runOver ? 'DRAFT COMPLETE' : won ? 'MATCH WON' : 'MATCH LOST',
         lines: [`Record ${reward.wins}-${reward.losses}`, resultReasonCopy(won, reason, this.drawnResult)],
         gold: this.rewardLine(reward.gold + streak.gold, reward.firstWinBonus, streak.advanced ? streak.count : 0, complete),
         breakdown: rewardBreakdown({
@@ -12606,7 +12606,7 @@ export class DuelScene extends Phaser.Scene {
     const c = shell.container;
     const reasonCopy = resultReasonCopy(won, reason, this.drawnResult);
 
-    const headline = reward.runOver ? 'LIMITED COMPLETE' : won ? 'MATCH WON' : 'MATCH LOST';
+    const headline = reward.runOver ? 'DRAFT COMPLETE' : won ? 'MATCH WON' : 'MATCH LOST';
     c.add(
       this.add
         .text(640, 268, headline, {

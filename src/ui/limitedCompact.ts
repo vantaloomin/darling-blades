@@ -6,13 +6,13 @@
  * next rival's portrait beside its status while matches are being played),
  * and the draft records, scrolling, under them. The command column: New Run
  * with the Premium Draft entry as a card and Free Draft as the gold foot; with
- * a run active both entries are shown off and the foot is Retire run beside
- * Continue. One composition serves the phone and the desktop: sizes are
+ * a run active both entries are shown off, the foot is Continue, and Retire run
+ * sits over it on its own row. One composition serves the phone and the desktop: sizes are
  * compact design px inside the content box.
  */
 
 import { COMPACT, compactShell, type CompactShell } from './compactLayout';
-import type { Rect } from './layout';
+import { GAP_FLOORS, type Rect } from './layout';
 
 export const LIMITED_COMPACT = {
   /** A panel's inner inset. */
@@ -23,10 +23,6 @@ export const LIMITED_COMPACT = {
   /** A record row and the gap under it. */
   get rowH(): number { return COMPACT.touch; },
   rowGap: 4,
-  /** Retire run's share of the foot beside Continue (the mock's 104 of 230). */
-  retireShare: 0.45,
-  /** The Premium Draft card's floor. */
-  premiumMinH: 96,
 } as const;
 
 export interface LimitedHubLayout {
@@ -43,10 +39,10 @@ export interface LimitedHubLayout {
   records: Rect;
   /** The command column. */
   column: Rect;
-  /** The column's foot: one gold action, or Retire and Continue side by side. */
+  /** The column's foot: the screen's one gold action. */
   foot: Rect;
+  /** Retire run, over the foot by the destructive gap. */
   retire: Rect;
-  next: Rect;
 }
 
 /**
@@ -74,8 +70,6 @@ export function limitedHubLayout(content: Rect, introH: number, runTextH: number
   const recordsTop = run.y + runH + COMPACT.gap;
   const records = { x: main.x, y: recordsTop, width: main.width, height: Math.max(0, main.y + main.height - recordsTop) };
   const foot = shell.primary?.visual ?? { x: column.x, y: column.y + column.height - COMPACT.primaryH, width: column.width, height: COMPACT.primaryH };
-  const retireW = Math.round(foot.width * L.retireShare);
-  const retire = { ...foot, width: retireW };
-  const next = { ...foot, x: foot.x + retireW + COMPACT.gap, width: foot.width - retireW - COMPACT.gap };
-  return { shell, intro, run, portrait: pic, runText, records, column, foot, retire, next };
+  const retire = { ...foot, y: foot.y - GAP_FLOORS.destructive - COMPACT.touch, height: COMPACT.touch };
+  return { shell, intro, run, portrait: pic, runText, records, column, foot, retire };
 }
