@@ -496,8 +496,9 @@ export function dailyQuestsMovedSince(
 ): (DailyQuestStatus & { before: number })[] {
   return dailyQuestStatuses(save, today).flatMap((quest) => {
     // A new day deals the quests afresh, so an earlier count can be the larger one.
-    const then = before.get(quest.id) ?? 0;
-    return quest.progress === then ? [] : [{ ...quest, before: then < quest.progress ? then : 0 }];
+    const counted = before.get(quest.id) ?? 0;
+    const then = counted <= quest.progress ? counted : 0;
+    return quest.progress === then ? [] : [{ ...quest, before: then }];
   });
 }
 

@@ -215,7 +215,7 @@ describe('daily quests', () => {
   it('counts from nothing when midnight dealt the quests again during the duel', () => {
     const save = setDailyQuests(['finish-two', 'win-one', 'deal-damage-20']);
     save.daily.quests[0].progress = 1;
-    const moved = dailyQuestsMovedSince(save, new Map([['finish-two', 2]]), '2026-07-08');
+    const moved = dailyQuestsMovedSince(save, new Map([['finish-two', 2], ['deal-damage-20', 12]]), '2026-07-08');
     expect(moved).toMatchObject([{ id: 'finish-two', before: 0, progress: 1 }]);
   });
 
