@@ -363,13 +363,29 @@ export const CARD_TRAVEL_MOTION = {
   drawToHand: { duration: 280, ease: 'Quad.easeOut', destinationPreviewAlpha: 0.42 },
   playToStation: { duration: 420, ease: 'Cubic.easeOut' },
   playerStationHold: 300,
-  opponentStationHold: 500,
   stationToBattlefield: { duration: 420, ease: 'Cubic.easeInOut' },
   arrivalFade: { duration: 120, ease: 'Quad.easeIn' },
   skimToGraveyard: { duration: 540, ease: 'Cubic.easeInOut' },
   severToPile: { duration: 540, ease: 'Cubic.easeInOut' },
   batch: { maxAnimatedCards: 3, staggerMs: 70 },
 } as const;
+
+/** The opponent's turn never leaves the screen still for longer than this unless the player asks (M14). */
+export const OPPONENT_STILL_MAX_MS = 1500;
+
+/** A card with no rules text stays up for `baseMs`, and each letter of rules text adds reading time. */
+const OPPONENT_CARD_HOLD = { baseMs: 500, msPerLetter: 20, maxMs: OPPONENT_STILL_MAX_MS - 100 } as const;
+
+/**
+ * How long a card the opponent plays stays up by itself. One that travels was
+ * already in sight on the way; one that appears in place (reduced or no
+ * motion) stays up that much longer.
+ */
+export function opponentCardHoldMs(rules: string, travels: boolean): number {
+  const { baseMs, msPerLetter, maxMs } = OPPONENT_CARD_HOLD;
+  const inPlace = travels ? 0 : CARD_TRAVEL_MOTION.playToStation.duration;
+  return Math.min(maxMs, baseMs + inPlace + rules.length * msPerLetter);
+}
 
 /** Hold-to-confirm progress stays inside the action that owns the choice. */
 export const SHARD_HOLD_BUTTON_PROGRESS = {
@@ -643,6 +659,7 @@ export function phaseSkippedNotice(step: 'main1' | 'main2'): string {
 /** The keys a Duel answers to, for its menu. */
 export const DUEL_KEYS: readonly { readonly keys: string; readonly does: string }[] = [
   { keys: 'Space or Enter', does: 'Press the main button, or pick the marked target' },
+  { keys: 'Space', does: "Keep the opponent's card open, on their turn" },
   { keys: 'Arrows', does: 'Mark a target or a choice' },
   { keys: 'Backspace', does: 'Undo a target' },
   { keys: 'Esc', does: 'Cancel, close or open this menu' },

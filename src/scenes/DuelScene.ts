@@ -215,6 +215,7 @@ import {
   LAND_DROP_CONFIRM_LABEL,
   LAND_DROP_NOTICE,
   isFreshConfirmPress,
+  opponentCardHoldMs,
   orderedGraveyardSlots,
   shouldArmLandDrop,
   targetArrowShaftEnd,
@@ -461,6 +462,15 @@ const HAND_SPAN_MOUSE = 760;
 const HAND_SPAN_TOUCH = 900;
 /** The canvas line the hand's middle card stands on; every card's cost strip stays above the floor. */
 const HAND_FLOOR_Y = 712;
+
+/** The opponent's card on screen: `leave` moves it off, and `kept` says the player opened it to read. */
+interface ShownOpponentCard {
+  cardId: string;
+  view: CardView;
+  leave: () => void;
+  kept: boolean;
+  timer: Phaser.Time.TimerEvent;
+}
 
 interface PlayReveal {
   cardId: string;
@@ -844,8 +854,8 @@ export class DuelScene extends Phaser.Scene {
   private noBlockArmTimer: Phaser.Time.TimerEvent | null = null;
   /** Clear the no-block arm when a decision kind changes, before stale input can land. */
   private lastAwaitingKind: string | null = null;
-  /** The off-motion fallback still briefly reveals opponent casts. */
-  private oppCastReveal?: Phaser.GameObjects.Container;
+  /** The opponent's card on screen. The AI, the auto-passes and a replay wait until it leaves. */
+  private shownCard: ShownOpponentCard | null = null;
   private pendingPlayReveals: PlayReveal[] = [];
   private humanPlayOrigin: { cardId: string; source: { x: number; y: number; scale: number; angle: number } } | null = null;
   private playRevealGhosts = new Set<CardView>();
@@ -1062,6 +1072,7 @@ export class DuelScene extends Phaser.Scene {
     this.boardTargets = new Map();
     this.reservePositions = new Map();
     this.pendingPlayReveals = [];
+    this.shownCard = null;
     this.humanPlayOrigin = null;
     this.humanLandStyle = null;
     this.playRevealGhosts = new Set();
@@ -2906,11 +2917,17 @@ export class DuelScene extends Phaser.Scene {
   private stepReplayAction(): void {
     if (!this.replayMode || this.replayOutcome) return;
     this.setReplayPlaying(false);
+    this.closeInspect();
     this.replayAdvance();
   }
 
   private replayDelay(): number {
-    return 850 / (this.showcase?.speed ?? this.replaySpeed);
+    return 850 / this.playbackSpeed();
+  }
+
+  /** How many times faster than a live duel this one plays. */
+  private playbackSpeed(): number {
+    return this.showcase?.speed ?? (this.replayMode ? this.replaySpeed : 1);
   }
 
   private scheduleReplayAction(delay = this.replayDelay()): void {
@@ -2918,7 +2935,8 @@ export class DuelScene extends Phaser.Scene {
     if (this.replayTimer) return;
     this.replayTimer = this.time.delayedCall(delay, () => {
       this.replayTimer = null;
-      this.replayAdvance();
+      if (this.shownCard) this.scheduleReplayAction(100);
+      else this.replayAdvance();
     });
   }
 
@@ -3809,7 +3827,7 @@ export class DuelScene extends Phaser.Scene {
     this.act(best);
   }
 
-  private maybeRunAI(): void {
+  private maybeRunAI(delay = 400): void {
     if (this.a11yFixture) return;
     if (this.replayMode || this.ended) return;
     if (this.animatingCombat) return; // wait out a combat sequence; finishStep resumes us
@@ -3821,13 +3839,14 @@ export class DuelScene extends Phaser.Scene {
     this.undoSnapshot = null; // priority has left you — the local Undo is no longer valid
     this.undoBlocked = null;
     if (this.aiTimer) return;
-    this.aiTimer = this.time.delayedCall(400, () => {
+    this.aiTimer = this.time.delayedCall(delay, () => {
       this.aiTimer = null;
       if (this.ended || this.animatingCombat) return;
       // The Mandate's seal lands before the AI acts again (owner, 2.0.1), so
-      // a claim isn't lost under the next spell. Check again shortly.
-      if (this.mandateSeal?.flying) {
-        this.maybeRunAI();
+      // a claim isn't lost under the next spell, and the last card it played
+      // leaves the screen first. Check again shortly.
+      if (this.mandateSeal?.flying || this.shownCard) {
+        this.maybeRunAI(100);
         return;
       }
       const aw = this.duel.awaiting;
@@ -3861,6 +3880,7 @@ export class DuelScene extends Phaser.Scene {
     if (this.ended) return;
     if (this.animatingCombat) return; // hold until the combat sequence finishes
     if (this.autoSkipTimer) return; // a hop is already scheduled
+    if (this.shownCard) return; // resumes when the card leaves
     if (this.overlay || this.inspect || this.pendingCasts || this.carry || this.landFan || this.pauseOverlay || this.zoneModal) return;
     const a = this.duel.awaiting;
     if (!('player' in a) || a.player !== HUMAN) return;
@@ -3868,7 +3888,7 @@ export class DuelScene extends Phaser.Scene {
     if (!forcedAction(this.duel.instanceState, CARD_DB, HUMAN)) return;
     this.autoSkipTimer = this.time.delayedCall(300, () => {
       this.autoSkipTimer = null;
-      if (this.ended) return;
+      if (this.ended || this.shownCard) return;
       if (this.empowerChooser || this.gravePicker) return;
       if (this.overlay || this.inspect || this.pendingCasts || this.carry || this.landFan || this.pauseOverlay || this.zoneModal) return;
       const awaiting = this.duel.awaiting;
@@ -3961,7 +3981,7 @@ export class DuelScene extends Phaser.Scene {
       return;
     }
     if (this.animatingCombat) return; // paused during a combat sequence; finishStep resumes
-    if (this.endTurnTimer) return; // a hop is already scheduled
+    if (this.endTurnTimer || this.shownCard) return; // a hop is already scheduled, or waits for the card to leave
     // Turn handed to the opponent — end-turn is complete.
     if (this.duel.state.activePlayer !== HUMAN) {
       this.endingTurn = false;
@@ -3973,7 +3993,7 @@ export class DuelScene extends Phaser.Scene {
     if (!this.endTurnPassAction()) return; // pause at a decision needing real input
     this.endTurnTimer = this.time.delayedCall(180, () => {
       this.endTurnTimer = null;
-      if (this.empowerChooser || this.gravePicker) return;
+      if (this.empowerChooser || this.gravePicker || this.shownCard) return;
       if (!this.endingTurn || this.ended) {
         this.endingTurn = false;
         return;
@@ -4837,9 +4857,7 @@ export class DuelScene extends Phaser.Scene {
       (opponent
         ? { x: this.L.oppPiles.x, y: this.L.oppPiles.handY, scale: 0.25, angle: 0 }
         : { x: this.fx.handSource.x, y: this.phone ? this.fx.handSource.y : 24, scale: this.fx.handSource.scale, angle: 0 });
-    const station = opponent
-      ? { x: this.fx.centerX, y: this.fx.oppStation.y, scale: this.fx.oppStation.scale, pause: CARD_TRAVEL_MOTION.opponentStationHold }
-      : { x: this.fx.centerX, y: this.fx.myStation.y, scale: this.fx.myStation.scale, pause: CARD_TRAVEL_MOTION.playerStationHold };
+    const station = { x: this.fx.centerX, ...(opponent ? this.fx.oppStation : this.fx.myStation) };
     const destination = this.revealDestination(reveal);
     const ghost = new CardView(this, source.x, source.y)
       .setScale(source.scale)
@@ -4870,6 +4888,7 @@ export class DuelScene extends Phaser.Scene {
     };
     const morph = (): void => {
       if (!ghost.active) return;
+      this.tweens.killTweensOf(ghost);
       this.tweens.add({
         targets: ghost,
         x: destination.x,
@@ -4883,12 +4902,14 @@ export class DuelScene extends Phaser.Scene {
         onStop: () => { if (ghost.active) cleanUp(); },
       });
     };
+    const travelMs = CARD_TRAVEL_MOTION.playToStation.duration / (opponent ? this.playbackSpeed() : 1);
+    if (opponent) this.raiseOpponentCard(reveal.cardId, ghost, travelMs, morph);
     const hold = (): void => {
-      if (!ghost.active) return;
+      if (!ghost.active || opponent) return; // the opponent's card leaves when its time is up
       this.tweens.add({
         targets: ghost,
         alpha: 0.96,
-        duration: station.pause,
+        duration: CARD_TRAVEL_MOTION.playerStationHold,
         onComplete: () => { if (ghost.active) morph(); },
         onStop: () => { if (ghost.active) cleanUp(); },
       });
@@ -4900,7 +4921,7 @@ export class DuelScene extends Phaser.Scene {
       scaleX: station.scale,
       scaleY: station.scale,
       angle: 0,
-      duration: CARD_TRAVEL_MOTION.playToStation.duration,
+      duration: travelMs,
       ease: CARD_TRAVEL_MOTION.playToStation.ease,
       onComplete: () => { if (ghost.active) hold(); },
       onStop: () => { if (ghost.active) cleanUp(); },
@@ -4919,23 +4940,15 @@ export class DuelScene extends Phaser.Scene {
       this.playRevealGhosts.delete(ghost);
       if (ghost.active) ghost.destroy();
     };
+    this.raiseOpponentCard(cardId, ghost, 0, () => {
+      this.tweens.killTweensOf(ghost);
+      this.tweens.add({ targets: ghost, alpha: 0, duration: 160, ease: 'Quad.easeIn', onComplete: cleanUp, onStop: cleanUp });
+    });
     this.tweens.add({
       targets: ghost,
       alpha: 0.96,
       duration: 120,
       ease: 'Quad.easeOut',
-      onComplete: () => {
-        if (!ghost.active) return;
-        this.tweens.add({
-          targets: ghost,
-          alpha: 0,
-          delay: 500,
-          duration: 160,
-          ease: 'Quad.easeIn',
-          onComplete: () => { if (ghost.active) cleanUp(); },
-          onStop: () => { if (ghost.active) cleanUp(); },
-        });
-      },
       onStop: () => { if (ghost.active) cleanUp(); },
     });
   }
@@ -5118,20 +5131,12 @@ export class DuelScene extends Phaser.Scene {
     });
   }
 
-  /**
-   * Flash the card the OPPONENT just cast — it comes from their hidden hand, so
-   * without this the player only gets a log line and never sees it. A transient,
-   * non-interactive CardView (taps pass through to the board) that fades in,
-   * holds, and self-destroys; a newer cast supersedes any still on screen.
-   */
+  /** With animations off the opponent's card appears in place under a line that says what it is, and goes. */
   private showOpponentCast(cardId: string): void {
-    if (this.oppCastReveal?.active) {
-      this.tweens.killTweensOf(this.oppCastReveal);
-      this.oppCastReveal.destroy();
-    }
-    const reveal = this.add.container(this.fx.centerX, this.fx.oppCast.y).setDepth(theme.depth.reveal).setAlpha(0);
+    const card = def(CARD_DB, cardId);
+    const reveal = this.add.container(this.fx.centerX, this.fx.oppCast.y).setDepth(theme.depth.reveal);
     const label = this.add
-      .text(0, this.fx.oppCast.labelDy, 'Opponent casts', {
+      .text(0, this.fx.oppCast.labelDy, isType(card, 'land') ? 'Opponent plays' : 'Opponent casts', {
         fontFamily: theme.fonts.ui,
         fontSize: `${theme.type.label}px`,
         fontStyle: '700',
@@ -5141,29 +5146,47 @@ export class DuelScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
     const view = new CardView(this, 0, 0).setScale(this.fx.oppCast.scale);
-    view.setCard(def(CARD_DB, cardId), { fx: 'static' });
+    view.setCard(card, { fx: 'static' });
     reveal.add([label, view]);
-    this.oppCastReveal = reveal;
-    this.tweens.add({
-      targets: reveal,
-      alpha: 1,
-      duration: 200,
-      ease: 'Cubic.easeOut',
-      onComplete: () => {
-        if (!reveal.active) return;
-        this.tweens.add({
-          targets: reveal,
-          alpha: 0,
-          delay: readingHoldDelay(1200, this.tweens.timeScale),
-          duration: 360,
-          ease: 'Cubic.easeIn',
-          onComplete: () => {
-            if (reveal.active) reveal.destroy();
-            if (this.oppCastReveal === reveal) this.oppCastReveal = undefined;
-          },
-        });
-      },
-    });
+    this.raiseOpponentCard(cardId, view, 0, () => reveal.destroy());
+  }
+
+  /**
+   * Put the opponent's card up. The game waits until it has left, by itself
+   * (`opponentCardHoldMs`, after `travelMs` on its way) or, after a press
+   * that opens it, when the player closes it.
+   */
+  private raiseOpponentCard(cardId: string, view: CardView, travelMs: number, leave: () => void): void {
+    this.releaseOpponentCard();
+    const speed = this.playbackSpeed();
+    const holdMs = opponentCardHoldMs(rulesText(def(CARD_DB, cardId)), travelMs > 0) / speed;
+    const timer = this.time.delayedCall(travelMs + holdMs, () => this.releaseOpponentCard());
+    this.shownCard = { cardId, view, leave, kept: false, timer };
+    view.enableInput();
+    bindTapButton(this, view.inputZone!, () => this.keepOpponentCard());
+  }
+
+  /** The player asked to read the opponent's card: it opens in the inspect view until they close it. */
+  private keepOpponentCard(): boolean {
+    const shown = this.shownCard;
+    if (!shown || shown.kept || this.ended || this.inspect || this.overlay || this.zoneModal || this.pauseOverlay) return false;
+    shown.timer.remove();
+    this.showInspect(def(CARD_DB, shown.cardId));
+    shown.kept = true;
+    return true;
+  }
+
+  private releaseOpponentCard(): void {
+    const shown = this.shownCard;
+    if (!shown) return;
+    this.shownCard = null;
+    shown.timer.remove();
+    if (shown.view.active) {
+      shown.view.disableInput();
+      shown.leave();
+    }
+    this.maybeAutoSkip();
+    this.endTurnTick();
   }
 
   /** Scene-space point for a combat-damage target (tile, else the life total). */
@@ -8124,6 +8147,13 @@ export class DuelScene extends Phaser.Scene {
     e.preventDefault(); // Space would otherwise scroll the page in the browser
     if (!isFreshConfirmPress(e)) return; // a held key is one press, not a confirm
     if (this.versusBumperActive) return;
+    // While the main button waits for no answer of yours, the key keeps the
+    // opponent's card open, and the next press puts it away.
+    if (this.shownCard?.kept) {
+      this.closeInspect();
+      return;
+    }
+    if ((this.replayMode || !this.isHumanTurnDecision()) && this.keepOpponentCard()) return;
     if (this.replayMode) return;
     if (this.ended || this.animatingCombat || this.inspect || this.zoneModal || this.pauseOverlay) return;
     if (this.tutorial) {
@@ -9775,6 +9805,7 @@ export class DuelScene extends Phaser.Scene {
       });
     }
     this.zoom.setSuppressed(this.ended);
+    if (this.shownCard?.kept) this.releaseOpponentCard();
     // An open inspect pauses a pending auto-skip chain (the hop callback
     // bails); resume it here so closing the overlay doesn't strand the player
     // on a choice-free decision. All guards re-run inside maybeAutoSkip, so
@@ -12326,7 +12357,12 @@ export class DuelScene extends Phaser.Scene {
       this.game.events.off(Phaser.Core.Events.HIDDEN, open);
       show();
     };
-    this.time.delayedCall(RESULT_HOLD_MS, open);
+    // A card the opponent won with is read first.
+    const openWhenRead = (): void => {
+      if (this.shownCard) this.time.delayedCall(100, openWhenRead);
+      else open();
+    };
+    this.time.delayedCall(RESULT_HOLD_MS, openWhenRead);
     this.game.events.once(Phaser.Core.Events.HIDDEN, open);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.game.events.off(Phaser.Core.Events.HIDDEN, open));
   }

@@ -32,11 +32,15 @@ import {
   SACRIFICE_CHOOSER_CENTER_X,
   sacrificeCastChoices,
   type SacrificeCastInput,
+  opponentCardHoldMs,
+  OPPONENT_STILL_MAX_MS,
   unblockedDamage,
   targetArrowShaftEnd,
   targetRingTone,
 } from '../../src/ui/duelPresentation';
 import { packRow } from '../../src/ui/rowPacking';
+import { rulesText } from '../../src/ui/rulesText';
+import { CARD_DB } from '../../src/data/catalog';
 import { makeTestState, TEST_DB } from '../helpers';
 
 describe('duel presentation rules', () => {
@@ -415,6 +419,23 @@ describe('the damage an attack would deal', () => {
 
   it('is 0 on a turn when combat damage is prevented', () => {
     expect(unblockedDamage({ ...state, fogThisTurn: true }, TEST_DB, [1, 2])).toBe(0);
+  });
+});
+
+describe("how long the opponent's card stays up", () => {
+  const texts = Object.values(CARD_DB).map((card) => rulesText(card)).sort((a, b) => a.length - b.length);
+
+  it('is longer for more rules text and never leaves the board still past the limit', () => {
+    for (const travels of [true, false]) {
+      const holds = texts.map((text) => opponentCardHoldMs(text, travels));
+      expect(holds).toEqual([...holds].sort((a, b) => a - b));
+      expect(holds[0]).toBeLessThan(holds[holds.length - 1]);
+      expect(Math.max(...holds)).toBeLessThan(OPPONENT_STILL_MAX_MS);
+    }
+  });
+
+  it('gives a card that appears in place the time a travelling one is seen on its way', () => {
+    expect(opponentCardHoldMs('', false)).toBeGreaterThan(opponentCardHoldMs('', true));
   });
 });
 
