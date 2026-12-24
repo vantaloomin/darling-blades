@@ -71,6 +71,18 @@ export function practiceResultHeadline(won: boolean, drawn = false): 'VICTORY' |
   return drawn ? 'DRAW' : won ? 'VICTORY' : 'DEFEAT';
 }
 
+/** Who won and when, by the turn number the duel's own turn pill shows. `foe` is null for the unnamed AI. */
+export function resultMatchupCopy(outcome: { won: boolean; drawn: boolean }, foe: string | null, turn: number): string {
+  if (outcome.drawn) return foe ? `You and ${foe} drew on turn ${turn}.` : `The match was drawn on turn ${turn}.`;
+  if (outcome.won) return foe ? `You beat ${foe} on turn ${turn}.` : `You won on turn ${turn}.`;
+  return foe ? `${foe} beat you on turn ${turn}.` : `You lost on turn ${turn}.`;
+}
+
+/** You gave up: said as that, not as the foe beating you. Before the first turn there is no number to give. */
+export function concededCopy(turn: number): string {
+  return turn > 0 ? `You conceded on turn ${turn}.` : 'You conceded.';
+}
+
 /**
  * A drawn game (the engine's `winner: 'draw'`): both players at 0 life in the
  * same check, or the turn limit. Neither side "reached 0" alone, so the defeat

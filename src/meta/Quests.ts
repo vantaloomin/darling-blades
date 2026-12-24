@@ -488,6 +488,19 @@ export function dailyQuestStatuses(save: SaveData, today: string): DailyQuestSta
   });
 }
 
+/** Today's quests that moved since `before` (quest id to progress), with where each one stood then. */
+export function dailyQuestsMovedSince(
+  save: SaveData,
+  before: ReadonlyMap<string, number>,
+  today: string,
+): (DailyQuestStatus & { before: number })[] {
+  return dailyQuestStatuses(save, today).flatMap((quest) => {
+    // A new day deals the quests afresh, so an earlier count can be the larger one.
+    const then = before.get(quest.id) ?? 0;
+    return quest.progress === then ? [] : [{ ...quest, before: then < quest.progress ? then : 0 }];
+  });
+}
+
 export function dailyRerollsRemaining(save: SaveData, today: string): number {
   ensureDailyState(save, today);
   return Math.max(0, ECONOMY.dailyRerollsPerDay - save.daily.rerollsUsed);

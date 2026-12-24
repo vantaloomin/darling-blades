@@ -54,7 +54,7 @@ import {
 import type { CardVariant } from '../meta/variants';
 import { localDateKey, resolveGauntletRoster, rungSeed } from '../meta/gauntletSeed';
 import { LIMITED_MATCHES, limitedDuelData, limitedLandReserve, personaRevealTier, type LimitedDuelData } from '../meta/Limited';
-import { applyDailyQuestProgress, recordDailyWin } from '../meta/Quests';
+import { applyDailyQuestProgress, dailyQuestStatuses, dailyQuestsMovedSince, recordDailyWin } from '../meta/Quests';
 import {
   finishReplay,
   pushReplay,
@@ -167,9 +167,11 @@ import { VersusBumper } from '../ui/VersusBumper';
 import {
   combatForecastCopy,
   concedeConfirmLabel,
+  concededCopy,
   defeatReasonCopy,
   duelOutcome,
   practiceResultHeadline,
+  resultMatchupCopy,
   resultReasonCopy,
   rewardBreakdown,
   type RewardBreakdownRow,
@@ -227,6 +229,7 @@ import {
   unblockedDamage,
 } from '../ui/duelPresentation';
 import { fitDuelModal } from '../ui/duelModal';
+import { duelResultScreen, phoneResultPicture, type PhoneResultPictureOptions, type ResultOutcome, type ResultPortrait } from '../ui/DuelResultScreen';
 import { duelButtonPairCenters, duelModalLayout } from '../ui/duelModalPresentation';
 import type { Rect } from '../ui/layout';
 import { duelRecapLayout } from '../ui/duelRecapPresentation';
@@ -502,6 +505,8 @@ export class DuelScene extends Phaser.Scene {
   /** Read-only playback state. A replay never shares the recorder draft. */
   private replayLog: ReplayLog | null = null;
   private replayMode = false;
+  /** Daily quest progress when this duel began, for the result's quest rows. */
+  private questsBefore: ReadonlyMap<string, number> = new Map();
   private replayCursor = 0;
   private replayPlaying = false;
   private replaySpeed: 1 | 2 | 4 = 1;
@@ -1002,6 +1007,7 @@ export class DuelScene extends Phaser.Scene {
     // override the brain tier while keeping the real deck and temperament.
     this.replayLog = data.replay ?? null;
     this.replayMode = this.replayLog !== null;
+    this.questsBefore = new Map(dailyQuestStatuses(Services.save.data, todayString()).map((quest) => [quest.id, quest.progress]));
     if (!this.resolveStoryLaunch(data)) return;
     const story = this.storySetup;
     if (!this.resolveCodeLaunch(data)) return;
@@ -1570,7 +1576,10 @@ export class DuelScene extends Phaser.Scene {
       if (data.a11yCommitPick && fixture.targetPicks[0]) this.tryTarget(fixture.targetPicks[0]);
       this.showA11yPanel(fixture, data.a11yPage ?? 0);
       if (data.a11yOverlay === 'pause') this.showPauseMenu();
-      if (data.a11yOverlay === 'result') this.showPracticeResultPanel(true, '', this.rewardLine(9999999, true, 7, true));
+      if (data.a11yOverlay === 'result') {
+        this.showPracticeResultPanel(true, 'life', this.rewardLine(9999999, true, 7, true),
+          rewardBreakdown({ label: this.practiceRewardLabel(true), gold: 9999999, firstWinBonus: ECONOMY.firstWinOfDayBonus, streak: { count: 7, gold: 125 } }));
+      }
       if (data.a11yOverlay === 'recap') this.showGauntletRunRecap(false, 28, 'concede', this.rewardLine(9999999, true, 7), data.a11yPage);
       if (data.a11yOverlay === 'coin') this.buildCoinFlipOverlay(HUMAN);
       if (data.a11yOverlay === 'tutorial-pause') {
@@ -12469,8 +12478,6 @@ export class DuelScene extends Phaser.Scene {
    */
   private showPhoneResults(opts: {
     won: boolean;
-    /** A drawn duel: the headline and hairlines take the neutral heading colour. */
-    drawn?: boolean;
     headline: string;
     /** Muted lines under the headline: the reason, the run or record. */
     lines: readonly string[];
@@ -12484,65 +12491,20 @@ export class DuelScene extends Phaser.Scene {
     leave: () => void;
     /** A replay's end shows no gold. */
     replay?: boolean;
+    /** A real duel closes on the winner's picture; without one the result is the band over the board. */
+    picture?: Pick<PhoneResultPictureOptions, 'outcome' | 'face' | 'lead'>;
   }): void {
     const chrome = this.phoneChrome;
     const main = this.phone?.main;
     if (!chrome || !main) return;
-    const type = theme.compactType;
-    const cx = main.x + main.width / 2;
-    const c = this.add.container(0, 0).setDepth(theme.depth.results);
-    c.add(this.add.rectangle(cx, main.y + main.height / 2, main.width + 8, main.height + 16, theme.graphics.dim, 0.55));
-    const wrap = main.width - 48;
-    const headline = this.add.text(cx, 0, opts.headline, {
-      fontFamily: theme.fonts.display, fontSize: `${Math.round(type.displayXL * 1.5)}px`, fontStyle: theme.weight.w700,
-      color: opts.drawn ? theme.colors.heading : opts.won ? theme.colors.gold : theme.colors.danger, align: 'center', wordWrap: { width: wrap },
-    }).setOrigin(0.5, 0);
-    const texts: Phaser.GameObjects.GameObject[] = [headline];
-    const stack: { obj: Phaser.GameObjects.Text | Phaser.GameObjects.Container; h: number; gap: number }[] = [{ obj: headline, h: headline.height, gap: 0 }];
-    for (const line of opts.lines.filter((l) => l !== '')) {
-      const text = this.add.text(cx, 0, line, {
-        fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.muted, align: 'center', wordWrap: { width: wrap },
-      }).setOrigin(0.5, 0);
-      texts.push(text);
-      stack.push({ obj: text, h: text.height, gap: 8 });
-    }
-    if (opts.gold) {
-      const row = this.add.container(0, 0);
-      const coin = this.add.image(0, 0, bakeUiIcon(this, 'gold')).setDisplaySize(type.h2, type.h2);
-      const text = this.add.text(0, 0, opts.gold, {
-        fontFamily: theme.fonts.ui, fontSize: `${type.h2}px`, fontStyle: theme.weight.w600, color: theme.colors.gold,
-      }).setOrigin(0, 0.5);
-      // Too long for the band: the total alone, the column lists the rest.
-      if (text.width > wrap - type.h2 - 12 && opts.breakdown) text.setText(opts.breakdown.total);
-      ellipsizeText(text, wrap - type.h2 - 12);
-      const w = type.h2 + 12 + text.width;
-      coin.setX(-w / 2 + type.h2 / 2);
-      text.setX(-w / 2 + type.h2 + 12);
-      row.add([coin, text]);
-      texts.push(row);
-      stack.push({ obj: row, h: Math.max(type.h2, text.height), gap: 12 });
-    }
-    // The band holds the stack, centred on the board, with hairlines at its edges.
-    const contentH = stack.reduce((sum, item) => sum + item.gap + item.h, 0);
-    const bandH = Math.min(main.height, contentH + 64);
-    const top = main.y + (main.height - bandH) / 2;
-    const band = this.add.graphics();
-    band.fillStyle(theme.graphics.panelFill, 0.94).fillRect(main.x - 4, top, main.width + 8, bandH);
-    band.lineStyle(1.5, colorInt(opts.drawn ? theme.colors.heading : opts.won ? theme.colors.gold : theme.colors.danger), 0.55)
-      .lineBetween(main.x + 24, top, main.x + main.width - 24, top)
-      .lineBetween(main.x + 24, top + bandH, main.x + main.width - 24, top + bandH);
-    c.add(band);
-    let y = top + 32;
-    for (const item of stack) {
-      y += item.gap;
-      item.obj.setY(item.obj instanceof Phaser.GameObjects.Container ? y + item.h / 2 : y);
-      if (item.obj instanceof Phaser.GameObjects.Container) item.obj.setX(cx);
-      y += item.h;
-    }
-    c.add(texts);
     // Its own slot: the opening's overlay is cleared on every sync.
     this.phoneResultBand?.destroy();
-    this.phoneResultBand = c;
+    this.phoneResultBand = opts.picture
+      ? phoneResultPicture(this, {
+        ...opts.picture, headline: opts.headline, lines: opts.lines, motion: this.motionLevel(),
+        stage: sceneStage(this), safe: this.phone!.content, columnX: this.phone!.column.x,
+      })
+      : this.phoneResultBandOver(main, opts);
     chrome.setTurnLineVisible(false);
     this.phoneResult = {
       panel: {
@@ -12567,6 +12529,139 @@ export class DuelScene extends Phaser.Scene {
     });
   }
 
+  /** The end of the tutorial or of a replay on the phone: a band across the board. */
+  private phoneResultBandOver(main: Rect, opts: {
+    won: boolean; headline: string; lines: readonly string[]; gold: string | null;
+  }): Phaser.GameObjects.Container {
+    const type = theme.compactType;
+    const cx = main.x + main.width / 2;
+    const c = this.add.container(0, 0).setDepth(theme.depth.results);
+    c.add(this.add.rectangle(cx, main.y + main.height / 2, main.width + 8, main.height + 16, theme.graphics.dim, 0.55));
+    const wrap = main.width - 48;
+    const headline = this.add.text(cx, 0, opts.headline, {
+      fontFamily: theme.fonts.display, fontSize: `${Math.round(type.displayXL * 1.5)}px`, fontStyle: theme.weight.w700,
+      color: opts.won ? theme.colors.gold : theme.colors.danger, align: 'center', wordWrap: { width: wrap },
+    }).setOrigin(0.5, 0);
+    const texts: Phaser.GameObjects.GameObject[] = [headline];
+    const stack: { obj: Phaser.GameObjects.Text | Phaser.GameObjects.Container; h: number; gap: number }[] = [{ obj: headline, h: headline.height, gap: 0 }];
+    for (const line of opts.lines.filter((l) => l !== '')) {
+      const text = this.add.text(cx, 0, line, {
+        fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.muted, align: 'center', wordWrap: { width: wrap },
+      }).setOrigin(0.5, 0);
+      texts.push(text);
+      stack.push({ obj: text, h: text.height, gap: 8 });
+    }
+    if (opts.gold) {
+      const row = this.add.container(0, 0);
+      const coin = this.add.image(0, 0, bakeUiIcon(this, 'gold')).setDisplaySize(type.h2, type.h2);
+      const text = this.add.text(0, 0, opts.gold, {
+        fontFamily: theme.fonts.ui, fontSize: `${type.h2}px`, fontStyle: theme.weight.w600, color: theme.colors.gold,
+      }).setOrigin(0, 0.5);
+      ellipsizeText(text, wrap - type.h2 - 12);
+      const w = type.h2 + 12 + text.width;
+      coin.setX(-w / 2 + type.h2 / 2);
+      text.setX(-w / 2 + type.h2 + 12);
+      row.add([coin, text]);
+      texts.push(row);
+      stack.push({ obj: row, h: Math.max(type.h2, text.height), gap: 12 });
+    }
+    // The band holds the stack, centred on the board, with hairlines at its edges.
+    const contentH = stack.reduce((sum, item) => sum + item.gap + item.h, 0);
+    const bandH = Math.min(main.height, contentH + 64);
+    const top = main.y + (main.height - bandH) / 2;
+    const band = this.add.graphics();
+    band.fillStyle(theme.graphics.panelFill, 0.94).fillRect(main.x - 4, top, main.width + 8, bandH);
+    band.lineStyle(1.5, colorInt(opts.won ? theme.colors.gold : theme.colors.danger), 0.55)
+      .lineBetween(main.x + 24, top, main.x + main.width - 24, top)
+      .lineBetween(main.x + 24, top + bandH, main.x + main.width - 24, top + bandH);
+    c.add(band);
+    let y = top + 32;
+    for (const item of stack) {
+      y += item.gap;
+      item.obj.setY(item.obj instanceof Phaser.GameObjects.Container ? y + item.h / 2 : y);
+      if (item.obj instanceof Phaser.GameObjects.Container) item.obj.setX(cx);
+      y += item.h;
+    }
+    c.add(texts);
+    return c;
+  }
+
+  /**
+   * A finished duel, on either layout: the phone's band and column, or the
+   * desktop's full-screen result. Rendering only; the callers have already
+   * paid out and flushed the save.
+   */
+  private showResultScreen(opts: {
+    won: boolean;
+    /** Why the duel ended, as the engine names it. */
+    reason: string;
+    headline: string;
+    /** Under who won, when and how: what it means for the run. */
+    lines?: readonly string[];
+    breakdown: { rows: RewardBreakdownRow[]; total: string } | null;
+    /** What to try after a loss. */
+    hint?: string;
+    note: string | null;
+    left: { label: string; onTap: () => void } | null;
+    primary: { label: string; onTap: () => void };
+    leave: () => void;
+  }): void {
+    const { outcome, face, shade, lead, how } = this.resultStory(opts.won, opts.reason);
+    const lines = [how, ...(opts.lines ?? [])];
+    if (this.phoneChrome) {
+      this.showPhoneResults({ ...opts, lines: [...lines, opts.hint ?? ''], gold: null, picture: { outcome, face, lead } });
+      return;
+    }
+    duelResultScreen(this, {
+      outcome,
+      motion: this.motionLevel(),
+      face,
+      shade,
+      headline: opts.headline,
+      lead,
+      lines,
+      rewards: opts.breakdown,
+      balance: Services.save.data.gold,
+      quests: dailyQuestsMovedSince(Services.save.data, this.questsBefore, todayString()).map((quest) => ({
+        text: quest.description, before: quest.before, progress: quest.progress, target: quest.target, gold: quest.rewardGold,
+      })),
+      notes: [opts.note ?? '', opts.hint ?? ''],
+      left: opts.left,
+      primary: opts.primary,
+      onClose: () => {
+        this.guard.close();
+        this.zoom.setSuppressed(false);
+        opts.leave();
+      },
+    });
+    this.guard.open(this.overlayGuardTargets());
+  }
+
+  /** What any result says first: who won, when and how, and whose picture it closes on. */
+  private resultStory(won: boolean, reason: string): { outcome: ResultOutcome; face: ResultPortrait; shade: ResultPortrait; lead: string; how: string } {
+    const drawn = this.drawnResult;
+    const outcome = drawn ? 'drawn' : won ? 'won' : 'lost';
+    const conceded = outcome === 'lost' && reason === 'concede';
+    const turn = this.duel.state.turn;
+    const mine: ResultPortrait = {
+      cardId: this.myFaceCardId, label: this.myDeckName, ...(this.myHeroTextureKey ? { textureKey: this.myHeroTextureKey } : {}),
+    };
+    const foe: ResultPortrait = { cardId: this.oppFaceCardId, label: this.opponentShortName() };
+    const [face, shade] = outcome === 'lost' ? [foe, mine] : [mine, foe];
+    return {
+      outcome, face, shade,
+      lead: conceded ? concededCopy(turn) : resultMatchupCopy({ won, drawn }, this.resultFoeName(), turn),
+      how: conceded ? '' : resultReasonCopy(won, reason, drawn),
+    };
+  }
+
+  /** The foe as the result names it; null for the unnamed difficulty AI. */
+  private resultFoeName(): string | null {
+    const name = this.opponentName();
+    if (name === undefined) return null;
+    return this.codeDuel?.name === DECK_CODE_OPPONENT_NAME ? 'the shared deck' : shortCardName(name);
+  }
+
   /** Rendering only, shared with the dev fixture; reward/save work stays with showResults. */
   private showPracticeResultPanel(
     won: boolean,
@@ -12580,97 +12675,17 @@ export class DuelScene extends Phaser.Scene {
     const back = codeDuel
       ? { label: 'Other Deck', go: () => this.scene.start('DeckCode', { code: codeDuel.code }) }
       : { label: 'Change rival', go: () => this.scene.start('PracticePicker', { rivalId: this.opponent?.id, difficulty: level }) };
-    const hint = !won && !this.drawnResult && !codeDuel && level !== 'easy' ? 'Too hard? Try an easier level or another rival.' : '';
-    if (this.phoneChrome) {
-      this.showPhoneResults({
-        won,
-        drawn: this.drawnResult,
-        headline: practiceResultHeadline(won, this.drawnResult),
-        lines: [resultReasonCopy(won, reason, this.drawnResult), hint],
-        gold: breakdown ? rewardCopy : null,
-        breakdown,
-        note: breakdown ? null : `${rewardCopy}.`,
-        left: { label: back.label, onTap: back.go },
-        primary: { label: 'Rematch', onTap: () => this.restartDuel() },
-        leave: back.go,
-      });
-      return;
-    }
-    // The hint takes a line of its own: the panel grows by it, its rows spread around the centre.
-    const extra = hint ? 36 : 0;
-    const y = { headline: 278 - extra / 2, reason: 342 - extra / 2, hint: 360, reward: 388 + extra / 2, buttons: 456 + extra / 2 };
-    const shell = modalShell(this, {
-      width: 560,
-      height: 330 + extra,
-      dimAlpha: 0.78,
-      dismissal: 'esc-only',
-      depth: theme.depth.results,
-      onClose: () => {
-        this.guard.close();
-        this.zoom.setSuppressed(false);
-        back.go();
-      },
+    this.showResultScreen({
+      won,
+      reason,
+      headline: practiceResultHeadline(won, this.drawnResult),
+      breakdown,
+      hint: !won && !this.drawnResult && !codeDuel && level !== 'easy' ? 'Too hard? Try an easier level or another rival.' : '',
+      note: breakdown ? null : `${rewardCopy}.`,
+      left: { label: back.label, onTap: back.go },
+      primary: { label: 'Rematch', onTap: () => this.restartDuel() },
+      leave: back.go,
     });
-    const c = shell.container;
-    const reasonCopy = resultReasonCopy(won, reason, this.drawnResult);
-    c.add(
-      this.add
-        .text(640, y.headline, practiceResultHeadline(won, this.drawnResult), {
-          fontFamily: theme.fonts.display,
-          fontSize: `${theme.type.displayXL}px`,
-          fontStyle: theme.weight.w700,
-          color: this.drawnResult ? theme.colors.heading : won ? theme.colors.goldHover : theme.colors.danger,
-        })
-        .setOrigin(0.5),
-    );
-    for (const [lineY, copy] of [[y.reason, reasonCopy], [y.hint, hint]] as const) {
-      if (!copy) continue;
-      c.add(
-        this.add
-          .text(640, lineY, copy, {
-            fontFamily: theme.fonts.ui,
-            fontSize: `${theme.type.body}px`,
-            color: theme.colors.muted,
-            align: 'center',
-            wordWrap: { width: 480 },
-            resolution: 2,
-          })
-          .setOrigin(0.5),
-      );
-    }
-    c.add(
-      this.add
-        .text(
-          640,
-          y.reward,
-          rewardCopy,
-          {
-            fontFamily: theme.fonts.ui,
-            fontSize: `${theme.type.h2}px`,
-            fontStyle: theme.weight.w600,
-            color: theme.colors.gold,
-            align: 'center',
-            wordWrap: { width: 500 },
-            resolution: 2,
-          },
-        )
-        .setOrigin(0.5),
-    );
-    const mk = (x: number, label: string, variant: 'primary' | 'ghost', cb: () => void): void => {
-      const btn = themedButton(this, x, y.buttons, label, {
-        variant,
-        minWidth: 150,
-        onTap: (p) => {
-          if (!p.rightButtonReleased()) cb();
-        },
-      });
-      c.add(btn.container);
-    };
-    mk(520, back.label, 'ghost', back.go);
-    mk(760, 'Rematch', 'primary', () => this.restartDuel());
-    fitDuelModal(this, shell, { width: 560, height: 330 + extra, rows: [{ y: y.headline }, { y: y.reason, wrapWidth: 480 },
-      { y: y.hint, wrapWidth: 480 }, { y: y.reward, wrapWidth: 500 }, { y: y.buttons }] });
-    this.guard.open(this.overlayGuardTargets());
   }
 
   /** Limited results: update the active run, then continue or close the run. */
@@ -12684,134 +12699,31 @@ export class DuelScene extends Phaser.Scene {
     if (checkpoint.changed) queueAchievementUnlockToasts(checkpoint.ids);
     Music.duck(1.8);
     Sfx.play(won ? (reward.runOver && reward.wins === 3 ? 'win' : 'rungClear') : 'loss');
-    if (this.phoneChrome) {
-      const complete = reward.runOver && reward.wins === LIMITED_MATCHES;
-      const nextRun = reward.runOver ? null : save.limited.activeRun;
-      const nextPersona = nextRun ? draftPersonaById(limitedDuelData(nextRun).limited.opponentPersonaId ?? '') : null;
-      const knowsTheme = nextPersona ? personaRevealTier(save.limited, nextPersona.id) >= 3 : false;
-      const toDraft = (): void => { this.scene.start('Limited'); };
-      this.showPhoneResults({
-        won,
-        headline: reward.runOver ? 'DRAFT COMPLETE' : won ? 'MATCH WON' : 'MATCH LOST',
-        lines: [`Record ${reward.wins}-${reward.losses}`, resultReasonCopy(won, reason, this.drawnResult)],
-        gold: this.rewardLine(reward.gold + streak.gold, reward.firstWinBonus, streak.advanced ? streak.count : 0, complete),
-        breakdown: rewardBreakdown({
-          label: won ? (complete ? 'Win · draft complete' : 'Match win') : 'Match loss',
-          gold: reward.gold,
-          firstWinBonus: reward.firstWinBonus ? ECONOMY.firstWinOfDayBonus : null,
-          streak: streak.advanced ? streak : null,
-        }),
-        note: nextPersona ? (knowsTheme ? `Next: ${nextPersona.name}, ${nextPersona.title}` : `Next: ${nextPersona.name}`) : null,
-        ...(!reward.runOver && nextRun
-          ? { left: { label: 'Draft', onTap: toDraft }, primary: { label: 'Next match', onTap: () => this.restartDuel(limitedDuelData(nextRun)) } }
-          : { left: { label: 'Menu', onTap: () => this.scene.start('MainMenu') }, primary: { label: 'Draft', onTap: toDraft } }),
-        leave: toDraft,
-      });
-      return;
-    }
-
-    const shell = modalShell(this, {
-      width: 620,
-      height: 340,
-      dimAlpha: 0.82,
-      dismissal: 'esc-only',
-      depth: theme.depth.results,
-      onClose: () => {
-        this.guard.close();
-        this.zoom.setSuppressed(false);
-        this.scene.start('Limited');
-      },
-    });
-    const c = shell.container;
-    const reasonCopy = resultReasonCopy(won, reason, this.drawnResult);
-
-    const headline = reward.runOver ? 'DRAFT COMPLETE' : won ? 'MATCH WON' : 'MATCH LOST';
-    c.add(
-      this.add
-        .text(640, 268, headline, {
-          fontFamily: theme.fonts.display,
-          fontSize: `${theme.type.display}px`,
-          fontStyle: theme.weight.w700,
-          color: won ? theme.colors.goldHover : theme.colors.danger,
-        })
-        .setOrigin(0.5),
-    );
-    c.add(
-      this.add
-        .text(640, 328, `Record ${reward.wins}-${reward.losses}${reasonCopy ? `  ${reasonCopy}` : ''}`, {
-          fontFamily: theme.fonts.ui,
-          fontSize: `${theme.type.body}px`,
-          color: theme.colors.muted,
-          align: 'center',
-          wordWrap: { width: 540 },
-          resolution: 2,
-        })
-        .setOrigin(0.5),
-    );
-    c.add(
-      this.add
-        .text(
-          640,
-          378,
-          this.rewardLine(
-            reward.gold + streak.gold,
-            reward.firstWinBonus,
-            streak.advanced ? streak.count : 0,
-            reward.runOver && reward.wins === LIMITED_MATCHES,
-          ),
-          {
-            fontFamily: theme.fonts.ui,
-            fontSize: `${theme.type.h2}px`,
-            fontStyle: theme.weight.w600,
-            color: theme.colors.gold,
-            align: 'center',
-            wordWrap: { width: 560 },
-            resolution: 2,
-          },
-        )
-        .setOrigin(0.5),
-    );
-
+    const complete = reward.runOver && reward.wins === LIMITED_MATCHES;
     // Name the persona waiting in the next draft match so the run reads like a
     // table of opponents, not a difficulty ladder. Their theme (title) is
-    // familiarity-gated — below reveal tier 3 the player only knows the name.
+    // familiarity-gated: below reveal tier 3 the player only knows the name.
     const nextRun = reward.runOver ? null : save.limited.activeRun;
     const nextPersona = nextRun ? draftPersonaById(limitedDuelData(nextRun).limited.opponentPersonaId ?? '') : null;
-    if (nextPersona) {
-      const knowsTheme = personaRevealTier(save.limited, nextPersona.id) >= 3;
-      c.add(
-        this.add
-          .text(640, 414, knowsTheme ? `Next: ${nextPersona.name}, ${nextPersona.title}` : `Next: ${nextPersona.name}`, {
-            fontFamily: theme.fonts.ui,
-            fontSize: `${theme.type.label}px`,
-            color: theme.colors.body,
-            resolution: 2,
-          })
-          .setOrigin(0.5),
-      );
-    }
-
-    const mk = (x: number, label: string, variant: 'primary' | 'ghost', cb: () => void): void => {
-      const btn = themedButton(this, x, 456, label, {
-        variant,
-        minWidth: 170,
-        onTap: (p) => {
-          if (!p.rightButtonReleased()) cb();
-        },
-      });
-      c.add(btn.container);
-    };
-
-    if (!reward.runOver && save.limited.activeRun) {
-      mk(510, 'Draft', 'ghost', () => this.scene.start('Limited'));
-      mk(770, 'Next Match', 'primary', () => this.restartDuel(limitedDuelData(save.limited.activeRun!)));
-    } else {
-      mk(510, 'Menu', 'ghost', () => this.scene.start('MainMenu'));
-      mk(770, 'Draft', 'primary', () => this.scene.start('Limited'));
-    }
-    fitDuelModal(this, shell, { width: 620, height: 340, rows: [{ y: 268 }, { y: 328, wrapWidth: 540 },
-      { y: 378, wrapWidth: 560 }, { y: 414, wrapWidth: 540 }, { y: 456 }] });
-    this.guard.open(this.overlayGuardTargets());
+    const knowsTheme = nextPersona ? personaRevealTier(save.limited, nextPersona.id) >= 3 : false;
+    const toDraft = (): void => { this.scene.start('Limited'); };
+    this.showResultScreen({
+      won,
+      reason,
+      headline: reward.runOver ? 'DRAFT COMPLETE' : won ? 'MATCH WON' : 'MATCH LOST',
+      lines: [`Record ${reward.wins}-${reward.losses}`],
+      breakdown: rewardBreakdown({
+        label: won ? (complete ? 'Win · draft complete' : 'Match win') : 'Match loss',
+        gold: reward.gold,
+        firstWinBonus: reward.firstWinBonus ? ECONOMY.firstWinOfDayBonus : null,
+        streak: streak.advanced ? streak : null,
+      }),
+      note: nextPersona ? (knowsTheme ? `Next: ${nextPersona.name}, ${nextPersona.title}` : `Next: ${nextPersona.name}`) : null,
+      ...(!reward.runOver && nextRun
+        ? { left: { label: 'Draft', onTap: toDraft }, primary: { label: 'Next match', onTap: () => this.restartDuel(limitedDuelData(nextRun)) } }
+        : { left: { label: 'Menu', onTap: () => this.scene.start('MainMenu') }, primary: { label: 'Draft', onTap: toDraft } }),
+      leave: toDraft,
+    });
   }
 
   /**
@@ -12856,129 +12768,23 @@ export class DuelScene extends Phaser.Scene {
     const toStory = (): void => {
       this.scene.start('Story');
     };
-    if (this.phoneChrome) {
-      this.showPhoneResults({
-        won,
-        headline: copy.headline,
-        lines: [copy.runLine, resultReasonCopy(won, reason, this.drawnResult), copy.unlockLine ?? ''],
-        gold: rewardCopy,
-        breakdown: rewardCopy ? rewardBreakdown({
-          label: won ? 'Story win' : 'Loss',
-          gold: applied.ok ? applied.gold : 0,
-          firstWinBonus: applied.ok && applied.firstWinBonus ? ECONOMY.firstWinOfDayBonus : null,
-          streak: streak.advanced ? streak : null,
-        }) : null,
-        note: null,
-        // A win continues the run; a loss ended it.
-        left: won ? null : { label: 'Menu', onTap: () => this.scene.start('MainMenu') },
-        primary: { label: won ? 'Continue' : 'Story', onTap: toStory },
-        leave: toStory,
-      });
-      return;
-    }
-
-    // Rows stack from the headline down, so the panel is only as tall as the
-    // lines this result has: with an unlock line and a gold line it is the
-    // 340px panel the other results use; without them the band closes up.
-    const runY = 318;
-    const unlockY = copy.unlockLine ? runY + 42 : null;
-    const rewardY = rewardCopy ? (unlockY ?? runY) + (unlockY === null ? 42 : 38) : null;
-    const buttonsY = (rewardY ?? unlockY ?? runY) + 58;
-    // The full stack (262..456) sits in 190..530: 72px above the headline, 74px below the buttons.
-    const panelHeight = buttonsY - 262 + 72 + 74;
-    const shift = (340 - panelHeight) / 2;
-    const at = (y: number): number => y + shift;
-
-    const shell = modalShell(this, {
-      width: 620,
-      height: panelHeight,
-      dimAlpha: 0.82,
-      dismissal: 'esc-only',
-      depth: theme.depth.results,
-      onClose: () => {
-        this.guard.close();
-        this.zoom.setSuppressed(false);
-        toStory();
-      },
+    this.showResultScreen({
+      won,
+      reason,
+      headline: copy.headline,
+      lines: [copy.runLine, copy.unlockLine ?? ''],
+      breakdown: rewardCopy ? rewardBreakdown({
+        label: won ? 'Story win' : 'Loss',
+        gold: applied.ok ? applied.gold : 0,
+        firstWinBonus: applied.ok && applied.firstWinBonus ? ECONOMY.firstWinOfDayBonus : null,
+        streak: streak.advanced ? streak : null,
+      }) : null,
+      note: null,
+      // A win continues the run; a loss ended it (recordFight).
+      left: won ? null : { label: 'Menu', onTap: () => this.scene.start('MainMenu') },
+      primary: { label: won ? 'Continue' : 'Story', onTap: toStory },
+      leave: toStory,
     });
-    const c = shell.container;
-    const reasonCopy = resultReasonCopy(won, reason, this.drawnResult);
-    c.add(
-      this.add
-        .text(640, at(262), copy.headline, {
-          fontFamily: theme.fonts.display,
-          fontSize: `${theme.type.display}px`,
-          fontStyle: theme.weight.w700,
-          color: won ? theme.colors.goldHover : theme.colors.danger,
-        })
-        .setOrigin(0.5),
-    );
-    c.add(
-      this.add
-        .text(640, at(runY), `${copy.runLine}${reasonCopy ? `  ${reasonCopy}` : ''}`, {
-          fontFamily: theme.fonts.ui,
-          fontSize: `${theme.type.body}px`,
-          color: theme.colors.muted,
-          align: 'center',
-          wordWrap: { width: 540 },
-          resolution: 2,
-        })
-        .setOrigin(0.5),
-    );
-    const rows: { y: number; wrapWidth?: number }[] = [{ y: at(262) }, { y: at(runY), wrapWidth: 540 }];
-    if (copy.unlockLine && unlockY !== null) {
-      c.add(
-        this.add
-          .text(640, at(unlockY), copy.unlockLine, {
-            fontFamily: theme.fonts.ui,
-            fontSize: `${theme.type.body}px`,
-            fontStyle: theme.weight.w600,
-            color: theme.colors.goldHover,
-            align: 'center',
-            wordWrap: { width: 540 },
-            resolution: 2,
-          })
-          .setOrigin(0.5),
-      );
-      rows.push({ y: at(unlockY), wrapWidth: 540 });
-    }
-    if (rewardCopy && rewardY !== null) {
-      c.add(
-        this.add
-          .text(640, at(rewardY), rewardCopy, {
-            fontFamily: theme.fonts.ui,
-            fontSize: `${theme.type.label}px`,
-            color: theme.colors.gold,
-            align: 'center',
-            wordWrap: { width: 540 },
-            resolution: 2,
-          })
-          .setOrigin(0.5),
-      );
-      rows.push({ y: at(rewardY), wrapWidth: 540 });
-    }
-
-    const mk = (x: number, label: string, variant: 'primary' | 'ghost', cb: () => void): void => {
-      const btn = themedButton(this, x, at(buttonsY), label, {
-        variant,
-        minWidth: 170,
-        onTap: (p) => {
-          if (!p.rightButtonReleased()) cb();
-        },
-      });
-      c.add(btn.container);
-    };
-    // A win continues the run; a loss ended it (recordFight), so the Story
-    // screen or the menu.
-    if (won) {
-      mk(640, 'Continue', 'primary', toStory);
-    } else {
-      mk(510, 'Menu', 'ghost', () => this.scene.start('MainMenu'));
-      mk(770, 'Story', 'primary', toStory);
-    }
-    rows.push({ y: at(buttonsY) });
-    fitDuelModal(this, shell, { width: 620, height: panelHeight, rows });
-    this.guard.open(this.overlayGuardTargets());
   }
 
   /** Gauntlet results: pay via applyGauntletResult and route through the tower. */
@@ -13018,109 +12824,24 @@ export class DuelScene extends Phaser.Scene {
       this.showGauntletRunRecap(reward.completed, won ? null : rung, reason, bonusLine, 0, breakdown);
       return;
     }
-    if (this.phoneChrome) {
-      const next = reward.nextRung;
-      const toTower = (): void => { this.scene.start('Gauntlet'); };
-      if (next !== null) prefetchDuelArt(this, { opponentId: this.avatarForGauntletFloor(next).id, gauntletRung: next });
-      this.showPhoneResults({
-        won,
-        headline: 'RUNG CLEARED',
-        lines: [`Defeated ${this.opponent!.name}`, resultReasonCopy(won, reason, this.drawnResult)],
-        gold: bonusLine,
-        breakdown,
-        note: null,
-        ...(next !== null
-          ? {
-            left: { label: 'Tower', onTap: toTower },
-            primary: { label: 'Next Foe', onTap: () => this.restartDuel({ opponentId: this.avatarForGauntletFloor(next).id, gauntletRung: next }) },
-          }
-          : { left: null, primary: { label: 'Tower', onTap: toTower } }),
-        leave: toTower,
-      });
-      return;
-    }
-
-    const shell = modalShell(this, {
-      width: 620,
-      height: 330,
-      dimAlpha: 0.82,
-      dismissal: 'esc-only',
-      depth: theme.depth.results,
-      onClose: () => {
-        this.guard.close();
-        this.zoom.setSuppressed(false);
-        this.scene.start('Gauntlet');
-      },
+    const next = reward.nextRung;
+    const nextFoe = next === null ? null : this.avatarForGauntletFloor(next);
+    const toTower = (): void => { this.scene.start('Gauntlet'); };
+    if (next !== null && nextFoe) prefetchDuelArt(this, { opponentId: nextFoe.id, gauntletRung: next });
+    this.showResultScreen({
+      won,
+      reason,
+      headline: 'RUNG CLEARED',
+      breakdown,
+      note: nextFoe ? `Next: Rung ${next}, ${shortCardName(nextFoe.name)}` : null,
+      ...(next !== null && nextFoe
+        ? {
+          left: { label: 'Tower', onTap: toTower },
+          primary: { label: 'Next Foe', onTap: () => this.restartDuel({ opponentId: nextFoe.id, gauntletRung: next }) },
+        }
+        : { left: null, primary: { label: 'Tower', onTap: toTower } }),
+      leave: toTower,
     });
-    const c = shell.container;
-    const reasonCopy = resultReasonCopy(won, reason, this.drawnResult);
-
-    const headline = 'RUNG CLEARED';
-    c.add(
-      this.add
-        .text(640, 270, headline, {
-          fontFamily: theme.fonts.display,
-          fontSize: `${theme.type.display}px`,
-          fontStyle: theme.weight.w700,
-          color: theme.colors.goldHover,
-        })
-        .setOrigin(0.5),
-    );
-    c.add(
-      this.add
-        .text(
-          640,
-          330,
-          won
-            ? `Defeated ${this.opponent!.name}${reasonCopy ? `  ${reasonCopy}` : ''}`
-            : reasonCopy,
-          {
-            fontFamily: theme.fonts.ui,
-            fontSize: `${theme.type.body}px`,
-            color: theme.colors.muted,
-            align: 'center',
-            wordWrap: { width: 540 },
-            resolution: 2,
-          },
-        )
-        .setOrigin(0.5),
-    );
-    c.add(
-      this.add
-        .text(640, 378, bonusLine, {
-          fontFamily: theme.fonts.ui,
-          fontSize: `${theme.type.h2}px`,
-          fontStyle: theme.weight.w600,
-          color: theme.colors.gold,
-          align: 'center',
-          wordWrap: { width: 560 },
-          resolution: 2,
-        })
-        .setOrigin(0.5),
-    );
-
-    const mk = (x: number, label: string, variant: 'primary' | 'ghost', cb: () => void): void => {
-      const btn = themedButton(this, x, 456, label, {
-        variant,
-        minWidth: 160,
-        onTap: (p) => {
-          if (!p.rightButtonReleased()) cb();
-        },
-      });
-      c.add(btn.container);
-    };
-
-    if (reward.nextRung !== null) {
-      const next = reward.nextRung;
-      prefetchDuelArt(this, { opponentId: this.avatarForGauntletFloor(next).id, gauntletRung: next });
-      mk(520, 'Tower', 'ghost', () => this.scene.start('Gauntlet'));
-      mk(760, 'Next Foe', 'primary', () =>
-        this.restartDuel({ opponentId: this.avatarForGauntletFloor(next).id, gauntletRung: next }),
-      );
-    }
-    fitDuelModal(this, shell, { width: 620, height: 330, rows: [{ y: 270 }, { y: 330, wrapWidth: 540 },
-      { y: 378, wrapWidth: 560 }, { y: 456 }] });
-    this.guard.open(this.overlayGuardTargets());
   }
 
   /** Scene reuse is continuation, not a fresh duel entry, so consume one bumper skip. */
@@ -13140,11 +12861,13 @@ export class DuelScene extends Phaser.Scene {
     if (this.phoneChrome) {
       // The phone keeps the result and the rewards; the rung portraits stay a desktop recap.
       const toTower = (): void => { this.scene.start('Gauntlet'); };
+      const { how, ...picture } = this.resultStory(completed, reason);
       this.showPhoneResults({
         won: completed,
         headline: completed ? 'SUCCESS' : 'FAILURE',
-        lines: [completed ? 'Tower cleared' : `Stopped at Rung ${failedRung ?? 1}. ${(this.drawnResult ? resultReasonCopy(false, reason, true) : defeatReasonCopy(reason)) ?? 'The run ended.'}`],
-        gold: completed ? rewardLine : `Final match reward: ${rewardLine}`,
+        lines: [how, completed ? 'Tower cleared.' : `Stopped at Rung ${failedRung ?? 1}.`],
+        gold: null,
+        picture,
         breakdown,
         note: null,
         left: { label: 'Menu', onTap: () => this.scene.start('MainMenu') },
