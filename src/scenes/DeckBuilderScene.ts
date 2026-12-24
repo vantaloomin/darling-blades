@@ -1415,7 +1415,7 @@ export class DeckBuilderScene extends Phaser.Scene {
     const next = deck.heroCardId === id ? null : id;
     deck.heroCardId = next;
     this.statusMessage = {
-      text: next ? `Hero Image: ${def(CARD_DB, id).name}` : 'Hero image cleared.',
+      text: next ? `Hero image: ${def(CARD_DB, id).name}` : 'Hero image cleared.',
       tone: 'success',
     };
     this.flush();

@@ -1381,7 +1381,7 @@ export class CollectionScene extends Phaser.Scene {
         c,
         panelX,
         0,
-        `Hold to shard ×${excess} extra (+${formatGold(gold)})`,
+        `Hold to sell ${excess} extra (+${formatGold(gold)})`,
         'emphasis',
         () => undefined,
       );
@@ -1393,7 +1393,7 @@ export class CollectionScene extends Phaser.Scene {
       shardBtn.container.addAt(progressFill, 1);
       this.bindShardHold({
         c, d, view, gold, progressFill,
-        holdLabel: `Hold to shard ×${excess} extra (+${formatGold(gold)})`,
+        holdLabel: `Hold to sell ${excess} extra (+${formatGold(gold)})`,
         zone: shardBtn.inputZone,
         // The label changes while holding, so remeasure instead of letting a
         // long gold/count string leave the fill behind the CTA's true edge.
@@ -1500,7 +1500,7 @@ export class CollectionScene extends Phaser.Scene {
       holding = true;
       progress = 0;
       drawProgress(0);
-      opts.setLabel(`Hold to release (+${formatGold(gold)})`);
+      opts.setLabel(`Keep holding (+${formatGold(gold)})`);
       const duration = shardHoldDuration(gold);
       const startedAt = this.time.now;
       progressTimer = this.time.addEvent({
@@ -1528,7 +1528,7 @@ export class CollectionScene extends Phaser.Scene {
         this.flushSave();
         if (!this.fixture && checkpoint.changed) queueAchievementUnlockToasts(checkpoint.ids);
         startRitual();
-        opts.setLabel(`Released (+${formatGold(result.gold)})`);
+        opts.setLabel(`Sold (+${formatGold(result.gold)})`);
         Sfx.play('shatter');
         this.playShardRitual(c, view, displayedVariant(), save.gold - result.gold, result.gold, () => {
           this.renderPage(); // refresh the ×N / ✦N badges beneath the overlay
@@ -2216,7 +2216,7 @@ export class CollectionScene extends Phaser.Scene {
     const excess = owned > 0 ? shardableCount(save, d.id) : 0;
     const shardGain = excess > 0 ? shardGold(save, CARD_DB, d.id) : 0;
     const heroLabels = ['Set default hero', `Default hero (${pressVerb().toLowerCase()} to clear)`];
-    const shardLabels = [`Hold to shard ×${excess} extra (+${formatGold(shardGain)})`, `Hold to release (+${formatGold(shardGain)})`];
+    const shardLabels = [`Hold to sell ${excess} extra (+${formatGold(shardGain)})`, `Keep holding (+${formatGold(shardGain)})`];
     const craftLabel = `Craft (-${formatGold(cost)})`;
     const actions: { kind: 'hero' | 'shard' | 'craft'; height: number }[] = [];
     if (owned > 0) actions.push({ kind: 'hero', height: actionHeight(heroLabels) });

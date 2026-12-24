@@ -1566,7 +1566,7 @@ export class ProfileScene extends Phaser.Scene {
     const completion = collectionCompletion(ALL_CARDS, this.saveData);
     const bestRung = this.saveData.gauntlet.bestRung;
     return {
-      identity: `${formatRate(completion.percent)} collection` + (bestRung > 0 ? ` · Tower rung ${bestRung}` : ''),
+      identity: `${formatRate(completion.percent)} collection` + (bestRung > 0 ? ` · Gauntlet rung ${bestRung}` : ''),
       date: `Exported ${todayString()}`,
     };
   }
@@ -1981,7 +1981,7 @@ export class ProfileScene extends Phaser.Scene {
           { label: 'Two-color clears', value: `${g.clearStyles.dualColor}` },
           { label: 'Packs opened', value: `${p.packsOpened}` },
         ],
-        note: 'A loss ends a run and resets the tower. Your collection is never reset.',
+        note: 'A loss ends the run. Your collection never resets.',
       };
     }
     if (this.statTab === 'draft') {

@@ -2748,7 +2748,7 @@ export class ShopScene extends Phaser.Scene {
     const tabsW = Math.max(0, Math.min(SHOP_COMPACT.tabsW, purse.left - COMPACT.gap * 2 - tabsX));
     // Centred on the bar, like Back and the gold beside them: the desktop's controls are shorter than the bar.
     const tabsY = shell.title.y + (shell.title.height - COMPACT.touch) / 2;
-    const tabs = compactSegments(this, { x: tabsX, y: tabsY, width: tabsW, height: COMPACT.touch }, ['Card Packs', 'Decks'],
+    const tabs = compactSegments(this, { x: tabsX, y: tabsY, width: tabsW, height: COMPACT.touch }, ['Card packs', 'Decks'],
       this.tab === 'boosters' ? 0 : 1, (i) => this.setCompactTab(i === 0 ? 'boosters' : 'decks'));
     const skus = visibleBoosterSkus();
     // The drop rates open on their own pack, chosen in the column beside them.

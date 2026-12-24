@@ -275,7 +275,7 @@ export const DAILY_QUESTS: readonly DailyQuestDef[] = [
   {
     id: 'enemy-dies-3',
     title: 'Cut Down the Line',
-    description: 'Destroy 3 enemy creatures.',
+    description: 'Destroy 3 opposing creatures.',
     target: 3,
     rewardGold: ECONOMY.dailyQuestGold,
     count: (events, db) => countDeaths(events, db, AI),

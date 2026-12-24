@@ -178,7 +178,7 @@ export class GauntletScene extends Phaser.Scene {
     sceneTitle(this, 'Avatar Gauntlet');
     sceneSubtitle(
       this,
-      `Climb ${ECONOMY.gauntletRungGold.length} rungs. A loss ends the run: the tower resets, your collection does not.`,
+      `Climb ${ECONOMY.gauntletRungGold.length} rungs. A loss ends the run. Your collection never resets.`,
       { fontSize: theme.type.label },
     );
 
@@ -411,7 +411,7 @@ export class GauntletScene extends Phaser.Scene {
   private avatarForFloor(floor: number): Avatar {
     const index = this.roster.order[floor - 1];
     const avatar = index === undefined ? undefined : AVATARS[index];
-    if (!avatar) throw new Error(`No avatar assigned to Tower floor ${floor}`);
+    if (!avatar) throw new Error(`No avatar assigned to Gauntlet rung ${floor}`);
     return avatar;
   }
 
@@ -562,7 +562,7 @@ export class GauntletScene extends Phaser.Scene {
     this.compactLayout = layout;
     compactHeader(this, layout.shell, {
       title: 'Avatar Gauntlet',
-      subtitle: `Climb ${ECONOMY.gauntletRungGold.length} rungs. A loss ends the run: the tower resets, your collection does not.`,
+      subtitle: `Climb ${ECONOMY.gauntletRungGold.length} rungs. A loss ends the run. Your collection never resets.`,
       onBack: () => this.scene.start('Play'),
     });
     registerSceneBackNavigation(this, () => this.scene.start('Play'));

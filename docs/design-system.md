@@ -452,7 +452,7 @@ clean up keyboard listeners when the container is destroyed.
 - Live Duel deliberately has no upper-left link. Its exit remains gear,
   pause menu, then Concede. Replay mode is the exception to that rule and
   uses `← Profile` at the standard anchor. Result CTAs such as `Rematch`,
-  `Tower`, `Draft`, and `Menu` remain choices inside the result surface.
+  `Gauntlet`, `Draft`, and `Menu` remain choices inside the result surface.
 - Use `goldBadge()` for currency display and its optional change flash.
 - Use `pager()` for bounded paging. The current page is one-based in copy and
   zero-based in code; unavailable directions are visibly subdued and must not
@@ -564,7 +564,7 @@ not substitutions for interface action/status colors.
 - Headings may be mythic and ceremonial: **Darling Blades**, **Daily Blades**,
   **The Silver Veil**.
 - Controls are verb-first and concrete: **End turn**, **Claim**, **Confirm**,
-  **Cancel**, **How to Play**.
+  **Cancel**, **How to play**.
 - Instructions are plain, brief, and reassuring. State cost, consequence, and
   reversibility directly.
 - Flavor can be confident and lightly wry, but operational UI avoids lore
