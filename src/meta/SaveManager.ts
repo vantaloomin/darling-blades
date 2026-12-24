@@ -15,7 +15,7 @@ import { DEFAULT_TEXT_SCALE, normalizeHighContrast, normalizeTextScale } from '.
 import { DEFAULT_SOUND_STYLE, normalizeSoundStyle, type SoundStyle } from './soundStyle';
 import { freshStoryState, normalizeStoryState, type StoryState } from './story/storyState';
 
-export const CURRENT_SAVE_VERSION = 39 as const;
+export const CURRENT_SAVE_VERSION = 40 as const;
 
 /** The theme deck whose 1.9.1 list upgrade the v36 -> v37 step back-grants. */
 export const HOOVES_AND_FIRE_DECK_ID = 'theme-first-dawn';
@@ -333,6 +333,8 @@ export interface SaveData {
     packsOpened: number;
     lastWinDay: string | null; // YYYY-MM-DD of last first-win-of-day bonus
   };
+  /** The free Core pack for a new player's first win. v40 addition; `opened` for a save that already had a win. */
+  firstWinPack: 'locked' | 'ready' | 'opened';
   gauntlet: GauntletState;
   /** The Tower or Limited duel in progress, if any (see `OpenDuel`). v38 addition. */
   openDuel?: OpenDuel;
@@ -343,7 +345,10 @@ export interface SaveData {
    */
   story: StoryState;
   settings: {
+    /** The sound effects' level, 0 to 1. It covered the music too until v40. */
     volume: number;
+    /** The music's own level, 0 to 1. v40 addition. */
+    musicVolume: number;
     sfxOn: boolean;
     musicOn: boolean;
     animations: 'full' | 'reduced' | 'off';
@@ -475,10 +480,12 @@ export function freshSave(now: number): SaveData {
       packsOpened: 0,
       lastWinDay: null,
     },
+    firstWinPack: 'locked',
     gauntlet: freshGauntlet(),
     story: freshStoryState(),
     settings: {
       volume: 0.8,
+      musicVolume: 0.8,
       sfxOn: true,
       musicOn: true,
       animations: 'full',
@@ -761,7 +768,9 @@ export class SaveManager {
    * character unlocked, no counts, no run; a v38 save without one, or with a
    * malformed one, normalizes to the same default) and `settings.soundStyle`
    * (Classic for older saves; a v38 save's own value, normalized); v38 -> v39
-   * counts Practice's Expert and Master in `stats.byDifficulty`, from zero.
+   * counts Practice's Expert and Master in `stats.byDifficulty`, from zero;
+   * v39 -> v40 gives the music its own level (`settings.musicVolume`, from the
+   * shared one) and adds `firstWinPack`, already spent on a save with a win.
    * An unknown/garbage version starts fresh rather than crash. (A load never
    * reaches that fallback: `load` keeps a copy of a blob it cannot walk and
    * refuses a newer one before calling this.)
@@ -1055,7 +1064,7 @@ export class SaveManager {
     // Every version from 22 upward is enumerated BY HAND, including the
     // outgoing current one. A bump that forgets to add the version it is
     // replacing makes every save sitting at it skip this whole block.
-    if (cur.version === 22 || cur.version === 23 || cur.version === 24 || cur.version === 25 || cur.version === 26 || cur.version === 27 || cur.version === 28 || cur.version === 29 || cur.version === 30 || cur.version === 31 || cur.version === 32 || cur.version === 33 || cur.version === 34 || cur.version === 35 || cur.version === 36 || cur.version === 37 || cur.version === 38 || cur.version === CURRENT_SAVE_VERSION) {
+    if (cur.version === 22 || cur.version === 23 || cur.version === 24 || cur.version === 25 || cur.version === 26 || cur.version === 27 || cur.version === 28 || cur.version === 29 || cur.version === 30 || cur.version === 31 || cur.version === 32 || cur.version === 33 || cur.version === 34 || cur.version === 35 || cur.version === 36 || cur.version === 37 || cur.version === 38 || cur.version === 39 || cur.version === CURRENT_SAVE_VERSION) {
       const decks = Array.isArray(cur.decks)
         ? (cur.decks as Array<Record<string, unknown>>).map((deck) => ({
             ...deck,
@@ -1353,6 +1362,19 @@ export class SaveManager {
         ? stats.byDifficulty
         : { ...stats.byDifficulty, expert: { ...none }, master: { ...none } };
       cur = { ...cur, version: 39, stats: { ...stats, byDifficulty } } as unknown as typeof cur;
+    }
+    if (cur.version === 39) {
+      // v40 splits the music's level from the effects', starting where both
+      // were, and gives new players a pack for their first win. A save that
+      // has a win is past it.
+      const settings = cur.settings as SaveData['settings'];
+      const save = cur as unknown as SaveData;
+      cur = {
+        ...cur,
+        version: 40,
+        settings: { ...settings, musicVolume: arrivedAtVersion >= 40 ? settings.musicVolume : settings.volume },
+        firstWinPack: arrivedAtVersion >= 40 ? save.firstWinPack : save.stats.wins > 0 ? 'opened' : 'locked',
+      } as unknown as typeof cur;
     }
     if (cur.version === CURRENT_SAVE_VERSION) {
       const legacyHero = typeof cur.heroCardId === 'string' ? cur.heroCardId : null;

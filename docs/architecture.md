@@ -605,8 +605,9 @@ anywhere:
   v31 -> v32 adds account cosmetics. Steps v32 through v37 move styles to
   individual decks, add land confirmation, stats and accessibility settings,
   and update the Premium Draft note and Hooves and Fire grant. Step v37 to
-  v38 adds open duels, Story Mode and sound style, and v38 -> v39 counts
-  Practice's Expert and Master wins and losses apart from Hard. Decks with rules or
+  v38 adds open duels, Story Mode and sound style, v38 -> v39 counts
+  Practice's Expert and Master wins and losses apart from Hard, and v39 -> v40
+  gives the music its own level and adds `firstWinPack`. Decks with rules or
   ownership problems and their `activeDeckId` stay available for the Deck
   Builder repair flow. Tests inject a plain storage object.
 - **Economy functions** (`Economy.ts`) — `applyMatchResult`, `spendGold`,
