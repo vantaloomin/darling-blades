@@ -53,6 +53,7 @@ import {
 } from '../meta/warchest';
 import {
   darlingsCardError,
+  darlingsPoolBlock,
   listOwnedLegendaryCreatures,
   validateWarchestDeck,
   validateDarlingsDeck,
@@ -112,6 +113,7 @@ import {
   compactDialog,
   compactIconButton,
   compactSegments,
+  compactSwitch,
   coverFitImage,
   POINTER_WASH,
   washAlpha,
@@ -167,6 +169,7 @@ import {
   safeCardBackTexture,
 } from '../ui/CosmeticPicker';
 import { colorInt, theme } from '../ui/theme';
+import { Toast } from '../ui/Toast';
 import { backButton, modalShell, pager, panel as themedPanel, registerSceneBackNavigation, sceneHasOpenModal, themedButton, type ModalShell, type Pager, type ThemedButton } from '../ui/themeWidgets';
 import {
   DARLINGS_RULES_COPY,
@@ -229,6 +232,8 @@ const POOL_SEARCH_X = FILTER_BUTTON_X - FILTER_BUTTON_WIDTH / 2 - theme.space(3)
 /** The pool-filter popover opens on the title-safe frame's left edge. */
 const FILTER_PANEL = { x: theme.design.safeLeft, y: 82, width: 300, height: 554, inset: 24 } as const;
 const DECK_NAME_MAX_LENGTH = 24;
+/** The Darlings pool's switch, in the filters and under an empty pool. */
+const OUTSIDE_SWITCH = 'Show cards outside her colors';
 /** The Darling chooser: three cards a page at a readable size, each inspectable on hover (UI review finding 26). */
 const DARLING_PICKER = { width: 1040, rulesWidth: 920, cardScale: 0.5, pitch: 300, nameWidth: 260 } as const;
 
@@ -385,6 +390,9 @@ export class DeckBuilderScene extends Phaser.Scene {
   private filterDropdownRefreshers: Array<() => void> = [];
   /** Collection-style facets over the owned-card pool. */
   private filterState: CollectionFilterState = { ...defaultFilterState(), ownedOnly: true };
+  /** A Darlings deck's pool shows the cards that cannot go in it too, dimmed. */
+  private showOutsideDarling = false;
+  private toast: Toast | null = null;
   /** One-off status message above the deck issues; cleared by every deck edit. */
   private statusMessage: DeckStatusMessage | null = null;
   private landReserve: string[] = [];
@@ -452,6 +460,7 @@ export class DeckBuilderScene extends Phaser.Scene {
     this.paneArt = new PagedArt(this, 'deck-pane');
     this.deckPaneMode = defaultDeckPaneMode();
     this.filterState = { ...defaultFilterState(), ownedOnly: true };
+    this.showOutsideDarling = false;
     this.statusMessage = null;
     this.touch = IS_DEV && data.a11yFixture?.touch !== undefined ? data.a11yFixture.touch : isTouchDevice();
     this.cells = [];
@@ -684,12 +693,30 @@ export class DeckBuilderScene extends Phaser.Scene {
     return issues;
   }
 
-  private pool(): CardDef[] {
+  /** The owned cards the filters leave; a Darlings deck's pool keeps to the cards that can go in it unless `outside`. */
+  private pool(outside = this.showOutsideDarling): CardDef[] {
     this.filterState.ownedOnly = true;
     const cards = collectiblePool(ALL_CARDS).filter(
-      (card) => !this.isReserveFormat() || !card.types.includes('land'),
+      (card) => (!this.isReserveFormat() || !card.types.includes('land')) && (outside || this.poolBlock(card.id) === null),
     );
     return applyFilters(cards, this.filterState, this.save);
+  }
+
+  /** Why the working deck's Darling keeps this card out, or null. */
+  private poolBlock(cardId: string): ReturnType<typeof darlingsPoolBlock> {
+    return darlingsPoolBlock(CARD_DB, this.activeDarlingId(), cardId);
+  }
+
+  /** Answer a press on a card that cannot go in with the reason. True when it did. */
+  private explainPoolBlock(cardId: string): boolean {
+    const block = this.poolBlock(cardId);
+    if (block) this.toast?.replace({ title: block.label, body: block.message });
+    return block !== null;
+  }
+
+  private setShowOutsideDarling(on: boolean): void {
+    this.showOutsideDarling = on;
+    this.applyPoolFilterChange();
   }
 
   private turnPage(dir: number): void {
@@ -928,6 +955,7 @@ export class DeckBuilderScene extends Phaser.Scene {
 
   private resetPoolFilters(): void {
     this.filterState = { ...defaultFilterState(), ownedOnly: true };
+    this.showOutsideDarling = false;
     this.setSearchInputValue('');
     for (const refresh of this.filterDropdownRefreshers) refresh();
     this.applyPoolFilterChange();
@@ -952,6 +980,7 @@ export class DeckBuilderScene extends Phaser.Scene {
       this.filterState.costs.length > 0,
       this.filterState.sort !== base.sort,
       this.filterState.search.trim() !== '',
+      this.showOutsideDarling && this.activeDarlingId() !== null,
     ].filter(Boolean).length;
   }
 
@@ -1109,7 +1138,7 @@ export class DeckBuilderScene extends Phaser.Scene {
   private addCard(id: string): void {
     const save = this.save;
     const card = CARD_DB[id];
-    if (!card || (this.isReserveFormat() && card.types.includes('land'))) return;
+    if (!card || (this.isReserveFormat() && card.types.includes('land')) || this.explainPoolBlock(id)) return;
     const inDeck = this.countIn(this.deck, id);
     const ownershipLimit = isBasicLand(card) ? Number.POSITIVE_INFINITY : ownedCount(save, id);
     if (inDeck >= Math.min(this.copyLimit(), ownershipLimit)) return;
@@ -1129,7 +1158,7 @@ export class DeckBuilderScene extends Phaser.Scene {
   /** Add-a-playset: fill this card up to the per-card cap in one tap. */
   private addPlayset(id: string): void {
     const card = CARD_DB[id];
-    if (!card || (this.isReserveFormat() && card.types.includes('land'))) return;
+    if (!card || (this.isReserveFormat() && card.types.includes('land')) || this.explainPoolBlock(id)) return;
     const cap = Math.min(this.copyLimit(), ownedCount(this.save, id));
     this.statusMessage = null;
     const additions = new Array(Math.max(0, cap - this.countIn(this.deck, id))).fill(id);
@@ -1747,7 +1776,7 @@ export class DeckBuilderScene extends Phaser.Scene {
     active.landReserve = [...this.landReserve];
     this.commitSavedRecord(active);
     this.statusMessage = null;
-    this.renderPool();
+    this.applyPoolFilterChange();
     this.renderDeck();
     return true;
   }
@@ -3751,6 +3780,11 @@ export class DeckBuilderScene extends Phaser.Scene {
       takeover: null, takeoverScroll: null, takeoverOffset: 0, sheet: null, hold: null, saveButton: null,
     };
     this.compactUi = ui;
+    // Under the column's title row, clear of the search fields: they are DOM elements and would draw over a notice.
+    this.toast = new Toast(this, {
+      isBlocked: () => this.compactBlocked(),
+      rail: { right: column.x + column.width, top: column.y + COMPACT.touch + COMPACT.gap, width: column.width },
+    });
 
     const searchStyle = (handle: SearchInputHandle): void => {
       // 16 px or more, or a phone's browser zooms the page when the field takes focus.
@@ -4005,10 +4039,20 @@ export class DeckBuilderScene extends Phaser.Scene {
     probe.destroy();
     const chips = poolChips(grid);
     if (pool.length === 0) {
-      layer.add(this.add.text(pane.x + pane.width / 2, pane.y + pane.height / 2,
-        this.activePoolFilterCount() > 0 ? 'No owned cards match these filters.' : 'No cards in this set yet.', {
+      const filtered = this.activePoolFilterCount() > 0;
+      const outside = this.pool(true).length > 0;
+      const empty = this.add.text(pane.x + pane.width / 2, pane.y + pane.height / 2,
+        outside ? `You own no cards in her colors${filtered ? ' that match these filters' : ''}.`
+          : filtered ? 'No owned cards match these filters.' : 'No cards in this set yet.', {
           fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.muted, align: 'center', wordWrap: { width: pane.width - 24 },
-        }).setOrigin(0.5));
+        }).setOrigin(0.5);
+      layer.add(empty);
+      if (outside) {
+        const w = Math.min(pane.width, 260);
+        layer.add(compactButton(this, { x: empty.x - w / 2, y: empty.y + empty.height / 2 + 12, width: w, height: COMPACT.touch }, OUTSIDE_SWITCH, {
+          fontSize: type.label, onTap: () => this.setShowOutsideDarling(true),
+        }).container);
+      }
       return;
     }
     const capFor = (id: string): number => Math.min(this.copyLimit(), ownedCount(save, id));
@@ -4060,6 +4104,12 @@ export class DeckBuilderScene extends Phaser.Scene {
         const cap = capFor(d.id);
         const full = cap > 0 && inDeck >= cap;
         row.add(thumb);
+        const block = this.poolBlock(d.id);
+        if (block) {
+          thumb.setAlpha(0.4);
+          row.add(this.reasonPlate(x + grid.cardW / 2, grid.cardH / 2, grid.cardW, block.label));
+          if (inDeck === 0) return;
+        }
         if (desktop) {
           row.add(countLine(x, r * grid.columns + k, inDeck, cap, full));
           return;
@@ -4177,6 +4227,21 @@ export class DeckBuilderScene extends Phaser.Scene {
       rehover();
     }
     layer.add(zone);
+  }
+
+  /** The few words across a dimmed pool card that say why it cannot go in. */
+  private reasonPlate(cx: number, cy: number, cardW: number, reason: string): Phaser.GameObjects.Container {
+    const label = this.add.text(cx, cy, reason, {
+      fontFamily: theme.fonts.ui, fontSize: `${theme.compactType.label}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
+      align: 'center', wordWrap: { width: cardW - 16 },
+    }).setOrigin(0.5);
+    const h = label.height + 12;
+    const plate = this.add.graphics()
+      .fillStyle(theme.graphics.panelFill, 0.94).fillRect(cx - cardW / 2, cy - h / 2, cardW, h)
+      .lineStyle(theme.control.borderWidth, theme.graphics.panelStroke, 1)
+      .lineBetween(cx - cardW / 2, cy - h / 2, cx + cardW / 2, cy - h / 2)
+      .lineBetween(cx - cardW / 2, cy + h / 2, cx + cardW / 2, cy + h / 2);
+    return this.add.container(0, 0, [plate, label]);
   }
 
   /** A Darlings deck's identity (D-Darlings): her face, name and cost at the main pane's left, Change under them. */
@@ -5100,20 +5165,33 @@ export class DeckBuilderScene extends Phaser.Scene {
     probe.destroy();
     probeValue.destroy();
     const view = { x: col.x, y: top, width: col.width, height: Math.max(0, footY - gap - top) };
-    const L = poolFilterLayout({ ...col, y: 0, height: view.height }, 0, controlH, ui.largeText);
     const block = this.add.container(0, view.y);
     layer.add(block);
+    const outside = this.activeDarlingId() === null ? null : compactSwitch(this, col.x + col.width - 10, 0, this.showOutsideDarling);
+    const outsideLabel = outside && this.add.text(col.x + 10, 0, OUTSIDE_SWITCH, {
+      fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, fontStyle: theme.weight.w600,
+      color: this.showOutsideDarling ? theme.colors.gold : theme.colors.heading, wordWrap: { width: col.width - 20 - outside.width - gap },
+    });
+    const toggleH = outsideLabel ? Math.max(touch, outsideLabel.height + 10) : 0;
+    const L = poolFilterLayout({ ...col, y: 0, height: view.height }, 0, controlH, ui.largeText, toggleH);
+    const plate = (r: Rect, changed: boolean): Phaser.GameObjects.Graphics => this.add.graphics()
+      .fillStyle(changed ? theme.graphics.rowFillActive : theme.graphics.rowFill, theme.alpha.panel)
+      .fillRoundedRect(r.x, r.y, r.width, r.height, theme.radius.control)
+      .lineStyle(theme.control.borderWidth, changed ? colorInt(theme.colors.gold) : theme.graphics.panelStroke, changed ? 1 : theme.alpha.chrome)
+      .strokeRoundedRect(r.x, r.y, r.width, r.height, theme.radius.control);
+    if (L.toggle && outside && outsideLabel) {
+      const cy = L.toggle.y + L.toggle.height / 2;
+      outside.container.setY(cy);
+      outsideLabel.setY(cy - outsideLabel.height / 2);
+      block.add([plate(L.toggle, this.showOutsideDarling), outsideLabel, outside.container]);
+    }
     const facets = this.compactFacets();
     const chevron = Math.round(type.body * 0.9);
     const rects = facets.map((facet) => L[facet.name]);
     facets.forEach((facet, i) => {
       const r = rects[i];
       const changed = facet.changed;
-      const g = this.add.graphics()
-        .fillStyle(changed ? theme.graphics.rowFillActive : theme.graphics.rowFill, theme.alpha.panel)
-        .fillRoundedRect(r.x, r.y, r.width, r.height, theme.radius.control)
-        .lineStyle(theme.control.borderWidth, changed ? colorInt(theme.colors.gold) : theme.graphics.panelStroke, changed ? 1 : theme.alpha.chrome)
-        .strokeRoundedRect(r.x, r.y, r.width, r.height, theme.radius.control);
+      const g = plate(r, changed);
       // Two to four ticked colors show as their pips; "(only)" then joins the caption.
       const colors = facet.name === 'color' ? colorPlate(this.filterState) : null;
       const caption = this.add.text(r.x + 10, 0, facet.label, labelStyle);
@@ -5139,7 +5217,12 @@ export class DeckBuilderScene extends Phaser.Scene {
     bindTapButton(this, zone, (pointer) => {
       if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP || this.compactBlocked()) return;
       const y = pointer.worldY - view.y + scroll.offset();
-      const index = rects.findIndex((r) => pointer.worldX >= r.x && pointer.worldX <= r.x + r.width && y >= r.y && y <= r.y + r.height);
+      const hit = (r: Rect): boolean => pointer.worldX >= r.x && pointer.worldX <= r.x + r.width && y >= r.y && y <= r.y + r.height;
+      if (L.toggle && hit(L.toggle)) {
+        this.setShowOutsideDarling(!this.showOutsideDarling);
+        return;
+      }
+      const index = rects.findIndex(hit);
       if (index >= 0) this.openCompactFacet(facets[index].name);
     });
   }
@@ -5545,7 +5628,8 @@ export class DeckBuilderScene extends Phaser.Scene {
       if (basic && !this.isReserveFormat()) this.addBasicLand(d.id as BasicLandId);
       else this.addCard(d.id);
     });
-    plus.setEnabled(!landHere && inDeck < cap);
+    const block = this.poolBlock(d.id);
+    plus.setEnabled(!landHere && !block && inDeck < cap);
     layer.add([minus.container, count, sub, plus.container]);
     y += stepH + COMPACT.gap * 1.5;
 
@@ -5566,6 +5650,7 @@ export class DeckBuilderScene extends Phaser.Scene {
     }
     const noteCopy = landHere
       ? 'In this format your lands live in the Warchest.'
+      : block ? block.message
       : !heroEditable
         ? 'A Darlings deck shows its Darling.'
         : heroId ? `Hero image: ${CARD_DB[heroId].name}` : 'No hero image chosen yet.';

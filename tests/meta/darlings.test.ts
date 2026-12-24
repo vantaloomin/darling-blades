@@ -3,6 +3,7 @@ import type { CardDb, CardDef } from '../../src/engine/types';
 import {
   validateWarchestDeck,
   darlingsCardError,
+  darlingsPoolBlock,
   listOwnedLegendaryCreatures,
   normalizeDarlingsFields,
   validateDarlingsDeck,
@@ -278,6 +279,13 @@ describe('Darlings format helpers', () => {
     );
     expect(darlingsCardError(DB, COLORLESS_DARLING, COLORLESS_CARD)).toBeNull();
     expect(darlingsCardError(DB, null, UNIQUE_IDS[0])).toBe('Choose a Darling before playing');
+  });
+
+  it('keeps cards outside her colors and the Darling herself out of the pool, and nothing before one is chosen', () => {
+    expect(darlingsPoolBlock(DB, DARLING, UNIQUE_IDS[0])).toBeNull();
+    expect(darlingsPoolBlock(DB, DARLING, OUTSIDE_CARD)?.message).toContain('Moonlit Envoy');
+    expect(darlingsPoolBlock(DB, DARLING, DARLING)).not.toBeNull();
+    expect(darlingsPoolBlock(DB, null, OUTSIDE_CARD)).toBeNull();
   });
 
   it('lists only owned legendary creatures in deterministic name order', () => {

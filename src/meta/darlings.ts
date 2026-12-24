@@ -102,6 +102,24 @@ export function darlingsCardError(
   return null;
 }
 
+/**
+ * Why a card in the pool cannot go in this Darling's deck: a few words for its
+ * tile, and the sentence a press on it answers with. Null when it can go in, or
+ * while no Darling is chosen and nothing is ruled out yet.
+ */
+export function darlingsPoolBlock(
+  db: CardDb,
+  darlingId: string | null,
+  cardId: string,
+): { label: string; message: string } | null {
+  if (!darlingId) return null;
+  if (cardId === darlingId) {
+    return { label: 'Your Darling', message: `${db[cardId].name} leads this deck from her own zone.` };
+  }
+  const error = darlingsCardError(db, darlingId, cardId);
+  return error === null ? null : { label: 'Outside her colors', message: `${error}.` };
+}
+
 function addReserveIdentityIssues(
   issues: DeckIssue[],
   db: CardDb,

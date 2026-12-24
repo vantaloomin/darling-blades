@@ -186,6 +186,22 @@ describe('the compact Deck Builder (mocks D-Cards, D-Cards130, D-Warchest, D-Dec
     expect(tall.sort.width).toBe(240);
   });
 
+  it('puts a Darlings deck\'s switch over the facets, which still show with at most a sliver under the fold', () => {
+    for (const { name, m } of landscape) {
+      const column = compactShell(m.content, { back: true }).column!;
+      const room = column.height - 2 * (COMPACT.touch + COMPACT.gap);
+      for (const large of [false, true]) {
+        const L = poolFilterLayout({ ...column, y: 0, height: room }, 0, 48, large, COMPACT.touch);
+        const facets = [L.set, L.color, L.type, L.rarity, L.cost, L.sort];
+        disjoint([L.toggle!, ...facets], name);
+        facets.forEach((facet) => expect(facet.y).toBeGreaterThan(L.toggle!.y));
+        expect(L.bottom, name).toBe(Math.max(...facets.map((facet) => facet.y + facet.height)));
+        if (!large) expect(L.bottom - room, name).toBeLessThan(COMPACT.gap);
+      }
+    }
+    expect(poolFilterLayout({ x: 0, y: 0, width: 240, height: 400 }, 0, 44, false).toggle).toBeNull();
+  });
+
   it('writes a deck row\'s detail and splits a Darling\'s name from her title', () => {
     expect(deckRowDetail({ types: ['creature'], subtypes: ['Beastkin', 'Bird'], attack: 2, defense: 2 })).toBe('2/2 · Beastkin Bird');
     expect(deckRowDetail({ types: ['creature'], subtypes: [], attack: 1, defense: 3 })).toBe('1/3');

@@ -126,6 +126,12 @@ export class Toast {
     this.pump();
   }
 
+  /** Show `notice` now, in place of the ones on screen: a press answers at once instead of waiting behind the last answer. */
+  replace(notice: ToastNotice): void {
+    for (const card of [...this.visible]) this.dismiss(card, true);
+    this.enqueue(notice);
+  }
+
   setHeld(held: boolean): void {
     this.held = held;
     this.syncVisibility();

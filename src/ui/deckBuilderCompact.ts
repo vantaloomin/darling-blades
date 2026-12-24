@@ -353,6 +353,8 @@ export function tileGrid(body: Rect, count: number, columns: number, gap: number
 }
 
 export interface PoolFilterLayout {
+  /** The Darlings switch over the facets; null in a deck without one. */
+  toggle: Rect | null;
   set: Rect;
   color: Rect;
   type: Rect;
@@ -370,22 +372,30 @@ export interface PoolFilterLayout {
  * taller than the room (a phone), Set and Sort share the first row, so every
  * facet shows without scrolling. At the largest text each facet takes its
  * own row, so its value keeps its words, and the column scrolls.
+ *
+ * A Darlings deck's switch, `toggleH` tall, takes a row of its own over them;
+ * where that row is one too many the facets close up to a touch target and
+ * half the gap.
  */
-export function poolFilterLayout(column: Rect, top: number, controlH: number, largeText: boolean): PoolFilterLayout {
-  const gap = COMPACT.gap;
-  const full = (row: number): Rect => ({ x: column.x, y: top + row * (controlH + gap), width: column.width, height: controlH });
-  if (largeText) {
-    return { set: full(0), color: full(1), type: full(2), rarity: full(3), cost: full(4), sort: full(5), bottom: top + 6 * controlH + 5 * gap };
-  }
+export function poolFilterLayout(column: Rect, top: number, controlH: number, largeText: boolean, toggleH = 0): PoolFilterLayout {
+  const height = (rows: number, rowH: number, gap: number): number =>
+    (toggleH > 0 ? toggleH + gap : 0) + rows * rowH + (rows - 1) * gap;
+  const paired = !largeText && height(4, controlH, COMPACT.gap) > column.height;
+  const tight = paired && toggleH > 0 && height(3, controlH, COMPACT.gap) > column.height;
+  const gap = tight ? COMPACT.gap / 2 : COMPACT.gap;
+  const rowH = tight ? COMPACT.touch : controlH;
+  const toggle = toggleH > 0 ? { x: column.x, y: top, width: column.width, height: toggleH } : null;
+  const first = toggle ? top + toggleH + gap : top;
+  const full = (row: number): Rect => ({ x: column.x, y: first + row * (rowH + gap), width: column.width, height: rowH });
+  const rows = largeText ? 6 : paired ? 3 : 4;
+  const bottom = top + height(rows, rowH, gap);
+  if (largeText) return { toggle, set: full(0), color: full(1), type: full(2), rarity: full(3), cost: full(4), sort: full(5), bottom };
   const half = (column.width - gap) / 2;
   const pair = (row: number, right: boolean): Rect => ({ ...full(row), x: column.x + (right ? half + gap : 0), width: half });
-  if (4 * controlH + 3 * gap > column.height) {
-    return {
-      set: pair(0, false), sort: pair(0, true), color: pair(1, false), type: pair(1, true), rarity: pair(2, false), cost: pair(2, true),
-      bottom: top + 3 * controlH + 2 * gap,
-    };
-  }
-  return { set: full(0), color: pair(1, false), type: pair(1, true), rarity: pair(2, false), cost: pair(2, true), sort: full(3), bottom: top + 4 * controlH + 3 * gap };
+  const facets = { color: pair(1, false), type: pair(1, true), rarity: pair(2, false), cost: pair(2, true) };
+  return paired
+    ? { toggle, set: pair(0, false), sort: pair(0, true), ...facets, bottom }
+    : { toggle, set: full(0), ...facets, sort: full(3), bottom };
 }
 
 /**
