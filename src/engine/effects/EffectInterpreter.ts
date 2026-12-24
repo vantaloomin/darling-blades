@@ -11,6 +11,7 @@ import { applyCreatureDamage, markStruck, type CreatureDamageHit } from '../crea
 import { anyPayableHauntlink } from '../hauntlinkWindow';
 import { claimMandate, mandateHolderOf } from '../mandate';
 import { refuseTokenAtCap } from '../overcharge';
+import { controlsPearl, isPearl, pearlKindOf } from '../pearls';
 import { drawCards } from '../phases';
 import { freshGraveyardCard, graveRefIndex } from '../graveyard';
 import { rngInt } from '../rng';
@@ -254,6 +255,10 @@ export function conditionSatisfied(
   if (condition === 'youHoldMandate') return mandateHolderOf(state) === controller;
   if (condition === 'youDontHoldMandate') return mandateHolderOf(state) !== controller;
   if (condition === 'youGainedLifeThisTurn') return state.gainedLifeThisTurn?.includes(controller) ?? false;
+  if (condition === 'hoard') return controlsPearl(state.battlefield, db, controller);
+  if (typeof condition === 'object' && condition.kind === 'controlsPearl') {
+    return controlsPearl(state.battlefield, db, controller, condition.pearl);
+  }
   if (condition === 'controlMarked') {
     // The condition name is retained for replay compatibility, but Marks are
     // now creature-scoped throughout the engine.
@@ -276,6 +281,18 @@ function awakenPermanent(db: CardDb, perm: Permanent): boolean {
   if (!isType(d, 'creature') || !d.awakening || perm.awakened) return false;
   perm.awakened = true;
   return true;
+}
+
+/** An effect's life gain: the change, this turn's record of it, and the triggers that watch it. */
+function gainLife(
+  state: GameState, db: CardDb, emit: Emit, player: PlayerId, n: number, markTriggerDepth?: number,
+): void {
+  state.players[player].life += n;
+  emit({ e: 'lifeChanged', player, delta: n, now: state.players[player].life });
+  if (n > 0) {
+    noteLifeGained(state, player);
+    firePlayerObservers(state, db, emit, 'youGainLife', player, markTriggerDepth);
+  }
 }
 
 /** Execute one op. SBAs are the CALLER's responsibility after the batch. */
@@ -372,20 +389,9 @@ function runOp(state: GameState, db: CardDb, emit: Emit, ctx: EffectContext, op:
       }
       return;
     }
-    case 'gainLife': {
-      state.players[ctx.controller].life += op.n;
-      emit({
-        e: 'lifeChanged',
-        player: ctx.controller,
-        delta: op.n,
-        now: state.players[ctx.controller].life,
-      });
-      if (op.n > 0) {
-        noteLifeGained(state, ctx.controller);
-        firePlayerObservers(state, db, emit, 'youGainLife', ctx.controller, ctx.markTriggerDepth);
-      }
+    case 'gainLife':
+      gainLife(state, db, emit, ctx.controller, op.n, ctx.markTriggerDepth);
       return;
-    }
     case 'loseLife':
       dealPlayerDamage(state, emit, opponentOf(ctx.controller), op.n);
       return;
@@ -776,13 +782,21 @@ function runOp(state: GameState, db: CardDb, emit: Emit, ctx: EffectContext, op:
       // controller. With no target left, nobody creates anything.
       const maker = op.for === 'targetController' ? ctx.targetOwners?.[0] : ctx.controller;
       if (maker === undefined) return;
+      const token = def(db, op.token);
+      const pearl = isPearl(token) ? pearlKindOf(token) : undefined;
       for (let i = 0; i < op.count; i++) {
+        // One Pearl of each kind: a duplicate never enters, and is sold for life.
+        if (pearl && controlsPearl(state.battlefield, db, maker, pearl)) {
+          emit({ e: 'pearlSold', player: maker, tokenCardId: op.token, life: RULES.pearlSaleLife });
+          gainLife(state, db, emit, maker, RULES.pearlSaleLife, ctx.markTriggerDepth);
+          continue;
+        }
         const count = state.battlefield.filter(
           (p) => p.controller === maker && isType(def(db, p.cardId), 'creature'),
         ).length;
-        // At the cap a token is not created. Each refused token in turn gives
+        // At the cap a creature token is not created. Each refused token in turn gives
         // a same-name token an Overcharge instead, if one is eligible (A1.7).
-        if (count >= RULES.maxCreatures) {
+        if (isType(token, 'creature') && count >= RULES.maxCreatures) {
           refuseTokenAtCap(state, db, emit, maker, op.token);
           continue;
         }

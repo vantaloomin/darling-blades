@@ -66,6 +66,7 @@ import type {
   Keyword,
   ManaCost,
   Rarity,
+  PearlKind,
   StaticDef,
   TargetSpec,
   TriggerWhen,
@@ -96,6 +97,8 @@ export type ScorableCondition =
   | 'controlMarked'
   | 'creatureDiedThisTurn'
   | { kind: 'controlsOther'; subtype: string }
+  | 'hoard'
+  | { kind: 'controlsPearl'; pearl: PearlKind }
   | { kind: 'markedThreshold'; n: number; subject?: 'permanents' | 'creatures' };
 
 type BaseBoostOp = Extract<EffectOp, { op: 'boost' }>;
@@ -901,6 +904,12 @@ export const COND_CONTROLS_OTHER = 0.6;
 //     23% of all its dawns.
 //   youDontHoldMandate x0.75: the complement of that 23-27% overall hold share.
 export const COND_SWORN = 0.5;
+// 2.1 Pearls (in-engine sandbox, 100 Medium games, 2026-12-24): a deck with 8
+// Plunder creatures and 5 Pearl makers held a Pearl on 53% of the turns its
+// Hoard card was out. One named kind is NEEDS MATH, a guess below that. The
+// balance lab replaces both before the set is priced.
+export const COND_HOARD = 0.5;
+export const COND_PEARL_KIND = 0.35;
 const isLegendaryCreature = (card: ScorableCardDef): boolean =>
   card.types.includes('creature') && (card.supertypes ?? []).includes('legendary');
 export const COND_HOLD_MANDATE = 0.45;
@@ -1893,6 +1902,8 @@ export function scoreCard(card: ScorableCardDef): Score {
       // once a life-gain shell is labbed.
       else if (cond === 'youGainedLifeThisTurn') condMult = COND_CREATURE_DIED;
       else if (typeof cond === 'object' && cond.kind === 'controlsOther') condMult = COND_CONTROLS_OTHER;
+      else if (cond === 'hoard') condMult = COND_HOARD;
+      else if (typeof cond === 'object' && cond.kind === 'controlsPearl') condMult = COND_PEARL_KIND;
       else if (typeof cond === 'object' && cond.kind === 'markedThreshold') {
         condMult = cond.n >= 4 ? 0.55 : cond.n === 3 ? 0.65 : 0.75;
       } else {
@@ -1930,7 +1941,8 @@ export function scoreCard(card: ScorableCardDef): Score {
       // on statics (a quest, another of a tribe) have always scored at full;
       // they keep that until the owner rules on moving the six shipped cards.
       const p = valueStatic(ab.static, card, unknowns);
-      const v = p.v * (gate === 'swornActive' || gate === 'youHoldMandate' || gate === 'youDontHoldMandate' ? condMult : 1);
+      const v = p.v * (gate === 'swornActive' || gate === 'youHoldMandate' || gate === 'youDontHoldMandate' ||
+        gate === 'hoard' || (typeof gate === 'object' && gate.kind === 'controlsPearl') ? condMult : 1);
       parts.push({ label: v === p.v ? p.label : `${p.label} (gated x${condMult})`, v });
       if (!isCreature) spellEffect += v;
       continue;

@@ -4121,6 +4121,7 @@ export class DuelScene extends Phaser.Scene {
         if (line) this.log(line, e.cardId);
         break;
       }
+      case 'pearlSold':
       case 'tokenRefused': {
         const line = eventHistoryLine(e, this.eventLineLookup(batch));
         if (line) this.log(line, e.tokenCardId);

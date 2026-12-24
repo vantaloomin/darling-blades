@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ALL_CARDS, CARD_DB } from '../../src/data/catalog';
 import type { CardDef } from '../../src/engine/types';
 import { MECHANIC_DEFINITIONS, rulesText, typeLine } from '../../src/ui/rulesText';
+import { pearlDb } from '../pearlFixture';
 
 const AURA_KEYWORD_TEXT = {
   'en-wings-of-dawn': 'Enchanted Creature gets +2/+2, and gains Skyborne, Sentinel.',
@@ -257,5 +258,14 @@ describe('raise rules text names the top of the graveyard', () => {
     for (const card of ALL_CARDS) {
       expect(rulesText(card)).not.toContain('another creature card from your graveyard');
     }
+  });
+});
+
+describe('Pearl conditions', () => {
+  it('prints Hoard as a condition word, and a bonus for one kind as a full clause', () => {
+    expect(rulesText(pearlDb.hoarder)).toBe('Hoard: this gets +3/+3, and gains Skyborne.');
+    expect(rulesText(pearlDb['hoard-dawn'])).toBe('Hoard: during your Dawn, you gain 2 life.');
+    expect(rulesText(pearlDb.festival)).toBe(
+      'While you control a Tide Pearl, this gains Skyborne.\nWhile you control an Ember Pearl, this gets +2/+0.');
   });
 });

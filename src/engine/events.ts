@@ -106,6 +106,8 @@ export type GameEvent =
   | { e: 'overcharged'; player: PlayerId; iid: number; cardId: string; tokenCardId: string; total: number }
   /** A token refused at the creature cap with no same-name token eligible for an Overcharge: nothing entered and nothing changed (1.9 A1.7). */
   | { e: 'tokenRefused'; player: PlayerId; tokenCardId: string }
+  /** A Pearl made while its controller already controls that kind was sold for `life` instead of entering (2.1). The life gain follows. */
+  | { e: 'pearlSold'; player: PlayerId; tokenCardId: string; life: number }
   /** The Mandate changed hands: claimed by an effect, or taken by combat damage to its holder. */
   | { e: 'mandateChanged'; from: PlayerId | null; to: PlayerId; reason: 'effect' | 'combat' }
   /** The Mandate's dawn draw for its holder, emitted just before that draw. */

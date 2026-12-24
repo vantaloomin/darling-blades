@@ -38,7 +38,10 @@ export const RULES = {
   // the go-wide deck's gain plateaus from 2 and 3 keeps all of it, while no
   // limit let one Hatchling reach 24/24; the owner approved 3.
   overchargeLimit: 3,
-  maxNoncreaturePermanents: 4, // noncreature-nonland cap per player
+  maxNoncreaturePermanents: 4, // noncreature-nonland cap per player; Pearls are outside it
+  // Pearls (2.1, the owner's rulings of 2026-12-24): a player controls at most
+  // one Pearl of each kind. A duplicate is sold for this much life instead.
+  pearlSaleLife: 1,
   // Raised 3 -> 4 (user decision 2026-07-31) with the cap now surfaced in the
   // duel UI (DuelScene shows a running count on gang-blocks and a decline
   // notice at the cap — before this it was enforced silently, which read as a
