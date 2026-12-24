@@ -12869,14 +12869,16 @@ export class DuelScene extends Phaser.Scene {
     initialPage = 0,
     breakdown: { rows: RewardBreakdownRow[]; total: string } | null = null,
   ): void {
+    // A run ends on a loss or a draw, so the headline names the run and not the duel.
+    const headline = completed ? 'GAUNTLET CLEARED' : 'RUN OVER';
     if (this.phoneChrome) {
       // The phone keeps the result and the rewards; the rung portraits stay a desktop recap.
       const toGauntlet = (): void => { this.scene.start('Gauntlet'); };
       const { how, ...picture } = this.resultStory(completed, reason);
       this.showPhoneResults({
         won: completed,
-        headline: completed ? 'SUCCESS' : 'FAILURE',
-        lines: [how, completed ? 'Gauntlet cleared.' : `Stopped at Rung ${failedRung ?? 1}.`],
+        headline,
+        lines: [how, completed ? `You beat all ${ECONOMY.gauntletRungGold.length} rivals.` : `Stopped at Rung ${failedRung ?? 1}.`],
         gold: null,
         picture: { ...picture, news: null },
         breakdown,
@@ -12907,7 +12909,7 @@ export class DuelScene extends Phaser.Scene {
 
     c.add(
       this.add
-        .text(640, 86, completed ? 'SUCCESS' : 'FAILURE', {
+        .text(640, 86, headline, {
           fontFamily: theme.fonts.display,
           fontSize: `${theme.type.display}px`,
           fontStyle: theme.weight.w700,
@@ -12920,7 +12922,7 @@ export class DuelScene extends Phaser.Scene {
         .text(
           640,
           136,
-          completed ? 'Gauntlet cleared.' : `Stopped at Rung ${failedRung ?? 1}. ${endedCopy}`,
+          completed ? `You beat all ${ECONOMY.gauntletRungGold.length} rivals.` : `Stopped at Rung ${failedRung ?? 1}. ${endedCopy}`,
           {
             fontFamily: theme.fonts.ui,
             fontSize: `${theme.type.body}px`,
