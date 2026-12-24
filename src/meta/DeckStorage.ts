@@ -136,7 +136,7 @@ export function validateLimitedDeck(
 ): DeckIssue[] {
   const issues: DeckIssue[] = [];
   if (cards.length !== LIMITED_DECK_SIZE) {
-    issues.push({ kind: 'error', message: `Limited deck has ${cards.length}/${LIMITED_DECK_SIZE} cards` });
+    issues.push({ kind: 'error', message: `Your draft deck has ${cards.length} of ${LIMITED_DECK_SIZE} cards.` });
   }
 
   const poolCounts = new Map<string, number>();

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { formatGold } from '../ui/goldFormat';
+import { formatCount, formatGold } from '../ui/goldFormat';
 import { Music } from '../audio/music';
 import { Sfx } from '../audio/sfx';
 import { ECONOMY } from '../config/rules';
@@ -17,13 +17,13 @@ import {
 } from '../meta/Limited';
 import { payPremiumDraftEntry, premiumEntryStatus, todayString } from '../meta/Economy';
 import { Services } from '../meta/services';
-import { isTouchDevice } from '../platform/gestures';
+import { isTouchDevice, pressVerb } from '../platform/gestures';
 import { IS_DEV } from '../platform/env';
 import type { SaveData } from '../meta/SaveManager';
 import { DECK_STYLE_LABEL } from '../meta/profileStats';
 import { applyBackdrop, sceneStage } from '../ui/SceneBackdrop';
 import { COMPACT } from '../ui/compactLayout';
-import { compactButton, compactHeader, coverFitImage } from '../ui/compactWidgets';
+import { compactButton, compactDialog, compactHeader, coverFitImage } from '../ui/compactWidgets';
 import type { ThemedButtonVariant } from '../ui/controlStyle';
 import { LIMITED_COMPACT, limitedHubLayout } from '../ui/limitedCompact';
 import { bindMenuScroll } from '../ui/menuScroll';
@@ -39,7 +39,7 @@ import {
 import { sceneSubtitle, sceneTitle } from '../ui/sceneTitle';
 import { colorInt, theme } from '../ui/theme';
 import { Toast } from '../ui/Toast';
-import { backButton, goldBadge, panel, registerSceneBackNavigation, themedButton, type ThemedButton } from '../ui/themeWidgets';
+import { backButton, goldBadge, panel, registerSceneBackNavigation, themedButton, type ModalShell, type ThemedButton } from '../ui/themeWidgets';
 
 /**
  * Two equal columns on the title-safe frame's edges (64 and 1216) with the
@@ -84,12 +84,13 @@ interface RetireControl {
 export class LimitedScene extends Phaser.Scene {
   private retireArmed = false;
   private retireBtn: RetireControl | null = null;
-  /** The compact composition draws its labels in sentence case and arms Retire on two lines. */
+  /** The compact composition draws its labels in sentence case. */
   private compact = false;
   /** The run's pool line, and the consequence line that replaces it while armed. */
   private runPoolLine: Phaser.GameObjects.Text | null = null;
   private retireWarning: Phaser.GameObjects.Text | null = null;
   private retireDisarm: Phaser.Time.TimerEvent | null = null;
+  private premiumPrompt: ModalShell | null = null;
   /**
    * A Premium grant this visit completed (the interrupted-save path below),
    * handed to the deck builder on Resume so its note names real numbers.
@@ -115,6 +116,7 @@ export class LimitedScene extends Phaser.Scene {
     this.runPoolLine = null;
     this.retireWarning = null;
     this.retireDisarm = null;
+    this.premiumPrompt = null;
     this.premiumGrant = null;
     this.compact = false;
     applyBackdrop(this, 'gauntlet', {
@@ -176,7 +178,7 @@ export class LimitedScene extends Phaser.Scene {
     panel(this, x, y, PANEL_W, RUN_PANEL_H);
     this.title(x + 24, y + 28, 'Active Run');
     if (!run) {
-      this.text(x + 24, y + 76, 'No Limited run is active.', theme.type.body, theme.colors.muted);
+      this.text(x + 24, y + 76, 'No draft is active.', theme.type.body, theme.colors.muted);
       this.text(
         x + 24,
         y + 112,
@@ -252,7 +254,7 @@ export class LimitedScene extends Phaser.Scene {
       y + 84,
       `Premium Draft · ${formatGold(ECONOMY.premiumDraftEntry)}`,
       'ghost',
-      () => this.startPremium(),
+      () => this.askPremium(),
       premiumDisabled,
     );
     // Each entry's terms sit under its own column so neither can read as
@@ -365,6 +367,19 @@ export class LimitedScene extends Phaser.Scene {
     this.persist();
     this.scene.start('LimitedDraft');
   }
+  /** The entry fee is not refunded, so it is named and asked for before it is taken. */
+  private askPremium(): void {
+    if (this.premiumPrompt) return;
+    const price = formatGold(ECONOMY.premiumDraftEntry);
+    this.premiumPrompt = compactDialog(this, {
+      title: 'Start a Premium Draft?',
+      message: `It costs ${price}. When the draft ends, you keep every card you picked. It pays no gold.`,
+      secondary: { label: 'Cancel', onTap: (close) => close() },
+      primary: { label: `Pay ${price}`, onTap: (close) => { close(); this.startPremium(); } },
+      dismissal: 'dismissible',
+      onClose: () => { this.premiumPrompt = null; },
+    });
+  }
   private startPremium(): void {
     const save = this.saveData;
     if (save.limited.activeRun || this.fixture) return;
@@ -436,7 +451,7 @@ export class LimitedScene extends Phaser.Scene {
     const title = { text: 'Active Run', size: type.h2, color: theme.colors.heading, bold: true, display: true };
     if (!run) {
       return [title,
-        { text: 'No Limited run is active.', size: type.body, color: theme.colors.muted },
+        { text: 'No draft is active.', size: type.body, color: theme.colors.muted },
         { text: 'Start a Free or Premium Draft to build a card pool.', size: type.label, color: theme.colors.muted }];
     }
     const nextPersona = run.status === 'matches' ? draftPersonaById(run.draft?.personaIds[run.matchIndex + 1] ?? '') : null;
@@ -519,7 +534,7 @@ export class LimitedScene extends Phaser.Scene {
     return this.add.container(x + w / 2, cy, [plate, label]).setSize(w, h);
   }
 
-  /** New Run: the Premium card and Free Draft, or both off with Retire and Continue in the foot. */
+  /** New Run: the Premium card and Free Draft, or both off with Retire over Continue. */
   private buildCompactColumn(layout: ReturnType<typeof limitedHubLayout>, run: LimitedRun | null): void {
     const type = theme.compactType;
     const L = LIMITED_COMPACT;
@@ -529,33 +544,32 @@ export class LimitedScene extends Phaser.Scene {
       fontFamily: theme.fonts.display, fontSize: `${type.h2}px`, fontStyle: theme.weight.w700,
       color: run ? theme.colors.muted : theme.colors.heading,
     });
-    let y = heading.y + heading.height + COMPACT.gap;
+    const y = heading.y + heading.height + COMPACT.gap;
     const premium = premiumEntryStatus(save, todayString());
     const unaffordable = save.gold < ECONOMY.premiumDraftEntry;
     const premiumLabel = `Premium Draft · ${formatGold(ECONOMY.premiumDraftEntry)}`;
     if (run) {
-      const free = compactButton(this, { x: col.x, y, width: col.width, height: COMPACT.touch }, 'Free Draft', { onTap: () => undefined });
-      free.setEnabled(false);
-      y += COMPACT.touch + COMPACT.gap;
-      const prem = compactButton(this, { x: col.x, y, width: col.width, height: COMPACT.touch }, premiumLabel, { onTap: () => undefined });
-      prem.setEnabled(false);
-      y += COMPACT.touch + COMPACT.gap;
-      this.add.text(col.x + col.width / 2, y, 'Finish active run first', {
+      const note = this.add.text(col.x + col.width / 2, y, 'Finish active run first', {
         fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.muted, align: 'center', wordWrap: { width: col.width },
       }).setOrigin(0.5, 0);
-      const retire = compactButton(this, layout.retire, 'Retire run', { variant: 'danger', onTap: (pointer) => this.retireRun(pointer) });
-      retire.label.setAlign('center');
-      this.retireBtn = retire;
-      compactButton(this, layout.next, sentenceCase(primaryActionLabel(run)), { variant: 'primary', onTap: () => this.continueRun(run) });
+      // Both entries are off, so on a screen too short for them and Retire the note stands alone.
+      const pitch = COMPACT.touch + COMPACT.gap;
+      if (y + 2 * pitch + note.height + COMPACT.gap <= layout.retire.y) {
+        ['Free Draft', premiumLabel].forEach((label, i) => {
+          compactButton(this, { x: col.x, y: y + i * pitch, width: col.width, height: COMPACT.touch }, label, { onTap: () => undefined }).setEnabled(false);
+        });
+        note.setY(y + 2 * pitch);
+      }
+      this.retireBtn = compactButton(this, layout.retire, 'Retire run', { variant: 'danger', onTap: (pointer) => this.retireRun(pointer) });
+      compactButton(this, layout.foot, sentenceCase(primaryActionLabel(run)), { variant: 'primary', onTap: () => this.continueRun(run) });
       return;
     }
-    // The Premium entry as a card: its price, this week's allowance and what it keeps.
+    // The Premium entry as a card: this week's allowance and its terms, over the button that names its price.
     const off = !premium.allowed || unaffordable;
     const card = { x: col.x, y, width: col.width, height: 0 };
     const lines = [
-      this.add.text(0, 0, premiumLabel, { fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, fontStyle: theme.weight.w700, color: off ? theme.colors.muted : theme.colors.heading }),
       this.add.text(0, 0, premiumAllowanceCopy(premium, false, unaffordable), { fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.muted }),
-      this.add.text(0, 0, 'Every pick is yours to keep.', { fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: off ? theme.colors.muted : theme.colors.body }),
+      this.add.text(0, 0, 'Every pick is yours to keep.\nPays no gold.', { fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: off ? theme.colors.muted : theme.colors.body }),
     ];
     for (const line of lines) line.setOrigin(0.5, 0).setAlign('center').setWordWrapWidth(col.width - 2 * L.pad, true);
     const linesH = lines.reduce((h, l) => h + l.height, 0) + 4 * (lines.length - 1);
@@ -564,25 +578,17 @@ export class LimitedScene extends Phaser.Scene {
       fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.body, align: 'center', wordWrap: { width: col.width, useAdvancedWrap: true },
     }).setOrigin(0.5, 1);
     payout.setY(layout.foot.y - COMPACT.gap);
-    card.height = Math.max(L.premiumMinH, linesH + 2 * L.pad);
-    card.height = Math.min(card.height, Math.max(COMPACT.touch, payout.y - payout.height - COMPACT.gap - card.y));
-    const plate = this.add.graphics();
-    const draw = (hover: boolean): void => {
-      plate.clear().fillStyle(theme.graphics.panelFill, off ? theme.alpha.panel : 1).fillRoundedRect(card.x, card.y, card.width, card.height, theme.radius.panel)
-        .lineStyle(theme.control.borderWidth, hover && !off ? colorInt(theme.colors.goldHover) : theme.graphics.panelStroke, 1)
-        .strokeRoundedRect(card.x, card.y, card.width, card.height, theme.radius.panel);
-    };
-    draw(false);
-    let ly = card.y + Math.max(L.pad, (card.height - linesH) / 2);
+    const room = payout.y - payout.height - COMPACT.gap - card.y;
+    const pad = Math.max(4, Math.min(L.pad, (room - linesH - COMPACT.gap - COMPACT.touch) / 2));
+    card.height = linesH + COMPACT.gap + COMPACT.touch + 2 * pad;
+    this.compactPanel(card);
+    let ly = card.y + pad;
     for (const line of lines) {
       line.setPosition(card.x + card.width / 2, ly).setDepth(1);
       ly += line.height + 4;
     }
-    if (!off) {
-      const zone = this.add.zone(card.x + card.width / 2, card.y + card.height / 2, card.width, card.height).setInteractive({ useHandCursor: true });
-      zone.on('pointerover', () => draw(true)).on('pointerout', () => draw(false));
-      zone.on('pointerup', () => this.startPremium());
-    }
+    compactButton(this, { x: card.x + L.pad, y: card.y + card.height - pad - COMPACT.touch, width: card.width - 2 * L.pad, height: COMPACT.touch },
+      premiumLabel, { onTap: () => this.askPremium() }).setEnabled(!off);
     compactButton(this, layout.foot, 'Free Draft', { variant: 'primary', onTap: () => this.startFree() });
   }
 
@@ -627,8 +633,7 @@ export class LimitedScene extends Phaser.Scene {
   /** First press: name the loss, then stand down after a few seconds unanswered. */
   private armRetire(touch: boolean): void {
     this.retireArmed = true;
-    // The compact foot's Retire is narrow, so its armed label takes two lines (S-Limited-Retire).
-    this.retireBtn?.setLabel(`${touch ? 'Tap' : 'Click'} again${this.compact ? '\n' : ' '}to retire`);
+    this.retireBtn?.setLabel(`${pressVerb(touch)} again to retire`);
     this.retireBtn?.setVariant('danger');
     this.runPoolLine?.setVisible(false);
     this.retireWarning?.setVisible(true);
@@ -682,11 +687,11 @@ export class LimitedScene extends Phaser.Scene {
  * collection yet (grantPremiumDraftPool runs at completion), so they go too.
  */
 function retireConsequence(run: LimitedRun): string {
-  if (!run.premium) return 'Retiring discards this run (pool, deck, record) and its gold payout.';
+  if (!run.premium) return 'You lose this pool, deck and gold payout.';
   const fee = formatGold(ECONOMY.premiumDraftEntry);
   return run.status === 'draft'
-    ? `Retiring forfeits the ${fee} entry fee and your picks so far.`
-    : `Retiring forfeits the ${fee} entry fee; your drafted cards are kept.`;
+    ? `You lose the ${fee} fee and your picks so far.`
+    : `You lose the ${fee} fee. You keep your drafted cards.`;
 }
 /** Draft runs roll a hidden seed at start — the run stays reproducible internally, but seed sharing is a gauntlet-only affordance. */
 function freshRunSeed(): number {
@@ -700,7 +705,7 @@ function freshRunSeed(): number {
  */
 function freeDraftPayoutCopy(): string {
   const table = ECONOMY.limitedRunGold;
-  return `Pays ${formatGold(table[0])} to ${formatGold(table[table.length - 1])} after three matches, by wins.`;
+  return `Pays ${formatCount(table[0])} to ${formatGold(table[table.length - 1])} after three matches. More wins pay more.`;
 }
 
 function draftModeLabel(run: { premium?: boolean }): string {
