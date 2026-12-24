@@ -88,6 +88,10 @@ const PHONE_SEAM_SLANT = (SPLIT_TOP - SPLIT_BOTTOM) / H;
 /** The phone portrait's width at the seam's foot, as a share of its height, and how much of that the dark fades over. */
 const PHONE_FACE_W = 0.9;
 const PHONE_FADE = 0.55;
+/** The narrowest column of words beside the portrait, in lead-type heights; under it they cross the picture's foot. */
+const PHONE_WORDS_MIN = 8;
+/** How far above the words that foot starts to darken. */
+const PHONE_FOOT_FADE = 60;
 
 interface Block {
   /** Drawn from y = 0 down. */
@@ -166,7 +170,7 @@ function portraitImage(scene: Phaser.Scene, face: ResultPortrait, x: number, y: 
 }
 
 /** Clips `target` to `points`; the mask goes with `owner`. */
-function clipTo(scene: Phaser.Scene, owner: Phaser.GameObjects.Container, target: Phaser.GameObjects.Image, points: Phaser.Types.Math.Vector2Like[]): void {
+function clipTo(scene: Phaser.Scene, owner: Phaser.GameObjects.Container, target: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics, points: Phaser.Types.Math.Vector2Like[]): void {
   const shape = scene.add.graphics().setVisible(false).fillStyle(0xffffff, 1).fillPoints(points, true);
   const mask = shape.createGeometryMask();
   target.setMask(mask);
@@ -245,22 +249,16 @@ export function phoneResultPicture(scene: Phaser.Scene, opts: PhoneResultPicture
   const plate = scene.add.graphics().setDepth(theme.depth.hand - 1).fillStyle(theme.graphics.panelFill, 1).fillRect(bottom, 0, width - bottom, height);
   c.once(Phaser.GameObjects.Events.DESTROY, () => plate.destroy());
   c.add(scene.add.graphics().fillStyle(theme.graphics.panelFill, 1).fillPoints(panel, true));
-  // The portrait stands against the seam, about as wide as it is tall, and the words take the dark on its left.
-  const faceX = Math.max(0, bottom - height * PHONE_FACE_W);
-  const face = portraitImage(scene, opts.face, (faceX + top) / 2, height / 2, (image) => cover(image, top - faceX, height, height / 2, false));
-  if (face) {
-    c.add(face);
-    clipTo(scene, c, face, panel);
-  }
-  dimDraw(scene, c, opts.outcome, panel);
-
-  const { panelFill } = theme.graphics;
-  const fadeEnd = faceX + (bottom - faceX) * PHONE_FADE;
-  c.add(scene.add.graphics().fillGradientStyle(panelFill, panelFill, panelFill, panelFill, 1, 0, 1, 0).fillRect(faceX, 0, fadeEnd - faceX, height));
-
   const type = theme.compactType;
   const x = opts.safe.x + theme.space(2);
-  const wrap = faceX + (fadeEnd - faceX) * 0.6 - x;
+  // The portrait stands against the seam, about as wide as it is tall, and the words take the dark on its left.
+  // A squarer stage has no room beside it: there it fills the picture and the words cross its foot.
+  const besideX = Math.round(bottom - height * PHONE_FACE_W);
+  const fadeEnd = besideX + (bottom - besideX) * PHONE_FADE;
+  const besideW = besideX + (fadeEnd - besideX) * 0.6 - x;
+  const across = besideW < type.h2 * PHONE_WORDS_MIN;
+  const faceX = across ? 0 : besideX;
+  const wrap = across ? bottom - x - theme.space(4) : besideW;
   const texts: Phaser.GameObjects.Text[] = [];
   const add = (copy: string, size: number, color: string, weight = 'normal', family: string = theme.fonts.ui): Phaser.GameObjects.Text => {
     const row = scene.add.text(x, 0, copy, { fontFamily: family, fontSize: `${size}px`, color, fontStyle: weight, resolution: 2 });
@@ -274,7 +272,30 @@ export function phoneResultPicture(scene: Phaser.Scene, opts: PhoneResultPicture
   for (const line of opts.lines.filter((l) => l !== '')) add(line, type.body, theme.colors.body).setWordWrapWidth(wrap, true);
   if (opts.news) add(opts.news, type.body, theme.colors.gold, theme.weight.w600).setWordWrapWidth(wrap, true);
   const gap = theme.space(2);
-  let y = (height - texts.reduce((sum, row) => sum + row.displayHeight + gap, -gap)) / 2;
+  const wordsH = texts.reduce((sum, row) => sum + row.displayHeight + gap, -gap);
+  let y = across ? height - theme.space(6) - wordsH : (height - wordsH) / 2;
+
+  // Over the words the portrait keeps its face in what is left above them; its feet run on underneath.
+  const faceH = across ? y : height;
+  const face = portraitImage(scene, opts.face, (faceX + top) / 2, faceH / 2, (image) => cover(image, top - faceX, faceH, faceH / 2, false));
+  if (face) {
+    c.add(face);
+    clipTo(scene, c, face, panel);
+  }
+  dimDraw(scene, c, opts.outcome, panel);
+
+  const { panelFill } = theme.graphics;
+  const fade = scene.add.graphics();
+  if (across) {
+    const solid = y + headline.displayHeight / 2;
+    fade.fillGradientStyle(panelFill, panelFill, panelFill, panelFill, 0, 0, 0.9, 0.9).fillRect(0, y - PHONE_FOOT_FADE, top, solid - y + PHONE_FOOT_FADE)
+      .fillStyle(panelFill, 0.9).fillRect(0, solid, top, height - solid);
+    clipTo(scene, c, fade, panel);
+  } else {
+    // One pixel early, so the picture's own edge never shows as a line.
+    fade.fillGradientStyle(panelFill, panelFill, panelFill, panelFill, 1, 0, 1, 0).fillRect(faceX - 1, 0, fadeEnd - faceX + 1, height);
+  }
+  c.add(fade);
   for (const row of texts) {
     row.setY(y);
     y += row.displayHeight + gap;

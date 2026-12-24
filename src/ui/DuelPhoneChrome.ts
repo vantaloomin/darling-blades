@@ -750,16 +750,21 @@ export class DuelPhoneChrome {
       // input stays enabled so it answers again once shown.
       button.container.setVisible(spec !== null);
       if (spec === null) return;
-      if (button.label.text !== spec.label) {
-        button.setLabel(spec.label);
-        // A long label ("Confirm blocks (3)") steps its type down to fit the button.
+      if (button.label.getData('copy') !== spec.label) {
+        button.label.setData('copy', spec.label);
         const base = Number(button.label.getData('baseFontSize') ?? parseFloat(String(button.label.style.fontSize)));
         button.label.setData('baseFontSize', base);
-        const room = (button === this.primaryButton ? this.L.primary : button === this.wideButton ? this.L.foot : this.L.endTurn).width - 16;
+        const rect = button === this.primaryButton ? this.L.primary : button === this.wideButton ? this.L.foot : this.L.endTurn;
+        const room = rect.width - 16;
+        let copy = spec.label;
         let size = base;
-        button.label.setFontSize(size);
-        while (button.label.width > room && size > base * 0.7) button.label.setFontSize(--size);
-        button.setLabel(spec.label); // re-centres at the new width
+        button.label.setFontSize(size).setAlign('center').setLineSpacing(-2);
+        button.setLabel(copy);
+        // The narrow left button takes two words on two lines ("Change rival").
+        if (button === this.endTurnButton && button.label.width > room) button.setLabel(copy = copy.replace(' ', '\n'));
+        // A label still too long ("Confirm blocks (3)") steps its type down to fit the button.
+        while ((button.label.width > room || button.label.height > rect.height - 4) && size > base * 0.7) button.label.setFontSize(--size);
+        button.setLabel(copy); // re-centres at the new size
       }
       button.setVariant(spec.danger ? 'danger' : spec.ghost ? 'ghost' : variant);
       button.setEnabled(spec.enabled !== false);
