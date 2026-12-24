@@ -7,8 +7,8 @@
  *
  * The screen: the back chevron at the top left, the Common and Rare tiles in
  * rows across the main area beside it, and the command column on the right
- * with the face-down specials (SR and up) above its foot (Skip, then Menu and
- * Open another).
+ * with the face-down specials (SR and up) above its foot (Skip, then Shop and
+ * Open another) and under the gold pill the finished pack shows at its top.
  */
 
 import type { Rect } from './layout';
@@ -33,6 +33,8 @@ export const PACK_COMPACT = {
   /** The tier tab above each special, and the caption under it once face up (pill, then frame and holo). */
   tabH: 30,
   captionH: 56,
+  /** The gold pill at the column's top right, the size every top bar gives it. */
+  purseH: 38,
   /** The pack waiting for its tear, and its prompt's band under it. */
   pack: { width: 196, height: 280 },
   promptH: 36,
@@ -45,7 +47,7 @@ export interface PackCompactFrame {
   /** The tile rows' area: right of the back chevron, left of the column. */
   main: Rect;
   column: Rect;
-  /** The column's foot: Skip, then Menu and Open another. */
+  /** The column's foot: Skip, then Shop and Open another. */
   foot: Rect;
 }
 
@@ -174,10 +176,11 @@ export function packColumnWidth(content: Rect, gridCount: number, specialCount: 
   return best.colW;
 }
 
-/** The column's room for the specials: above the foot, one gap clear of it. */
+/** The column's room for the specials: under the gold pill's band, and above the foot, one gap clear of it. */
 export function specialArea(frame: PackCompactFrame): Rect {
   const { column, foot } = frame;
-  return { x: column.x, y: column.y, width: column.width, height: Math.max(0, foot.y - PACK_COMPACT.gap - column.y) };
+  const y = column.y + PACK_COMPACT.purseH + 4;
+  return { x: column.x, y, width: column.width, height: Math.max(0, foot.y - PACK_COMPACT.gap - y) };
 }
 
 /** The pack waiting for its tear, centred in the content box over its prompt. */
@@ -240,7 +243,7 @@ export interface PackBatchLayout {
 /**
  * A multi-pack open's summary (S-Pack-Batch): the heading beside the back
  * chevron, the best pulls in a scrolling grid under it, and the column with
- * the batch's stats over Menu and the re-buy.
+ * the batch's stats over Shop and the re-buy.
  */
 export function packBatchLayout(content: Rect, footH: number): PackBatchLayout {
   const P = PACK_COMPACT;

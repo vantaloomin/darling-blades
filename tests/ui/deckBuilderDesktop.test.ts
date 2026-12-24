@@ -40,30 +40,30 @@ describe('the Deck Builder on the desktop stage (R2 A)', () => {
     expect(poolHitAt(grid, count, ox + r.x + r.width / 2, oy + r.y + r.height / 2, all)).toEqual({ index, part: 'card' });
   });
 
-  it('lays a slim deck row: count lane, the full name, the cost only when it fits, controls at the right', () => {
+  it('lays a slim deck row: the cost keeps one lane whatever the name, between the name and the controls', () => {
     const rowW = 223;
-    const row = deskDeckRow(rowW, 18, 16, 100, 0, 40, 1);
+    const row = deskDeckRow(rowW, 18, 16, 14, 0, 1);
     expect(row.height).toBe(BUILDER_DESKTOP.rowH);
     expect(row.height).toBeLessThan(COMPACT.touch + 8);
     expect(row.nameX).toBeGreaterThan(row.countX + 16 - 1);
-    expect(row.nameW).toBeGreaterThanOrEqual(100);
-    expect(row.pipsX).not.toBeNull();
-    expect(row.pipsX!).toBeGreaterThanOrEqual(row.nameX + 100);
-    expect(row.pipsX! + 40).toBeLessThanOrEqual(row.controls[0].x);
+    expect(row.nameX + row.nameW).toBeLessThanOrEqual(row.costRight - 14);
+    expect(row.costRight).toBeLessThanOrEqual(row.controls[0].x);
     expect(row.controls[0].x + row.controls[0].width).toBe(rowW);
 
-    // A long name keeps all its width and drops the cost rather than being cut.
-    const long = deskDeckRow(rowW, 18, 16, 150, 0, 40, 1);
-    expect(long.pipsX).toBeNull();
-    expect(long.nameW).toBeGreaterThanOrEqual(150);
+    // A name on two lines makes a taller row with the cost in the same place.
+    const wrapped = deskDeckRow(rowW, 36, 16, 14, 0, 1);
+    expect(wrapped.height).toBe(36 + BUILDER_DESKTOP.rowPad);
+    expect(wrapped.costRight).toBe(row.costRight);
+
+    // The hero star's room comes out of the name, not the cost.
+    const starred = deskDeckRow(rowW, 18, 16, 14, 20, 1);
+    expect(starred.nameW).toBe(row.nameW - 20);
+    expect(starred.costRight).toBe(row.costRight);
 
     // A Classic basic's minus and plus sit side by side, inside the row, and never under the name's room.
-    const basic = deskDeckRow(rowW, 18, 16, 60, 0, 0, 2);
+    const basic = deskDeckRow(rowW, 18, 16, 14, 0, 2);
     expect(basic.controls).toHaveLength(2);
     expect(basic.controls[1].x).toBeGreaterThanOrEqual(basic.controls[0].x + basic.controls[0].width);
     expect(basic.nameX + basic.nameW).toBeLessThanOrEqual(basic.controls[0].x);
-
-    // Larger text grows the row past the slim floor.
-    expect(deskDeckRow(rowW, 30, 16, 60, 0, 0, 1).height).toBe(30 + BUILDER_DESKTOP.rowPad);
   });
 });
