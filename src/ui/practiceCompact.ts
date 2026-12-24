@@ -3,7 +3,7 @@
  * M-Practice; docs/plan-mobile-overhaul.md, mobile wave 2).
  *
  * Left: the picked rival, large, with her name and title under her. Centre:
- * every rival in a grid that scrolls vertically (summit first). The command
+ * every rival in a grid that scrolls vertically (easiest first). The command
  * column: her blurb, the difficulty segments, and "Face <rival>" at the foot.
  * On a phone the difficulty is chosen first and the primary launches, so a
  * mis-tap on a small button never starts a duel. Coordinates are compact
@@ -174,6 +174,11 @@ export function practiceGridHeight(count: number, columns: number, tileH: number
  */
 export function rivalShortName(name: string): string {
   return name.split(',')[0].trim();
+}
+
+/** The rivals in the order the picker lists them: the easiest deck first. */
+export function practiceRoster<T extends Pick<Avatar, 'tier'>>(rivals: readonly T[]): T[] {
+  return [...rivals].sort((a, b) => a.tier - b.tier);
 }
 
 /** The rival and level the picker opens on. */

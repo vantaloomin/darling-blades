@@ -4,6 +4,7 @@ import {
   compactPracticeLayoutFitting,
   PRACTICE_COMPACT,
   practiceGridHeight,
+  practiceRoster,
   practiceStartPick,
   practiceTilePosition,
 } from '../../src/ui/practiceCompact';
@@ -11,6 +12,7 @@ import { resolveScreenMetrics } from '../../src/platform/screenMetrics';
 import { desktopCompactMetrics } from '../../src/platform/compactScenes';
 import { DESKTOP_GRID } from '../../src/ui/compactLayout';
 import { SCREEN_FIXTURES } from '../../src/platform/screenFixtures';
+import { AVATARS } from '../../src/data/opponents';
 import type { Rect } from '../../src/ui/layout';
 
 const landscape = SCREEN_FIXTURES.filter((f) => f.viewportWidth > f.viewportHeight).map((f) => ({ name: f.name, m: resolveScreenMetrics(f) }));
@@ -20,6 +22,14 @@ const inside = (r: Rect, box: Rect): boolean =>
   r.x >= box.x && r.y >= box.y && r.x + r.width <= box.x + box.width + 0.001 && r.y + r.height <= box.y + box.height + 0.001;
 const overlap = (a: Rect, b: Rect): boolean =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+describe('the Practice roster', () => {
+  it('lists every rival, easiest deck first', () => {
+    const roster = practiceRoster(AVATARS);
+    expect(roster).toHaveLength(AVATARS.length);
+    expect(roster.map((rival) => rival.tier)).toEqual(AVATARS.map((rival) => rival.tier).sort((x, y) => x - y));
+  });
+});
 
 describe('the compact Practice picker (mock M-Practice)', () => {
   it('sets the picked rival, a three-column grid and the command column on the reference phone', () => {

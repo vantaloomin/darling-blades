@@ -21,7 +21,7 @@ import { COMPACT, DESKTOP_GRID, isDesktopStage } from '../ui/compactLayout';
 import { compactButton, compactDialog, compactHeader, compactSegments, coverFitImage, desktopTextPanel, type CompactButton } from '../ui/compactWidgets';
 import { bindMenuScroll } from '../ui/menuScroll';
 import { ModalGuard } from '../ui/Modal';
-import { compactPracticeLayoutFitting, PRACTICE_COMPACT, practiceGridHeight, practiceStartPick, rivalShortName, rivalStars, practiceTilePosition, type CompactPracticeLayout, type PracticePick } from '../ui/practiceCompact';
+import { compactPracticeLayoutFitting, PRACTICE_COMPACT, practiceGridHeight, practiceRoster, practiceStartPick, rivalShortName, rivalStars, practiceTilePosition, type CompactPracticeLayout, type PracticePick } from '../ui/practiceCompact';
 import { noDeckNotice } from '../ui/playCompact';
 import { bindTapButton } from '../platform/gestures';
 import { bakeUiIcon } from '../ui/uiIcons';
@@ -230,7 +230,7 @@ export class PracticePickerScene extends Phaser.Scene {
     const label = this.add.text(0, 0, 'Difficulty', {
       fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, fontStyle: theme.weight.w600, color: theme.colors.muted,
     });
-    const roster = [...AVATARS].sort((a, b) => b.tier - a.tier);
+    const roster = practiceRoster(AVATARS);
     const names = roster.map((av) => this.add.text(0, 0, rivalShortName(av.name), {
       fontFamily: theme.fonts.display, fontSize: `${type.label}px`, fontStyle: theme.weight.w700,
       color: theme.colors.heading, align: 'center',
@@ -278,7 +278,7 @@ export class PracticePickerScene extends Phaser.Scene {
     this.selectCompactRival(this.selectedAvatarId);
   }
 
-  /** Every rival, summit first, in a grid that scrolls vertically. */
+  /** Every rival, easiest first, in a grid that scrolls vertically. */
   private buildCompactGrid(layout: CompactPracticeLayout, roster: readonly (typeof AVATARS)[number][], names: Phaser.GameObjects.Text[]): void {
     const { grid, gridView, gridStep, columns, tileW, tileH } = layout;
     // Even one column too narrow for a name: it keeps its first line whole.
@@ -493,12 +493,12 @@ export class PracticePickerScene extends Phaser.Scene {
   }
 
   /**
-   * One summit-first horizontal strip. The shared strip math owns clamping,
+   * One easiest-first horizontal strip. The shared strip math owns clamping,
    * masked visibility, peeks, and tap classification; this scene only supplies
    * avatar rendering and maps a full-tile action to rival selection.
    */
   private buildRoster(): void {
-    const roster = [...AVATARS].sort((a, b) => b.tier - a.tier);
+    const roster = practiceRoster(AVATARS);
     // Column-major: a column holds ranks 2n and 2n+1, so scrolling walks the
     // tier order continuously instead of jumping a whole row at a time.
     // Measure full wrapped names before sharing a band height across the strip.
