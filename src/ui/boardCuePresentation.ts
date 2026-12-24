@@ -572,7 +572,8 @@ export const TILE_FEATURES: Readonly<Record<TileFeature, { anchor: TileAnchor; o
   markBadge: { anchor: 'bottomCenter', on: 'creature' },
   ptPlate: { anchor: 'bottomRight', on: 'creature' },
   ptGlyphs: { anchor: 'abovePtPlate', on: 'creature' },
-  chapterBadge: { anchor: 'bottomRight', on: 'quest' },
+  // Your Quests' bottom corners sit behind the hand.
+  chapterBadge: { anchor: 'topRight', on: 'quest' },
   // Overcharge (1.9 A1.7) is not a Mark, so it never shares the Mark badge's
   // spot: it sits on the right edge, between the swirl and the P/T plate.
   overchargeBadge: { anchor: 'rightEdge', on: 'creature' },

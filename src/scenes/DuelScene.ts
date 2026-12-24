@@ -2366,22 +2366,12 @@ export class DuelScene extends Phaser.Scene {
       const { centerX, centerY, width, height } = (mark.player === HUMAN ? this.portrait : this.oppPortrait).targetZone.getBounds();
       drawFocusBrackets(this.playerMark, centerX, centerY, width / 2 + 6, height / 2 + 6);
     }
-    if (this.lifePickBadges?.active) this.lifePickBadges.destroy();
-    this.lifePickBadges = null;
-    // On desktop the portrait carries the number itself, a few pixels away.
-    if (!this.phone) return;
-    this.lifePickBadges = this.add.container(0, 0).setDepth(theme.depth.hudLabel);
-    for (const [pick, pos, direction] of [[myPick, this.L.myLife, -1], [oppPick, this.L.oppLife, 1]] as const) {
-      // The phone's life sits on the portrait, which already wears the badge.
-      if (pick.length > 0 && !this.phone) this.addPickBadge(this.lifePickBadges, pos.x + direction * 34, pos.y, pick);
-    }
   }
 
-  private lifePickBadges: Phaser.GameObjects.Container | null = null;
   /** The keyboard's mark on a player, the brackets a marked tile wears. */
   private playerMark!: Phaser.GameObjects.Graphics;
 
-  /** Same numbered, opaque badge on grave cards and the phone's life totals as on tiles. */
+  /** Same numbered, opaque badge on grave cards as on tiles. */
   private addPickBadge(parent: Phaser.GameObjects.Container, x: number, y: number, index: number | readonly number[]): void {
     const label = pickBadgeLabel(index);
     if (label === null) return;
@@ -8275,8 +8265,8 @@ export class DuelScene extends Phaser.Scene {
       return;
     }
     // An open History closes before the menu opens over it.
-    if (this.history['open'] && this.history.tab.input?.enabled) {
-      this.history['toggle']();
+    if (this.history.isOpen && this.history.tab.input?.enabled) {
+      this.history.close();
       return;
     }
     if (this.replayMode) {

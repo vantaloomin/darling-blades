@@ -278,6 +278,14 @@ export class HistoryPanel {
     this.placePage();
   }
 
+  get isOpen(): boolean {
+    return this.open;
+  }
+
+  close(): void {
+    if (this.open) this.toggle();
+  }
+
   private toggle(): void {
     if (!this.container.active) return;
     this.open = !this.open;
