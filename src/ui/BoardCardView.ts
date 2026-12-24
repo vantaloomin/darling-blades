@@ -6,8 +6,8 @@ import { isType } from '../engine/types';
 import type { CardVariant } from '../meta/variants';
 import { applyHolo, type HoloHandle } from './fx/HoloEffects';
 import {
-  BOOST_CHIP_LABEL, CUE_MIN_SCREEN_PX, awakeningRingVisible, cueCounterScale, cueColour, cueIn, pickBadgeLabel, sickSwirlBounds, statsCue, tileChipBounds,
-  type BoardCueState, type CueContext, type StatsCueInput, type StatsTone,
+  CUE_MIN_SCREEN_PX, awakeningRingVisible, cueCounterScale, cueColour, cueIn, keywordColumn, pickBadgeLabel, sickSwirlBounds, statsCue, tileChipBounds,
+  type BoardCueState, type CueContext, type StatsCueInput, type StatsTone, type TileChip,
 } from './boardCuePresentation';
 import { currentAccessibility } from './accessibility';
 import { KEYWORD_ICON_KEY, MECHANIC_ICON_KEY } from './KeywordIcons';
@@ -15,7 +15,7 @@ import { ensureNumeralBadgeInk, ensureNumeralPlateInk, INTER_FIGURE_HEIGHT } fro
 import { colorInt, theme } from './theme';
 import { medallionRim } from './duelCompact';
 import { holdMedallionArt, releaseMedallionArt } from './medallionArt';
-import { bakeUiIcon } from './uiIcons';
+import { bakeUiIcon, type UiIconName } from './uiIcons';
 
 /** Chapter numerals for the Quest badge (chapters ship 2-3 deep; 5 is headroom). */
 const ROMAN_CHAPTERS = ['', 'I', 'II', 'III', 'IV', 'V'] as const;
@@ -56,9 +56,9 @@ const PT_W = 40;
 const PT_H = 20;
 const PT_CX = TILE_W / 2 - FRAME_M - PT_W / 2;
 const PT_CY = TILE_H / 2 - FRAME_M - PT_H / 2;
-const TRAIT_SIZE = 16;
-const TRAIT_GAP = 2;
 const TRAIT_INSET = 4;
+/** The name's room between the corners: the keyword column and the sickness swirl. */
+const NAME_MAX_W = ART_W - 46;
 // Overcharge badge (1.9 A1.7): the right edge at mid-height (TILE_FEATURES'
 // `rightEdge`), clear of the swirl above and the P/T plate below. Its parts
 // are in badge-local design pixels; the badge counter-scales as a whole.
@@ -66,6 +66,8 @@ const OVERCHARGE_ICON = 14;
 const OVERCHARGE_PAD_X = 3;
 const OVERCHARGE_PAD_Y = 2;
 const OVERCHARGE_GAP = 2;
+/** How far the badge rises for each step it grows, clear of the P/T plate's glyphs. */
+const OVERCHARGE_RISE = 16;
 // Spent Provoked badge (1.9 A2.a): the left edge just below mid-height
 // (TILE_FEATURES' `leftEdge`), mirroring the Overcharge badge. Low enough that
 // its counter-scaled plate on a packed row stays clear of the keyword column's
@@ -130,6 +132,11 @@ const STATS_COLORS: Record<StatsMood, string> = {
   weakened: '#8a1f1f',
 };
 
+/** A medallion's action as an icon on a gold disc. A possible blocker has none: its ring marks it. */
+const ROLE_ICON: Partial<Record<TileChip, UiIconName>> = {
+  Attack: 'sword', Blocks: 'shield', Boost: 'bolt', Duty: 'turn', Link: 'link', Relink: 'link',
+};
+
 /** Slight dim on a summoning-sick creature's art so it reads as "dormant". */
 const SICK_ART_ALPHA = 0.6;
 const SICK_TEX = 'board-sick-swirl';
@@ -189,8 +196,9 @@ export interface BoardCardViewOptions {
   /**
    * Draw a round medallion of this diameter (the phone Duel, M28) instead of
    * the desktop tile. Badges sit at fixed places around the disc: keyword
-   * top-left, state top-right, Marks right-middle, Overcharge on the left
-   * edge, P/T in a pill on the bottom edge, tapped in the centre.
+   * top-left, state top-right, Marks right-middle, Overcharge and the spent
+   * Provoked glyph on the left edge, P/T in a pill on the bottom edge, tapped
+   * in the centre.
    */
   round?: number;
 }
@@ -214,12 +222,12 @@ export class BoardCardView extends Phaser.GameObjects.Container {
   private ptText: Phaser.GameObjects.Text;
   private auraBadge: Phaser.GameObjects.Text;
   private actionBadge: Phaser.GameObjects.Text;
-  /** Round mode: the "Attack" and "Blocks" chips as a sword or shield disc at top right (T-07, T-08). */
+  /** Round mode: what the action chip says, as an icon disc at top right (T-07, T-08, `ROLE_ICON`). */
   private roleBadge: Phaser.GameObjects.Container | null = null;
   /**
    * A legendary creature's crown (owner's B1, N-19; round mode only). It sits
    * lower left, not lower right as drawn in N-19: the right edge holds the
-   * Mark count and the spent Provoked glyph, and Nüwa is a legend with Marks.
+   * Mark count and the glyphs beside the P/T, and Nüwa is a legend with Marks.
    */
   private crownBadge: Phaser.GameObjects.Container | null = null;
   private roleIcon: Phaser.GameObjects.Image | null = null;
@@ -307,13 +315,12 @@ export class BoardCardView extends Phaser.GameObjects.Container {
     // ellipsis instead of shrinking (user-directed 2026-07-10 — mixed sizes
     // read worse than clipped names). A titled name drops its title first
     // ("Ran, Mother of Waves" reads "Ran").
-    const nameMaxW = ART_W - 46;
     let name = card.name;
-    if (nameText.width > nameMaxW) nameText.setText(name = name.split(',')[0]);
-    if (nameText.width > nameMaxW) {
-      let keep = Math.max(1, Math.floor((name.length * nameMaxW) / nameText.width) - 1);
+    if (nameText.width > NAME_MAX_W) nameText.setText(name = name.split(',')[0]);
+    if (nameText.width > NAME_MAX_W) {
+      let keep = Math.max(1, Math.floor((name.length * NAME_MAX_W) / nameText.width) - 1);
       nameText.setText(`${name.slice(0, keep).trimEnd()}…`);
-      while (keep > 1 && nameText.width > nameMaxW) {
+      while (keep > 1 && nameText.width > NAME_MAX_W) {
         keep -= 1;
         nameText.setText(`${name.slice(0, keep).trimEnd()}…`);
       }
@@ -446,7 +453,7 @@ export class BoardCardView extends Phaser.GameObjects.Container {
     provokedSlash.lineStyle(2, colorInt(theme.colors.heading), 0.95);
     provokedSlash.lineBetween(provokedSide - PROVOKED_PAD, -provokedSide / 2 + PROVOKED_PAD, PROVOKED_PAD, provokedSide / 2 - PROVOKED_PAD);
     this.provokedBadge = scene.add
-      .container(round ? r - provokedSide / 2 + 2 : -TILE_W / 2 + FRAME_M, round ? r * 0.55 : PROVOKED_CY, [provokedPlate, provokedIcon, provokedSlash])
+      .container(round ? -r - 6 : -TILE_W / 2 + FRAME_M, round ? -1 : PROVOKED_CY, [provokedPlate, provokedIcon, provokedSlash])
       .setVisible(false);
 
     // Champion Awakening: its persistent state survives target choices, but
@@ -521,12 +528,12 @@ export class BoardCardView extends Phaser.GameObjects.Container {
       this.chapterBadge,
       this.overchargeBadge,
       this.provokedBadge,
-      ...(this.crownBadge ? [this.crownBadge] : []),
       this.sickIcon,
       this.awakenedRect,
       this.hauntlinkBrokenMark,
       this.highlightRect,
       ...(this.sacrificeRing ? [this.sacrificeRing] : []),
+      ...(this.crownBadge ? [this.crownBadge] : []),
       // A top-edge tab crosses the rim. Draw its opaque plate and glyphs
       // after the rings so the upper letters cannot be painted over.
       this.actionBadge,
@@ -587,7 +594,9 @@ export class BoardCardView extends Phaser.GameObjects.Container {
       this.markBadge.setScale(k);
       if (!this.round) this.markBadge.setX(Math.min(0, plateLeft - 2 - (ink.width * k) / 2));
     }
-    const size = CUE_MIN_SCREEN_PX.statGlyph, gap = 4, pad = 3;
+    // Two glyphs beside a medallion's pill close up, or the next medallion's pill covers the second.
+    const tight = this.round !== null && cue.glyphs.length > 1;
+    const size = tight ? 9 : CUE_MIN_SCREEN_PX.statGlyph, gap = tight ? 2 : 4, pad = tight ? 2 : 3;
     const width = cue.glyphs.length * size + Math.max(0, cue.glyphs.length - 1) * gap + pad * 2;
     this.statsGlyphs.fillStyle(colorInt(theme.colors.rowFill), 1);
     const left = this.round ? 0 : -width, top = this.round ? -size / 2 - pad : -size - pad * 2;
@@ -619,24 +628,15 @@ export class BoardCardView extends Phaser.GameObjects.Container {
    * (the 0.55 permanent band, where Duty artifacts live, and tucked links),
    * where it would otherwise print at 5-6px.
    */
-  /** Whether a word chip ("Duty", "Link") is showing over the tile's top edge, rather than a role disc. */
-  get wordChipShown(): boolean {
-    return this.actionBadge.visible;
-  }
-
   setActionLabel(label: string | null, tileScale = 1): this {
+    this.setData('a11yChip', label);
     if (this.roleBadge && this.roleIcon) {
-      // A medallion has no top edge for a word: attacking and blocking read as a sword or shield disc,
-      // and a Boost ready to use as a bolt (N-16).
-      const role = label === 'Attack' ? 'sword' : label === 'Blocks' ? 'shield' : label === BOOST_CHIP_LABEL ? 'bolt' : null;
-      this.roleBadge.setVisible(role !== null);
-      if (role) this.roleIcon.setTexture(bakeUiIcon(this.scene, role));
-      this.sickIcon.setVisible(this.sick && role === null);
-      if (role) {
-        this.actionBadge.setVisible(false);
-        this.setData('a11yChip', label);
-        return this;
-      }
+      // A word on a medallion's top edge would cover the P/T of the one above.
+      const icon = label === null ? undefined : ROLE_ICON[label as TileChip];
+      this.roleBadge.setVisible(icon !== undefined);
+      if (icon) this.roleIcon.setTexture(bakeUiIcon(this.scene, icon));
+      this.sickIcon.setVisible(this.sick && icon === undefined);
+      return this;
     }
     this.actionBadge.setVisible(label !== null);
     if (label !== null) {
@@ -646,7 +646,6 @@ export class BoardCardView extends Phaser.GameObjects.Container {
       this.actionBadge.setPosition(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
       this.actionBadge.setData('a11yChipBounds', bounds);
     }
-    this.setData('a11yChip', label);
     return this;
   }
 
@@ -692,8 +691,7 @@ export class BoardCardView extends Phaser.GameObjects.Container {
     this.overchargeBadge.setVisible(show);
     if (!show) return this;
     this.overchargeBadge.setScale(cueCounterScale(tileScale));
-    // Rises as it grows, so it stays above the P/T plate's glyphs.
-    if (!this.round) this.overchargeBadge.setY(-(cueCounterScale(tileScale) - 1) * TRAIT_SIZE);
+    if (!this.round) this.overchargeBadge.setY(-(cueCounterScale(tileScale) - 1) * OVERCHARGE_RISE);
     if (n === this.overchargeCount) return this;
     this.overchargeCount = n;
     this.overchargeText.setText(String(n));
@@ -754,7 +752,7 @@ export class BoardCardView extends Phaser.GameObjects.Container {
   }
 
   /** Render effective keywords as a top-left column; granted aura traits included. */
-  setKeywords(keywords: ReadonlySet<Keyword>): this {
+  setKeywords(keywords: ReadonlySet<Keyword>, tileScale = 1): this {
     for (const icon of this.keywordIcons) icon.destroy();
     this.keywordIcons = [];
     this.keywordDisc?.destroy();
@@ -777,19 +775,18 @@ export class BoardCardView extends Phaser.GameObjects.Container {
       this.keywordDisc = disc;
       return this;
     }
-    const visible = traits.length > 4 ? traits.slice(0, 3) : traits;
-    const x = -TILE_W / 2 + TRAIT_INSET + TRAIT_SIZE / 2;
-    const y0 = -TILE_H / 2 + TRAIT_INSET + TRAIT_SIZE / 2;
-    visible.forEach((keyword, index) => {
-      const icon = this.scene.add
-        .image(x, y0 + index * (TRAIT_SIZE + TRAIT_GAP), KEYWORD_ICON_KEY[keyword])
-        .setDisplaySize(TRAIT_SIZE, TRAIT_SIZE);
+    const { shown, extra, size, step } = keywordColumn(traits.length, tileScale);
+    // An icon that grows on a small tile hangs over the rim rather than cover the name.
+    const left = Math.min(-TILE_W / 2 + TRAIT_INSET, -NAME_MAX_W / 2 - size);
+    const cy = (index: number): number => -TILE_H / 2 + TRAIT_INSET + size / 2 + index * step;
+    traits.slice(0, shown).forEach((keyword, index) => {
+      const icon = this.scene.add.image(left + size / 2, cy(index), KEYWORD_ICON_KEY[keyword]).setDisplaySize(size, size);
       this.keywordIcons.push(icon);
       this.add(icon);
     });
-    if (traits.length > 4) {
+    if (extra > 0) {
       this.keywordOverflow = this.scene.add
-        .text(-TILE_W / 2 + TRAIT_INSET, y0 + 3 * (TRAIT_SIZE + TRAIT_GAP), `+${traits.length - 3}`, {
+        .text(left + step, cy(shown - 1), `+${extra}`, {
           fontFamily: theme.fonts.ui,
           fontSize: `${theme.typeBase.micro}px`,
           fontStyle: theme.weight.w700,
@@ -798,7 +795,8 @@ export class BoardCardView extends Phaser.GameObjects.Container {
           padding: { x: 2, y: 1 },
           resolution: 2,
         })
-        .setOrigin(0, 0.5);
+        .setOrigin(0, 0.5)
+        .setScale(cueCounterScale(tileScale));
       this.add(this.keywordOverflow);
     }
     return this;

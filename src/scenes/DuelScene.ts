@@ -5448,7 +5448,7 @@ export class DuelScene extends Phaser.Scene {
       this.viewSides.set(perm.iid, perm.controller);
       const d = def(CARD_DB, perm.cardId);
       // The short variant's upper row draws over the lower, so a stat pill tucked into the row below stays
-      // readable (M21); `syncTileCue` lifts a tile whose word chip would otherwise hide under the row above.
+      // readable (M21).
       const depth = spot && this.phone?.short ? layout.depth + 0.5 - spot.y / 10000 : layout.depth;
       let view = this.views.get(perm.iid);
       // A medallion's art is baked at its diameter: a crowded row that
@@ -5462,7 +5462,7 @@ export class DuelScene extends Phaser.Scene {
       }
       if (!view) {
         view = new BoardCardView(this, x, y, d, phoneRow ? { round: phoneRow.round } : {});
-        view.setDepth(depth).setData('rowDepth', depth);
+        view.setDepth(depth);
         view.setScale(scale);
         view.setTapped(perm.tapped, false);
         // Show YOUR own special-variant cards with their holo finish in play
@@ -5503,7 +5503,7 @@ export class DuelScene extends Phaser.Scene {
           this.tweens.add({ targets: view, alpha: 1, duration: 200 });
         }
       } else {
-        view.setDepth(depth).setData('rowDepth', depth);
+        view.setDepth(depth);
         this.tweens.add({
           targets: view,
           x,
@@ -5523,7 +5523,7 @@ export class DuelScene extends Phaser.Scene {
           marks: perm.plusOneCounters ?? 0,
         }, scale);
       }
-      view.setKeywords(stats.keywords);
+      view.setKeywords(stats.keywords, scale);
       view.setAuraCount(perm.attachments.length);
       view.setOvercharge(perm.overcharge ?? 0, scale);
       view.setProvokedSpent(provokedSpent(d.abilities, perm.firedThisTurn), scale);
@@ -5689,8 +5689,6 @@ export class DuelScene extends Phaser.Scene {
     // On the phone the gold ring marks a possible blocker by itself: the word would cover the turn line.
     const chip = this.phone && cue.chip === BLOCK_CHIP_LABEL ? null : cue.chip;
     view.setActionLabel(keepsSword ? 'Attack' : chip, scale);
-    const rowDepth = view.getData('rowDepth') as number | undefined;
-    if (this.phone?.short && rowDepth !== undefined) view.setDepth(rowDepth + (view.wordChipShown ? 1 : 0));
     const sacrifice = this.pendingSacrifice?.selected ?? this.edictPicks;
     // The phone counts sacrifice picks in the command column; its medallions carry a dashed ring, no number.
     const picked = cue.state === 'selectedSacrifice' ? (this.phone ? null : [sacrifice.indexOf(perm.iid)])

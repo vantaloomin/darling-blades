@@ -463,8 +463,10 @@ export const CUE_MIN_SCREEN_PX = {
   markBadge: 11,
   /** Overcharge badge type size (1.9 A1.7; its cell glyph draws at 14). Built now, not in the Duel pass. */
   overchargeBadge: 11,
-  /** The spent Provoked badge's glyph (1.9 A2.a): the keyword column's 16px chip, a step smaller. */
+  /** The spent Provoked badge's glyph (1.9 A2.a): a keyword icon at its smallest. */
   provokedSpentBadge: 14,
+  /** A keyword's icon in the column, which draws at 16 on a full-size tile. */
+  keywordIcon: 14,
 } as const;
 
 export type ScaledCue = keyof typeof CUE_MIN_SCREEN_PX;
@@ -482,6 +484,32 @@ export function cueCounterScale(tileScale: number): number {
 /** A cue's size on screen for a tile at `tileScale`, drawn at its minimum size inside the tile. */
 export function cueScreenSize(cue: ScaledCue, tileScale: number): number {
   return CUE_MIN_SCREEN_PX[cue] * cueCounterScale(tileScale) * tileScale;
+}
+
+/** The keyword column's icon on a full-size tile, the space between icons, and the column's length. */
+const KEYWORD_COLUMN = { size: 16, gap: 2, length: 72 } as const;
+
+export interface KeywordColumn {
+  /** How many keywords show their icon. */
+  readonly shown: number;
+  /** How many the "+N" count stands for; 0 for no count. */
+  readonly extra: number;
+  /** An icon's side and the step to the next one, in tile pixels. */
+  readonly size: number;
+  readonly step: number;
+}
+
+/**
+ * How a desktop tile lists its creature's keywords: every icon while they fit
+ * the column, each no smaller than its size on screen allows, or the first
+ * ones and a count of the rest. The inspect view lists them all.
+ */
+export function keywordColumn(count: number, tileScale: number): KeywordColumn {
+  const size = Math.max(KEYWORD_COLUMN.size, CUE_MIN_SCREEN_PX.keywordIcon * cueCounterScale(tileScale));
+  const step = size + KEYWORD_COLUMN.gap;
+  const rows = Math.max(2, Math.floor(KEYWORD_COLUMN.length / step));
+  const shown = count <= rows ? count : Math.max(2, rows - 1);
+  return { shown, extra: count - shown, size, step };
 }
 
 export interface TileCueRect {

@@ -9,6 +9,7 @@ import {
   cueColour,
   cueIn,
   featuresMeet,
+  keywordColumn,
   nonColourDifferences,
   pickBadgeLabel,
   cueCounterScale,
@@ -327,6 +328,22 @@ describe('cue size on a shrunken tile', () => {
 });
 
 describe('where the cues sit on a tile', () => {
+  it('lists the keywords at a readable size, or two of them and a count when the tile is too small', () => {
+    for (const scale of [1, 0.8, 0.62, 0.55, 0.45, 0.3]) {
+      for (let count = 0; count <= 6; count++) {
+        const column = keywordColumn(count, scale);
+        const at = `${count} at ${scale}`;
+        expect(column.shown + column.extra, at).toBe(count);
+        expect(column.size * scale, at).toBeGreaterThanOrEqual(CUE_MIN_SCREEN_PX.keywordIcon - 1e-9);
+        // The column ends above the spent Provoked badge on the same edge.
+        expect(column.shown * column.step, at).toBeLessThanOrEqual(Math.max(72, 2 * column.step));
+      }
+    }
+    expect(keywordColumn(4, 1)).toMatchObject({ shown: 4, extra: 0 });
+    expect(keywordColumn(2, 0.55)).toMatchObject({ shown: 2, extra: 0 });
+    expect(keywordColumn(4, 0.55)).toMatchObject({ shown: 2, extra: 2 });
+  });
+
   it('keeps a readable top-edge action tab clear of the sick swirl even when the tile shrinks', () => {
     const swirl = sickSwirlBounds(156, 170);
     for (const scale of [0.3, 0.45, 0.55, 0.8, 1]) {

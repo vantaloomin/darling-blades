@@ -7,7 +7,7 @@ import type Phaser from 'phaser';
  * largest display size. The coin keeps its own colours; the rest are white
  * silhouettes, tinted to the text they sit beside.
  */
-export const UI_ICON_NAMES = ['gold', 'profile', 'help', 'book', 'gear', 'pin', 'lock', 'dice', 'sort', 'pencil', 'expand', 'shrink', 'shop', 'cards', 'deck', 'trophy', 'sword', 'chevron', 'info', 'back', 'check', 'external', 'play', 'copy', 'download', 'star', 'close', 'eye', 'search', 'filter', 'share', 'plus', 'minus', 'warning', 'history', 'turn', 'grave', 'bolt', 'scroll', 'hourglass', 'shield', 'flag', 'crown', 'swords', 'helm', 'eventScroll', 'purse', 'campfire', 'bossCrown', 'discord'] as const;
+export const UI_ICON_NAMES = ['gold', 'profile', 'help', 'book', 'gear', 'pin', 'lock', 'dice', 'sort', 'pencil', 'expand', 'shrink', 'shop', 'cards', 'deck', 'trophy', 'sword', 'chevron', 'info', 'back', 'check', 'external', 'play', 'copy', 'download', 'star', 'close', 'eye', 'search', 'filter', 'share', 'plus', 'minus', 'warning', 'history', 'turn', 'grave', 'bolt', 'scroll', 'hourglass', 'shield', 'flag', 'crown', 'swords', 'helm', 'eventScroll', 'purse', 'campfire', 'bossCrown', 'discord', 'link'] as const;
 export type UiIconName = (typeof UI_ICON_NAMES)[number];
 
 const SIZE = 64;
@@ -646,6 +646,17 @@ const drawTurn: Draw = (ctx, c) => {
   ctx.stroke();
 };
 
+/** Two rings through each other, as the Hauntlink glyph has them. */
+const drawLink: Draw = (ctx, c) => {
+  stroked(ctx);
+  ctx.lineWidth = 6;
+  for (const dx of [-9, 9]) {
+    ctx.beginPath();
+    ctx.arc(c + dx, c, 14, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+};
+
 /** A rounded headstone on its plinth: the graveyard. */
 const drawGrave: Draw = (ctx, c) => {
   stroked(ctx);
@@ -982,6 +993,7 @@ const DRAW: Record<UiIconName, Draw> = {
   campfire: drawCampfire,
   bossCrown: drawBossCrown,
   discord: drawDiscord,
+  link: drawLink,
 };
 
 export function bakeUiIcon(scene: Phaser.Scene, name: UiIconName): string {
