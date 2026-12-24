@@ -305,14 +305,17 @@ export class BoardCardView extends Phaser.GameObjects.Container {
       .setVisible(!round);
     // Names render at one fixed size everywhere; overlong ones truncate with an
     // ellipsis instead of shrinking (user-directed 2026-07-10 — mixed sizes
-    // read worse than clipped names).
+    // read worse than clipped names). A titled name drops its title first
+    // ("Ran, Mother of Waves" reads "Ran").
     const nameMaxW = ART_W - 46;
+    let name = card.name;
+    if (nameText.width > nameMaxW) nameText.setText(name = name.split(',')[0]);
     if (nameText.width > nameMaxW) {
-      let keep = Math.max(1, Math.floor((card.name.length * nameMaxW) / nameText.width) - 1);
-      nameText.setText(`${card.name.slice(0, keep).trimEnd()}…`);
+      let keep = Math.max(1, Math.floor((name.length * nameMaxW) / nameText.width) - 1);
+      nameText.setText(`${name.slice(0, keep).trimEnd()}…`);
       while (keep > 1 && nameText.width > nameMaxW) {
         keep -= 1;
-        nameText.setText(`${card.name.slice(0, keep).trimEnd()}…`);
+        nameText.setText(`${name.slice(0, keep).trimEnd()}…`);
       }
     }
 
@@ -389,10 +392,11 @@ export class BoardCardView extends Phaser.GameObjects.Container {
       .setName('board-sick-swirl')
       .setVisible(false);
 
-    // Quest chapter badge: bottom-right corner, mirroring the aura badge's
-    // corner-plate look on the opposite side. Hidden until a Quest sets it.
+    // Quest chapter badge: the aura badge's corner-plate look, on the right
+    // edge just under the name. The bottom corners of your Quests sit behind
+    // the hand. Hidden until a Quest sets it.
     this.chapterBadge = scene.add
-      .text(round ? r + 4 : TILE_W / 2 - 3, round ? r - 14 : TILE_H / 2 - 3, '', {
+      .text(round ? r + 4 : TILE_W / 2 - FRAME_M, round ? r - 14 : NAME_CY + NAME_H / 2 + 2, '', {
         fontFamily: 'Inter, Arial, sans-serif',
         fontSize: '11px',
         fontStyle: '700',
@@ -401,7 +405,7 @@ export class BoardCardView extends Phaser.GameObjects.Container {
         padding: { x: 4, y: 1 },
         resolution: 2,
       })
-      .setOrigin(1, 1)
+      .setOrigin(1, round ? 1 : 0)
       .setVisible(false);
 
     // Overcharge badge: the cell glyph and a count on one plate, gold-rimmed
@@ -560,8 +564,17 @@ export class BoardCardView extends Phaser.GameObjects.Container {
       // A medallion's glyphs ride beside its pill instead of sitting on the art.
       this.statsGlyphs.setPosition(pillW / 2 + 2, y);
     }
+    // On a shrunken tile the plate and its numbers keep their size on screen,
+    // growing from the bottom-right corner; the marks beside them move clear.
+    const k = cueCounterScale(tileScale);
+    const plateLeft = PT_CX + PT_W / 2 - PT_W * k, plateTop = PT_CY + PT_H / 2 - PT_H * k;
+    if (!this.round) {
+      this.ptPlate.setDisplaySize(PT_W * k, PT_H * k).setPosition(plateLeft + (PT_W * k) / 2, plateTop + (PT_H * k) / 2);
+      this.ptText.setScale(k).setPosition(this.ptPlate.x, this.ptPlate.y - k);
+      this.statsGlyphs.setY(plateTop - 4);
+    }
     this.setData('a11yStatsCue', cue);
-    this.statsGlyphs.clear().setVisible(cue !== null && cue.glyphs.length > 0).setScale(cueCounterScale(tileScale));
+    this.statsGlyphs.clear().setVisible(cue !== null && cue.glyphs.length > 0).setScale(k);
     this.markBadge.setVisible(cue !== null && cue.markBadge !== null);
     if (!cue) return this;
     if (cue.markBadge !== null) {
@@ -571,7 +584,8 @@ export class BoardCardView extends Phaser.GameObjects.Container {
         .fillRoundedRect(-ink.width / 2, -ink.height, ink.width, ink.height, 3);
       this.markDigits.setTexture(ink.texture).setDisplaySize(ink.width, ink.height)
         .setPosition(0, -ink.height / 2).setData('a11yNumeral', label);
-      this.markBadge.setScale(cueCounterScale(tileScale));
+      this.markBadge.setScale(k);
+      if (!this.round) this.markBadge.setX(Math.min(0, plateLeft - 2 - (ink.width * k) / 2));
     }
     const size = CUE_MIN_SCREEN_PX.statGlyph, gap = 4, pad = 3;
     const width = cue.glyphs.length * size + Math.max(0, cue.glyphs.length - 1) * gap + pad * 2;
@@ -678,6 +692,8 @@ export class BoardCardView extends Phaser.GameObjects.Container {
     this.overchargeBadge.setVisible(show);
     if (!show) return this;
     this.overchargeBadge.setScale(cueCounterScale(tileScale));
+    // Rises as it grows, so it stays above the P/T plate's glyphs.
+    if (!this.round) this.overchargeBadge.setY(-(cueCounterScale(tileScale) - 1) * TRAIT_SIZE);
     if (n === this.overchargeCount) return this;
     this.overchargeCount = n;
     this.overchargeText.setText(String(n));
@@ -707,11 +723,13 @@ export class BoardCardView extends Phaser.GameObjects.Container {
   }
 
   /**
-   * Quest progress: "II/III" in the bottom-right corner. Pass null to hide
-   * (non-Quests). Chapter 0 means cast-but-not-yet-arrived states never
-   * render; the engine stamps chapter 1 on arrival.
+   * Quest progress: "II/III" on the right edge under the name (a medallion
+   * carries it at the lower right). Pass null to hide (non-Quests). Chapter 0
+   * means cast-but-not-yet-arrived states never render; the engine stamps
+   * chapter 1 on arrival. Counter-scales on a shrunken tile like the chip.
    */
-  setChapter(chapter: number | null, total: number | null): this {
+  setChapter(chapter: number | null, total: number | null, tileScale = 1): this {
+    this.chapterBadge.setScale(cueCounterScale(tileScale));
     const label = chapter && total ? `${ROMAN_CHAPTERS[chapter] ?? chapter}/${ROMAN_CHAPTERS[total] ?? total}` : null;
     if (label === this.chapterLabel) return this;
     this.chapterLabel = label;

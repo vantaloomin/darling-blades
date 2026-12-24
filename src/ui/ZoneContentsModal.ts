@@ -10,7 +10,6 @@ import { manaCostText } from './rulesText';
 import { renderManaText } from './ManaText';
 import { colorInt, theme } from './theme';
 import { modalShell, pager, type ModalShellOptions } from './themeWidgets';
-import { WHISPERS_ZONE_LAYOUT } from './zoneContentsPresentation';
 import { duelPanelAlpha, duelPanelType, zonePanelLayout } from './duelPanelPresentation';
 import { fitMenuName } from './menuText';
 
@@ -47,6 +46,8 @@ export interface ZoneContentsModalOptions
   title: string;
   entries: ZoneContentsEntry[];
   onInspect: (card: CardDef, variant?: CardVariant, landStyle?: string) => void;
+  /** Wires the scene's hover zoom onto a card tile. */
+  attachZoom?: (tile: Phaser.GameObjects.Image, entry: ZoneContentsEntry) => void;
   emptyText?: string;
   /**
    * Optional mana-context line under the title (`{W}`/`{2}` tokens render as
@@ -62,10 +63,9 @@ export interface ZoneContentsModal {
   showPage(page: number): void;
 }
 
-const MODAL_W = 920;
-const MODAL_H = 620;
-const THUMB_SCALE = 0.24;
 const GRID_CX = 640;
+/** A trackpad sends a burst of wheel events: one page per burst. */
+const WHEEL_PAGE_MS = 180;
 const BADGE_H = 18;
 const ACTION_H = 28;
 
@@ -73,21 +73,6 @@ export function showZoneContents(
   scene: Phaser.Scene,
   opts: ZoneContentsModalOptions,
 ): ZoneContentsModal {
-  const shell = modalShell(scene, {
-    width: MODAL_W,
-    height: MODAL_H,
-    dimAlpha: duelPanelAlpha(opts.dimAlpha ?? 0.62),
-    escToClose: opts.escToClose ?? true,
-    tapDimToClose: opts.tapDimToClose ?? true,
-    showClose: opts.showClose ?? false,
-    depth: opts.depth ?? theme.depth.inspect,
-    onClose: opts.onClose,
-  });
-  const container = shell.container;
-  const expanded = opts.entries.some((entry) => entry.deadline || entry.additionalActions?.length);
-  const thumbScale = THUMB_SCALE;
-  const thumbW = CARD_W * thumbScale;
-  const thumbH = CARD_H * thumbScale;
   let page = 0;
   let pageControl: ReturnType<typeof pager> | null = null;
   let gridItems: Phaser.GameObjects.GameObject[] = [];
@@ -97,7 +82,6 @@ export function showZoneContents(
     fontStyle: theme.weight.w700, color: theme.colors.heading, resolution: 2, align: 'center',
   }).setOrigin(0.5);
   fitMenuName(title, 840, 3);
-  container.add(title);
   let sub: Phaser.GameObjects.Container | undefined;
   let subtitleHeight = 0;
   if (opts.subtitle) {
@@ -110,11 +94,10 @@ export function showZoneContents(
     rendered.reflow();
     const subtitleBounds = sub.getBounds();
     subtitleHeight = 2 * Math.max(sub.y - subtitleBounds.y, subtitleBounds.bottom - sub.y);
-    container.setData('a11yZoneHeader', { title, subtitle: sub });
-    container.add(sub);
   }
+  const expanded = opts.entries.some((entry) => entry.deadline || entry.additionalActions?.length);
   const measure = scene.add.container(0, 0).setVisible(false);
-  let deadlineHeight = 0, actionHeight = ACTION_H, actionWidth = 0, badgeHeight = BADGE_H;
+  let deadlineHeight = 0, actionCount = 0, actionHeight = ACTION_H, actionWidth = 0, badgeHeight = BADGE_H;
   for (const entry of opts.entries) {
     const badge = scene.add.text(0, 0, entry.badge ?? `x${entry.count}`, {
       fontFamily: theme.fonts.ui, fontSize: `${theme.type.micro}px`, fontStyle: theme.weight.w700,
@@ -127,7 +110,9 @@ export function showZoneContents(
       });
       measure.add(deadline); deadlineHeight = Math.max(deadlineHeight, deadline.height);
     }
-    for (const action of [...(entry.action ? [entry.action] : []), ...(entry.additionalActions ?? [])]) {
+    const actions = [...(entry.action ? [entry.action] : []), ...(entry.additionalActions ?? [])];
+    actionCount = Math.max(actionCount, actions.length);
+    for (const action of actions) {
       const cost = action.cost ? ` ${manaCostText(action.cost)}` : '';
       const text = renderManaText(scene, measure, 0, 0, `${action.label}${cost}`, {
         fontFamily: theme.fonts.ui, fontSize: `${theme.type.micro}px`, fontStyle: theme.weight.w700,
@@ -138,21 +123,38 @@ export function showZoneContents(
     }
   }
   measure.destroy();
-  const layout = zonePanelLayout(expanded, title.height, subtitleHeight, badgeHeight, deadlineHeight, actionHeight, actionWidth);
-  title.setY(layout.titleY);
-  sub?.setY(layout.subtitleY);
-  const { columns, columnGap, pageSize } = layout;
+  const layout = zonePanelLayout({
+    count: opts.entries.length,
+    titleHeight: title.height, subtitleHeight,
+    headerWidth: Math.max(title.width, sub?.getBounds().width ?? 0),
+    badgeHeight, deadlineHeight, actionCount, actionHeight, actionWidth,
+  });
+  const shell = modalShell(scene, {
+    width: layout.width,
+    height: layout.height,
+    dimAlpha: duelPanelAlpha(opts.dimAlpha ?? 0.62),
+    escToClose: opts.escToClose ?? true,
+    tapDimToClose: opts.tapDimToClose ?? true,
+    showClose: opts.showClose ?? true,
+    depth: opts.depth ?? theme.depth.inspect,
+    onClose: opts.onClose,
+  });
+  const container = shell.container;
+  container.add(title.setY(layout.titleY));
+  if (sub) {
+    container.add(sub.setY(layout.subtitleY));
+    container.setData('a11yZoneHeader', { title, subtitle: sub });
+  }
+  const thumbScale = layout.scale;
+  const thumbW = CARD_W * thumbScale;
+  const thumbH = CARD_H * thumbScale;
+  const { columns, pageSize } = layout;
   const pageCount = Math.max(1, Math.ceil(opts.entries.length / pageSize));
   const pageArt = new PagedArt(scene, 'zone-contents', { owner: container });
   const wantedArt = (entries: readonly ZoneContentsEntry[]): string[] => entries.flatMap((entry) => {
     const wanted = thumbArtWanted(scene, entry.card, entry.landStyle, entry.variant);
     return wanted === null ? [] : [wanted.key];
   });
-  container.setData('a11yDensity', {
-    actual: { id: 'duel-zone', rows: layout.rows, columns, pitch: layout.pitch, top: layout.firstY },
-    release: expanded ? { id: 'duel-zone', rows: 2, columns: 4, pitch: 235, top: 195 } : { id: 'duel-zone', rows: 4, columns: 6, pitch: 120, top: 176 },
-  });
-
   const clearGrid = (): void => {
     for (const item of gridItems) {
       if (item.active) item.destroy();
@@ -167,21 +169,21 @@ export function showZoneContents(
 
   const addBadge = (x: number, y: number, text: string): void => {
     const label = scene.add
-      .text(x + thumbW / 2 - 4, y - thumbH / 2 + 4, text, {
+      .text(x + thumbW / 2 - 4, y - thumbH / 2, text, {
         fontFamily: theme.fonts.ui,
         fontSize: `${theme.type.micro}px`,
         fontStyle: theme.weight.w700,
         color: theme.colors.gold,
         resolution: 2,
       })
-      .setOrigin(1, 0);
+      .setOrigin(1, 0.5);
     const badgeW = Math.max(34, Math.ceil(label.width + 10));
     const badge = scene.add.graphics();
     badge.setData('a11yZoneGrid', true);
     badge.fillStyle(theme.graphics.panelFill, duelPanelAlpha(0.94));
-    badge.fillRoundedRect(label.x - badgeW, label.y - 2, badgeW, badgeHeight, theme.radius.control);
+    badge.fillRoundedRect(label.x + 5 - badgeW, label.y - badgeHeight / 2, badgeW, badgeHeight, theme.radius.control);
     badge.lineStyle(1, theme.graphics.panelStroke, theme.alpha.chrome);
-    badge.strokeRoundedRect(label.x - badgeW, label.y - 2, badgeW, badgeHeight, theme.radius.control);
+    badge.strokeRoundedRect(label.x + 5 - badgeW, label.y - badgeHeight / 2, badgeW, badgeHeight, theme.radius.control);
     addGridItem(badge);
     addGridItem(label);
   };
@@ -231,7 +233,7 @@ export function showZoneContents(
     if (opts.entries.length === 0) {
       addGridItem(
         scene.add
-          .text(GRID_CX, 350, opts.emptyText ?? 'No cards here.', {
+          .text(GRID_CX, layout.emptyY, opts.emptyText ?? 'No cards here.', {
             fontFamily: theme.fonts.ui,
             fontSize: `${theme.type.body}px`,
             color: theme.colors.muted,
@@ -247,7 +249,7 @@ export function showZoneContents(
     for (const [i, entry] of opts.entries.slice(start, start + pageSize).entries()) {
       const col = i % columns;
       const row = Math.floor(i / columns);
-      const x = GRID_CX - ((columns - 1) * columnGap) / 2 + col * columnGap;
+      const x = GRID_CX - ((columns - 1) * layout.columnPitch) / 2 + col * layout.columnPitch;
       const y = layout.firstY + row * layout.pitch;
       const thumb = makeCardThumb(scene, x, y, entry.card, thumbScale, entry.landStyle, entry.variant);
       thumb.setData('a11yZoneGrid', true);
@@ -262,6 +264,7 @@ export function showZoneContents(
         if (!pointer.wasTouch) thumb.setTint(colorInt(theme.colors.gold));
       });
       thumb.on('pointerout', () => thumb.clearTint());
+      opts.attachZoom?.(thumb, entry);
       addGridItem(thumb);
       const badge = entry.badge === undefined ? `x${entry.count}` : entry.badge;
       if (badge) addBadge(x, y, badge);
@@ -278,8 +281,18 @@ export function showZoneContents(
   };
 
   if (pageCount > 1) {
-    pageControl = pager(scene, GRID_CX - 44, WHISPERS_ZONE_LAYOUT.pagerY, page, pageCount, renderPage);
+    pageControl = pager(scene, GRID_CX - 44, layout.pagerY, page, pageCount, renderPage);
     container.add(pageControl.container);
+    let turnedAt = 0;
+    const onWheel = (_p: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number): void => {
+      if (dy === 0 || !shell.isTop() || scene.time.now - turnedAt < WHEEL_PAGE_MS) return;
+      const target = Phaser.Math.Clamp(page + Math.sign(dy), 0, pageCount - 1);
+      if (target === page) return;
+      turnedAt = scene.time.now;
+      renderPage(target);
+    };
+    scene.input.on('wheel', onWheel);
+    container.once('destroy', () => scene.input.off('wheel', onWheel));
   }
   renderPage(0);
   container.once('destroy', clearGrid);

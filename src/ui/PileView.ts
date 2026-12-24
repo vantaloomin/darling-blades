@@ -21,11 +21,15 @@ export interface PileViewOpts {
   iconSize?: number;
   /** Optional tap affordance for public/inspectable zones. */
   onTap?: (pointer: Phaser.Input.Pointer) => void;
+  /** What the pile is, shown beside it while the mouse rests on it. Read on each hover. */
+  tip?: () => string;
 }
 
 const BADGE_W = 40;
 const BADGE_H = 16;
 const BADGE_GAP = 4;
+/** How long the answer to a click stays up. */
+const SAY_MS = 2400;
 const ALERT_CHIP_R = 9;
 // HUD numerals retain the release badge geometry, like the duel life totals:
 // the vector digits keep the cap height of the 11px Consolas they replace.
@@ -37,6 +41,9 @@ const PILE_COUNT_PLATE = { digitHeight: PILE_DIGIT_HEIGHT, padX: 3, padY: 0, min
 export class PileView extends Phaser.GameObjects.Container {
   readonly kind: PileKind;
   readonly inputZone?: Phaser.GameObjects.Zone;
+  /** The hover tip, while the mouse rests on the pile. */
+  private tip: Phaser.GameObjects.Container | null = null;
+  private sayTimer: Phaser.Time.TimerEvent | null = null;
 
   private readonly countDigits: Phaser.GameObjects.Image;
   private readonly alertBounds: { top: number; bottom: number; width: number };
@@ -61,8 +68,9 @@ export class PileView extends Phaser.GameObjects.Container {
       bottom: badgeCY + BADGE_H / 2,
       width: Math.max(iconSize, BADGE_W),
     };
-    if (opts?.onTap) {
+    if (opts?.onTap || opts?.tip) {
       this.inputZone = this.buildInputZone(iconSize, iconCY, badgeCY, opts.onTap);
+      if (opts.tip) this.bindTip(this.inputZone, opts.tip);
     }
 
     this.setCount(0);
@@ -154,16 +162,61 @@ export class PileView extends Phaser.GameObjects.Container {
     iconSize: number,
     iconCY: number,
     badgeCY: number,
-    onTap: (pointer: Phaser.Input.Pointer) => void,
+    onTap?: (pointer: Phaser.Input.Pointer) => void,
   ): Phaser.GameObjects.Zone {
     const top = iconCY - iconSize / 2;
     const bottom = badgeCY + BADGE_H / 2;
     const height = Math.max(44, bottom - top);
     const width = Math.max(44, iconSize, BADGE_W);
-    const zone = this.scene.add.zone(0, top + height / 2, width, height).setInteractive({ useHandCursor: true });
+    const zone = this.scene.add.zone(0, top + height / 2, width, height).setInteractive({ useHandCursor: onTap !== undefined });
     this.add(zone);
-    bindTapButton(this.scene, zone, onTap);
+    if (onTap) bindTapButton(this.scene, zone, onTap);
     inflateHitArea(zone, 44, 44);
     return zone;
+  }
+
+  private bindTip(zone: Phaser.GameObjects.Zone, text: () => string): void {
+    zone.on('pointerover', (p: Phaser.Input.Pointer) => {
+      if (!p.wasTouch && !p.isDown) this.showTip(text());
+    });
+    zone.on('pointerout', () => { if (!this.sayTimer) this.hideTip(); });
+    zone.on('pointerdown', () => this.hideTip());
+    this.once(Phaser.GameObjects.Events.DESTROY, () => this.hideTip());
+  }
+
+  /** Answers a click in the tip's place, for a few seconds. */
+  say(message: string): void {
+    this.showTip(message);
+    this.sayTimer = this.scene.time.delayedCall(SAY_MS, () => this.hideTip());
+  }
+
+  /** The Mandate seal's tip plate, on the pile's board side. */
+  private showTip(message: string): void {
+    this.hideTip();
+    const text = this.scene.add.text(12, 8, message, {
+      fontFamily: theme.fonts.ui, fontSize: `${theme.type.label}px`, color: theme.colors.body, resolution: 2,
+    });
+    const w = text.width + 24, h = text.height + 16;
+    const plate = this.scene.add.graphics();
+    plate.fillStyle(theme.graphics.panelFill, 0.97).fillRoundedRect(0, 0, w, h, theme.radius.control)
+      .lineStyle(1.5, colorInt(theme.colors.gold), theme.alpha.chrome).strokeRoundedRect(0, 0, w, h, theme.radius.control);
+    const reach = this.alertBounds.width / 2 + theme.space(4);
+    const x = this.x < theme.design.width / 2 ? this.x + reach : this.x - reach - w;
+    this.tip = this.scene.add.container(x, this.y - h / 2, [plate, text]).setDepth(theme.depth.popover).setName('pile-tip');
+    // A panel opening over the board switches the zone off with no pointerout.
+    this.scene.events.on(Phaser.Scenes.Events.UPDATE, this.dropStaleTip, this);
+  }
+
+  private dropStaleTip(): void {
+    if (!this.visible || !this.inputZone?.input?.enabled) this.hideTip();
+  }
+
+  private hideTip(): void {
+    this.sayTimer?.remove();
+    this.sayTimer = null;
+    if (!this.tip) return;
+    this.scene?.events.off(Phaser.Scenes.Events.UPDATE, this.dropStaleTip, this);
+    this.tip.destroy();
+    this.tip = null;
   }
 }

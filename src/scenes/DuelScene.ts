@@ -94,6 +94,7 @@ import {
   bindTapButton,
   inflateHitArea,
   isTouchDevice,
+  pressVerb,
   setStickyHost,
 } from '../platform/gestures';
 import { darlingFaceCardFor, faceCardFor } from '../meta/deckFace';
@@ -144,6 +145,7 @@ import {
   COIN_FLIP_ACTION_CENTERS,
   COIN_FLIP_ACTION_WIDTH,
   COIN_FLIP_CALL_Y,
+  COIN_FLIP_CHOICE_CENTERS,
   COIN_FLIP_FACE_TEXTURES,
   COIN_FLIP_RESULT_Y,
   type CoinFlipSide,
@@ -224,7 +226,7 @@ import { duelRecapLayout } from '../ui/duelRecapPresentation';
 import { currentAccessibility } from '../ui/accessibility';
 import { compactSceneMetrics } from '../platform/compactScenes';
 import { readingHoldDelay } from '../platform/animPolicy';
-import { CLUSTER_BUTTON, clusterControlX, DUEL_LAYOUT, duelHudType, foeLifeBadgeCenter, LIFE_BADGE_SIZE, LIFE_TARGET_RING, manaStripPitch, myCreatureBand, SEVERED_PILE_HIT } from '../ui/duelLayout';
+import { CLUSTER_BUTTON, clusterControlX, DUEL_LAYOUT, duelHudType, foeLifeBadgeCenter, LIFE_BADGE_SIZE, LIFE_TARGET_RING, manaStripPitch, MY_CREATURES_OVER_BAND, myCreatureBand, pickerGrid, SEVERED_PILE_HIT } from '../ui/duelLayout';
 import { shouldPlayVersusBumper, versusLeitmotifPitch } from '../ui/versusBumperPresentation';
 import { activeVisibleSavedDeck } from '../ui/deckBuilderHelpers';
 import { ModalGuard } from '../ui/Modal';
@@ -245,11 +247,15 @@ import {
   type CarryFollowPose,
 } from '../ui/castIntentPresentation';
 import {
+  bottomingNote,
   bottomingTitle,
   cardsLabel,
+  coinFlipNote,
+  discardNote,
   discardTitle,
   dragMoved,
   libraryStackPlates,
+  mulliganNote,
   mulliganTitle,
   riffleShuffleMotion,
   stagedDropAccepted,
@@ -267,6 +273,8 @@ import { DuelPhoneChrome, type PhoneCombatRow, type PhoneFocusPanel, type PhoneF
 import { StackDisplay } from '../ui/StackDisplay';
 import { colorInt, theme } from '../ui/theme';
 import { backButton, modalShell, pager, panel, themedButton, type ModalShell, type ThemedButton } from '../ui/themeWidgets';
+import { duelPanelAlpha } from '../ui/duelPanelPresentation';
+import { pileTip, type PileZone } from '../ui/zoneContentsPresentation';
 import { showZoneContents, type ZoneContentsAction, type ZoneContentsEntry, type ZoneContentsModal } from '../ui/ZoneContentsModal';
 
 const HUMAN: PlayerId = 0;
@@ -381,9 +389,13 @@ const TARGET_ARROW_COLOR = 0xffd166;
 /** Releasing a carried cast below this line returns it to the hand instead of casting. */
 const CARRY_HAND_TOP_Y = 560;
 /** Mulligan-ritual library stack anchor and its forgiving drop zone. */
-const STACK_X = 1085;
+const STACK_X = 1150;
 const STACK_Y = 372;
 const STACK_DROP: StackRect = { x: STACK_X, y: STACK_Y, halfW: 95, halfH: 125 };
+/** Where the opening hand's cards stand beside that stack, and a hand decision with no stack. */
+const OPENING_HAND_AREA = { x: 64, y: 200, width: 1000, height: 330 };
+const HAND_DECISION_AREA = { x: 64, y: 200, width: 1152, height: 330 };
+const DECISION_BUTTON_Y = 592;
 const COLOR_SORT: readonly ManaColor[] = ['W', 'U', 'B', 'R', 'G', 'C'];
 const ROW_GUTTER = 6;
 const PERMANENT_BAND_SCALE = 0.55;
@@ -432,6 +444,8 @@ type PhoneRowLayout = {
  */
 const HAND_SPAN_MOUSE = 760;
 const HAND_SPAN_TOUCH = 900;
+/** The canvas line the hand's middle card stands on; every card's cost strip stays above the floor. */
+const HAND_FLOOR_Y = 712;
 
 interface PlayReveal {
   cardId: string;
@@ -2271,6 +2285,9 @@ export class DuelScene extends Phaser.Scene {
     this.drawLifeTargetRing(this.lifeTargetRings.my, this.L.myLife, myTargetable, myColor);
     this.drawLifeTargetRing(this.lifeTargetRings.opp, this.L.oppLife, oppTargetable, oppColor);
     if (this.lifePickBadges?.active) this.lifePickBadges.destroy();
+    this.lifePickBadges = null;
+    // On desktop the portrait carries the number itself, a few pixels away.
+    if (!this.phone) return;
     this.lifePickBadges = this.add.container(0, 0).setDepth(theme.depth.hudLabel);
     for (const [pick, pos, direction] of [[myPick, this.L.myLife, -1], [oppPick, this.L.oppLife, 1]] as const) {
       if (pick.length > 0) this.addPickBadge(this.lifePickBadges, pos.x + direction * 34, pos.y, pick);
@@ -2279,7 +2296,7 @@ export class DuelScene extends Phaser.Scene {
 
   private lifePickBadges: Phaser.GameObjects.Container | null = null;
 
-  /** Same numbered, opaque badge on grave cards and life totals as on tiles. */
+  /** Same numbered, opaque badge on grave cards and the phone's life totals as on tiles. */
   private addPickBadge(parent: Phaser.GameObjects.Container, x: number, y: number, index: number | readonly number[]): void {
     const label = pickBadgeLabel(index);
     if (label === null) return;
@@ -2298,15 +2315,17 @@ export class DuelScene extends Phaser.Scene {
 
   private buildHud(): void {
     // --- Opponent mirror: pile-column hand/grave/deck, portrait, life, mana ---
-    this.oppHandPile = new PileView(this, this.L.oppPiles.x, this.L.oppPiles.handY, 'hand');
+    this.oppHandPile = new PileView(this, this.L.oppPiles.x, this.L.oppPiles.handY, 'hand', { tip: () => this.pileTipText(AI, 'hand') });
     this.oppGravePile = new PileView(this, this.L.oppPiles.x, this.L.oppPiles.graveY, 'grave', {
-      onTap: () => this.showZoneModal(AI, 'graveyard'),
+      onTap: () => this.onPileTap(this.oppGravePile, () => this.showZoneModal(AI, 'graveyard')),
+      tip: () => this.pileTipText(AI, 'graveyard'),
     });
-    this.oppDeckPile = new PileView(this, this.L.oppPiles.x, this.L.oppPiles.deckY, 'deck');
+    this.oppDeckPile = new PileView(this, this.L.oppPiles.x, this.L.oppPiles.deckY, 'deck', { tip: () => this.pileTipText(AI, 'deck') });
     this.oppSeveredPile = new PileView(this, this.L.oppPiles.x, this.L.oppPiles.severedY, 'severed', {
       onTap: (p) => {
-        if (!p.rightButtonReleased()) this.showZoneModal(AI, 'severed');
+        if (!p.rightButtonReleased()) this.onPileTap(this.oppSeveredPile, () => this.showZoneModal(AI, 'severed'));
       },
+      tip: () => this.pileTipText(AI, 'severed'),
     }).setVisible(SEVER_ENABLED);
     // Both severed piles sit on the frame line; their wide touch target leans
     // outward so it never reaches over the battlefield plate or the smart button.
@@ -2320,14 +2339,15 @@ export class DuelScene extends Phaser.Scene {
       this.L.reservePiles.opponent.x,
       this.L.reservePiles.opponent.y,
       'reserve',
-      { iconSize: 36, onTap: () => this.showReserveModal(AI) },
+      { iconSize: 36, onTap: () => this.onPileTap(this.oppReservePile, () => this.showReserveModal(AI)), tip: () => this.pileTipText(AI, 'warchest') },
     ).setVisible(false);
     if (this.oppReservePile.inputZone) inflateHitArea(this.oppReservePile.inputZone, 64, 64);
     // --- Your piles: right column above Concede ---
     this.mySeveredPile = new PileView(this, this.L.piles.x, this.L.piles.severedY, 'severed', {
       onTap: (p) => {
-        if (!p.rightButtonReleased()) this.showZoneModal(HUMAN, 'severed');
+        if (!p.rightButtonReleased()) this.onPileTap(this.mySeveredPile, () => this.showZoneModal(HUMAN, 'severed'));
       },
+      tip: () => this.pileTipText(HUMAN, 'severed'),
     }).setVisible(SEVER_ENABLED);
     if (this.mySeveredPile.inputZone) {
       inflateHitArea(this.mySeveredPile.inputZone, SEVERED_PILE_HIT.size, SEVERED_PILE_HIT.size, {
@@ -2336,18 +2356,20 @@ export class DuelScene extends Phaser.Scene {
     }
     this.myDeckPile = new PileView(this, this.L.piles.x, this.L.piles.deckY, 'deck', {
       onTap: (p) => {
-        if (!p.rightButtonReleased()) this.showZoneModal(HUMAN, 'deck');
+        if (!p.rightButtonReleased()) this.onPileTap(this.myDeckPile, () => this.showZoneModal(HUMAN, 'deck'));
       },
+      tip: () => this.pileTipText(HUMAN, 'deck'),
     });
     this.myGravePile = new PileView(this, this.L.piles.x, this.L.piles.graveY, 'grave', {
-      onTap: () => this.showZoneModal(HUMAN, 'graveyard'),
+      onTap: () => this.onPileTap(this.myGravePile, () => this.showZoneModal(HUMAN, 'graveyard')),
+      tip: () => this.pileTipText(HUMAN, 'graveyard'),
     });
     this.myReservePile = new PileView(
       this,
       this.L.reservePiles.human.x,
       this.L.reservePiles.human.y,
       'reserve',
-      { iconSize: 36, onTap: () => this.onReservePileTap() },
+      { iconSize: 36, onTap: () => this.onPileTap(this.myReservePile, () => this.onReservePileTap()), tip: () => this.pileTipText(HUMAN, 'warchest') },
     ).setVisible(false);
     if (this.myReservePile.inputZone) {
       inflateHitArea(this.myReservePile.inputZone, 64, 64);
@@ -4140,7 +4162,7 @@ export class DuelScene extends Phaser.Scene {
       }
       case 'turnBegan':
         this.lifeGainedThisTurn = [0, 0];
-        this.log(`Turn ${e.turn}: ${e.player === HUMAN ? 'your' : "opponent's"} turn`);
+        this.log(`Turn ${e.turn}: ${e.player === HUMAN ? 'your' : "opponent's"} turn`, undefined, true);
         this.showTurnBanner(e.turn, e.player === HUMAN);
         if (this.toastHeldForTurnBoundary && !this.replayMode) {
           this.toastHeldForTurnBoundary = false;
@@ -4441,7 +4463,7 @@ export class DuelScene extends Phaser.Scene {
 
   /** A spot on a side's creature row, for a blow from a creature with no tile. */
   private creatureRowSpot(side: PlayerId, x: number): { x: number; y: number } {
-    return { x, y: side === HUMAN ? this.L.myCreatures.cy : this.L.oppCreatures.cy };
+    return { x, y: side === HUMAN ? this.myCreatureRowLayout(1).cy : this.L.oppCreatures.cy };
   }
 
   /**
@@ -4469,9 +4491,9 @@ export class DuelScene extends Phaser.Scene {
     };
   }
 
-  private log(msg: string, cardId?: string): void {
+  private log(msg: string, cardId?: string, heading = false): void {
     // HistoryPanel is the sole log surface; card-linked rows remain tappable.
-    this.history?.push(msg, cardId);
+    this.history?.push(msg, cardId, heading);
     // T-10: on the foe's turn the phone banner carries the latest line.
     // The opening (coin flip, mulligans) is nobody's turn yet.
     const opening = ['choosePlayDraw', 'mulligan', 'bottomCards'].includes(this.duel.awaiting.kind);
@@ -5150,17 +5172,27 @@ export class DuelScene extends Phaser.Scene {
     if (this.tutorial) this.tutorialTick();
   }
 
-  /** Your creature row for `count` tiles: centred, or kept off your Warchest when long. */
+  /**
+   * Your creature row for `count` tiles: centred, or kept off your Warchest
+   * when long, and a little smaller while the row below it is in use.
+   */
   private myCreatureRowLayout(count: number): PermanentRowLayout {
-    const band = myCreatureBand(count, TILE_W, TILE_H + 4, ROW_GUTTER);
+    const bandInUse = !this.phone && this.duel.state.battlefield.some((perm) => {
+      const d = def(CARD_DB, perm.cardId);
+      return perm.controller === HUMAN && !isType(d, 'creature') && !isType(d, 'land') &&
+        (perm.attachedTo === undefined || d.activated !== undefined);
+    });
+    const { cy, scale } = bandInUse ? MY_CREATURES_OVER_BAND : { cy: this.L.myCreatures.cy, scale: 1 };
+    const tileWidth = TILE_W * scale, maxSpacing = (TILE_H + 4) * scale;
+    const band = myCreatureBand(count, tileWidth, maxSpacing, ROW_GUTTER);
     return {
       align: 'center',
       x: band.x,
-      cy: this.L.myCreatures.cy,
+      cy,
       usable: band.usable,
-      tileWidth: TILE_W,
-      maxSpacing: TILE_H + 4,
-      baseScale: 1,
+      tileWidth,
+      maxSpacing,
+      baseScale: scale,
       depth: 5,
       liftSelected: true,
     };
@@ -5273,7 +5305,7 @@ export class DuelScene extends Phaser.Scene {
       );
       // Quest chapter badge + Champion Awakening ring (1.2). The engine's
       // Permanent fields are the source of truth; non-Quests hide the badge.
-      view.setChapter(d.chapters ? perm.chapter ?? 0 : null, d.chapters ? d.chapters.length : null);
+      view.setChapter(d.chapters ? perm.chapter ?? 0 : null, d.chapters ? d.chapters.length : null, scale);
       view.setAwakened(perm.awakened === true && d.awakening !== undefined);
     });
   }
@@ -5519,10 +5551,12 @@ export class DuelScene extends Phaser.Scene {
     return this.pumpActionsBySource.get(iid) ?? [];
   }
 
-  /** The line a tile's tooltip and inspect add about its state now: a spent Provoked (1.9 A2.a). */
+  /** The line a tile's tooltip and inspect add about its state now: a Quest's chapter, a spent Provoked (1.9 A2.a). */
   private permanentNote(iid: number): string | null {
     const perm = this.duel.state.battlefield.find((p) => p.iid === iid);
     if (!perm) return null;
+    const { chapters } = def(CARD_DB, perm.cardId);
+    if (chapters && perm.chapter) return `Chapter ${perm.chapter} of ${chapters.length}.`;
     return provokedSpent(def(CARD_DB, perm.cardId).abilities, perm.firedThisTurn) ? PROVOKED_SPENT_NOTE : null;
   }
 
@@ -6140,7 +6174,7 @@ export class DuelScene extends Phaser.Scene {
     inflateHitArea(zone, width, 44);
     zone.on('pointerup', (p: Phaser.Input.Pointer) => {
       if (p.rightButtonReleased()) return;
-      this.showLandsModal(player);
+      this.onPileTap(player === HUMAN ? this.myReservePile : this.oppReservePile, () => this.showLandsModal(player));
     });
     this.manaStripZones.push(zone);
   }
@@ -6408,22 +6442,23 @@ export class DuelScene extends Phaser.Scene {
     }
     // The 1a hand fan: pure fanLayout math (span-fit spacing + a gentle
     // rotation arc — edges rotate outward and drop below the center baseline).
-    // baseScale 0.46 (was 0.6): the taller card kept the fan's top edge (≈462)
-    // ABOVE the player land row's badge (≈516), burying it under the hand;
-    // 0.46 tops out at ≈521, clearing the land row so lands and hand no longer
-    // collide. Rules text is small at rest but the full read is one hover
-    // (hovering straightens + enlarges the card) or a right-click inspect.
-    // Edge cards may overhang the bottom a few px — the rising-fan look.
+    // Rules text is small at rest but the full read is one hover (hovering
+    // straightens + enlarges the card) or a right-click inspect. The arc is
+    // nearly flat: a card's cost sits at its bottom left, and a deeper drop or
+    // tilt pushes it off the canvas floor on the outer cards of a full hand.
     const n = hand.length;
     const fan = fanLayout(n, {
       span: this.touch ? HAND_SPAN_TOUCH : HAND_SPAN_MOUSE,
       cardW: CARD_W,
-      baseScale: 0.46,
+      baseScale: 0.44,
       smallScale: 0.4,
+      shrinkBelowSpacing: 80,
+      anglePerCardDeg: 1.5,
+      arcDrop: 6,
     });
     const scale = fan.scale;
     // Anchor the fan's center baseline just above the canvas floor.
-    const restY = 714 - (CARD_H * scale) / 2;
+    const restY = HAND_FLOOR_Y - (CARD_H * scale) / 2;
     // Auto-organize the hand for readability (land → lowest cost → like colors
     // together) WITHOUT touching the engine's canonical hand array: `order` is a
     // permutation of hand indices giving the left-to-right display order. `pos`
@@ -6476,12 +6511,12 @@ export class DuelScene extends Phaser.Scene {
       // which must not lift the card (the gesture binder's pressed-state
       // lift/dim replaces it — plan §1.3 hover-suppression row).
       // Anchor the raised pose's BOTTOM to the resting pose's bottom
-      // (714 + dy): if the hover zone did not contain the rest zone's lower
+      // (floor + dy): if the hover zone did not contain the rest zone's lower
       // edge, a pointer in the uncovered band would be orphaned by the lift —
       // pointerout fires, the card drops back under the pointer, and the fan
       // flickers on every mouse move (confirmed adversarial finding; worst at
       // the 0.52 shrink scale, a 22px band).
-      const hoverY = 714 + slot.dy - (CARD_H * scale * 1.15) / 2;
+      const hoverY = HAND_FLOOR_Y + slot.dy - (CARD_H * scale * 1.15) / 2;
       view.on('pointerover', (p: Phaser.Input.Pointer) => {
         if (p.wasTouch) return;
         if (playable && !isType(d, 'land')) this.previewManaPlan(handIdx);
@@ -8581,6 +8616,29 @@ export class DuelScene extends Phaser.Scene {
     return this.isHumanTurnDecision();
   }
 
+  /** A pile's hover tip: its name, its count, and what a click on it would do now. */
+  private pileTipText(player: PlayerId, zone: PileZone): string {
+    const side = player === HUMAN ? this.duel.viewFor(HUMAN).you : this.duel.viewFor(HUMAN).opp;
+    const { hand, deck, graveyard } = this.duel.state.players[player];
+    const count = zone === 'hand' ? hand.length : zone === 'deck' ? deck.length : zone === 'graveyard' ? graveyard.length
+      : zone === 'severed' ? side.severed.length : side.landReserve?.length ?? 0;
+    const opens = count > 0 && this.canOpenZoneModal() && zone !== 'hand' && (zone !== 'deck' || player === HUMAN);
+    const click = !opens ? null
+      : zone === 'warchest' && player === HUMAN && this.landFanEligible() ? 'Click to play one.' : 'Click to look.';
+    return pileTip(player === HUMAN, zone, count, click);
+  }
+
+  /** A click on a pile: open it, or say beside it in a few words why it cannot open now. */
+  private onPileTap(pile: PileView, open: () => void): void {
+    const reason = this.phone || this.replayMode || this.ended ? null
+      : this.pendingCasts ? 'Choose a target first, or cancel the spell.'
+        : this.isHumanChooseTarget() ? 'Choose a target first.'
+          : this.animatingCombat ? 'You can look here when combat ends.'
+            : !this.isHumanTurnDecision() ? 'You can look here on your turn.' : null;
+    if (reason) pile.say(reason);
+    else open();
+  }
+
   private showZoneModal(player: PlayerId, zone: ViewableZone): void {
     if (!this.canOpenZoneModal()) return;
     if (zone === 'deck' && player !== HUMAN) return;
@@ -8619,8 +8677,8 @@ export class DuelScene extends Phaser.Scene {
       dimAlpha: 0.62,
       escToClose: true,
       tapDimToClose: true,
-      showClose: false,
-      depth: theme.depth.inspect,
+      depth: theme.depth.overlay,
+      attachZoom: (tile, entry) => this.zoom.attach(tile, entry.card, entry.variant, entry.landStyle),
       onClose: () => this.closeZoneModal(),
       onInspect: (card, variant, landStyle) => {
         this.zoneModalReturn = () => this.showZoneModal(player, zone);
@@ -8648,8 +8706,8 @@ export class DuelScene extends Phaser.Scene {
       dimAlpha: 0.62,
       escToClose: true,
       tapDimToClose: true,
-      showClose: false,
-      depth: theme.depth.inspect,
+      depth: theme.depth.overlay,
+      attachZoom: (tile, entry) => this.zoom.attach(tile, entry.card, entry.variant, entry.landStyle),
       onClose: () => this.closeZoneModal(),
       onInspect: (card, variant, landStyle) => {
         this.zoneModalReturn = () => this.showReserveModal(player);
@@ -8680,8 +8738,8 @@ export class DuelScene extends Phaser.Scene {
       dimAlpha: 0.62,
       escToClose: true,
       tapDimToClose: true,
-      showClose: false,
-      depth: theme.depth.inspect,
+      depth: theme.depth.overlay,
+      attachZoom: (tile, entry) => this.zoom.attach(tile, entry.card, entry.variant, entry.landStyle),
       onClose: () => this.closeZoneModal(),
       onInspect: (card, variant, landStyle) => {
         this.zoneModalReturn = () => this.showLandsModal(player);
@@ -9642,19 +9700,16 @@ export class DuelScene extends Phaser.Scene {
   }
 
   /**
-   * First press on an opening-overlay Concede (plain Text buttons, rebuilt
-   * with each overlay): name the consequence in the armed red, then stand down
-   * after CONCEDE_ARM_MS unanswered. A rebuilt overlay has destroyed `btn`,
-   * so its timer does nothing. Relabelling resets a Text hit area; regrow it.
+   * First press on an opening-overlay Concede (rebuilt with each overlay):
+   * name the consequence, then stand down after CONCEDE_ARM_MS unanswered. A
+   * rebuilt overlay has destroyed `btn`, so its timer does nothing.
    */
-  private armOverlayConcede(btn: Phaser.GameObjects.Text, touch: boolean, disarm: () => void): void {
-    btn.setText(concedeConfirmLabel(touch)).setColor(theme.colors.dangerArmed);
-    inflateHitArea(btn, 90, 90);
+  private armOverlayConcede(btn: ThemedButton, touch: boolean, disarm: () => void): void {
+    btn.setLabel(concedeConfirmLabel(touch));
     this.time.delayedCall(CONCEDE_ARM_MS, () => {
-      if (!btn.active) return;
+      if (!btn.container.active) return;
       disarm();
-      btn.setText('Concede').setColor(theme.colors.danger);
-      inflateHitArea(btn, 90, 90);
+      btn.setLabel('Concede');
     });
   }
 
@@ -9712,6 +9767,7 @@ export class DuelScene extends Phaser.Scene {
       this.showPhoneGravePicker(options, title, mandatory, edict !== null);
       return;
     }
+    const pending = edict || deferred ? null : this.pickerPrompt(casts[0]);
     const c = this.add.container(0, 0).setDepth(105);
     const dim = this.add
       .rectangle(width / 2, height / 2, width, height, theme.graphics.dim, theme.alpha.overlayDim)
@@ -9721,46 +9777,46 @@ export class DuelScene extends Phaser.Scene {
       if (!mandatory) this.closeGravePicker();
     });
     c.add(dim);
-    c.add(
-      this.add
-        .text(width / 2, 150, title, {
-          fontFamily: theme.fonts.display,
-          fontSize: `${theme.type.h1}px`,
-          color: theme.colors.heading,
-        })
-        .setOrigin(0.5),
-    );
+    const heading = this.overlayHeading(c, pending?.title ?? title, pending?.text ?? deferred?.text ?? '');
     if (deferred || edict) {
-      const source = new CardView(this, 210, 150).setScale(0.2);
+      const source = new CardView(this, 150, 120).setScale(0.2);
       source.setCard(def(CARD_DB, (deferred ?? edict)!.sourceCardId), { fx: 'none' });
       c.add(source);
     }
-    const n = options.length;
-    const spacing = Math.min(160, (width - 240) / Math.max(1, n));
+    // A list from more than one zone says where each card is.
+    const zones = options.map((ref) => this.pickerZoneLabel(ref));
+    const mixed = new Set(zones.filter((zone) => zone !== null)).size > 1;
+    const top = heading.bottom + 24;
+    const grid = pickerGrid(options.length, { x: 64, y: top, width: 1152, height: 544 - top }, { below: mixed ? theme.type.label + 14 : 0 });
     options.forEach((ref, i) => {
-      const x = width / 2 - ((n - 1) * spacing) / 2 + i * spacing;
+      const { x, y } = grid.spots[i];
       const pick = (): void => {
         this.closeGravePicker(false);
         this.tryTarget(ref);
       };
       if (ref.kind === 'player') {
-        c.add(themedButton(this, x, 370, DUTY_PLAYER_LABELS[ref.player], {
-          variant: 'primary', minWidth: 140,
+        c.add(themedButton(this, x, y, DUTY_PLAYER_LABELS[ref.player], {
+          variant: 'emphasis', minWidth: 140,
           onTap: (pointer) => { if (!pointer.rightButtonReleased()) pick(); },
         }).container);
         return;
       }
       const cardId = this.pickerCardId(ref);
       if (!cardId) return;
-      const v = new CardView(this, x, 370).setScale(0.62);
+      const v = new CardView(this, x, y).setScale(grid.scale);
       const d = def(CARD_DB, cardId);
       const variant = displayVariantFor(Services.save.data, cardId);
       v.setCard(d, { fx: 'none', variant, fullArt: variant.fullArt });
       c.add(v);
       const picked = ref.kind === 'permanent' && edict ? [this.edictPicks.indexOf(ref.iid)]
         : this.pickIndices(ref, this.targetPicks);
-      if (pickBadgeLabel(picked) !== null) this.addPickBadge(c, x, 370, picked);
+      if (pickBadgeLabel(picked) !== null) this.addPickBadge(c, x, y, picked);
       v.setData('a11yPickBadge', pickBadgeLabel(picked));
+      if (mixed && zones[i]) {
+        c.add(this.add.text(x, y + (CARD_H * grid.scale) / 2 + 8, zones[i], {
+          fontFamily: theme.fonts.ui, fontSize: `${theme.type.label}px`, fontStyle: theme.weight.w600, color: theme.colors.heading, resolution: 2,
+        }).setOrigin(0.5, 0));
+      }
       // Same read affordances as the mulligan cards: hover/long-press zoom.
       v.enableInput();
       this.zoom.attach(v, d, variant);
@@ -9772,8 +9828,9 @@ export class DuelScene extends Phaser.Scene {
       attachTouchGestures(this, v, { card: d, onTap: pick });
     });
     const complete = this.pendingTargetStep().complete;
+    const confirmX = mandatory ? width / 2 : width / 2 + 110;
     if (!mandatory || edict) {
-      c.add(themedButton(this, width / 2, 540, edict ? 'Confirm sacrifice' : duty ? dutyLabel : 'Confirm targets', {
+      c.add(themedButton(this, confirmX, DECISION_BUTTON_Y, edict ? 'Confirm sacrifice' : duty ? dutyLabel : 'Confirm targets', {
         variant: 'primary', minWidth: 180, enabled: edict ? edict.action !== null : complete !== null,
         onTap: (pointer) => {
           if (pointer.rightButtonReleased()) return;
@@ -9782,25 +9839,36 @@ export class DuelScene extends Phaser.Scene {
         },
       }).container);
     }
-    const cancel = this.add
-      .text(width / 2, 600, 'Cancel', {
-        fontFamily: theme.fonts.display,
-        fontSize: `${duelHudType(22, 'label')}px`,
-        color: theme.colors.danger,
-        backgroundColor: theme.colors.dangerBg,
-        padding: { x: 18, y: 10 },
-      })
-      .setOrigin(0.5)
-      .setInteractive({ useHandCursor: true });
-    bindTapButton(this, cancel, (p) => {
-      if (p.rightButtonReleased()) return;
-      this.closeGravePicker();
-    });
-    inflateHitArea(cancel, 90, 60);
-    if (mandatory) cancel.destroy();
-    else c.add(cancel);
+    if (!mandatory) {
+      c.add(themedButton(this, width / 2 - 110, DECISION_BUTTON_Y, 'Cancel', {
+        minWidth: 180,
+        onTap: (pointer) => { if (!pointer.rightButtonReleased()) this.closeGravePicker(); },
+      }).container);
+    }
     this.gravePicker = c;
     this.gravePickerGuard.open([...this.overlayGuardTargets(), this.undoBtn]);
+  }
+
+  /** What a pending cast or Duty asks of its picker: the board prompt's title, over what the card does. */
+  private pickerPrompt(action: TargetSelectionAction | undefined): { title: string; text: string } | null {
+    if (!action) return null;
+    const cardId = action.type === 'activate'
+      ? this.duel.state.battlefield.find((perm) => perm.iid === action.iid)?.cardId
+      : this.actionCardId(action);
+    if (!cardId) return null;
+    const card = def(CARD_DB, cardId);
+    const step = this.pendingTargetStep();
+    const abilityIndex = action.type === 'activate' ? action.abilityIndex ?? 0 : 0;
+    const huntPrompt = huntStepPrompt(card, this.huntTargetSource(action), step.selected.length, abilityIndex);
+    return {
+      title: targetStepTitle(card.name, huntPrompt, targetPromptTitle(card.name), step.countText),
+      text: action.type === 'activate' ? dutyChoices(card, action.iid, [])[abilityIndex]?.line ?? rulesText(card) : rulesText(card),
+    };
+  }
+
+  /** Where a picker option is, or null for a player. */
+  private pickerZoneLabel(ref: TargetRef): string | null {
+    return ref.kind === 'grave' ? 'Graveyard' : ref.kind === 'permanent' ? 'In play' : ref.kind === 'stackItem' ? 'On the stack' : null;
   }
 
   /** The card a picker option shows: the graveyard card, the permanent, or the spell on the stack. */
@@ -10844,15 +10912,16 @@ export class DuelScene extends Phaser.Scene {
       // player's only escape while an opening-hand decision is up.
       const mulls = this.duel.state.players[HUMAN].mulligans;
       const left = RULES.maxMulligans - mulls;
-      const buttons = left > 0 ? ['Keep', 'Mulligan', 'Concede'] : ['Keep', 'Concede'];
-      this.buildPickOverlay(mulliganTitle(left), 0, buttons, true);
+      const buttons = left > 0 ? ['Concede', 'Mulligan', 'Keep'] : ['Concede', 'Keep'];
+      const note = mulliganNote(mulls, this.duel.state.players[HUMAN].hand.length, RULES.maxMulligans);
+      this.buildPickOverlay(mulliganTitle(left), () => note, 0, buttons, true);
     } else if (a.kind === 'bottomCards') {
       this.buildBottomingOverlay(a.count);
     } else if (a.kind === 'foresee') {
       this.buildForeseeOverlay(a.cards);
     } else if (a.kind === 'discardToHandSize') {
       if (a.decision === 'discard') this.buildLootOverlay();
-      else this.buildPickOverlay(discardTitle(a.count), a.count, ['Confirm']);
+      else this.buildPickOverlay(discardTitle(a.count), (picked) => discardNote(a.count, picked, RULES.maxHandSize), a.count, ['Confirm']);
     }
   }
 
@@ -10968,15 +11037,15 @@ export class DuelScene extends Phaser.Scene {
       return;
     }
     const shell = modalShell(this, {
-      width: 560,
-      height: 410,
+      width: 640,
+      height: 450,
       dismissal: 'mandatory',
       depth: theme.depth.modal,
     });
     const c = shell.container;
     c.add(
       this.add
-        .text(theme.design.centerX, 205, 'Coin Flip', {
+        .text(theme.design.centerX, 185, 'Coin Flip', {
           fontFamily: theme.fonts.display,
           fontSize: `${theme.type.h1}px`,
           fontStyle: theme.weight.w700,
@@ -10986,20 +11055,20 @@ export class DuelScene extends Phaser.Scene {
     );
 
     const status = this.add
-      .text(theme.design.centerX, 260, 'Call heads or tails.', {
+      .text(theme.design.centerX, 250, 'Call heads or tails.', {
         fontFamily: theme.fonts.ui,
         fontSize: `${theme.type.body}px`,
         color: theme.colors.body,
         align: 'center',
-        wordWrap: { width: 430 },
+        wordWrap: { width: 540 },
         resolution: 2,
       })
       .setOrigin(0.5);
     c.add(status);
 
     const [leftActionX, rightActionX] = COIN_FLIP_ACTION_CENTERS;
-    const headsIcon = this.buildCoinFace('heads', leftActionX, 342);
-    const tailsIcon = this.buildCoinFace('tails', rightActionX, 342);
+    const headsIcon = this.buildCoinFace('heads', leftActionX, 362);
+    const tailsIcon = this.buildCoinFace('tails', rightActionX, 362);
     c.add([headsIcon, tailsIcon]);
 
     let called = false;
@@ -11016,13 +11085,13 @@ export class DuelScene extends Phaser.Scene {
         button.setEnabled(false);
         button.container.setVisible(false);
       }
-      status.setY(410).setText('Flipping...');
+      status.setY(376).setText('Flipping...');
 
       // The engine's single seeded winner roll remains authoritative. Mapping
       // it through the player's call produces the equivalent revealed side
       // without consuming a second RNG value or changing replay determinism.
       const revealedSide = winner === HUMAN ? calledSide : opposite(calledSide);
-      const coin = this.buildCoinFace(revealedSide, theme.design.centerX, 320);
+      const coin = this.buildCoinFace(revealedSide, theme.design.centerX, 284);
       c.add(coin);
 
       let revealed = false;
@@ -11041,21 +11110,21 @@ export class DuelScene extends Phaser.Scene {
             if (!c.active || awaiting.kind !== 'choosePlayDraw' || awaiting.player !== HUMAN) return;
             this.act({ type: 'choosePlayDraw', play });
           };
-          const play = themedButton(this, leftActionX, COIN_FLIP_RESULT_Y, 'Play First', {
-            variant: 'primary',
-            minWidth: COIN_FLIP_ACTION_WIDTH,
-            onTap: (pointer) => {
-              if (!pointer.rightButtonReleased()) choose(true);
-            },
-          });
-          const draw = themedButton(this, rightActionX, COIN_FLIP_RESULT_Y, 'Draw First', {
-            variant: 'ghost',
-            minWidth: COIN_FLIP_ACTION_WIDTH,
-            onTap: (pointer) => {
-              if (!pointer.rightButtonReleased()) choose(false);
-            },
-          });
-          c.add([play.container, draw.container]);
+          const [drawX, playX] = COIN_FLIP_CHOICE_CENTERS;
+          for (const [x, side] of [[drawX, 'draw'], [playX, 'play']] as const) {
+            const button = themedButton(this, x, COIN_FLIP_RESULT_Y, side === 'play' ? 'Play First' : 'Draw First', {
+              variant: side === 'play' ? 'primary' : 'ghost',
+              minWidth: COIN_FLIP_ACTION_WIDTH,
+              onTap: (pointer) => {
+                if (!pointer.rightButtonReleased()) choose(side === 'play');
+              },
+            });
+            const note = this.add.text(x, COIN_FLIP_RESULT_Y + 30, coinFlipNote(side), {
+              fontFamily: theme.fonts.ui, fontSize: `${theme.type.label}px`, color: theme.colors.body,
+              align: 'center', wordWrap: { width: 250 }, resolution: 2,
+            }).setOrigin(0.5, 0);
+            c.add([button.container, note]);
+          }
           return;
         }
 
@@ -11131,43 +11200,35 @@ export class DuelScene extends Phaser.Scene {
       .rectangle(width / 2, height / 2, width, height, theme.graphics.dim, theme.alpha.chrome)
       .setInteractive();
     c.add(dim);
-    c.add(
-      this.add
-        .text(width / 2, 118, `Foresee ${cards.length}`, {
-          fontFamily: theme.fonts.display,
-          fontSize: `${theme.type.h1}px`,
-          color: theme.colors.heading,
-          resolution: 2,
-        })
-        .setOrigin(0.5),
-    );
-    c.add(
-      this.add
-        .text(width / 2, 158, 'Leftmost is top of deck. Select any cards to bottom.', {
-          fontFamily: theme.fonts.ui,
-          fontSize: `${theme.type.body}px`,
-          color: theme.colors.body,
-          resolution: 2,
-        })
-        .setOrigin(0.5),
-    );
+    const heading = this.overlayHeading(c, `Foresee ${cards.length}`, cards.length === 1
+      ? `This is the top card of your deck. ${pressVerb(this.touch)} it to put it on the bottom.`
+      : `The leftmost card is on top of your deck. ${pressVerb(this.touch)} a card to put it on the bottom.`);
 
     this.foreseeBottomPicks.clear();
-    const scale = cards.length <= 5 ? 0.62 : cards.length <= 7 ? 0.54 : 0.46;
-    const spacing = Math.min(CARD_W * scale + 24, (width - 220) / Math.max(1, cards.length));
-    const cardY = 366;
+    const rankLabels: Phaser.GameObjects.Text[] = [];
+    // The cards that stay on top close up around the ones sent to the bottom.
+    const syncRanks = (): void => {
+      let place = 0;
+      rankLabels.forEach((label, index) => {
+        const rank = this.foreseeBottomPicks.has(index) ? null : place++;
+        label.setText(rank === null ? '' : foreseeRank(rank)).setColor(rank === 0 ? theme.colors.gold : theme.colors.muted);
+      });
+    };
+    // Room over each card for its place in the deck, and under it for the "Bottom" chip.
+    const top = heading.bottom + 48;
+    const { scale, spots } = pickerGrid(cards.length, { x: 64, y: top, width: 1152, height: 520 - top }, { gap: 24 });
     cards.forEach((cardId, index) => {
-      const x = width / 2 - ((cards.length - 1) * spacing) / 2 + index * spacing;
-      const rank = index === 0 ? 'Top' : index === 1 ? '2nd' : index === 2 ? '3rd' : `${index + 1}th`;
+      const { x, y: cardY } = spots[index];
       const posLabel = this.add
-        .text(x, cardY - (CARD_H * scale) / 2 - 18, rank, {
+        .text(x, cardY - (CARD_H * scale) / 2 - 18, '', {
           fontFamily: theme.fonts.ui,
           fontSize: `${theme.type.caption}px`,
           fontStyle: theme.weight.w700,
-          color: index === 0 ? theme.colors.gold : theme.colors.muted,
+          color: theme.colors.muted,
           resolution: 2,
         })
         .setOrigin(0.5);
+      rankLabels.push(posLabel);
       const v = new CardView(this, x, cardY).setScale(scale);
       const d = def(CARD_DB, cardId);
       const landStyle = this.humanLandStyleFor(cardId);
@@ -11195,6 +11256,7 @@ export class DuelScene extends Phaser.Scene {
         v.setY(picked ? cardY - 20 : cardY);
         v.setAlpha(picked ? theme.alpha.subtle : 1);
         badge.setVisible(picked);
+        syncRanks();
       };
       v.on('pointerup', (p: Phaser.Input.Pointer) => {
         if (p.wasTouch) return;
@@ -11203,59 +11265,105 @@ export class DuelScene extends Phaser.Scene {
       });
       attachTouchGestures(this, v, { card: d, variant, landStyle, onTap: toggle });
     });
+    syncRanks();
 
     for (const v of this.handViews) v.setVisible(false);
     for (const o of this.handDecor) (o as Phaser.GameObjects.Arc).setVisible(false);
 
-    const confirm = this.add
-      .text(width / 2, 600, 'Confirm', {
-        fontFamily: theme.fonts.display,
-        fontSize: `${theme.type.h2}px`,
-        color: theme.colors.gold,
-        backgroundColor: theme.colors.btnEmphasisBg,
-        padding: { x: 18, y: 10 },
-        resolution: 2,
-      })
-      .setOrigin(0.5)
-      .setInteractive({ useHandCursor: true });
-    bindTapButton(this, confirm, (p) => {
-      if (p.rightButtonReleased()) return;
-      this.confirmForeseeOverlay();
-    });
-    inflateHitArea(confirm, 90, 90);
-    c.add(confirm);
+    c.add(themedButton(this, width / 2, DECISION_BUTTON_Y, 'Confirm', {
+      variant: 'primary', minWidth: 180,
+      onTap: (pointer) => { if (!pointer.rightButtonReleased()) this.confirmForeseeOverlay(); },
+    }).container);
     this.guard.open(this.overlayGuardTargets());
     this.overlay = c;
   }
 
-  private buildPickOverlay(title: string, picks: number, buttons: string[], withStack = false): void {
+  /**
+   * A decision overlay's heading: its title and one line of help on a plate, so
+   * neither rests on the dimmed board. `setNote` rewrites the help as cards are
+   * picked.
+   */
+  private overlayHeading(c: Phaser.GameObjects.Container, title: string, note: string): { bottom: number; setNote: (note: string) => void } {
+    const cx = theme.design.centerX, top = 64, padX = 28, padY = 14, wrap = 800;
+    const plate = this.add.graphics();
+    const heading = this.add.text(cx, top + padY, title, {
+      fontFamily: theme.fonts.display, fontSize: `${theme.type.h1}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
+      align: 'center', wordWrap: { width: wrap }, resolution: 2,
+    }).setOrigin(0.5, 0);
+    const help = this.add.container(cx, heading.y + heading.height + 6);
+    c.add([plate, heading, help]);
+    let bottom = 0;
+    const setNote = (next: string): void => {
+      help.removeAll(true);
+      const line = next === '' ? null : renderManaText(this, help, 0, 0, next, {
+        fontFamily: theme.fonts.ui, fontSize: `${theme.type.body}px`, color: theme.colors.body,
+        align: 'center', wordWrap: { width: wrap, useAdvancedWrap: true }, resolution: 2,
+      });
+      line?.text.setOrigin(0.5, 0);
+      line?.reflow();
+      const width = Math.max(heading.width, line?.text.width ?? 0) + padX * 2;
+      bottom = (line ? help.y + line.text.height : heading.y + heading.height) + padY;
+      plate.clear()
+        .fillStyle(theme.graphics.panelFill, duelPanelAlpha(0.94)).fillRoundedRect(cx - width / 2, top, width, bottom - top, theme.radius.panel)
+        .lineStyle(1, theme.graphics.panelStroke, theme.alpha.chrome).strokeRoundedRect(cx - width / 2, top, width, bottom - top, theme.radius.panel);
+    };
+    setNote(note);
+    return { bottom, setNote };
+  }
+
+  /**
+   * A hand decision's buttons: the gold one on the right, Concede set well
+   * apart on the left. Concede reaches `onPress` only after the two-press arm
+   * that "confirm destructive actions" asks for.
+   */
+  private overlayButtons(c: Phaser.GameObjects.Container, labels: readonly string[], onPress: (label: string) => void): Map<string, ThemedButton> {
+    // The arm is local to this overlay (not the pause menu's `concedeArmed`):
+    // the overlay is rebuilt each syncOverlay, which is exactly its lifetime.
+    let concedeArmed = false;
+    return new Map(labels.map((label, i) => {
+      const concede = label === 'Concede', last = i === labels.length - 1;
+      const x = labels.length === 1 ? theme.design.centerX : concede ? 410 : last ? 870 : 680;
+      const button: ThemedButton = themedButton(this, x, DECISION_BUTTON_Y, label, {
+        variant: concede ? 'danger' : last ? 'primary' : 'ghost', minWidth: 150,
+        onTap: (p) => {
+          if (p.rightButtonReleased()) return;
+          if (concede && Services.save.data.settings.confirmDestructive && !concedeArmed) {
+            concedeArmed = true;
+            this.armOverlayConcede(button, p.wasTouch, () => { concedeArmed = false; });
+            return;
+          }
+          onPress(label);
+        },
+      });
+      c.add(button.container);
+      return [label, button];
+    }));
+  }
+
+  private buildPickOverlay(title: string, note: (picked: number) => string, picks: number, buttons: string[], withStack = false): void {
     const width = 1280; // design-space constants (see buildZones)
     const height = 720;
     const c = this.add.container(0, 0).setDepth(100);
     const dim = this.add.rectangle(width / 2, height / 2, width, height, theme.graphics.dim, theme.alpha.overlayDim).setInteractive();
     c.add(dim);
-    c.add(
-      this.add
-        .text(width / 2, 150, title, { fontFamily: theme.fonts.display, fontSize: `${duelHudType(30, 'h1')}px`, color: theme.colors.heading })
-        .setOrigin(0.5),
-    );
+    const heading = this.overlayHeading(c, title, note(0));
     // The library stack the mulligan riffles; the hand row cedes it the right edge.
     const stackPlates = withStack ? this.buildLibraryStack(c, STACK_X, STACK_Y) : [];
     const overlayCards: CardView[] = [];
-    const rowCenter = withStack ? 560 : width / 2;
     this.discardPicks.clear();
     const hand = this.duel.state.players[HUMAN].hand;
-    const spacing = Math.min(150, (width - (withStack ? 420 : 200)) / Math.max(1, hand.length));
+    const grid = pickerGrid(hand.length, withStack ? OPENING_HAND_AREA : HAND_DECISION_AREA);
+    let refreshPicks: () => void = () => undefined;
     // Organize the opening/pick hand the same way as the play fan (handSort):
     // `pos` is the visual slot, `handIdx` the true engine index that picks and
     // the bottomCards/discard actions address.
     const order = handDisplayOrder(hand, CARD_DB);
     order.forEach((handIdx, pos) => {
       const cardId = hand[handIdx];
-      const x = rowCenter - ((hand.length - 1) * spacing) / 2 + pos * spacing;
-      const v = new CardView(this, x, 360);
+      const { x, y } = grid.spots[pos];
+      const v = new CardView(this, x, y);
       overlayCards.push(v);
-      v.setScale(0.62);
+      v.setScale(grid.scale);
       const d = def(CARD_DB, cardId);
       const landStyle = this.humanLandStyleFor(cardId);
       const variant = displayVariantFor(Services.save.data, cardId);
@@ -11269,13 +11377,14 @@ export class DuelScene extends Phaser.Scene {
       const togglePick = (): void => {
         if (this.discardPicks.has(handIdx)) {
           this.discardPicks.delete(handIdx);
-          v.y = 360;
+          v.y = y;
           v.setAlpha(1);
         } else if (this.discardPicks.size < picks) {
           this.discardPicks.add(handIdx);
-          v.y = 340;
+          v.y = y - 20;
           v.setAlpha(0.6);
         }
+        refreshPicks();
       };
       if (picks > 0) {
         v.on('pointerup', (p: Phaser.Input.Pointer) => {
@@ -11297,63 +11406,40 @@ export class DuelScene extends Phaser.Scene {
     // rebuilds the fan visible on the next render once this decision resolves.
     for (const v of this.handViews) v.setVisible(false);
     for (const o of this.handDecor) (o as Phaser.GameObjects.Arc).setVisible(false);
-    // Local two-tap arm for the overlay's own Concede button (isolated from the
-    // pause-menu Concede's `concedeArmed` state — the overlay is rebuilt each
-    // syncOverlay, so a fresh flag per overlay is exactly the right lifetime).
-    let overlayConcedeArmed = false;
     // While the riffle plays, every button is dead: the mulligan is already
     // decided, and a second press would double-submit.
     let shuffling = false;
-    buttons.forEach((label, bi) => {
-      // 220px centers: the armed Concede label ("Tap to confirm") auto-grows
-      // its text plate to ~246px, which overlapped the neighbor at the old
-      // 180px pitch (user-reported 2026-07-12).
-      const bx = width / 2 - ((buttons.length - 1) * 220) / 2 + bi * 220;
-      const concede = label === 'Concede';
-      const btn = this.add
-        .text(bx, 580, label, {
-          fontFamily: theme.fonts.display, fontSize: `${duelHudType(22, 'label')}px`,
-          color: concede ? theme.colors.danger : theme.colors.gold,
-          backgroundColor: concede ? theme.colors.dangerBg : theme.colors.btnEmphasisBg, padding: { x: 18, y: 10 },
-        })
-        .setOrigin(0.5)
-        .setInteractive({ useHandCursor: true });
-      bindTapButton(this, btn, (p) => {
-        if (shuffling) return;
-        if (concede) {
-          // Escape hatch (e.g. an unkeepable hand at the mulligan cap). Shares
-          // the confirmDestructive two-tap policy with the corner Concede.
-          if (Services.save.data.settings.confirmDestructive && !overlayConcedeArmed) {
-            overlayConcedeArmed = true;
-            this.armOverlayConcede(btn, p.wasTouch, () => { overlayConcedeArmed = false; });
-            return;
-          }
-          this.act({ type: 'concede' });
+    const refs = this.overlayButtons(c, buttons, (label) => {
+      if (shuffling) return;
+      if (label === 'Concede') {
+        // Escape hatch, e.g. an unkeepable hand at the mulligan cap.
+        this.act({ type: 'concede' });
+        return;
+      }
+      const a = this.duel.awaiting;
+      if (!('player' in a) || a.player !== HUMAN) return;
+      if (a.kind === 'mulligan') {
+        if (label === 'Keep') {
+          this.act({ type: 'keepHand' });
           return;
         }
-        const a = this.duel.awaiting;
-        if (!('player' in a) || a.player !== HUMAN) return;
-        if (a.kind === 'mulligan') {
-          if (label === 'Keep') {
-            this.act({ type: 'keepHand' });
-            return;
-          }
-          // Taking a mulligan was an instant screen swap; now the hand
-          // gathers into the library and the stack riffles before the new
-          // hand appears. The submitted action is unchanged.
-          shuffling = true;
-          this.playMulliganShuffle(overlayCards, stackPlates, () => this.act({ type: 'mulligan' }));
-        } else if (a.kind === 'bottomCards') {
-          if (this.discardPicks.size === a.count)
-            this.act({ type: 'bottomCards', handIndices: [...this.discardPicks] });
-        } else if (a.kind === 'discardToHandSize') {
-          if (this.discardPicks.size === a.count)
-            this.act({ type: 'discard', handIndices: [...this.discardPicks] });
-        }
-      });
-      inflateHitArea(btn, 90, 90);
-      c.add(btn);
+        // Taking a mulligan was an instant screen swap; now the hand
+        // gathers into the library and the stack riffles before the new
+        // hand appears. The submitted action is unchanged.
+        shuffling = true;
+        this.playMulliganShuffle(overlayCards, stackPlates, () => this.act({ type: 'mulligan' }));
+      } else if (a.kind === 'discardToHandSize') {
+        if (this.discardPicks.size === a.count)
+          this.act({ type: 'discard', handIndices: [...this.discardPicks] });
+      }
     });
+    if (picks > 0) {
+      refreshPicks = () => {
+        heading.setNote(note(this.discardPicks.size));
+        refs.get('Confirm')?.setEnabled(this.discardPicks.size === picks);
+      };
+      refreshPicks();
+    }
     this.guard.open(this.overlayGuardTargets());
     this.overlay = c;
   }
@@ -11395,7 +11481,7 @@ export class DuelScene extends Phaser.Scene {
     const title = bottoming > 0 ? bottomingTitle(bottoming) : 'Keep this hand?';
     const sub = bottoming > 0
       ? `Mulligan ${mulligans} of ${RULES.maxMulligans} · you keep ${cardsLabel(hand.length - bottoming)}`
-      : left > 0 ? `${left} mulligan${left === 1 ? '' : 's'} left` : 'No mulligans left';
+      : `${left > 0 ? `${left} mulligan${left === 1 ? '' : 's'} left` : 'No mulligans left'}. ${mulliganNote(mulligans, hand.length, RULES.maxMulligans)}`;
     const c = this.add.container(0, 0).setDepth(theme.depth.overlay);
     const cx = main.x + main.width / 2;
     const heading = this.add.text(cx, main.y + 8, title, {
@@ -11404,6 +11490,7 @@ export class DuelScene extends Phaser.Scene {
     }).setOrigin(0.5, 0);
     const subtitle = this.add.text(cx, heading.y + heading.height + 2, sub, {
       fontFamily: theme.fonts.ui, fontSize: `${theme.type.body}px`, color: theme.colors.muted,
+      align: 'center', wordWrap: { width: main.width - 24 },
     }).setOrigin(0.5, 0);
     c.add([heading, subtitle]);
     const top = subtitle.y + subtitle.height + 12;
@@ -11429,7 +11516,7 @@ export class DuelScene extends Phaser.Scene {
     for (const { dx, dy } of libraryStackPlates(st.players[HUMAN].deck.length)) {
       c.add(this.add.image(stackX + dx * ratio, stackY + dy * ratio, backKey).setDisplaySize(stackW, stackH));
     }
-    c.add(this.add.text(stackX, stackY + stackH / 2 + 14, `Library · ${st.players[HUMAN].deck.length}`, {
+    c.add(this.add.text(stackX, stackY + stackH / 2 + 14, `Deck · ${st.players[HUMAN].deck.length}`, {
       fontFamily: theme.fonts.ui, fontSize: `${theme.type.label}px`, color: theme.colors.muted,
     }).setOrigin(0.5, 0));
     const focus = this.phoneMullFocus;
@@ -11556,7 +11643,7 @@ export class DuelScene extends Phaser.Scene {
       plates.push(plate);
     }
     const label = this.add
-      .text(x, y + 108, `Library · ${deckSize}`, {
+      .text(x, y + 108, `Deck · ${deckSize}`, {
         fontFamily: theme.fonts.ui,
         fontSize: `${theme.type.label}px`,
         color: theme.colors.muted,
@@ -11630,17 +11717,13 @@ export class DuelScene extends Phaser.Scene {
     const c = this.add.container(0, 0).setDepth(100);
     const dim = this.add.rectangle(width / 2, height / 2, width, height, theme.graphics.dim, theme.alpha.overlayDim).setInteractive();
     c.add(dim);
-    c.add(
-      this.add
-        .text(width / 2, 150, bottomingTitle(count), { fontFamily: theme.fonts.display, fontSize: `${duelHudType(30, 'h1')}px`, color: theme.colors.heading })
-        .setOrigin(0.5),
-    );
+    const heading = this.overlayHeading(c, bottomingTitle(count), bottomingNote(count, 0, pressVerb(this.touch)));
     const plates = this.buildLibraryStack(c, STACK_X, STACK_Y);
     const topPlate = plates[plates.length - 1];
     this.discardPicks.clear();
     const full = this.motionLevel() === 'full';
     const hand = this.duel.state.players[HUMAN].hand;
-    const spacing = Math.min(150, (width - 420) / Math.max(1, hand.length));
+    const grid = pickerGrid(hand.length, OPENING_HAND_AREA);
     const homes = new Map<number, { x: number; y: number }>();
     const stagedOrder: number[] = [];
     const stagedViews = new Map<number, CardView>();
@@ -11683,9 +11766,9 @@ export class DuelScene extends Phaser.Scene {
       this.tweens.add({
         targets: v,
         x: home?.x ?? v.x,
-        y: home?.y ?? 360,
-        scaleX: 0.62,
-        scaleY: 0.62,
+        y: home?.y ?? v.y,
+        scaleX: grid.scale,
+        scaleY: grid.scale,
         alpha: 1,
         duration: full ? 200 : 0,
         ease: 'Back.easeOut',
@@ -11706,7 +11789,7 @@ export class DuelScene extends Phaser.Scene {
       if (!drag.moved && !dragMoved(drag.startX, drag.startY, p.worldX, p.worldY)) return;
       drag.moved = true;
       c.bringToTop(drag.view);
-      drag.view.setPosition(p.worldX, p.worldY).setScale(0.66);
+      drag.view.setPosition(p.worldX, p.worldY).setScale(grid.scale * 1.06);
     };
     const onDragUp = (p: Phaser.Input.Pointer): void => {
       const d = drag;
@@ -11725,9 +11808,9 @@ export class DuelScene extends Phaser.Scene {
       this.tweens.add({
         targets: d.view,
         x: home?.x ?? d.view.x,
-        y: home?.y ?? 360,
-        scaleX: 0.62,
-        scaleY: 0.62,
+        y: home?.y ?? d.view.y,
+        scaleX: grid.scale,
+        scaleY: grid.scale,
         duration: full ? 180 : 0,
         ease: 'Back.easeOut',
       });
@@ -11741,15 +11824,15 @@ export class DuelScene extends Phaser.Scene {
     const order = handDisplayOrder(hand, CARD_DB);
     order.forEach((handIdx, pos) => {
       const cardId = hand[handIdx];
-      const x = 560 - ((hand.length - 1) * spacing) / 2 + pos * spacing;
-      const v = new CardView(this, x, 360);
-      v.setScale(0.62);
+      const { x, y } = grid.spots[pos];
+      const v = new CardView(this, x, y);
+      v.setScale(grid.scale);
       const d = def(CARD_DB, cardId);
       const landStyle = this.humanLandStyleFor(cardId);
       const variant = displayVariantFor(Services.save.data, cardId);
       v.setCard(d, { fx: 'none', variant, fullArt: variant.fullArt, landStyle });
       c.add(v);
-      homes.set(handIdx, { x, y: 360 });
+      homes.set(handIdx, { x, y });
       v.enableInput();
       this.zoom.attach(v, d, variant, landStyle);
       v.on('pointerdown', (p: Phaser.Input.Pointer) => {
@@ -11769,43 +11852,19 @@ export class DuelScene extends Phaser.Scene {
         onTap: () => toggleStage(handIdx, v),
       });
     });
-    let overlayConcedeArmed = false;
-    const buttons = ['Confirm', 'Concede'];
-    const buttonRefs = new Map<string, Phaser.GameObjects.Text>();
-    buttons.forEach((label, bi) => {
-      const bx = width / 2 - ((buttons.length - 1) * 220) / 2 + bi * 220;
-      const concede = label === 'Concede';
-      const btn = this.add
-        .text(bx, 580, label, {
-          fontFamily: theme.fonts.display, fontSize: `${duelHudType(22, 'label')}px`,
-          color: concede ? theme.colors.danger : theme.colors.gold,
-          backgroundColor: concede ? theme.colors.dangerBg : theme.colors.btnEmphasisBg, padding: { x: 18, y: 10 },
-        })
-        .setOrigin(0.5)
-        .setInteractive({ useHandCursor: true });
-      bindTapButton(this, btn, (p) => {
-        if (concede) {
-          // Shares the confirmDestructive two-tap policy with the corner Concede.
-          if (Services.save.data.settings.confirmDestructive && !overlayConcedeArmed) {
-            overlayConcedeArmed = true;
-            this.armOverlayConcede(btn, p.wasTouch, () => { overlayConcedeArmed = false; });
-            return;
-          }
-          this.act({ type: 'concede' });
-          return;
-        }
-        const a = this.duel.awaiting;
-        if (!('player' in a) || a.player !== HUMAN || a.kind !== 'bottomCards') return;
-        if (this.discardPicks.size === a.count)
-          this.act({ type: 'bottomCards', handIndices: [...this.discardPicks] });
-      });
-      inflateHitArea(btn, 90, 90);
-      buttonRefs.set(label, btn);
-      c.add(btn);
+    const refs = this.overlayButtons(c, ['Concede', 'Confirm'], (label) => {
+      if (label === 'Concede') {
+        this.act({ type: 'concede' });
+        return;
+      }
+      const a = this.duel.awaiting;
+      if (!('player' in a) || a.player !== HUMAN || a.kind !== 'bottomCards') return;
+      if (this.discardPicks.size === a.count)
+        this.act({ type: 'bottomCards', handIndices: [...this.discardPicks] });
     });
     refreshConfirm = (): void => {
-      const ready = this.discardPicks.size === count;
-      buttonRefs.get('Confirm')?.setAlpha(ready ? 1 : 0.5);
+      heading.setNote(bottomingNote(count, this.discardPicks.size, pressVerb(this.touch)));
+      refs.get('Confirm')?.setEnabled(this.discardPicks.size === count);
     };
     refreshConfirm();
     // Same fan-hiding rule as buildPickOverlay: one unambiguous copy to read.
@@ -12025,17 +12084,19 @@ export class DuelScene extends Phaser.Scene {
     rewardCopy: string,
     breakdown: { rows: RewardBreakdownRow[]; total: string } | null = null,
   ): void {
-    // A code duel goes back to its code, so a rematch at another level or with another deck is one tap away.
+    // The way back keeps this duel's setup, so another rival, level or deck is one tap away.
     const codeDuel = this.codeDuel;
+    const level = this.practiceLevel ?? this.difficulty;
     const back = codeDuel
       ? { label: 'Other Deck', go: () => this.scene.start('DeckCode', { code: codeDuel.code }) }
-      : { label: 'Menu', go: () => this.scene.start('MainMenu') };
+      : { label: 'Change rival', go: () => this.scene.start('PracticePicker', { rivalId: this.opponent?.id, difficulty: level }) };
+    const hint = !won && !this.drawnResult && !codeDuel && level !== 'easy' ? 'Too hard? Try an easier level or another rival.' : '';
     if (this.phoneChrome) {
       this.showPhoneResults({
         won,
         drawn: this.drawnResult,
         headline: practiceResultHeadline(won, this.drawnResult),
-        lines: [resultReasonCopy(won, reason, this.drawnResult)],
+        lines: [resultReasonCopy(won, reason, this.drawnResult), hint],
         gold: breakdown ? rewardCopy : null,
         breakdown,
         note: breakdown ? null : `${rewardCopy}.`,
@@ -12045,9 +12106,12 @@ export class DuelScene extends Phaser.Scene {
       });
       return;
     }
+    // The hint takes a line of its own: the panel grows by it, its rows spread around the centre.
+    const extra = hint ? 36 : 0;
+    const y = { headline: 278 - extra / 2, reason: 342 - extra / 2, hint: 360, reward: 388 + extra / 2, buttons: 456 + extra / 2 };
     const shell = modalShell(this, {
       width: 560,
-      height: 330,
+      height: 330 + extra,
       dimAlpha: 0.78,
       dismissal: 'esc-only',
       depth: theme.depth.results,
@@ -12061,7 +12125,7 @@ export class DuelScene extends Phaser.Scene {
     const reasonCopy = resultReasonCopy(won, reason, this.drawnResult);
     c.add(
       this.add
-        .text(640, 278, practiceResultHeadline(won, this.drawnResult), {
+        .text(640, y.headline, practiceResultHeadline(won, this.drawnResult), {
           fontFamily: theme.fonts.display,
           fontSize: `${theme.type.displayXL}px`,
           fontStyle: theme.weight.w700,
@@ -12069,10 +12133,11 @@ export class DuelScene extends Phaser.Scene {
         })
         .setOrigin(0.5),
     );
-    if (reasonCopy) {
+    for (const [lineY, copy] of [[y.reason, reasonCopy], [y.hint, hint]] as const) {
+      if (!copy) continue;
       c.add(
         this.add
-          .text(640, 342, reasonCopy, {
+          .text(640, lineY, copy, {
             fontFamily: theme.fonts.ui,
             fontSize: `${theme.type.body}px`,
             color: theme.colors.muted,
@@ -12087,7 +12152,7 @@ export class DuelScene extends Phaser.Scene {
       this.add
         .text(
           640,
-          388,
+          y.reward,
           rewardCopy,
           {
             fontFamily: theme.fonts.ui,
@@ -12102,7 +12167,7 @@ export class DuelScene extends Phaser.Scene {
         .setOrigin(0.5),
     );
     const mk = (x: number, label: string, variant: 'primary' | 'ghost', cb: () => void): void => {
-      const btn = themedButton(this, x, 456, label, {
+      const btn = themedButton(this, x, y.buttons, label, {
         variant,
         minWidth: 150,
         onTap: (p) => {
@@ -12111,10 +12176,10 @@ export class DuelScene extends Phaser.Scene {
       });
       c.add(btn.container);
     };
-    mk(520, 'Rematch', 'primary', () => this.restartDuel());
-    mk(760, back.label, 'ghost', back.go);
-    fitDuelModal(this, shell, { width: 560, height: 330, rows: [{ y: 278 }, { y: 342, wrapWidth: 480 },
-      { y: 388, wrapWidth: 500 }, { y: 456 }] });
+    mk(520, back.label, 'ghost', back.go);
+    mk(760, 'Rematch', 'primary', () => this.restartDuel());
+    fitDuelModal(this, shell, { width: 560, height: 330 + extra, rows: [{ y: y.headline }, { y: y.reason, wrapWidth: 480 },
+      { y: y.hint, wrapWidth: 480 }, { y: y.reward, wrapWidth: 500 }, { y: y.buttons }] });
     this.guard.open(this.overlayGuardTargets());
   }
 
@@ -12248,11 +12313,11 @@ export class DuelScene extends Phaser.Scene {
     };
 
     if (!reward.runOver && save.limited.activeRun) {
-      mk(510, 'Next Match', 'primary', () => this.restartDuel(limitedDuelData(save.limited.activeRun!)));
-      mk(770, 'Draft', 'ghost', () => this.scene.start('Limited'));
+      mk(510, 'Draft', 'ghost', () => this.scene.start('Limited'));
+      mk(770, 'Next Match', 'primary', () => this.restartDuel(limitedDuelData(save.limited.activeRun!)));
     } else {
-      mk(510, 'Draft', 'primary', () => this.scene.start('Limited'));
-      mk(770, 'Menu', 'ghost', () => this.scene.start('MainMenu'));
+      mk(510, 'Menu', 'ghost', () => this.scene.start('MainMenu'));
+      mk(770, 'Draft', 'primary', () => this.scene.start('Limited'));
     }
     fitDuelModal(this, shell, { width: 620, height: 340, rows: [{ y: 268 }, { y: 328, wrapWidth: 540 },
       { y: 378, wrapWidth: 560 }, { y: 414, wrapWidth: 540 }, { y: 456 }] });
@@ -12418,8 +12483,8 @@ export class DuelScene extends Phaser.Scene {
     if (won) {
       mk(640, 'Continue', 'primary', toStory);
     } else {
-      mk(510, 'Story', 'primary', toStory);
-      mk(770, 'Menu', 'ghost', () => this.scene.start('MainMenu'));
+      mk(510, 'Menu', 'ghost', () => this.scene.start('MainMenu'));
+      mk(770, 'Story', 'primary', toStory);
     }
     rows.push({ y: at(buttonsY) });
     fitDuelModal(this, shell, { width: 620, height: panelHeight, rows });
@@ -12558,10 +12623,10 @@ export class DuelScene extends Phaser.Scene {
     if (reward.nextRung !== null) {
       const next = reward.nextRung;
       prefetchDuelArt(this, { opponentId: this.avatarForGauntletFloor(next).id, gauntletRung: next });
-      mk(520, 'Next Foe', 'primary', () =>
+      mk(520, 'Tower', 'ghost', () => this.scene.start('Gauntlet'));
+      mk(760, 'Next Foe', 'primary', () =>
         this.restartDuel({ opponentId: this.avatarForGauntletFloor(next).id, gauntletRung: next }),
       );
-      mk(760, 'Tower', 'ghost', () => this.scene.start('Gauntlet'));
     }
     fitDuelModal(this, shell, { width: 620, height: 330, rows: [{ y: 270 }, { y: 330, wrapWidth: 540 },
       { y: 378, wrapWidth: 560 }, { y: 456 }] });
@@ -12599,7 +12664,7 @@ export class DuelScene extends Phaser.Scene {
       return;
     }
     const shell = modalShell(this, {
-      width: 820,
+      width: 1120,
       height: 640,
       dimAlpha: 0.86,
       dismissal: 'esc-only',
@@ -12660,14 +12725,9 @@ export class DuelScene extends Phaser.Scene {
         .setOrigin(0.5),
     );
 
-    // Keep the release grid and portrait anchors at standard text. Names use
-    // the whole column, in a foreground reading strip; at larger text the
-    // measured rows page above the unchanged result buttons.
     const rungCount = ECONOMY.gauntletRungGold.length;
-    const textScale = currentAccessibility().textScale;
-    const base = duelRecapLayout(shell.contentBounds, rungCount, 0, textScale);
     const nameStyle = { fontFamily: theme.fonts.ui, fontSize: `${theme.type.micro}px`,
-      fontStyle: theme.weight.w700, align: 'center', wordWrap: { width: base.labelWidth } };
+      fontStyle: theme.weight.w700, align: 'center', wordWrap: { width: duelRecapLayout(shell.contentBounds, rungCount, 0).labelWidth } };
     let nameHeight = 0;
     for (let rung = 1; rung <= rungCount; rung++) {
       const measure = this.add.text(0, 0, `R${rung} ${this.avatarForGauntletFloor(rung).name.split(',')[0]}`, nameStyle);
@@ -12680,24 +12740,13 @@ export class DuelScene extends Phaser.Scene {
     const renderPage = (page: number): void => {
       grid.removeAll(true);
       pageControl?.container.destroy();
-      const layout = duelRecapLayout(shell.contentBounds, rungCount, nameHeight, textScale, page);
-      // Rendering every name after the portraits prevents later rows' art
-      // from concealing the tail of a wrapped name in the compact grid.
-      const names = this.add.container(0, 0);
+      const layout = duelRecapLayout(shell.contentBounds, rungCount, nameHeight, page);
       for (let index = 0; index < layout.visibleCount; index++) {
         const rung = layout.start + index + 1;
         const state = completed || rung < (failedRung ?? Number.POSITIVE_INFINITY) ? 'cleared'
           : rung === failedRung ? 'failed' : 'unreached';
-        const slot = layout.slot(index);
-        const stampOffset = layout.namesClearPortraits ? -4 : Math.max(-4, nameHeight - layout.labelClearance + 2);
-        this.addGauntletRecapPortrait(grid, names, this.avatarForGauntletFloor(rung), rung,
-          slot.x, slot.y, state, layout.cellScale, layout.labelWidth, stampOffset);
+        this.addGauntletRecapPortrait(grid, this.avatarForGauntletFloor(rung), rung, layout.slot(index), state, layout);
       }
-      grid.add(names);
-      grid.setData('a11yDensity', {
-        actual: { id: 'duel-recap', rows: layout.rows, columns: layout.columns, pitch: layout.pitch, top: layout.y0 },
-        release: { id: 'duel-recap', rows: 5, columns: 6, pitch: 70.4, top: 241.2 },
-      });
       if (layout.pageCount > 1) {
         pageControl = pager(this, 596, layout.pagerY, layout.page, layout.pageCount, renderPage);
         c.add(pageControl.container);
@@ -12721,71 +12770,58 @@ export class DuelScene extends Phaser.Scene {
     this.guard.open(this.overlayGuardTargets());
   }
 
+  /** One rung of the recap: a beaten rival bright under a tick, the one that stopped you in red, the rest dim. */
   private addGauntletRecapPortrait(
     parent: Phaser.GameObjects.Container,
-    names: Phaser.GameObjects.Container,
     avatar: Avatar,
     rung: number,
-    x: number,
-    y: number,
+    { x, y, labelY }: { x: number; y: number; labelY: number },
     state: 'cleared' | 'failed' | 'unreached',
-    cellScale: number,
-    labelWidth: number,
-    stampOffset: number,
+    { portraitWidth: w, portraitHeight: h, labelWidth }: { portraitWidth: number; portraitHeight: number; labelWidth: number },
   ): void {
-    const w = Math.round(92 * cellScale);
-    const h = Math.round(112 * cellScale);
-    const border = state === 'failed' ? colorInt(theme.colors.dangerArmed) : state === 'cleared' ? theme.graphics.panelStroke : theme.graphics.panelStroke;
+    const border = colorInt(state === 'failed' ? theme.colors.dangerArmed : state === 'cleared' ? theme.colors.gold : theme.colors.panelStroke);
     parent.add(
       this.add
         .rectangle(x, y, w, h, theme.graphics.panelFill, state === 'unreached' ? 0.45 : 0.82)
         .setStrokeStyle(state === 'failed' ? 3 : 1, border, state === 'unreached' ? 0.7 : 1),
     );
 
-    const img = addPortraitArt(this, x, y - 6, avatar.portraitCardId, (image) => {
-      image.setScale(Math.max((w - 12) / Math.max(1, image.width), (h - 26) / Math.max(1, image.height)));
+    const img = addPortraitArt(this, x, y, avatar.portraitCardId, (image) => {
+      image.setScale(Math.max((w - 6) / Math.max(1, image.width), (h - 6) / Math.max(1, image.height)));
     });
     if (img) {
-      img.setAlpha(state === 'unreached' ? 0.22 : state === 'cleared' ? 0.56 : 0.95);
-      const maskShape = this.add.rectangle(x, y - 6, w - 12, h - 26, 0xffffff).setVisible(false);
+      img.setAlpha(state === 'unreached' ? 0.22 : 1);
+      const maskShape = this.add.rectangle(x, y, w - 6, h - 6, 0xffffff).setVisible(false);
       img.setMask(maskShape.createGeometryMask());
       parent.add(maskShape);
       parent.add(img);
     }
 
     if (state === 'cleared') {
-      parent.add(this.add.rectangle(x, y, w - 10, h - 12, theme.graphics.dim, 0.34));
-      parent.add(
-        this.add
-          .text(x, y + stampOffset, '☠', {
-            fontFamily: 'Georgia, serif',
-            fontSize: `${Math.round(34 * cellScale)}px`,
-            color: theme.colors.heading,
-          })
-          .setOrigin(0.5)
-          .setAlpha(0.86),
-      );
+      const r = 9, tickX = x + w / 2 - 3, tickY = y + h / 2 - 3;
+      parent.add(this.add.graphics()
+        .fillStyle(colorInt(theme.colors.gold), 1).fillCircle(tickX, tickY, r)
+        .lineStyle(2.5, colorInt(theme.colors.onGold), 1).beginPath()
+        .moveTo(tickX - r * 0.5, tickY).lineTo(tickX - r * 0.1, tickY + r * 0.45).lineTo(tickX + r * 0.55, tickY - r * 0.4).strokePath());
     } else if (state === 'failed') {
-      parent.add(this.add.rectangle(x, y, w - 10, h - 12, colorInt(theme.colors.dangerBg), 0.48));
-      parent.add(
-        this.add
-          .text(x, y + stampOffset, 'FAILED', {
-            fontFamily: theme.fonts.ui,
-            fontSize: `${duelHudType(13, 'label')}px`,
-            fontStyle: '800',
-            color: theme.colors.danger,
-          })
-          .setOrigin(0.5),
-      );
-    } else {
-      parent.add(this.add.rectangle(x, y, w - 10, h - 12, theme.graphics.dim, 0.5));
+      parent.add(this.add.rectangle(x, y, w - 6, h - 6, colorInt(theme.colors.dangerBg), 0.48));
+      const failed = this.add
+        .text(x, y, 'FAILED', {
+          fontFamily: theme.fonts.ui,
+          fontSize: `${duelHudType(13, 'label')}px`,
+          fontStyle: '800',
+          color: theme.colors.danger,
+          resolution: 2,
+        })
+        .setOrigin(0.5);
+      parent.add(failed.setScale(Math.min(1, (w - 4) / failed.width)));
     }
 
     const name = this.add
         // Short display name: epithets after a comma are dropped so the recap
         // reads "R7 Yohime", not "R7 Yohime, Kitsune Matriarch" (playtest
         // 2026-07-16). Comma-less names (Hestia, The Morrigan) pass through.
-        .text(x, y + h / 2 + 8, `R${rung} ${avatar.name.split(',')[0]}`, {
+        .text(x, labelY, `R${rung} ${avatar.name.split(',')[0]}`, {
           fontFamily: theme.fonts.ui,
           fontSize: `${theme.type.micro}px`,
           fontStyle: '700',
@@ -12795,8 +12831,7 @@ export class DuelScene extends Phaser.Scene {
         })
         .setOrigin(0.5, 0).setData('a11yKeepVisible', true);
     name.setData('a11yFullText', name.text);
-    const plate = this.add.rectangle(x, name.y + name.height / 2, name.width + 4, name.height, theme.graphics.panelFill);
-    names.add([plate, name]);
+    parent.add(name);
   }
 }
 

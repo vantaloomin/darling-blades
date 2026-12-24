@@ -1,4 +1,4 @@
-import { CARD_FACE_H } from '../config/cardFaceGeometry';
+import { CARD_FACE_H, CARD_FACE_W } from '../config/cardFaceGeometry';
 import { currentAccessibility } from './accessibility';
 import { theme } from './theme';
 
@@ -36,42 +36,77 @@ export function dutyPanelPages(heights: readonly number[], titleHeight: number, 
   return { pages, top, hintY, bottom };
 }
 
-/** The card grid is fixed-size; only measured chrome consumes extra rows. */
-export function zonePanelLayout(expanded: boolean, titleHeight: number, subtitleHeight: number,
-  badgeHeight: number, deadlineHeight: number, actionHeight: number, actionWidth = 0) {
-  const thumbHalfHeight = CARD_FACE_H * 0.24 / 2;
-  // CardThumbCache bleeds eight card-local pixels above and below the face.
-  // Include that drawn Image envelope in header clearance, without changing
-  // the release action offsets or row pitch when there is no subtitle.
-  const thumbOuterHalfHeight = thumbHalfHeight + 8 * 0.24;
-  const releaseFirstY = expanded ? 195 : 176;
-  const headerGap = 4;
-  // Fit the release title and subtitle above the fixed grid, preserving all
-  // four compact rows. Larger measured text consumes extra space below it.
-  const titleY = subtitleHeight > 0
-    ? Math.min(86, releaseFirstY - thumbOuterHalfHeight - headerGap - 18 - headerGap - 34 / 2)
-    : 86;
-  const subtitleY = subtitleHeight > 0
-    ? Math.max(Math.min(122, releaseFirstY - thumbOuterHalfHeight - headerGap - 18 / 2),
-      titleY + titleHeight / 2 + headerGap + subtitleHeight / 2)
-    : Math.max(122, 86 + titleHeight / 2 + 8 + subtitleHeight / 2);
-  const headerGrowth = Math.max(0, titleHeight - 34) + Math.max(0, subtitleHeight - 18);
+export interface ZonePanelInput {
+  /** Card tiles to list. */
+  count: number;
+  titleHeight: number;
+  /** 0 when the zone has no line under its title. */
+  subtitleHeight: number;
+  /** The wider of the title and the line under it. */
+  headerWidth: number;
+  badgeHeight: number;
+  /** The most any card carries under its face: one deadline line (0 for none), then a column of action chips. */
+  deadlineHeight: number;
+  actionCount: number;
+  actionHeight: number;
+  actionWidth: number;
+}
+
+/** A thumb is baked at half card size, so a bigger card in the window would only blur. */
+const ZONE_CARD_SCALES = [0.5, 0.48, 0.46, 0.44] as const;
+const ZONE_PANEL = { maxWidth: 1152, maxHeight: 648, minWidth: 440, pad: 28, columnGap: 16, closeReach: 72 } as const;
+
+/**
+ * The zone window: sized to its cards, with the largest cards that fit on one
+ * page. A zone too big for that turns pages, at the size that shows the most.
+ */
+export function zonePanelLayout(input: ZonePanelInput) {
+  const { count, titleHeight, subtitleHeight, badgeHeight, deadlineHeight, actionCount, actionHeight } = input;
+  const { maxWidth, maxHeight, minWidth, pad, columnGap, closeReach } = ZONE_PANEL;
+  // A chip's touch target is 44px tall however short its plate is.
   const actionGap = Math.max(46, actionHeight + 16);
-  const deadlineOffset = expanded ? Math.max(68, thumbHalfHeight + 4 + deadlineHeight / 2) : 0;
-  const actionOffset = expanded
-    ? Math.max(110, deadlineOffset + deadlineHeight / 2 + 12 + actionHeight / 2)
-    : Math.max(52, thumbHalfHeight + 6 + actionHeight / 2);
-  // Normal actions had a 52px centre offset. Preserve it when their 28px plate fits.
-  const normalActionOffset = actionHeight <= 28 ? 52 : actionOffset;
-  const columnGap = Math.max(expanded ? 200 : 128, actionWidth + 12);
-  const columns = Math.max(1, Math.min(expanded ? 4 : 6, Math.floor(840 / columnGap)));
-  const firstY = Math.max(releaseFirstY + headerGrowth, badgeHeight / 2 + 90,
-    subtitleHeight > 0 ? subtitleY + subtitleHeight / 2 + headerGap + thumbOuterHalfHeight : 0);
-  const lastOffset = expanded ? actionOffset + actionGap + actionHeight / 2 : normalActionOffset + actionHeight / 2;
-  const pitch = (expanded ? 235 : 120) + Math.max(0, lastOffset - (expanded ? 170 : 66));
-  const rows = Math.max(1, Math.min(expanded ? 2 : 4, Math.floor((604 - firstY - lastOffset) / pitch) + 1));
-  return { columns, rows, pageSize: columns * rows, columnGap, firstY, pitch, titleY, subtitleY,
-    deadlineOffset, actionOffset: expanded ? actionOffset : normalActionOffset, actionGap };
+  const deadlineBlock = deadlineHeight > 0 ? 6 + deadlineHeight : 0;
+  const below = deadlineBlock + (actionCount > 0 ? 10 + actionHeight + (actionCount - 1) * actionGap : 0);
+  // A tile's badge straddles its card's top edge.
+  const badgeRise = badgeHeight / 2;
+  const header = 24 + titleHeight + (subtitleHeight > 0 ? 6 + subtitleHeight : 0) + badgeRise + 8;
+  const rowGap = badgeRise + 8 + (actionCount > 0 ? 8 : 0);
+  const footer = (paged: boolean): number => paged ? 68 : pad;
+  const cellWidth = (scale: number): number => Math.max(CARD_FACE_W * scale, input.actionWidth, deadlineHeight > 0 ? 118 : 0);
+  const cellHeight = (scale: number): number => CARD_FACE_H * scale + below;
+  const fit = (scale: number, paged: boolean) => ({
+    scale,
+    columns: Math.max(1, Math.floor((maxWidth - pad * 2 + columnGap) / (cellWidth(scale) + columnGap))),
+    rows: Math.max(1, Math.floor((maxHeight - header - footer(paged) + rowGap) / (cellHeight(scale) + rowGap))),
+  });
+  const onePage = ZONE_CARD_SCALES.map((scale) => fit(scale, false)).find((f) => f.columns * f.rows >= count);
+  const paged = onePage === undefined;
+  const { scale, ...room } = onePage ?? ZONE_CARD_SCALES.map((s) => fit(s, true))
+    .reduce((best, f) => (f.columns * f.rows > best.columns * best.rows ? f : best));
+  const rows = paged ? room.rows : Math.ceil(count / room.columns);
+  const columns = paged ? room.columns : Math.ceil(count / Math.max(1, rows));
+  const cardHeight = CARD_FACE_H * scale;
+  const columnPitch = cellWidth(scale) + columnGap;
+  const gridHeight = rows > 0 ? rows * cellHeight(scale) + (rows - 1) * rowGap : 60;
+  const width = Math.min(maxWidth, Math.max(minWidth, columns * columnPitch - columnGap + pad * 2, input.headerWidth + closeReach * 2));
+  const height = Math.min(maxHeight, header + gridHeight + footer(paged));
+  const top = theme.design.centerY - height / 2;
+  const titleY = top + 24 + titleHeight / 2;
+  return {
+    width, height, top, scale, columns, rows,
+    pageSize: Math.max(1, columns * rows),
+    columnPitch,
+    pitch: cellHeight(scale) + rowGap,
+    titleY,
+    subtitleY: titleY + titleHeight / 2 + 6 + subtitleHeight / 2,
+    firstY: top + header + cardHeight / 2,
+    emptyY: top + header + gridHeight / 2,
+    /** From a card's centre to its deadline line and its first action chip. */
+    deadlineOffset: cardHeight / 2 + 6 + deadlineHeight / 2,
+    actionOffset: cardHeight / 2 + deadlineBlock + 10 + actionHeight / 2,
+    actionGap,
+    pagerY: top + height - 30,
+  };
 }
 
 /** The rendered probe supplies actual title, subtitle, thumb and badge bands. */
@@ -96,13 +131,33 @@ export function coachInfoLayout(bodyHeight: number, lineHeight: number, hintHeig
   return { top, height, bodyTop, hintY, bodyViewportHeight };
 }
 
-/** A whole visible history entry is retained or put on the following page. */
-export function historyPanelPages(heights: readonly number[], top = 106, bottom = 660) {
+/**
+ * The log's reading order, newest first: the entries arrive newest first with
+ * a turn's heading under its lines, so each heading moves above them.
+ */
+export function historyReadingOrder<T extends { heading?: boolean }>(entries: readonly T[]): T[] {
+  const ordered: T[] = [];
+  let turn: T[] = [];
+  for (const entry of entries) {
+    if (entry.heading) {
+      ordered.push(entry, ...turn);
+      turn = [];
+    } else turn.push(entry);
+  }
+  return [...ordered, ...turn];
+}
+
+/**
+ * A whole visible history entry is retained or put on the following page.
+ * `keepWithNext` marks a heading, which never ends a page alone.
+ */
+export function historyPanelPages(heights: readonly number[], top = 106, bottom = 660, keepWithNext: (index: number) => boolean = () => false) {
   const pages: { index: number; y: number }[][] = [[]];
   let y = top;
   heights.forEach((height, index) => {
     let page = pages[pages.length - 1];
-    if (page.length && y + height > bottom) { page = []; pages.push(page); y = top; }
+    const needs = height + (keepWithNext(index) && index + 1 < heights.length ? 6 + heights[index + 1] : 0);
+    if (page.length && y + needs > bottom) { page = []; pages.push(page); y = top; }
     page.push({ index, y });
     y += height + 6;
   });

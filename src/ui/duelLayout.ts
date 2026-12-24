@@ -16,6 +16,7 @@
  * badges) is anchored to the frame's edges, never typed as edge offsets.
  */
 
+import { CARD_FACE_H, CARD_FACE_W } from '../config/cardFaceGeometry';
 import { OPPONENT_RESERVE_PILE_LAYOUT } from './duelPresentation';
 import type { Rect } from './layout';
 import { packRow } from './rowPacking';
@@ -186,6 +187,12 @@ export const DUEL_LAYOUT = {
 export const MY_RESERVE_PILE_VISUAL = { halfWidth: 20, top: -28, bottom: 28 } as const;
 
 /**
+ * While you control an artifact, enchantment or Quest, your creatures draw a
+ * little smaller and higher, so that row stays in the clear below them.
+ */
+export const MY_CREATURES_OVER_BAND = { cy: 379, scale: 0.8 } as const;
+
+/**
  * The furthest left your creature row may reach: one space(4) right of your
  * Warchest pile, room for a tapped tile's extra width and its state ring.
  */
@@ -293,4 +300,41 @@ export function severedPileHitBounds(x: number, y: number, outward: -1 | 1): Rec
   const cx = x + outward * SEVERED_PILE_HIT.outwardBias;
   const cy = y + (PILE_VISUAL.top + PILE_VISUAL.bottom) / 2;
   return { x: cx - half, y: cy - half, width: SEVERED_PILE_HIT.size, height: SEVERED_PILE_HIT.size };
+}
+
+/**
+ * Where a picker's cards stand: whole, never overlapping, in however many rows
+ * give the largest card (`maxScale` at most). `below` keeps room under each
+ * card for its label.
+ */
+export function pickerGrid(
+  count: number,
+  area: Rect,
+  opts: { maxScale?: number; gap?: number; below?: number } = {},
+): { scale: number; spots: { x: number; y: number }[] } {
+  const { maxScale = 0.62, gap = 12, below = 0 } = opts;
+  let best = { scale: 0, perRow: 1 };
+  for (let rows = 1; rows <= Math.max(1, count); rows++) {
+    const perRow = Math.ceil(count / rows);
+    const scale = Math.min(
+      maxScale,
+      ((area.width + gap) / perRow - gap) / CARD_FACE_W,
+      ((area.height + gap) / rows - gap - below) / CARD_FACE_H,
+    );
+    if (scale > best.scale) best = { scale, perRow };
+  }
+  const { scale, perRow } = best;
+  const rows = Math.ceil(count / perRow);
+  const pitchX = CARD_FACE_W * scale + gap;
+  const pitchY = CARD_FACE_H * scale + below + gap;
+  const firstY = area.y + (area.height - rows * pitchY + gap + CARD_FACE_H * scale) / 2;
+  const spots = Array.from({ length: count }, (_, i) => {
+    const row = Math.floor(i / perRow);
+    const inRow = Math.min(perRow, count - row * perRow);
+    return {
+      x: area.x + area.width / 2 + ((i % perRow) - (inRow - 1) / 2) * pitchX,
+      y: firstY + row * pitchY,
+    };
+  });
+  return { scale, spots };
 }
