@@ -22,8 +22,9 @@ import { applyBackdrop, sceneStage, sceneTextureKey } from '../ui/SceneBackdrop'
 import { AVATARS } from '../data/opponents';
 import { compactSceneMetrics } from '../platform/compactScenes';
 import { COMPACT } from '../ui/compactLayout';
-import { clipToRoundedRect, compactButton, compactDialog, compactHeader, compactScrim, coverFitImage } from '../ui/compactWidgets';
+import { clipToRoundedRect, compactButton, compactChip, compactDialog, compactHeader, compactScrim, coverFitImage } from '../ui/compactWidgets';
 import { bindMenuScroll } from '../ui/menuScroll';
+import { practiceStartPick } from '../ui/practiceCompact';
 import { compactDeckRows, compactPlayLayout, draftProgressLabel, noDeckNotice, PLAY_COMPACT, storyProgressLabel } from '../ui/playCompact';
 import { addPortraitArt } from '../ui/portraitArt';
 import { bakeUiIcon } from '../ui/uiIcons';
@@ -69,11 +70,11 @@ function playItems(): { label: string; scene: string; data?: object }[] {
 
 /** The phone tiles' names and lines (mock M-Play). */
 const COMPACT_TILE_COPY: Record<string, { title: string; line: string }> = {
-  Story: { title: 'Story', line: 'Begin a story' },
-  Gauntlet: { title: 'Avatar Gauntlet', line: 'Climb the tower' },
-  Limited: { title: 'Draft', line: 'Draft against the table' },
-  PracticePicker: { title: 'Practice', line: 'Spar freely' },
-  DeckCode: { title: 'Duel any Deck', line: 'Paste a code, face its deck' },
+  Story: { title: 'Story', line: 'Cross a map, one duel at a time' },
+  Gauntlet: { title: 'Avatar Gauntlet', line: `Beat ${AVATARS.length} rivals in a row` },
+  Limited: { title: 'Draft', line: 'Build a deck from packs, then duel' },
+  PracticePicker: { title: 'Practice', line: 'Duel any rival at any level' },
+  DeckCode: { title: 'Duel any Deck', line: 'Paste a deck code and duel that deck' },
 };
 
 /** The phone tiles' paintings (manifest scene keys); Practice shows a rival instead. */
@@ -87,8 +88,20 @@ const COMPACT_TILE_ART: Record<string, string> = {
   DeckCode: 'scene-duel',
 };
 
-/** The Practice tile's rival: the tower's summit, which the picker lists first. */
-function practiceTileCardId(): string {
+/**
+ * The mode marked "Start here" until the save has a win. Practice, not Story:
+ * the first fight is as easy in both (a starter wins about nine in ten), but
+ * losing one ends a Story run, and here the player just tries again.
+ */
+const START_HERE = 'PracticePicker';
+
+/** The Practice tile's rival: the one the picker opens on for a new player, then the tower's summit. */
+function practiceTileCardId(save: SaveData): string {
+  if (save.stats.wins === 0) {
+    const { rivalId } = practiceStartPick(save.replays, AVATARS, save.stats.byDifficulty);
+    const first = AVATARS.find((avatar) => avatar.id === rivalId);
+    if (first) return first.portraitCardId;
+  }
   return AVATARS.reduce((top, a) => (a.tier > top.tier ? a : top), AVATARS[0]).portraitCardId;
 }
 
@@ -128,7 +141,7 @@ export class PlayScene extends Phaser.Scene {
       .map((deck) => this.deckFaceId(deck))
       .filter((id): id is string => id !== null);
     // The phone hub's Practice tile shows the summit rival.
-    if (compactSceneMetrics('Play')) faces.push(practiceTileCardId());
+    if (compactSceneMetrics('Play')) faces.push(practiceTileCardId(this.save));
     gateOnArt(this, faces, () => this.build(data));
   }
   private build(data: PlaySceneData): void {
@@ -217,9 +230,6 @@ export class PlayScene extends Phaser.Scene {
     ellipsizeText(label, layout.deckLabel.width);
     const header = compactHeader(this, layout.shell, {
       title: 'Play',
-      subtitle: FEATURES.storyLive
-        ? 'Begin a story, climb the tower, draft, or spar freely.'
-        : 'Climb the tower, draft against the table, or spar freely.',
       gold: this.save.gold,
       onBack: () => this.scene.start('MainMenu'),
     });
@@ -260,8 +270,9 @@ export class PlayScene extends Phaser.Scene {
       if (art && blocked) art.setAlpha(0.3);
       if (art) clipToRoundedRect(this, rect, theme.radius.panel, [art]);
     }
+    const startHere = entry.scene === START_HERE && this.save.stats.wins === 0;
     const border = this.add.graphics()
-      .lineStyle(theme.control.borderWidth, blocked ? theme.graphics.panelStroke : colorInt(theme.colors.gold), blocked ? theme.alpha.chrome : 0.55)
+      .lineStyle(startHere ? 3 : theme.control.borderWidth, blocked ? theme.graphics.panelStroke : colorInt(theme.colors.gold), blocked ? theme.alpha.chrome : startHere ? 1 : 0.55)
       .strokeRoundedRect(rect.x, rect.y, rect.width, rect.height, theme.radius.panel);
     const textW = rect.width - 2 * pad;
     let bottom = rect.y + rect.height - pad - 4;
@@ -297,8 +308,9 @@ export class PlayScene extends Phaser.Scene {
       this.children.bringToTop(text);
       bottom -= pillH + 10;
     }
-    // A run in progress takes the line's place: "Begin a story" over a run reads as if it were gone.
-    const line = progress && !blocked ? null : this.add.text(rect.x + pad, bottom, copy.line, {
+    // A run in progress takes the line's place: what the mode is, over a run, reads as if the run were gone.
+    const words = startHere && this.save.decks.length === 0 ? 'Claim your free deck first' : copy.line;
+    const line = progress && !blocked ? null : this.add.text(rect.x + pad, bottom, words, {
       fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.body, wordWrap: { width: textW },
     }).setOrigin(0, 1);
     const title = this.add.text(rect.x + pad, line ? line.y - line.height - 4 : bottom, copy.title, {
@@ -316,6 +328,7 @@ export class PlayScene extends Phaser.Scene {
     const scrim = compactScrim(this, rect, fadeFrom);
     clipToRoundedRect(this, rect, theme.radius.panel, [scrim]);
     this.children.moveBelow(scrim, border);
+    if (startHere) compactChip(this, rect.x + pad, rect.y + pad, 'Start here');
     const zone = this.add.zone(rect.x + rect.width / 2, rect.y + rect.height / 2, rect.width, rect.height)
       .setInteractive({ useHandCursor: true });
     bindTapButton(this, zone, () => this.startPlayEntry(entry.scene, entry.data));
@@ -337,7 +350,7 @@ export class PlayScene extends Phaser.Scene {
   private compactTileArt(sceneKey: string, rect: Rect): Phaser.GameObjects.Image | null {
     if (sceneKey === 'PracticePicker') {
       try {
-        const art = addPortraitArt(this, rect.x, rect.y, practiceTileCardId(), (image) => coverFitImage(image, rect, 0.18));
+        const art = addPortraitArt(this, rect.x, rect.y, practiceTileCardId(this.save), (image) => coverFitImage(image, rect, 0.18));
         if (art) return art;
       } catch {
         // falls through to the painting
@@ -359,7 +372,7 @@ export class PlayScene extends Phaser.Scene {
       // A fresh save: the free starter is claimed in the Shop.
       const missing = noDeckNotice(save);
       const note = this.add.text(list.x + 2, list.y, missing.message, {
-        fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.muted, wordWrap: { width: list.width - 4 },
+        fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.body, wordWrap: { width: list.width - 4 },
       });
       const cta = compactButton(this, { x: list.x, y: note.y + note.height + 10, width: list.width, height: COMPACT.touch },
         missing.label, {

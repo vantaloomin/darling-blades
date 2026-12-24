@@ -4,7 +4,7 @@ import { Music } from '../audio/music';
 import { Sfx } from '../audio/sfx';
 import { ECONOMY, RULES } from '../config/rules';
 import { CARD_DB } from '../data/catalog';
-import { DECK_INFO } from '../data/deckInfo';
+import { DECK_INFO, GOOD_FIRST_DECK } from '../data/deckInfo';
 import { DUAT_SET, isLiveCollectible, isLiveSet } from '../data/liveness';
 import {
   DARLINGS_PRECONS,
@@ -43,6 +43,7 @@ import { bindMenuScroll } from '../ui/menuScroll';
 import { COMPACT, compactShell, DESKTOP_GRID, isDesktopStage } from '../ui/compactLayout';
 import {
   compactButton,
+  compactChip,
   compactHeader,
   compactIconButton,
   compactPurse,
@@ -2797,7 +2798,8 @@ export class ShopScene extends Phaser.Scene {
   private compactDeckDefault(requested?: number): number {
     const skus = this.compactDeckSkus();
     if (requested !== undefined) return Math.min(Math.max(0, Math.trunc(requested)), Math.max(0, skus.length - 1));
-    return Math.max(0, skus.findIndex((sku) => this.isFreeClaim(sku.deck)));
+    const free = skus.filter((sku) => this.isFreeClaim(sku.deck));
+    return Math.max(0, skus.indexOf(free.find((sku) => sku.deck.id === GOOD_FIRST_DECK) ?? free[0]));
   }
 
   private compactDeckSkus(): DeckSku[] {
@@ -3031,6 +3033,11 @@ export class ShopScene extends Phaser.Scene {
         .fillStyle(theme.graphics.panelFill, theme.alpha.panel).fillRoundedRect(0, 0, grid.tileW, grid.tileH, theme.radius.panel)
         .lineStyle(theme.control.borderWidth, theme.graphics.panelStroke, theme.alpha.chrome).strokeRoundedRect(0, 0, grid.tileW, grid.tileH, theme.radius.panel));
       this.addDeckPortrait(this.deckGridPortraitId(deck), grid.tileW / 2, S.deckPad + grid.artH / 2, grid.tileW - S.deckPad * 2, grid.artH, tile);
+      if (freeClaim && deck.id === GOOD_FIRST_DECK) {
+        // At the art's foot: on a phone's short tile the top corner is her face.
+        const chip = compactChip(this, 0, 0, 'Good first deck');
+        tile.add(chip.setPosition(Math.min(S.deckPad + 6, (grid.tileW - chip.width) / 2), S.deckPad + grid.artH - chip.height - 6));
+      }
       const name = this.add.text(S.deckPad, grid.nameY, '', nameStyle);
       ellipsizeText(name, grid.tileW - S.deckPad * 2, deck.name);
       tile.add(name);
@@ -3345,8 +3352,10 @@ export class ShopScene extends Phaser.Scene {
       wordWrap: { width: ink.width },
     });
     const { info, build, darlingEntry } = deckPreviewModel(deck);
-    const identity = this.compactIdentity(ink.x, 0, ink.width, deck, buildSizeCopy(build), type.body, theme.colors.body);
-    const archetype = this.add.text(ink.x, 0, darlingEntry ? `Darling: ${darlingEntry.d.name}` : info?.archetype ?? '', {
+    // A starter says what it is beside its colours: every one is the same size, and the preview counts it.
+    const starter = STARTER_DECKS.some((d) => d.id === deck.id);
+    const identity = this.compactIdentity(ink.x, 0, ink.width, deck, starter && info ? info.archetype : buildSizeCopy(build), type.body, theme.colors.body, starter);
+    const archetype = this.add.text(ink.x, 0, darlingEntry ? `Darling: ${darlingEntry.d.name}` : starter ? '' : info?.archetype ?? '', {
       fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.muted, wordWrap: { width: ink.width },
     });
     const plays = this.add.text(ink.x, 0, info?.plays ?? (isDarlingsPrecon(deck) ? deck.blurb : ''), {
@@ -3367,18 +3376,22 @@ export class ShopScene extends Phaser.Scene {
     const heights = (): number => name.height + gap + identity.height + (archetype.visible && archetype.text ? gap + archetype.height : 0)
       + (overlap ? COMPACT.gap + overlap.height : 0) + (note ? COMPACT.gap + note.height : 0);
     // How it plays gives way first, then the archetype; the preview has both in full.
-    this.trimToHeight(plays, room - heights() - gap);
+    // A starter's gives way by the sentence: half of one tells a new player nothing.
+    const playsRoom = room - heights() - gap;
+    if (starter && plays.height > playsRoom) plays.setText(plays.text.slice(0, plays.text.indexOf('. ') + 1));
+    if (starter && plays.height > playsRoom) plays.setText('');
+    this.trimToHeight(plays, playsRoom);
     if (!plays.visible || !plays.text) this.trimToHeight(archetype, room - (heights() - (archetype.visible ? gap + archetype.height : 0)) - gap);
-    // On the shortest phone at the largest text the owned count goes too, then the size line (both are in the
-    // preview), then the note shrinks and ends early: nothing may run under Preview deck.
+    // On the shortest phone at the largest text the owned count goes too, then the note shrinks, the identity
+    // line goes (both are in the preview) and the note ends early: nothing may run under Preview deck.
     if (overlap && heights() > room) {
       for (const object of overlap.objects) object.destroy();
       overlap = null;
     }
+    if (note && heights() > room) note.height = note.body.setFontSize(type.label).height;
     if (note && heights() > room) {
       for (const object of identity.objects.splice(0)) object.destroy();
       identity.height = 0;
-      note.height = note.body.setFontSize(type.label).height;
       this.trimToHeight(note.body, note.height - (heights() - room));
       note.height = note.body.height;
     }
@@ -3407,7 +3420,7 @@ export class ShopScene extends Phaser.Scene {
     this.addColumnTextPanel(layer, panelTop, y + padY);
   }
 
-  /** A deck's colours as pips, then `text`, on one line from (x, y). */
+  /** A deck's colours as pips, then `text`, from (x, y): on one line, or on as many as it takes with `wrap`. */
   private compactIdentity(
     x: number,
     y: number,
@@ -3416,17 +3429,22 @@ export class ShopScene extends Phaser.Scene {
     text: string,
     size: number,
     color: string,
+    wrap = false,
   ): { objects: Phaser.GameObjects.GameObject[]; height: number } {
     const info = DECK_INFO[deck.id];
     const keys = (info?.colors ?? (isDarlingsPrecon(deck) ? deck.colors.join('/') : '')).split('/').filter(Boolean);
     const pip = Math.round(size * 1.35);
     const label = this.add.text(0, 0, '', { fontFamily: theme.fonts.ui, fontSize: `${size}px`, color });
     const textX = x + keys.length * (pip + 3) + (keys.length ? 5 : 0);
-    ellipsizeText(label, Math.max(0, x + width - textX), text);
-    const h = Math.max(pip, label.height);
-    label.setPosition(textX, y + (h - label.height) / 2);
-    const pips = keys.map((key, i) => this.add.image(x + pip / 2 + i * (pip + 3), y + h / 2, `pip-${key}`).setDisplaySize(pip, pip));
-    return { objects: [...pips, label], height: h };
+    const textW = Math.max(0, x + width - textX);
+    if (wrap) label.setWordWrapWidth(textW).setText(text);
+    else ellipsizeText(label, textW, text);
+    // The pips sit beside the first line.
+    const line = label.height / label.getWrappedText().length;
+    const lineTop = Math.max(0, (pip - line) / 2);
+    label.setPosition(textX, y + lineTop);
+    const pips = keys.map((key, i) => this.add.image(x + pip / 2 + i * (pip + 3), y + lineTop + line / 2, `pip-${key}`).setDisplaySize(pip, pip));
+    return { objects: [...pips, label], height: Math.max(pip, lineTop + label.height) };
   }
 
   /** What an owned deck's column says: a deck just claimed or bought is theirs, any other can be copied. */
@@ -3438,8 +3456,8 @@ export class ShopScene extends Phaser.Scene {
 
   private freeDeckText(deck: DeckList | DarlingsPrecon): string {
     return isDarlingsPrecon(deck)
-      ? `Free. Other Darling decks cost ${formatGold(ECONOMY.darlingsPreconPrice)} after this.`
-      : `Free. Other starters cost ${formatGold(ECONOMY.starterDeckPrice)} after this.`;
+      ? `Free. Other Darling decks then cost ${formatGold(ECONOMY.darlingsPreconPrice)}.`
+      : `Free. Other starters then cost ${formatGold(ECONOMY.starterDeckPrice)}.`;
   }
 
   /** A deck's one action: Claim free when it is the free one, Buy, Play once it is theirs, or a plain Save a copy when it already was. */
