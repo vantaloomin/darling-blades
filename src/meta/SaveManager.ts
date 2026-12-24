@@ -362,9 +362,9 @@ export interface SaveData {
      */
     confirmDestructive: boolean;
     /**
-     * Append per-keyword reminder text on the card face (teaches new players
-     * what deathtouch / trample / etc. do). v8 addition; defaults on. Off for
-     * veterans who prefer denser cards.
+     * Explain a card's keywords beside it in the menus: the Keyword Guide in
+     * the Collection, Deck Builder and Shop, and the reminder lines in the
+     * draft's side panel. Card faces never carry them. v8 addition; defaults on.
      */
     keywordReminders: boolean;
     /**

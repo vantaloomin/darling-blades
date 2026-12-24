@@ -70,7 +70,7 @@ import {
 import { currentAccessibility } from '../ui/accessibility';
 import { ellipsizeText } from '../ui/textFit';
 import { bakeUiIcon, uiIconSize, uiIconTinted, type UiIconName } from '../ui/uiIcons';
-import { rulesText, typeLine } from '../ui/rulesText';
+import { cardGlossaryEntries, rulesText, typeLine } from '../ui/rulesText';
 import { TIER_TEXT_COLOR } from '../ui/binder/FilterBar';
 import type { Rect } from '../ui/layout';
 import type { MenuScrollHandle } from '../ui/menuScroll';
@@ -3870,8 +3870,8 @@ export class ShopScene extends Phaser.Scene {
 
   /**
    * One card from the preview, full screen (the Collection's D-Detail
-   * shape): the face on the left, its name, tier and count beside it (and
-   * the rules at the largest text), Previous and Next under them.
+   * shape): the face on the left, its name, tier, count and keywords beside
+   * it (and the rules at the largest text), Previous and Next under them.
    */
   private buildCompactCardInspect(idx: number): void {
     const entry = this.previewEntries[idx];
@@ -3931,6 +3931,13 @@ export class ShopScene extends Phaser.Scene {
       add(`${typeLine(entry.d)}${stats}`, type.label, theme.colors.muted);
       const rules = rulesText(entry.d);
       if (rules) add(rules, type.body, theme.colors.body, { lineSpacing: 2 });
+    }
+    if (this.saveData.settings.keywordReminders) {
+      for (const keyword of cardGlossaryEntries(entry.d)) {
+        y += 6;
+        add(keyword.name, type.body, theme.colors.gold, { fontStyle: theme.weight.w700 });
+        add(keyword.reminder, type.label, theme.colors.body);
+      }
     }
     bindMenuScroll(this, layer, area, Math.max(0, y - 4), undefined, [], 0, shell);
     this.data.set('a11yReady', true);

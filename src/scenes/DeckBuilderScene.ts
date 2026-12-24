@@ -5487,8 +5487,8 @@ export class DeckBuilderScene extends Phaser.Scene {
         layer.add(items);
         y = top + h + 12;
       };
-      const entries = cardGlossaryEntries(d);
-      // The face clamps its rules; at the largest text (or with no keyword to explain) the panel sets them at size.
+      const entries = this.save.settings.keywordReminders ? cardGlossaryEntries(d) : [];
+      // The face clamps its rules; at the largest text (or with no keyword explained) the panel sets them at size.
       if (largeText || entries.length === 0) {
         const stats = d.attack !== undefined && d.defense !== undefined ? ` · ${d.attack}/${d.defense}` : '';
         const rules = rulesText(d);

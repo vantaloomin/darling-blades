@@ -2308,7 +2308,7 @@ export class CollectionScene extends Phaser.Scene {
         text(plate.axisText, type.caption, theme.colors.body),
       ]);
 
-      const entries = cardGlossaryEntries(d);
+      const entries = save.settings.keywordReminders ? cardGlossaryEntries(d) : [];
       if (entries.length > 0) {
         const items = [text('Keyword Guide', type.body, theme.colors.heading, { fontFamily: theme.fonts.display, fontStyle: theme.weight.w700 })];
         const gaps = [6];
