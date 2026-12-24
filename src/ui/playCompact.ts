@@ -9,8 +9,12 @@
  * compact design px inside the content box.
  */
 
+import type { LimitedRun } from '../meta/Limited';
+import type { SaveData } from '../meta/SaveManager';
+import { runMap, type StoryRun } from '../meta/story/storyState';
 import { COMPACT, compactShell, type CompactShell } from './compactLayout';
 import type { Rect } from './layout';
+import { stageLabel } from './storyPresentation';
 
 export const PLAY_COMPACT = {
   /** Between two mode tiles (the mock's 13 px at 852 wide). */
@@ -88,4 +92,28 @@ export function compactTileGrid(main: Rect, tileCount: number, minTileW: number 
     }
   });
   return tiles;
+}
+
+/** Where a Story run stands: its floor, named by its loop in endless, or its stage before the first floor. */
+export function storyProgressLabel(run: StoryRun): string {
+  const floor = runMap(run).floors.findIndex((nodes) => nodes.some((node) => node.id === run.nodeId)) + 1;
+  if (floor === 0) return stageLabel(run);
+  return run.phase === 'endless' ? `${stageLabel(run)}, floor ${floor}` : `Floor ${floor}`;
+}
+
+/** Where a draft stands: the pick, the deck build or the match. */
+export function draftProgressLabel(run: LimitedRun): string {
+  if (run.status === 'matches') return `Match ${run.matchIndex + 1}`;
+  if (run.status === 'build' || !run.draft) return 'Build deck';
+  return `Pack ${run.draft.packIndex + 1}, pick ${run.draft.pickIndex + 1}`;
+}
+
+/**
+ * What stops a duel that needs the player's own deck when none is active, and
+ * where to go: the free claim in the Shop, or the decks they already have.
+ */
+export function noDeckNotice(save: Pick<SaveData, 'decks' | 'starterChosen'>): { message: string; label: string; scene: string; data?: object } {
+  return save.decks.length === 0 && save.starterChosen === null
+    ? { message: 'Claim your free deck in the Shop first.', label: 'Open Shop', scene: 'Shop', data: { tab: 'decks' } }
+    : { message: 'Choose or build a deck first.', label: 'Open decks', scene: 'DeckBuilder' };
 }

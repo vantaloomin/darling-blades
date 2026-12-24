@@ -42,12 +42,14 @@ export interface SettingsCompactSection {
   /** The jump button's label in the column. */
   nav: string;
   rows: readonly SettingsRowKey[];
+  /** A line under the rows, for a setting that lives in another section. */
+  note?: string;
 }
 
 /**
  * Every setting in one list, in the mocks' order. Animations and render size
  * join Gameplay (M-SettingsGameplay), leaving Accessibility to the text size
- * and contrast; a section with no rows to show is left out, jump and all.
+ * and contrast, with a line pointing at Animations; a section with no rows to show is left out, jump and all.
  */
 export function settingsCompactSections(shown: AccessibilityControlsShown, fullScreen: boolean): SettingsCompactSection[] {
   const accessibility: SettingsRowKey[] = [];
@@ -67,7 +69,7 @@ export function settingsCompactSections(shown: AccessibilityControlsShown, fullS
       nav: 'Gameplay',
       rows: ['animations', 'renderSize', 'autoSkip', 'confirmDestructive', 'keywordReminders', 'noBlock'],
     },
-    { key: 'accessibility', title: 'Accessibility', nav: 'Accessibility', rows: accessibility },
+    { key: 'accessibility', title: 'Accessibility', nav: 'Accessibility', rows: accessibility, note: 'For less motion, change Animations under Gameplay.' },
     { key: 'privacy', title: 'Privacy', nav: 'Privacy', rows: ['stats'] },
     { key: 'saveData', title: 'Save data', nav: 'Save data', rows: ['reset'] },
   ];

@@ -719,7 +719,7 @@ function settingsFrameRules(): void {
   describe('Settings: the header, tab row and panels inside the title-safe frame', () => {
     it('shows the approved card-preview gesture in the touch caption', () => {
       expect(settingsTextSizeCaption(true)).toBe('Makes menus and help text larger. Hold a card to read it up close.');
-      expect(settingsTextSizeCaption(false)).toContain('Hover over a card');
+      expect(settingsTextSizeCaption(false)).toContain('hover over a card');
       const layout = layoutSettingsTab('accessibility', undefined, { textSize: { captionLines: 3 } });
       expect(layout.columns[0].layout.contentBottom).toBeLessThanOrEqual(SETTINGS_PANELS.bottom - 16);
     });

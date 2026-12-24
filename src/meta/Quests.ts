@@ -315,7 +315,7 @@ export const DAILY_QUESTS: readonly DailyQuestDef[] = [
   {
     id: 'cast-rare-2',
     title: 'Rare Momentum',
-    description: 'Cast 2 SR-or-better cards.',
+    description: 'Cast 2 cards of SR rarity or higher.',
     target: 2,
     rewardGold: ECONOMY.dailyQuestGold,
     count: (events, db) => countSpellCasts(events, db, hasRarityAtLeast('sr', 'ssr', 'ur')),

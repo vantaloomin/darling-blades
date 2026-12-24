@@ -4,6 +4,7 @@ import {
   compactPracticeLayoutFitting,
   PRACTICE_COMPACT,
   practiceGridHeight,
+  practiceStartPick,
   practiceTilePosition,
 } from '../../src/ui/practiceCompact';
 import { resolveScreenMetrics } from '../../src/platform/screenMetrics';
@@ -115,5 +116,29 @@ describe('the desktop text panel', () => {
     expect(panel.y + panel.height).toBeLessThan(l.segments.y);
     expect(l.segments.width).toBe(column.width);
     expect(compactPracticeLayout(reference.content, 17).textPanel).toBeNull();
+  });
+});
+
+describe('practiceStartPick', () => {
+  const roster = [{ id: 'summit', tier: 3 }, { id: 'middle', tier: 2 }, { id: 'gentle', tier: 1 }];
+  type Replay = Parameters<typeof practiceStartPick>[0][number];
+  const duel = (mode: Replay['context']['mode'], opponentId: string | null, difficulty: Replay['context']['difficulty'], result: Replay['result']): Replay =>
+    ({ context: { mode, opponentId, difficulty }, result });
+
+  it('opens on the easiest rival at Easy until a Practice win, whatever else was won', () => {
+    const easiest = { rivalId: 'gentle', difficulty: 'easy' };
+    expect(practiceStartPick([], roster)).toEqual(easiest);
+    expect(practiceStartPick([duel('practice', 'summit', 'medium', 'loss')], roster)).toEqual(easiest);
+    expect(practiceStartPick([duel('gauntlet', 'summit', 'hard', 'win'), duel('practice', 'summit', 'medium', 'loss')], roster)).toEqual(easiest);
+  });
+
+  it('opens on the newest Practice duel once one was won, skipping duels with no rival of the roster', () => {
+    const replays = [
+      duel('story', 'summit', 'easy', 'win'),
+      duel('practice', null, 'hard', 'win'),
+      duel('practice', 'middle', 'hard', 'loss'),
+      duel('practice', 'gentle', 'easy', 'win'),
+    ];
+    expect(practiceStartPick(replays, roster)).toEqual({ rivalId: 'middle', difficulty: 'hard' });
   });
 });

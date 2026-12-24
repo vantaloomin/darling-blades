@@ -250,7 +250,7 @@ export const DEFAULT_SETTINGS_TAB: SettingsTab = 'game';
 export function settingsTextSizeCaption(touch: boolean): string {
   return touch
     ? 'Makes menus and help text larger. Hold a card to read it up close.'
-    : 'Makes menus and help text larger. Hover over a card to read it up close.';
+    : 'Makes menus and help text larger. In a duel, hover over a card to read it.';
 }
 
 /** Anything that is not a tab's key opens the default tab. */

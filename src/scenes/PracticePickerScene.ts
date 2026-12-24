@@ -8,6 +8,7 @@ import { FEATURES } from '../config/features';
 import { IS_DEV } from '../platform/env';
 import { CARD_DB } from '../data/catalog';
 import { AVATARS } from '../data/opponents';
+import { deckColorIdentity } from '../meta/deckColorIdentity';
 import { firstDuelLaunchIssue, practiceDuelLaunchData, PRACTICE_LEVELS, PRACTICE_LEVEL_LABELS, type PracticeLevel } from '../meta/duelSetup';
 import { Services } from '../meta/services';
 import { attachTouchGestures } from '../platform/gestures';
@@ -20,7 +21,8 @@ import { COMPACT, DESKTOP_GRID, isDesktopStage } from '../ui/compactLayout';
 import { compactButton, compactDialog, compactHeader, compactSegments, coverFitImage, desktopTextPanel, type CompactButton } from '../ui/compactWidgets';
 import { bindMenuScroll } from '../ui/menuScroll';
 import { ModalGuard } from '../ui/Modal';
-import { compactPracticeLayoutFitting, PRACTICE_COMPACT, practiceGridHeight, rivalShortName, practiceTilePosition, type CompactPracticeLayout } from '../ui/practiceCompact';
+import { compactPracticeLayoutFitting, PRACTICE_COMPACT, practiceGridHeight, practiceStartPick, rivalShortName, rivalStars, practiceTilePosition, type CompactPracticeLayout, type PracticePick } from '../ui/practiceCompact';
+import { noDeckNotice } from '../ui/playCompact';
 import { bindTapButton } from '../platform/gestures';
 import { bakeUiIcon } from '../ui/uiIcons';
 import type { Rect } from '../ui/layout';
@@ -59,6 +61,10 @@ const HERO_TEXT_INSET = COMPACT.gap;
 /** Desktop pass: the column's blurb and "Difficulty" inset on their panel (sides, then top and bottom). */
 const COLUMN_TEXT_INSET = 12;
 const COLUMN_TEXT_PAD_Y = 8;
+const PRACTICE_SUBTITLE = 'Pick a rival. Fewer stars means an easier deck.';
+
+/** The last rival and level picked, kept while the page stays open. */
+let lastPick: PracticePick | null = null;
 
 /**
  * Practice opponent picker. Practice is one decision flow: choose an avatar,
@@ -96,6 +102,8 @@ export class PracticePickerScene extends Phaser.Scene {
   private reserveFormatsEnabled = false;
   private a11yFixture = false;
   private fixtureAvatarId: string | null = null;
+  /** The rival and level this visit opens on. */
+  private opening: PracticePick = { rivalId: '', difficulty: 'easy' };
   /** The compact (phone) composition's live parts; null on the wide profile. */
   private compact: {
     layout: CompactPracticeLayout;
@@ -113,16 +121,23 @@ export class PracticePickerScene extends Phaser.Scene {
   }
 
   /** The picker strip draws all 26 avatar portrait cards. */
-  create(data: { a11yFixture?: boolean; a11yAvatarId?: string } = {}): void {
+  create(data: { rivalId?: string; difficulty?: PracticeLevel; a11yFixture?: boolean; a11yAvatarId?: string } = {}): void {
     this.a11yFixture = IS_DEV && data.a11yFixture === true;
     this.fixtureAvatarId = this.a11yFixture && AVATARS.some((av) => av.id === data.a11yAvatarId) ? data.a11yAvatarId! : null;
+    // What the caller asks for, then this session's last pick, then the save's record.
+    const kept = lastPick ?? practiceStartPick(Services.save.data.replays, AVATARS);
+    this.opening = {
+      rivalId: this.fixtureAvatarId ?? AVATARS.find((av) => av.id === data.rivalId)?.id ?? kept.rivalId,
+      difficulty: PRACTICE_LEVELS.find((level) => level === data.difficulty) ?? kept.difficulty,
+    };
+    if (data.rivalId && !this.a11yFixture) lastPick = this.opening;
     this.sys.settings.data = {};
     gateOnArt(this, AVATARS.map((avatar) => avatar.portraitCardId), () => this.build());
   }
   private build(): void {
     this.picker = practicePickerLayout();
     this.reserveFormatsEnabled = FEATURES.reserveFormats;
-    this.selectedAvatarId = this.fixtureAvatarId ?? AVATARS[AVATARS.length - 1]?.id ?? '';
+    this.selectedAvatarId = this.opening.rivalId;
     this.tileNodes = [];
     this.pickerStripContent = null;
     this.pickerStripZone = null;
@@ -239,7 +254,7 @@ export class PracticePickerScene extends Phaser.Scene {
     if (layout.textPanel) this.children.moveBelow(desktopTextPanel(this, layout.textPanel, 0), label);
     const header = compactHeader(this, layout.shell, {
       title: 'Practice',
-      subtitle: 'Choose a rival, then choose how hard they fight.',
+      subtitle: PRACTICE_SUBTITLE,
       onBack: () => this.scene.start('Play'),
     });
     this.compactTargets.push(header.back.inputZone);
@@ -248,16 +263,17 @@ export class PracticePickerScene extends Phaser.Scene {
     // One choice over two tracks: picking in one clears the other.
     const rows = [PRACTICE_LEVELS.slice(0, 3), PRACTICE_LEVELS.slice(3)];
     const tracks = [layout.segments, layout.hardSegments].map((rect, row) =>
-      compactSegments(this, rect, rows[row].map((level) => PRACTICE_LEVEL_LABELS[level]), rows[row].indexOf('medium'), (i) => {
+      compactSegments(this, rect, rows[row].map((level) => PRACTICE_LEVEL_LABELS[level]), rows[row].indexOf(this.opening.difficulty), (i) => {
         if (this.compact) this.compact.difficulty = rows[row][i];
         tracks[1 - row].select(-1);
+        this.rememberPick();
       }));
     this.compactTargets.push(...tracks.flatMap((track) => track.zones));
     const launch = compactButton(this, layout.launch, 'Face', {
-      variant: 'primary', fontSize: type.h2, onTap: () => this.startPractice(this.compact?.difficulty ?? 'medium'),
+      variant: 'primary', fontSize: type.h2, onTap: () => this.startPractice(this.compact?.difficulty ?? this.opening.difficulty),
     });
     this.compactTargets.push(launch.inputZone);
-    this.compact = { layout, tiles: [], hero: [], blurb: null, launch, difficulty: 'medium' };
+    this.compact = { layout, tiles: [], hero: [], blurb: null, launch, difficulty: this.opening.difficulty };
     this.buildCompactGrid(layout, roster, names);
     this.selectCompactRival(this.selectedAvatarId);
   }
@@ -297,12 +313,21 @@ export class PracticePickerScene extends Phaser.Scene {
       badge.add(this.add.graphics().fillStyle(colorInt(theme.colors.gold), 1).fillCircle(0, 0, badgeSize / 2));
       badge.add(this.add.image(0, 0, bakeUiIcon(this, 'check')).setDisplaySize(15, 15).setTint(theme.graphics.panelFill));
       tile.add(badge);
+      // How strong her deck is, on its own plate in the art's lower corner, clear of her face.
+      const starsY = artRect.y + artRect.height - 4 - badgeSize;
+      const stars = this.add.text(rect.x + 12, starsY + badgeSize / 2, rivalStars(av), {
+        fontFamily: theme.fonts.ui, fontSize: `${theme.compactType.label}px`, color: theme.colors.gold,
+      }).setOrigin(0, 0.5);
+      tile.add(this.add.graphics().fillStyle(theme.graphics.panelFill, theme.alpha.chrome)
+        .fillRoundedRect(rect.x + 6, starsY, stars.width + 12, badgeSize, badgeSize / 2));
+      tile.add(stars);
       const zone = this.add.zone(rect.x + rect.width / 2, rect.y + rect.height / 2, rect.width, rect.height)
         .setInteractive({ useHandCursor: true });
       bindTapButton(this, zone, (pointer) => {
         // A drag that scrolled the grid is not a pick.
         if (Math.abs(pointer.upY - pointer.downY) > 12) return;
         this.selectCompactRival(av.id);
+        this.rememberPick();
       });
       tile.add(zone);
       content.add(tile);
@@ -342,21 +367,13 @@ export class PracticePickerScene extends Phaser.Scene {
     }
     this.buildCompactHero(compact.layout.hero, av);
     this.buildCompactBlurb(compact.layout.blurb, av.blurb);
-    const launch = compact.launch;
-    // The rival's name whole where it can be: the label steps down a size
-    // before it is shortened.
-    launch.label.setFontSize(theme.compactType.h2);
-    launch.setLabel(`Face ${av.name}`);
-    const room = compact.layout.launch.width - 24;
-    if (launch.label.width > room) {
-      launch.label.setFontSize(theme.compactType.body);
-      launch.setLabel(launch.label.text);
-    }
-    if (launch.label.width > room) {
-      ellipsizeText(launch.label, room);
-      launch.setLabel(launch.label.text);
-    }
+    compact.launch.setLabel(`Face ${rivalShortName(av.name)}`);
     prefetchDuelArt(this, { opponentId: av.id });
+  }
+
+  /** Keep the pick for the next visit; the dev probe's fixtures never set it. */
+  private rememberPick(): void {
+    if (this.compact && !this.a11yFixture) lastPick = { rivalId: this.selectedAvatarId, difficulty: this.compact.difficulty };
   }
 
   /** The picked rival, large, with her name and title under her. */
@@ -378,9 +395,15 @@ export class PracticePickerScene extends Phaser.Scene {
       fontFamily: theme.fonts.display, fontSize: `${type.body}px`, fontStyle: 'italic',
       color: theme.colors.gold, wordWrap: { width: textW },
     }).setPadding({ right: 2 });
+    // Desktop: her colors and deck type close the panel; a phone's column has no room for them.
+    const kind = desktop ? this.add.text(textX, 0, av.theme, {
+      fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.body, wordWrap: { width: textW },
+    }) : null;
+    const pipSize = Math.round(type.label * 1.5);
+    const kindH = kind ? 8 + pipSize + 4 + kind.height : 0;
     // The portrait keeps the mock's proportion while the words fit under it;
     // long names step down before the portrait shrinks under its floor.
-    const portraitH = (): number => Math.min(Math.round(hero.width * 1.17), hero.height - 8 - name.height - 2 - title.height - inset);
+    const portraitH = (): number => Math.min(Math.round(hero.width * 1.17), hero.height - 8 - name.height - 2 - title.height - kindH - inset);
     if (portraitH() < hero.width * 0.8) name.setFontSize(type.h2);
     if (portraitH() < hero.width * 0.8) title.setFontSize(type.label);
     const artRect = { x: hero.x, y: hero.y, width: hero.width, height: Math.max(COMPACT.touch, portraitH()) };
@@ -406,8 +429,16 @@ export class PracticePickerScene extends Phaser.Scene {
       title.setWordWrapWidth(0); ellipsizeText(title, textW);
       title.setY(name.y + name.height + 2);
     }
+    if (kind) {
+      const pipY = title.y + title.height + 8;
+      kind.setY(pipY + pipSize + 4);
+      deckColorIdentity(av.reserveDeck, CARD_DB).forEach((color, i) => {
+        objects.push(this.add.image(textX + pipSize / 2 + i * (pipSize + 4), pipY + pipSize / 2, `pip-${color}`).setDisplaySize(pipSize, pipSize));
+      });
+      objects.push(kind);
+    }
     if (desktop) {
-      const words = { x: textX, y: name.y, width: textW, height: title.y + title.height - name.y };
+      const words = { x: textX, y: name.y, width: textW, height: title.y + title.height + kindH - name.y };
       const panel = desktopTextPanel(this, words, inset);
       this.children.moveBelow(panel, name);
       objects.push(panel);
@@ -793,14 +824,20 @@ export class PracticePickerScene extends Phaser.Scene {
       Services.save.data.activeDeckId,
       this.reserveFormatsEnabled,
     );
+    if (!activeDeck) {
+      const notice = noDeckNotice(Services.save.data);
+      this.showLaunchNotice(notice.message, { label: notice.label, onTap: () => this.scene.start(notice.scene, notice.data) });
+      return;
+    }
     const issue = firstDuelLaunchIssue(CARD_DB, Services.save.data, activeDeck);
     if (issue) {
       this.showLaunchNotice(`Cannot start Practice: ${issue}`, {
-        label: 'Open Decks',
-        onTap: () => this.scene.start('DeckBuilder', { deckId: activeDeck?.id }),
+        label: 'Open decks',
+        onTap: () => this.scene.start('DeckBuilder', { deckId: activeDeck.id }),
       });
       return;
     }
+    this.rememberPick();
     this.scene.start('Duel', practiceDuelLaunchData(selected.id, difficulty));
   }
 

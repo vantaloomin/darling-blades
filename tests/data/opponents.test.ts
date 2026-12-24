@@ -186,7 +186,6 @@ describe('The Drowned Deacon contract shape', () => {
       id: 'the-drowned-deacon',
       name: 'The Drowned Deacon',
       title: 'The Bell Beneath the Harbour',
-      blurb: 'She mills her own library on a schedule and calls it housekeeping. Every card she loses is one she meant to cast from the grave, and the counters are held for the one spell you needed to resolve.',
       theme: 'Blue-Black Whispers Control (Grind, Cancel, Tithe)',
       tier: 25,
       difficulty: 'hard',

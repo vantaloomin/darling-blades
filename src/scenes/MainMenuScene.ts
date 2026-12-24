@@ -35,7 +35,7 @@ import { ModalGuard } from '../ui/Modal';
 import { applyBackdrop, sceneStage } from '../ui/SceneBackdrop';
 import { COMPACT, isDesktopStage } from '../ui/compactLayout';
 import { createStatsNoticeDialog } from '../ui/StatsNoticeDialog';
-import { mainMenuDailyLayout, mainMenuHeaderRow, MAIN_MENU_HEADER_GAP, mainMenuNavRows, menuNoticeLayout, MAIN_MENU_DAILY, MAIN_MENU_ITEMS, MAIN_MENU_VERSION } from '../ui/mainMenuPresentation';
+import { dailyStreakCopy, mainMenuDailyLayout, mainMenuHeaderRow, MAIN_MENU_HEADER_GAP, mainMenuNavRows, menuNoticeLayout, MAIN_MENU_DAILY, MAIN_MENU_ITEMS, MAIN_MENU_VERSION } from '../ui/mainMenuPresentation';
 import { menuNavButton } from '../ui/MenuNavButton';
 import { clipToRoundedRect, compactButton, compactDialog, compactGoldPill, compactIconButton, compactScrim, coverFitImage, type CompactButton, type CompactDialogAction } from '../ui/compactWidgets';
 import { COMMUNITY_LINK, communityLinkLabel } from '../ui/communityLink';
@@ -78,7 +78,7 @@ const DAILY_ACTION_WIDTH = 120;
 const TUTORIAL_PROMPT_MESSAGE =
   'A quick match teaches the basics: mana, creatures, and combat.\n' +
   'You get the same starting bonus either way, so skipping costs you nothing.\n' +
-  'You can replay it anytime from "How to Play".';
+  'You can replay it anytime from "How to play".';
 const SAVE_OVER_MESSAGE =
   'Your home-screen game starts fresh: it keeps its own save, apart from Safari\'s. ' +
   'To carry on where you were, open Darling Blades in Safari, go to Profile and Export save, then Import that code here.';
@@ -86,7 +86,7 @@ const deckRepairMessage = (count: number): string =>
   (count === 1
     ? 'The rules changed with this update. One of your decks no longer fits the current format. '
     : `The rules changed with this update. ${count} of your decks no longer fit the current format. `) +
-  'Nothing was deleted; every card is still in your collection. Open the Deck Builder to bring them up to date.';
+  `Nothing was deleted; every card is still in your collection. Open the Deck Builder to bring ${count === 1 ? 'it' : 'them'} up to date.`;
 /** The Profile tile's art when the player has no deck to take a face from. */
 const PROFILE_FALLBACK_ART = 'scene-card-back';
 
@@ -440,11 +440,12 @@ export class MainMenuScene extends Phaser.Scene {
     const rerolls = this.add.text(inner.x + inner.width, heading.y + heading.height / 2, `Rerolls ${rerollsLeft}/${ECONOMY.dailyRerollsPerDay}`, {
       fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.muted,
     }).setOrigin(1, 0.5);
-    const streakText = this.add.text(inner.x, heading.y + heading.height + 2, streak.wonToday
-      ? `Streak ${streak.count} · win locked in` : `Streak ${streak.count} · next win +${streak.nextGold}`, {
+    const streakCopy = dailyStreakCopy(streak);
+    const streakText = this.add.text(inner.x, heading.y + heading.height + 2, streakCopy.line, {
       fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, fontStyle: theme.weight.w600,
       color: streak.wonToday ? theme.colors.success : theme.colors.gold,
     });
+    if (streakText.width > inner.width) streakText.setText(streakCopy.stacked);
     // Largest text on a narrow phone: the reroll count drops to the streak
     // line's right end, or under it, rather than shrinking the heading.
     let listTop = streakText.y + streakText.height + 8;
