@@ -144,6 +144,9 @@ export function storyCardRow(area: Rect, count: number, k: number, captions: boo
   return { tiles, captions: tiles.map((t) => ({ x: t.x, y: t.y + t.height + 2, width: t.width, height: band - 2 })) };
 }
 
+/** Between a stop on the map and the word over or under it. */
+export const STOP_LABEL_GAP = 4;
+
 export interface StoryMapPlan {
   /** Each stop's centre and diameter, by node id. */
   stops: Map<string, { x: number; y: number; d: number }>;
@@ -154,9 +157,10 @@ export interface StoryMapPlan {
 /**
  * The act's floors left to right (owner ruling M1) inside `area`: one column
  * per floor at an even pitch, each floor's stops spread down it, the boss
- * larger. Medallions shrink to keep half a stop's gap between floors.
+ * larger. Medallions shrink to keep half a stop's gap between floors. The top
+ * and bottom stops leave `labelH` for the word over or under them (You, Next).
  */
-export function storyMapPlan(area: Rect, floors: readonly (readonly { id: string; kind: string }[])[], k: number): StoryMapPlan {
+export function storyMapPlan(area: Rect, floors: readonly (readonly { id: string; kind: string }[])[], k: number, labelH = 0): StoryMapPlan {
   const C = STORY_COMPACT;
   const n = floors.length;
   const boss = Math.round(C.bossD * k);
@@ -165,8 +169,9 @@ export function storyMapPlan(area: Rect, floors: readonly (readonly { id: string
   const right = area.x + area.width - pad - boss / 2;
   const pitchX = n > 1 ? (right - left) / (n - 1) : 0;
   const most = Math.max(1, ...floors.map((f) => f.length));
-  const top = area.y + pad + boss / 2;
-  const bottom = area.y + area.height - pad - boss / 2;
+  const inset = Math.max(pad + boss / 2, C.stopD * k / 2 + STOP_LABEL_GAP + labelH + 2);
+  const top = area.y + inset;
+  const bottom = area.y + area.height - inset;
   const pitchY = most > 1 ? (bottom - top) / (most - 1) : 0;
   const room = Math.min(n > 1 ? pitchX : Infinity, most > 1 ? pitchY : Infinity);
   const d = Math.max(20, Math.round(Math.min(C.stopD * k, room / 1.5)));

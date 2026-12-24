@@ -5,7 +5,8 @@ import { resolveScreenMetrics } from '../../src/platform/screenMetrics';
 import { generateStoryMap } from '../../src/meta/story/storyMap';
 import { storyActByNumber } from '../../src/meta/story/storyState';
 import { GAP_FLOORS, inactiveGap, type Rect } from '../../src/ui/layout';
-import { storyCardRow, storyMapColumn, storyMapPlan, storySceneLayout, storyScreenLayout, storyTiles } from '../../src/ui/storyCompact';
+import { resolveType, TEXT_SCALES } from '../../src/ui/accessibility';
+import { STOP_LABEL_GAP, storyCardRow, storyMapColumn, storyMapPlan, storySceneLayout, storyScreenLayout, storyTiles } from '../../src/ui/storyCompact';
 
 const landscape = [
   ...SCREEN_FIXTURES.filter((f) => f.viewportWidth > f.viewportHeight).map((f) => ({ name: f.name, content: resolveScreenMetrics(f).content })),
@@ -40,12 +41,16 @@ describe('the compact Story screens (frames N-31 to N-37)', () => {
       const map = generateStoryMap(act, seed);
       for (const { name, content } of landscape) {
         const l = storyScreenLayout(content);
-        const plan = storyMapPlan(l.shell.main, map.floors, l.k);
+        const labelH = Math.ceil(resolveType(Math.max(...TEXT_SCALES), 'compact').caption * 1.25);
+        const plan = storyMapPlan(l.shell.main, map.floors, l.k, labelH);
         const hits = map.floors.flat().map((n) => {
           const s = plan.stops.get(n.id)!;
           return { floor: n.floor, x: s.x, medallion: { x: s.x - s.d / 2, y: s.y - s.d / 2, width: s.d, height: s.d }, rect: { x: s.x - plan.hit / 2, y: s.y - plan.hit / 2, width: plan.hit, height: plan.hit } };
         });
         for (const h of hits) expect(inside(h.medallion, l.shell.main), name).toBe(true);
+        // You over the current stop and Next under an open one stay in the pane, at the largest text too.
+        const wordH = STOP_LABEL_GAP + labelH;
+        for (const { medallion: m } of hits) expect(inside({ x: m.x, y: m.y - wordH, width: m.width, height: m.height + 2 * wordH }, l.shell.main), `${name} seed ${seed}`).toBe(true);
         for (const a of hits) for (const b of hits) if (a !== b) expect(overlap(a.rect, b.rect), `${name} seed ${seed}`).toBe(false);
         for (const a of hits) for (const b of hits) if (a.floor < b.floor) expect(a.x, name).toBeLessThan(b.x);
       }

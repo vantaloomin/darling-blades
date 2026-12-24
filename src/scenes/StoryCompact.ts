@@ -52,7 +52,7 @@ import { PackTile } from '../ui/PackTile';
 import { addPortraitArt } from '../ui/portraitArt';
 import { rulesText, typeLine } from '../ui/rulesText';
 import { sceneStage } from '../ui/SceneBackdrop';
-import { STORY_COMPACT, storyCardRow, storyMapColumn, storyMapPlan, storyOverFoot, storySceneLayout, storyScreenLayout, storyTiles, type StoryScreenLayout } from '../ui/storyCompact';
+import { STOP_LABEL_GAP, STORY_COMPACT, storyCardRow, storyMapColumn, storyMapPlan, storyOverFoot, storySceneLayout, storyScreenLayout, storyTiles, type StoryScreenLayout } from '../ui/storyCompact';
 import { addStopMedallion, bakeStopGlow, reachableNodeIds, stopFace, trailDots, type StopFace } from '../ui/storyMapStops';
 import {
   abandonNote,
@@ -1325,7 +1325,7 @@ export class StoryCompact {
     // The map key's button left of the deck chip would crowd the title: it lives in the column instead.
     const main = layout.shell.main;
     this.panelAt(main);
-    const plan = storyMapPlan(main, map.floors, layout.k);
+    const plan = storyMapPlan(main, map.floors, layout.k, Math.ceil(type.caption * 1.25));
     const path = new Set(run.visitedNodeIds);
     const legalIds = new Set(legal.map((n) => n.id));
     let selected: StoryNode | null = openDuel ?? (legal.length === 1 ? legal[0] : null);
@@ -1391,8 +1391,8 @@ export class StoryCompact {
       const name = avatar ? `${NODE_KIND_LABEL[node.kind]}: ${avatar.name}` : NODE_KIND_LABEL[node.kind];
       addStopMedallion(this.scene, c.x, c.y, node.kind, face, d, highContrast, portraitKey)[0].setName(name);
       rings.set(node.id, this.scene.add.graphics());
-      if (isCurrent) this.text(c.x, c.y - c.r - 4, 'You', type.caption, theme.colors.gold, { bold: true }).setOrigin(0.5, 1);
-      else if (isLegal) this.text(c.x, c.y + c.r + 3, 'Next', type.caption, theme.colors.gold, { bold: true }).setOrigin(0.5, 0);
+      if (isCurrent) this.text(c.x, c.y - c.r - STOP_LABEL_GAP, 'You', type.caption, theme.colors.gold, { bold: true }).setOrigin(0.5, 1);
+      else if (isLegal) this.text(c.x, c.y + c.r + STOP_LABEL_GAP, 'Next', type.caption, theme.colors.gold, { bold: true }).setOrigin(0.5, 0);
       const zone = this.scene.add.zone(c.x, c.y, plan.hit, plan.hit).setName(name).setInteractive({ useHandCursor: isLegal });
       zone.on('pointerover', (p: Phaser.Input.Pointer) => {
         if (p.wasTouch) return;

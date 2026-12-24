@@ -2517,10 +2517,15 @@ export class PackOpeningScene extends Phaser.Scene {
       fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, fontStyle: theme.weight.w600, color: ink,
     }).setOrigin(0, 0);
     for (let size = type.label; amount.width > rect.width - 12 && size > type.label * 0.75;) amount.setFontSize(--size);
+    // Large text on a desktop-height button: both lines shrink together until they clear its edges.
+    for (let cut = 1; label.height + amount.height > rect.height - 6 && cut < 8; cut++) {
+      label.setFontSize(Math.max(type.body * 0.7, parseFloat(String(label.style.fontSize)) - 1));
+      amount.setFontSize(Math.max(type.label * 0.7, parseFloat(String(amount.style.fontSize)) - 1));
+    }
     const parts: (Phaser.GameObjects.Text | Phaser.GameObjects.Image)[] = [label, amount];
     if (missing > 0) amount.setX((rect.width - amount.width) / 2);
     else {
-      const icon = Math.round(type.label * 1.1);
+      const icon = Math.round(parseFloat(String(amount.style.fontSize)) * 1.1);
       const left = (rect.width - icon - 4 - amount.width) / 2;
       parts.push(this.add.image(left + icon / 2, amount.y + amount.height / 2, bakeUiIcon(this, 'gold')).setDisplaySize(icon, icon));
       amount.setX(left + icon + 4);

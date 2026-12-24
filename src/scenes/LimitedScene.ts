@@ -578,7 +578,10 @@ export class LimitedScene extends Phaser.Scene {
       fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.body, align: 'center', wordWrap: { width: col.width, useAdvancedWrap: true },
     }).setOrigin(0.5, 1);
     payout.setY(layout.foot.y - COMPACT.gap);
-    const room = payout.y - payout.height - COMPACT.gap - card.y;
+    const roomOver = (): number => payout.y - payout.height - COMPACT.gap - card.y;
+    // Large text on a phone: what it pays has to stay readable, so it says only that.
+    if (roomOver() < linesH + COMPACT.gap + COMPACT.touch + 8) payout.setText(freeDraftPayoutCopy(true));
+    const room = roomOver();
     const pad = Math.max(4, Math.min(L.pad, (room - linesH - COMPACT.gap - COMPACT.touch) / 2));
     card.height = linesH + COMPACT.gap + COMPACT.touch + 2 * pad;
     this.compactPanel(card);
@@ -703,9 +706,10 @@ function freshRunSeed(): number {
  * once, after the third match (`applyLimitedMatchResult`). A Premium Draft
  * pays none of it; its entry fee buys the picks instead.
  */
-function freeDraftPayoutCopy(): string {
+function freeDraftPayoutCopy(brief = false): string {
   const table = ECONOMY.limitedRunGold;
-  return `Pays ${formatCount(table[0])} to ${formatGold(table[table.length - 1])} after three matches. More wins pay more.`;
+  const pays = `Pays ${formatCount(table[0])} to ${formatGold(table[table.length - 1])}`;
+  return brief ? `${pays}.` : `${pays} after three matches. More wins pay more.`;
 }
 
 function draftModeLabel(run: { premium?: boolean }): string {
