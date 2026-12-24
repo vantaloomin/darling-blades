@@ -11394,8 +11394,7 @@ export class DuelScene extends Phaser.Scene {
           if (!c.active) return;
           const awaiting = this.duel.awaiting;
           if (awaiting.kind !== 'choosePlayDraw' || awaiting.player !== AI) return;
-          this.processEvents(this.duel.submit(AI, choice));
-          this.afterEvents();
+          this.submitAiCoinChoice(choice);
         });
       };
       if (this.motionLevel() === 'full') {
@@ -11411,6 +11410,17 @@ export class DuelScene extends Phaser.Scene {
     this.overlay = c;
     const keep = new Set<Phaser.GameObjects.GameObject>([...chrome.footTargets(), ...chrome.columnTargets()]);
     this.guard.open(this.overlayGuardTargets().filter((target) => !keep.has(target)));
+  }
+
+  /**
+   * Submit the AI's play/draw choice and record it. A replay opens on this
+   * choice, so a log without it replays every AI "draw first" as "play first".
+   */
+  private submitAiCoinChoice(choice: Extract<Action, { type: 'choosePlayDraw' }>): void {
+    const events = this.duel.submit(AI, choice);
+    if (this.replayDraft) recordReplayAction(this.replayDraft, AI, choice);
+    this.processEvents(events);
+    this.afterEvents();
   }
 
   /** Call first, then reveal. Full motion flips; reduced/off reveals immediately. */
@@ -11523,9 +11533,7 @@ export class DuelScene extends Phaser.Scene {
           if (!c.active) return;
           const awaiting = this.duel.awaiting;
           if (awaiting.kind !== 'choosePlayDraw' || awaiting.player !== AI) return;
-          const events = this.duel.submit(AI, choice);
-          this.processEvents(events);
-          this.afterEvents();
+          this.submitAiCoinChoice(choice);
         });
       };
 
