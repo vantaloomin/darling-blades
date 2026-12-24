@@ -27,7 +27,7 @@ import {
 import { Services } from '../meta/services';
 import { bindTapButton } from '../platform/gestures';
 import { fullScreenOffered, isFullScreen, onFullScreenChange, toggleFullScreen } from '../platform/fullscreen';
-import { markSaveOverNoticeShown, readSaveOverNoticeOwed } from '../platform/homeScreen';
+import { homeScreenOffered, markSaveOverNoticeShown, readSaveOverNoticeOwed } from '../platform/homeScreen';
 import { normalizeStatsNoticeVersion, STATS_NOTICE_VERSION } from '../meta/statsNotice';
 import { signals } from '../net/signals';
 import { readSignalsGateInput, signalsAllowed } from '../net/signalsGate';
@@ -82,6 +82,10 @@ const TUTORIAL_PROMPT_MESSAGE =
 const SAVE_OVER_MESSAGE =
   'Your home-screen game starts fresh: it keeps its own save, apart from Safari\'s. ' +
   'To carry on where you were, open Darling Blades in Safari, go to Profile and Export save, then Import that code here.';
+const HOME_SCREEN_MESSAGE = [
+  'Tap Share in Safari, then Add to Home Screen, and open the game from its new icon. Share may be in the More (…) menu.',
+  'The home screen copy starts with an empty save. Export your save here first, then import it there.',
+] as const;
 const deckRepairMessage = (count: number): string =>
   (count === 1
     ? 'The rules changed with this update. One of your decks no longer fits the current format. '
@@ -106,7 +110,7 @@ export class MainMenuScene extends Phaser.Scene {
   }
 
   create(data: {
-    a11yFixture?: boolean; tutorial?: boolean; repair?: FlaggedDeckSummary[];
+    a11yFixture?: boolean; tutorial?: boolean; repair?: FlaggedDeckSummary[]; homeScreen?: boolean;
     /** Dev probe only (src/dev/wave3DialogFixtures.ts): open one shared dialog over the fixture menu. */
     a11yOpen?: (scene: Phaser.Scene) => void;
     /** The phone's Daily Blades page, kept across the panel's own restarts. */
@@ -139,8 +143,9 @@ export class MainMenuScene extends Phaser.Scene {
     // On a phone the menu draws its own compact composition (mock M-MainMenu)
     // in the phone's design space; everywhere else the 1280×720 menu.
     const stage = sceneStage(this);
+    const homeScreen = homeScreenOffered() || (fixture && data.homeScreen === true);
     const compact = stage.compact
-      ? compactMainMenuLayout(stage.content, { fullScreen: fullScreenOffered(), navCount: COMPACT_NAV.length })
+      ? compactMainMenuLayout(stage.content, { fullScreen: homeScreen || fullScreenOffered(), navCount: COMPACT_NAV.length })
       : null;
     // Toasts stack at the top of the command column on a phone (mock M-Toasts).
     this.toasts = new Toast(this, {
@@ -169,7 +174,7 @@ export class MainMenuScene extends Phaser.Scene {
     const claimableAchievements = achievements.filter((status) => status.unlocked && !status.claimed).length;
 
     if (compact) {
-      this.buildCompact(compact, today, fixture, claimableAchievements);
+      this.buildCompact(compact, today, fixture, claimableAchievements, homeScreen);
       this.finishCreate(data, fixture);
       return;
     }
@@ -257,12 +262,13 @@ export class MainMenuScene extends Phaser.Scene {
 
   /** The arrival notices (or the probe fixture's own dialog), on either composition. */
   private finishCreate(
-    data: { tutorial?: boolean; repair?: FlaggedDeckSummary[]; a11yOpen?: (scene: Phaser.Scene) => void },
+    data: { tutorial?: boolean; repair?: FlaggedDeckSummary[]; homeScreen?: boolean; a11yOpen?: (scene: Phaser.Scene) => void },
     fixture: boolean,
   ): void {
     if (fixture) {
       if (data.tutorial) this.promptTutorial();
       else if (data.repair?.length) this.showDeckRepairNotice(data.repair);
+      else if (data.homeScreen) this.showHomeScreenHelp();
       else data.a11yOpen?.(this);
     } else this.runArrival();
   }
@@ -276,17 +282,19 @@ export class MainMenuScene extends Phaser.Scene {
    * Glossary on the left; Daily Blades in the centre; the destinations and
    * Play in the command column. Same actions as the desktop menu.
    */
-  private buildCompact(layout: CompactMainMenuLayout, today: string, fixture: boolean, claimable: number): void {
+  private buildCompact(layout: CompactMainMenuLayout, today: string, fixture: boolean, claimable: number, homeScreen: boolean): void {
     const type = theme.compactType;
 
-    // Top bar: the title, then the gold, the full-screen icon (M8) and Settings.
+    // Top bar: the title, then the gold, the full-screen icon (M8; on an iPhone it explains the home screen) and Settings.
     const title = this.add.text(layout.title.x, layout.title.centerY, 'Darling Blades', {
       fontFamily: theme.fonts.display, fontSize: `${type.h1}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
     }).setOrigin(0, 0.5);
     if (title.width > layout.title.maxWidth) title.setScale(layout.title.maxWidth / title.width);
     const goldLeft = this.compactGold(layout.gold.right, layout.gold.centerY, layout.gold.height);
     this.compactCommunityLink(title.x + title.displayWidth + COMPACT.gap, goldLeft - COMPACT.gap, layout.gear.y, layout.gear.height);
-    if (layout.fullScreen) {
+    if (layout.fullScreen && homeScreen) {
+      this.menuItems.push(compactIconButton(this, layout.fullScreen, 'expand', () => this.showHomeScreenHelp()).inputZone);
+    } else if (layout.fullScreen) {
       const expand = compactIconButton(this, layout.fullScreen, isFullScreen() ? 'shrink' : 'expand', () => { void toggleFullScreen(); });
       this.menuItems.push(expand.inputZone);
       const unsubscribe = onFullScreenChange(() => expand.setIcon(isFullScreen() ? 'shrink' : 'expand'));
@@ -693,7 +701,7 @@ export class MainMenuScene extends Phaser.Scene {
    */
   private compactNotice(
     titleText: string,
-    messageText: string,
+    messageText: string | readonly string[],
     secondary: CompactDialogAction,
     primary: CompactDialogAction,
     onClose: () => void,
@@ -1047,6 +1055,15 @@ export class MainMenuScene extends Phaser.Scene {
     const importButton = themedButton(this, 520, y, 'Import code', { variant: 'primary', minWidth: 180, onTap: () => close(true) });
     const notNow = themedButton(this, 760, y, 'Not now', { variant: 'ghost', minWidth: 160, onTap: () => close(false) });
     shell.container.add([importButton.container, notNow.container]);
+  }
+
+  /** How an iPhone loses Safari's bars: the home screen, and the save to take along. */
+  private showHomeScreenHelp(): void {
+    let exporting = false;
+    this.compactNotice('Play full screen', HOME_SCREEN_MESSAGE,
+      { label: 'Close', onTap: (close) => close() },
+      { label: 'Export save', onTap: (close) => { exporting = true; close(); } },
+      () => { if (exporting) this.scene.start('Profile', { openExport: true }); });
   }
 
   /** Launch the scripted tutorial duel. */

@@ -456,7 +456,9 @@ word.
   no room for another row at 130% text). Both show only on a touch
   device whose browser allows full screen and that did not already launch
   full screen from the home screen; entering it also asks for landscape
-  (`src/platform/fullscreen.ts`). The compact canvas refits when the
+  (`src/platform/fullscreen.ts`). In a Safari tab on an iPhone the menu's
+  icon explains Add to Home Screen instead, with a way to Export save
+  (`homeScreenOffered` in `src/platform/homeScreen.ts`). The compact canvas refits when the
   screen changes size after load (full screen, turning the device, a
   browser bar); the 2026-10-12 emulator recheck found it kept its load
   size in full screen.
@@ -637,7 +639,7 @@ recommendation on each except M16, which takes the owner's variant.
 | **M5** | How phones get their own layout | A compact design space where one design pixel is one CSS pixel, rendered at up to 2x, sized to each screen (C1) **(ruled 2026-10-09)** |
 | **M6** | Ship scenes one at a time | Yes, each behind its own switch; unmigrated scenes fit by camera zoom inside a canvas sized once (C2) **(ruled 2026-10-09)** |
 | **M7** | The supported devices | The matrix in [mobile-support-matrix.md](mobile-support-matrix.md) **(ruled 2026-10-09)** |
-| **M8** | A full-screen button | Yes, where the browser allows it (Android Chrome, iPad Safari); iPhone Safari allows full screen only for video **(ruled 2026-10-09)** |
+| **M8** | A full-screen button | Yes, where the browser allows it (Android Chrome, iPad Safari); iPhone Safari allows full screen only for video **(ruled 2026-10-09)**, so its icon explains the home screen |
 | **M9** | Home-screen mode (a web app manifest) | In 2.0. On iPhone a home-screen web app keeps its own storage and opens with an empty save, so the first time it does, a one-time "bring your save over" message points to Export and Import save codes **(ruled 2026-10-09)** |
 | **M10** | The Duel hand | Closed by Version C: named rows |
 | **M11** | Upright tablets | Follow the mocks: the compact layout letterboxed at about 96% width-fit, the commanders' art in the bands (mock P4) **(ruled 2026-10-09)** |

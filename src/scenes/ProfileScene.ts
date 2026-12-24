@@ -162,6 +162,8 @@ export class ProfileScene extends Phaser.Scene {
     notice?: string; replays?: readonly ReplayLog[]; a11yFixture?: ProfileA11yFixture;
     /** Open the import dialog on arrival (the main menu's home-screen save message, M9). */
     openImport?: boolean;
+    /** Open the export dialog on arrival (the main menu's home-screen help on an iPhone). */
+    openExport?: boolean;
   } = {}): void {
     // The notice is one-shot: Phaser keeps a start's data for the next start
     // that passes none (Systems.start only replaces it when given some), so a
@@ -215,7 +217,7 @@ export class ProfileScene extends Phaser.Scene {
     if (stage.compact) this.buildCompact(stage.content, p, replays, data.notice);
     else this.buildDesktop(p, replays, data.notice);
 
-    if (this.fixture?.modal === 'export' || this.fixture?.modal === 'picker') this.openExportModal();
+    if (this.fixture?.modal === 'export' || this.fixture?.modal === 'picker' || (!this.fixture && data.openExport === true)) this.openExportModal();
     if (this.fixture?.modal === 'picker') this.openSaveCardPicker(() => this.tryEncode(false) ?? '');
     if (this.fixture?.modal === 'import' || this.fixture?.modal === 'confirm' || (!this.fixture && data.openImport === true)) this.openImportModal();
     if (this.fixture?.modal === 'confirm') this.openImportConfirmation(this.saveData);

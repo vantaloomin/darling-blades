@@ -230,6 +230,7 @@ export const WAVE_2A_SCENES: readonly ProbeScene[] = [
     requiredText: ['Makes menus and help text larger. Hold a card to read it up close.'] },
   { label: 'Main menu / daily quests', key: 'MainMenu', data: { a11yFixture: true } },
   { label: 'Main menu / tutorial', key: 'MainMenu', data: { a11yFixture: true, tutorial: true } },
+  { label: 'Main menu / home screen help', key: 'MainMenu', data: { a11yFixture: true, homeScreen: true } },
   { label: 'Main menu / repair', key: 'MainMenu', data: { a11yFixture: true,
     repair: [{ deckId: 'a11y', name: '', issues: [], firstIssue: '' }] } },
   { label: 'Play / empty', key: 'Play', data: { a11yDecks: [] } },
