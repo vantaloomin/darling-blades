@@ -398,7 +398,7 @@ const DESKTOP_FX: DuelStageFx = {
 const TARGET_SNAP_R = 60;
 /** How long the board shows the spell or Duty that ended the duel before the result opens. */
 const RESULT_HOLD_MS = 700;
-/** The result opens where the duel's main button was, so a press meant for that one is let go. */
+/** The result opens where the duel's main button was. A press this soon after it shows was meant for that one, and is let go. */
 const RESULT_BUTTONS_DEAF_MS = 400;
 /** A pasted deck without a name, as the result calls it. */
 const SHARED_DECK_RIVAL = 'the shared deck';
@@ -12613,10 +12613,11 @@ export class DuelScene extends Phaser.Scene {
     primary: { label: string; onTap: () => void };
     leave: () => void;
   }): void {
-    const openedAt = this.time.now;
+    let seenAt = Infinity;
+    this.game.events.once(Phaser.Core.Events.POST_RENDER, () => { seenAt = performance.now(); });
     const meant = (button: { label: string; onTap: () => void }): { label: string; onTap: () => void } => ({
       label: button.label,
-      onTap: () => { if (this.time.now - openedAt >= RESULT_BUTTONS_DEAF_MS) button.onTap(); },
+      onTap: () => { if (performance.now() - seenAt >= RESULT_BUTTONS_DEAF_MS) button.onTap(); },
     });
     opts = { ...opts, left: opts.left && meant(opts.left), primary: meant(opts.primary) };
     const { outcome, face, shade, lead, how } = this.resultStory(opts.won, opts.reason);
