@@ -297,8 +297,8 @@ Short confirm-or-change items. Defaults are what the drafts assume.
 
 - Fill every placeholder; `rg "\[[A-Z0-9 ./-]+\]" docs/legal` should find
   none (the character class must cover `1.8` and `THIRD-PARTY`).
-- Have a lawyer read the privacy policy and terms once, before the advertised
-  itch.io launch ([plan-2.0.md](../plan-2.0.md)). This used to say "before 2.1",
-  for accounts, which were dropped on 2026-12-24.
+- Have a lawyer read the privacy policy and terms once, before any
+  advertised launch. This used to say "ideally before 2.1", for accounts, which
+  were dropped on 2026-12-24.
 - Match the policy's field list to the final `playSignals.ts` allowlist
   constant, byte for byte. The rollout's single-source rule applies here too.
