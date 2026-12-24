@@ -4,6 +4,7 @@ import { STARBORNE } from './cards/starborne';
 import { DROWNED_DEEP } from './cards/drowned-deep';
 import { FIRST_DAWN } from './cards/first-dawn';
 import { CORE_SET_2 } from './cards/core-set-2';
+import { PEARLS_AND_PLUNDER } from './cards/pearls-and-plunder';
 import { TOKENS } from './cards/tokens';
 
 // ---------------------------------------------------------------------------
@@ -886,6 +887,36 @@ for (const card of [...CORE_SET_2, ...TOKENS.filter((token) => CORE_SET_2_TOKEN_
     ATTACK_FX_MAP[card.id] = CORE_SET_2_TOKEN_FX[card.id] ?? (rule
       ? { archetype: rule.archetype, heavy: rule.heavy(card) }
       : { archetype: fallbackArchetype(card), heavy: fallbackHeavy(card) });
+  }
+}
+
+const PEARLS_AND_PLUNDER_TOKENS: ReadonlySet<string> = new Set(['tok-shrimp', 'tok-dragon', 'tok-turtle']);
+const hasSubtype = (...subtypes: string[]) => (card: CardDef): boolean => card.subtypes.some((subtype) => subtypes.includes(subtype));
+const bigBody = (card: CardDef): boolean => (card.attack ?? 0) >= 5;
+
+const PEARLS_AND_PLUNDER_FX_RULES: readonly {
+  matches: (card: CardDef) => boolean;
+  archetype: AttackArchetype;
+  heavy: (card: CardDef) => boolean;
+}[] = [
+  { matches: (card) => card.keywords?.includes('skyborne') === true, archetype: 'aerial', heavy: bigBody },
+  { matches: hasSubtype('Spirit'), archetype: 'shadow', heavy: () => false },
+  { matches: hasSubtype('Gunner'), archetype: 'fire', heavy: () => true },
+  { matches: hasSubtype('Witch', 'Alchemist', 'Nymph', 'Navigator'), archetype: 'arcane', heavy: () => false },
+  { matches: hasSubtype('Whale', 'Kraken', 'Construct', 'Turtle'), archetype: 'impact', heavy: bigBody },
+  { matches: hasSubtype('Soldier'), archetype: 'pierce', heavy: () => false },
+  { matches: hasSubtype('Beastkin', 'Beast', 'Draconic', 'Bird'), archetype: 'claw', heavy: bigBody },
+  { matches: hasSubtype('Human'), archetype: 'slash', heavy: bigBody },
+];
+
+// Pearls and Plunder (2.1): crews fight with blades, gunners with fire, the
+// Dragon Court with claws and spears, and the giants of the sea by weight.
+for (const card of [...PEARLS_AND_PLUNDER, ...TOKENS.filter((token) => PEARLS_AND_PLUNDER_TOKENS.has(token.id))]) {
+  if (isType(card, 'creature') && !ATTACK_FX_MAP[card.id]) {
+    const rule = PEARLS_AND_PLUNDER_FX_RULES.find((candidate) => candidate.matches(card));
+    ATTACK_FX_MAP[card.id] = rule
+      ? { archetype: rule.archetype, heavy: rule.heavy(card) }
+      : { archetype: fallbackArchetype(card), heavy: fallbackHeavy(card) };
   }
 }
 

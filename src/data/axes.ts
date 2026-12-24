@@ -49,4 +49,7 @@ export const AXES: readonly string[] = [
   // separate mechanical tribes. Oru and the Dinokin lords filter on them.
   'Dinokin',
   'Dinosaur',
+  // Pearls and Plunder's two crews, in the owner's locked list of 2026-12-24.
+  'Pirate',
+  'Draconic',
 ];

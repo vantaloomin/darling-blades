@@ -39,6 +39,7 @@ const PACK_ODDS_META: Record<BoosterSku, PackOddsMeta> = {
   'drowned-deep': { packName: SET_TITLES['drowned-deep'], setName: SET_TITLES['drowned-deep'] },
   'first-dawn': { packName: SET_TITLES['first-dawn'], setName: SET_TITLES['first-dawn'] },
   'core-set-2': { packName: SET_TITLES['core-set-2'], setName: SET_TITLES['core-set-2'] },
+  'pearls-and-plunder': { packName: SET_TITLES['pearls-and-plunder'], setName: SET_TITLES['pearls-and-plunder'] },
 };
 
 const FRAME_LABELS: Record<string, string> = {

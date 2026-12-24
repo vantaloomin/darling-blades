@@ -34,7 +34,9 @@ Card definitions live in per-set files under `src/data/cards/`:
 | `gothic-monsters.ts` | Gothic Monsters expansion            | `gm-`       |
 | `dark-tales.ts`   | Dark Tales expansion                    | `dt-`       |
 | `yokai-nights.ts` | Yokai Nights expansion                  | `yn-`       |
-| `core-set-2.ts`   | Core Set II (2.0, dev-only until the cut) | `cs2-`     |
+| `core-set-2.ts`   | Core Set II (2.0)                       | `cs2-`      |
+| `pearls-and-plunder.ts` | Pearls and Plunder (2.1, not live until the cut) | `pp-` |
+| `pearls.ts`       | The five Pearl tokens (2.1)             | `tok-`      |
 
 Each file exports a `const` array typed
 `... as const satisfies readonly CardDef[]` and imports the `cost()` shorthand
@@ -373,8 +375,8 @@ per-turn flag set on any creature death, cleared at Dawn) and `controlsOther { s
 (another creature of that subtype under your control) beside the Quest and Mark checks.
 2.1 adds `hoard` (you control a Pearl of any kind) and `controlsPearl { pearl }` (you control
 that kind of Pearl); **Plunder** is a `combatDamageToPlayer` trigger that creates a Pearl. The
-five Pearls live in `src/data/cards/pearls.ts` and stay out of the catalog until the Pearls and
-Plunder cards land.
+five Pearls live in `src/data/cards/pearls.ts`. The rules text writes "Plunder a Night Pearl"
+and "create a Tide Pearl" from the ops, and the Keyword Guide says what each named Pearl does.
 `CardDef.activated` may be a list of Duties (1.8): the `activate` action names the
 `abilityIndex`, a single-object definition normalises to a one-element list, and the
 rules text prints each Duty on its own line.

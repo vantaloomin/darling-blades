@@ -11,7 +11,7 @@
  * four-point star ("The Silver Veil"); arthurian-court = a five-point royal
  * crown. Tuned to read at ~21px on the card face and ~40px in the glossary.
  */
-export type CardSetId = 'base' | 'ragnarok' | 'celtic-fae' | 'arthurian-court' | 'gothic-monsters' | 'dark-tales' | 'yokai-nights' | 'sands-of-the-duat' | 'starborne' | 'drowned-deep' | 'first-dawn' | 'core-set-2';
+export type CardSetId = 'base' | 'ragnarok' | 'celtic-fae' | 'arthurian-court' | 'gothic-monsters' | 'dark-tales' | 'yokai-nights' | 'sands-of-the-duat' | 'starborne' | 'drowned-deep' | 'first-dawn' | 'core-set-2' | 'pearls-and-plunder';
 
 export const SET_ICON_PATHS: Record<CardSetId, string> = {
   // Heart pierced by a blade: grip + crossguard above the cleft, a tapered
@@ -98,4 +98,11 @@ export const SET_ICON_PATHS: Record<CardSetId, string> = {
     'M37 54 A13 13 0 1 1 63 54 A13 13 0 1 1 37 54 Z ' +
     'M44 15 L56 15 L52 25 L59 30 L55 40 L44 40 L47 30 L40 25 Z ' +
     'M46 68 L57 68 L54 78 L60 84 L56 93 L44 93 L48 84 L41 78 Z',
+  // A pearl in an open scallop shell (Pearls and Plunder). Placeholder until
+  // the owner picks the set's icon.
+  'pearls-and-plunder':
+    'M12 56 C4 44 8 32 17 28 C17 17 29 10 38 14 C43 5 57 5 62 14 C71 10 83 17 83 28 C92 32 96 44 88 56 ' +
+    'L73 52 C77 34 64 25 50 25 C36 25 23 34 27 52 Z ' +
+    'M33 49 A17 17 0 1 1 67 49 A17 17 0 1 1 33 49 Z M39 49 A11 11 0 0 1 50 38 L50 42 A7 7 0 0 0 43 49 Z ' +
+    'M8 62 L22 58 C32 78 68 78 78 58 L92 62 C84 100 16 100 8 62 Z',
 };

@@ -7,6 +7,7 @@ import type {
   ManaCost,
   ManaActivatedDef,
   ModalDef,
+  PearlKind,
   Rarity,
   StaticDef,
   TargetSpec,
@@ -44,7 +45,7 @@ export type TargetCount = 'upTo' | 'exactly';
  * both the older `Color[]` engine union and the newer one that adds 'C'. */
 export type ManaAbilityColor = NonNullable<CardDef['manaAbility']>[number];
 export type ObserverFilter = NonNullable<ScorableAbilityDef['filter']>;
-export type BuilderConditionKind = 'none' | 'questActive' | 'swornActive' | 'youHoldMandate' | 'youDontHoldMandate' | 'youGainedLifeThisTurn' | 'controlMarked' | 'markedThreshold' | 'creatureDiedThisTurn' | 'controlsOther';
+export type BuilderConditionKind = 'none' | 'questActive' | 'swornActive' | 'youHoldMandate' | 'youDontHoldMandate' | 'youGainedLifeThisTurn' | 'controlMarked' | 'markedThreshold' | 'creatureDiedThisTurn' | 'controlsOther' | 'hoard' | 'controlsPearl';
 export type MarkedThresholdSubject = NonNullable<
   Extract<ScorableCondition, { kind: 'markedThreshold' }>['subject']
 >;
@@ -61,6 +62,8 @@ export interface BuilderAbility {
   conditionSubject: MarkedThresholdSubject | null;
   /** `controlsOther` only: the subtype another creature you control must have. */
   conditionSubtype?: string;
+  /** `controlsPearl` only: the kind of Pearl you must control. */
+  conditionPearl?: PearlKind;
   /** allyDies / allyAttacks observer filter (power-formula §4t). */
   filter?: ObserverFilter;
   /** Fires at most once on each player's turn. */
@@ -305,6 +308,7 @@ function conditionToDef(ability: BuilderAbility): ScorableCondition | undefined 
     };
   }
   if (ability.condition === 'controlsOther') return { kind: 'controlsOther', subtype: (ability.conditionSubtype ?? '').trim() };
+  if (ability.condition === 'controlsPearl') return { kind: 'controlsPearl', pearl: ability.conditionPearl ?? 'Tide' };
   return ability.condition;
 }
 
@@ -316,7 +320,8 @@ function abilityToDef(ability: BuilderAbility): ScorableAbilityDef {
       condition,
       static: {
         ...ability.static,
-        condition: condition === 'questActive' || condition === 'swornActive' || condition === 'youHoldMandate' ? condition : undefined,
+        condition: condition === 'questActive' || condition === 'swornActive' || condition === 'youHoldMandate' || condition === 'hoard' ||
+          (typeof condition === 'object' && condition.kind === 'controlsPearl') ? condition : undefined,
         filter: ability.static.scope === 'filter' ? ability.static.filter : undefined,
         grantKeywords: ability.static.grantKeywords?.length ? ability.static.grantKeywords : undefined,
       },
@@ -367,13 +372,12 @@ function cleanFilter(filter: ObserverFilter | undefined): ObserverFilter | undef
 
 function conditionFromDef(
   condition: ScorableCondition | StaticDef['condition'] | undefined,
-): Pick<BuilderAbility, 'condition' | 'conditionN' | 'conditionSubject' | 'conditionSubtype'> {
+): Pick<BuilderAbility, 'condition' | 'conditionN' | 'conditionSubject' | 'conditionSubtype' | 'conditionPearl'> {
   if (typeof condition === 'object' && condition.kind === 'controlsOther') {
     return { condition: 'controlsOther', conditionN: 3, conditionSubject: null, conditionSubtype: condition.subtype };
   }
-  // Loud on purpose: no card the Forge can open carries one until 2.1's set is in the catalog.
-  if (condition === 'hoard' || (typeof condition === 'object' && condition.kind === 'controlsPearl')) {
-    throw new Error('The Forge does not know Pearl conditions yet');
+  if (typeof condition === 'object' && condition.kind === 'controlsPearl') {
+    return { condition: 'controlsPearl', conditionN: 3, conditionSubject: null, conditionPearl: condition.pearl };
   }
   if (typeof condition === 'object') {
     return {

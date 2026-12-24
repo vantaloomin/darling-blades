@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import manifest from '../data/art-manifest.json';
 import { MECHANIC_DEFINITIONS, MECHANIC_NAMES, type MechanicId } from '../data/glossary';
 import { artKeyFor, artTextureKey } from '../art/artLoader';
+import { PEARL_KINDS } from '../engine/pearls';
 import { ICON_PATHS } from '../art/iconPaths';
 import { FORGE_NUMERAL_BOX, FORGE_NUMERAL_OPTIONS, NUMERAL_PATHS, numeralLayout } from '../art/numeralPaths';
 import type { CardDef, Color, Keyword, ManaCost, StaticDef } from '../engine/types';
@@ -137,7 +138,7 @@ function clampInt(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, whole));
 }
 
-const CONDITIONS = ['none', 'questActive', 'swornActive', 'youHoldMandate', 'youDontHoldMandate', 'youGainedLifeThisTurn', 'controlMarked', 'markedThreshold', 'creatureDiedThisTurn', 'controlsOther'] as const satisfies readonly BuilderConditionKind[];
+const CONDITIONS = ['none', 'questActive', 'swornActive', 'youHoldMandate', 'youDontHoldMandate', 'youGainedLifeThisTurn', 'controlMarked', 'markedThreshold', 'creatureDiedThisTurn', 'controlsOther', 'hoard', 'controlsPearl'] as const satisfies readonly BuilderConditionKind[];
 const CONDITION_LABELS: Record<BuilderConditionKind, string> = {
   none: 'No condition',
   questActive: 'Quest active',
@@ -149,6 +150,8 @@ const CONDITION_LABELS: Record<BuilderConditionKind, string> = {
   markedThreshold: 'Marked threshold',
   creatureDiedThisTurn: 'A creature died this turn',
   controlsOther: 'Control another (subtype)',
+  hoard: 'Hoard (control a Pearl)',
+  controlsPearl: 'Control one kind of Pearl',
 };
 const THRESHOLD_SUBJECTS = ['creatures', 'permanents'] as const satisfies readonly MarkedThresholdSubject[];
 
@@ -644,6 +647,7 @@ function renderAbilityMarkup(): void {
             </select></label>
           ` : ''}
           ${ability.condition === 'controlsOther' ? `<label>Subtype<input type="text" maxlength="${SUBTYPE_MAX}" value="${escapeHtml(ability.conditionSubtype ?? '')}" data-ability-index="${abilityIndex}" data-ability-field="condition-subtype" /></label>` : ''}
+          ${ability.condition === 'controlsPearl' ? `<label>Pearl<select data-ability-index="${abilityIndex}" data-ability-field="condition-pearl">${optionMarkup(PEARL_KINDS, ability.conditionPearl ?? 'Tide')}</select></label>` : ''}
           ${ability.when === 'allyDies' || ability.when === 'allyAttacks' ? `
             <label>Only this subtype<input type="text" maxlength="${SUBTYPE_MAX}" value="${escapeHtml(ability.filter?.subtype ?? '')}" data-ability-index="${abilityIndex}" data-ability-field="filter-subtype" /></label>
             <label class="check-row"><input type="checkbox" data-ability-index="${abilityIndex}" data-ability-field="filter-other"${ability.filter?.other ? ' checked' : ''} /> Other creatures only</label>
@@ -856,6 +860,7 @@ document.addEventListener('input', (event) => {
         ? input.value as MarkedThresholdSubject
         : null;
       else if (abilityField === 'condition-subtype') ability.conditionSubtype = subtype;
+      else if (abilityField === 'condition-pearl') ability.conditionPearl = PEARL_KINDS.find((kind) => kind === input.value);
       else if (abilityField === 'filter-subtype') ability.filter = { ...ability.filter, subtype };
       else if (abilityField === 'filter-other') ability.filter = { ...ability.filter, other: (input as HTMLInputElement).checked ? true : undefined };
       else if (abilityField === 'filter-sacrifice') ability.filter = { ...ability.filter, sacrifice: (input as HTMLInputElement).checked ? true : undefined };

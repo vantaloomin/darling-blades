@@ -45,6 +45,21 @@ describe('glossary vocabulary', () => {
     }
   });
 
+  it('shows the Pearl rows only while Pearls and Plunder is live', () => {
+    const was = FEATURES.pearlsAndPlunderLive;
+    const rows = () => glossarySections().find((s) => s.id === 'mechanics')!.terms.map((t) => t.name)
+      .filter((name) => ['Pearls', 'Plunder', 'Hoard'].includes(name));
+    try {
+      FEATURES.pearlsAndPlunderLive = false;
+      expect(rows()).toEqual([]);
+      expect(sectionOfTerm('Hoard')).toBeNull();
+      FEATURES.pearlsAndPlunderLive = true;
+      expect(rows()).toEqual(['Pearls', 'Plunder', 'Hoard']);
+    } finally {
+      FEATURES.pearlsAndPlunderLive = was;
+    }
+  });
+
   it('gives every keyword a name, a reminder, and a Combat Traits row', () => {
     const combat = glossarySection('combat');
     const keywords = Object.keys(KEYWORD_NAMES) as Keyword[];
