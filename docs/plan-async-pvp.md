@@ -33,8 +33,8 @@ feel of playing a friend's deck, without a second human online.
   against the computer.
 - **No network, no server, no accounts, no P2P.** A code is a string the
   players move themselves (chat, forum, a PNG). Nothing is uploaded, and
-  nothing waits on the other player. Cloud accounts stay 2.1 and are not a
-  prerequisite.
+  nothing waits on the other player. Cloud accounts are not a prerequisite
+  (they were dropped on 2026-12-24).
 - **The AI still reads only `PlayerView`** (`src/engine/view.ts`). The
   shared deck is the AI's own deck, so knowing its list is ordinary; the
   AI never sees the importer's hand or library.

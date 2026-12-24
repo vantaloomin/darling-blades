@@ -2,6 +2,8 @@
 
 # Save portability and cloud sync arc
 
+> **CLOUD SYNC DROPPED — owner decision 2026-12-24.** There will be no cloud saves and no accounts. Waves 1 and 2 (the local save code and the Profile export and import) shipped in 1.5 and stay. Waves 3 and 4, the `cloud` save block, and every mention of sync, providers or accounts below are a design record. **Nothing should be planned against them.**
+
 ## Goal
 
 Release 1.5 lets players move a complete local profile between supported Darling Blades installs using a bounded, checksummed export code. Release 1.8 extends the same canonical save envelope to opt-in cloud sync, with explicit account, revision, offline, and conflict semantics. The arc has one validation and migration boundary so a code import and a cloud download cannot produce different interpretations of the same save.
@@ -100,11 +102,11 @@ Build the pure envelope encoder/decoder, limits, errors, golden fixtures, and im
 
 Add copy, paste, preview, backup reminder, confirmation, atomic replace, and service refresh. The wave independently completes the 1.5 promise. Verification: UI model tests, storage-failure rollback test, repeated-import idempotency test, full Vitest, build, lint, and manual browser/desktop clipboard fallbacks.
 
-### Wave 3: 1.8 provider and conflict spike
+### Wave 3: 1.8 provider and conflict spike (dropped 2026-12-24)
 
 Choose the account/provider trust boundary, implement an in-memory provider first, and prove compare-and-swap, offline queueing, conflict detection, sign-out, and account-switch semantics. No production credentials are needed for the spike. Verification: provider contract tests, two-device deterministic scenario matrix, security review of token placement, full Vitest, build, lint, docs.
 
-### Wave 4: production cloud adapter
+### Wave 4: production cloud adapter (dropped 2026-12-24)
 
 Connect the approved backend, add consent/status UI, operational logging without save contents, deletion/sign-out flows, and staged rollout. Verification: adapter integration tests against a non-production environment, offline/reconnect/device-clock tests, data deletion test, platform builds, full Vitest, lint, docs, and a rollback drill using export codes.
 

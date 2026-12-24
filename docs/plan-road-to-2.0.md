@@ -30,7 +30,7 @@ Expansions alternate **Large / Small / Large**, with **Large on even patches**:
 | **1.8** | **Drowned Deep** (cosmic horror) · Large 250+ | Whispers | **Activated abilities with tap costs** | Land economy treatment |
 | **1.9** | **First Dawn** (prehistoric) · Small ~150 | Provoked, Hunt | none | Accessibility (Mobile moved to 2.0, ruled 2026-09-25) |
 | **2.0** | **Core Set II** (RoTK / Greek / Beastkin) · Large 250+ | The Mandate | Shared game state | Story Mode + Mobile; the itch.io launch (ruled 2026-09-25; moved to 2.0.x 2026-10-08, see [plan-2.0.md](plan-2.0.md)) |
-| **2.1+** | **Brass Court** (steampunk) · Large | Salvage, Contraption thresholds, Union rigs | — | Cloud saves, UGC, replay coaching |
+| **2.1+** | **Brass Court** (steampunk) · Large | Salvage, Contraption thresholds, Union rigs | — | UGC, replay coaching (cloud saves dropped 2026-12-24) |
 
 **Patches between 1.8 and 1.9 (no set, no new mechanic):**
 - **1.8.1** (2026-09-25) closed the 1.8 review findings and opened the Forge
@@ -274,7 +274,7 @@ Every Road-to-2.0 feature, and where it lands.
 | AI suggested decks | Spec'd, no code | After 2.0 (ruled 2026-09-25) |
 | Story Mode | Direction ruled 2026-09-29: a roguelite with a story spine ([plan](plan-story-mode.md)); no code | 2.0 |
 | AI replay coaching | Spec'd, no code | 2.1 |
-| Cloud saves / accounts | **Spec'd + decisions ruled 2026-08-28** ([spec](plan-telemetry-and-accounts.md), [rollout](rollout-telemetry-and-accounts.md)), no code | 2.1 |
+| Cloud saves / accounts | **DROPPED 2026-12-24** (owner); no code was written. The [spec](plan-telemetry-and-accounts.md) stays as a record | — |
 | Anonymous telemetry | **Shipped 1.8** (save v35, `playSignals`, the Worker, the first-run notice) | — |
 | UGC / mods | Spec'd, no code | 2.1 |
 | Async PvP (challenge codes, Hard AI pilot) | Proposal 2026-09-29, no code ([plan](plan-async-pvp.md)) | 2.1+ (not scheduled) |
@@ -282,19 +282,7 @@ Every Road-to-2.0 feature, and where it lands.
 | Starting life above 20 (5 to 10 more) | Owner direction 2026-09-29; the size waits on a measurement; no code ([below](#starting-life-a-20-direction)) | 2.0, with Core Set II |
 | Multiplayer | **CANCELLED** | — |
 
-Cloud saves **was** the only item with neither a plan doc nor code, and it is
-still the only one forcing questions nothing else here does: identity, a server,
-conflict resolution. [plan-telemetry-and-accounts.md](plan-telemetry-and-accounts.md)
-(investigation, 2026-08-28) supplies the spec — vendor, free-tier numbers, the
-self-service manage/delete flow, the layering, and the save-schema amendments —
-so the item is no longer estimate-less. **All eight of its open decisions were
-ruled 2026-08-28**, and
-[rollout-telemetry-and-accounts.md](rollout-telemetry-and-accounts.md) carries
-the wave plan, the owner-only prerequisites, and the ops runbook. It stays at
-2.1 on scope, not on uncertainty. Anonymous telemetry is new to this table: it
-came out of the same investigation, is far cheaper than accounts, and lands at
-1.8 rather than 2.1 on the grounds that a trend line is worth what its length is
-worth.
+**Cloud saves and accounts were dropped on 2026-12-24 (owner ruling).** They had been specced on 2026-08-28 and placed at 2.1, and no code was written. Nothing should be planned against them and no release slot is held. Players move a save between devices with the save code or the save card, both shipped. Anonymous play stats came out of the same investigation, shipped in 1.8 and are unaffected. The accounts half of [plan-telemetry-and-accounts.md](plan-telemetry-and-accounts.md) and [rollout-telemetry-and-accounts.md](rollout-telemetry-and-accounts.md) is kept as a design record only.
 
 ## Starting life: a 2.0 direction
 
