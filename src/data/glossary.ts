@@ -510,7 +510,7 @@ const BASICS_TERMS: GlossaryTerm[] = [
   basics('Winning', 'trophy',
     `Each player starts at ${RULES.startingLife} life. You lose at 0 life, or if you must draw from an empty deck.`),
   basics('Turns', 'hourglass',
-    "End Turn skips everything left in your turn, including Combat. The turn number counts both players' turns."),
+    "End turn skips everything left in your turn, including Combat. The turn number counts both players' turns."),
   basics('Going first', 'flag',
     'A coin flip decides who chooses. The player who goes first draws no card on their first turn.'),
   basics('Mulligan', 'deck',
