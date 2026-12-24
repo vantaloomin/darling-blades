@@ -940,7 +940,7 @@ export class StoryCompact {
     let cart: string[] = [];
     let focus = -1;
     const ids = stock.map((o) => o.cardId);
-    const row = this.cardRowScreen(layout, `${pressVerb()} cards to add them to your cart`, ids, true, (i) => {
+    const row = this.cardRowScreen(layout, 'Cards you buy join your run deck', ids, true, (i) => {
       const id = ids[i];
       if (cart.includes(id)) cart = cart.filter((c) => c !== id);
       else if (shopCartState(run.gold, stock, cart).addable.has(id)) cart = [...cart, id];
