@@ -326,7 +326,7 @@ launch"; [plan-art-streaming.md](plan-art-streaming.md) section 8):
   rating (itch hides adult content from browse), screenshots, a trailer,
   copy, and a way for players to report bugs.
 - **Before the launch:** the lawyer pass on the terms and privacy policy
-  ([docs/legal/README.md](legal/README.md) says "ideally before 2.1"; an
+  ([docs/legal/README.md](legal/README.md) lists it as still owed; an
   advertised launch with play stats on by default is when it matters).
 
 **The doc fan-out (done 2026-10-08, with P2).** Dated notes now point here from
@@ -461,7 +461,7 @@ which Story's first two characters depend on (the set plan's open decisions).
 | Story Mode Acts 2-3 | 2.0.x unless room | Lane G |
 | AI suggested decks, replay coaching | After 2.0 (ruled 2026-09-25) | |
 | Editable Limited Warchest | After 2.0 (ruled 2026-09-25) | |
-| Cloud saves and accounts | 2.1 | Ruled 2026-08-28 |
+| Cloud saves and accounts | **Dropped** | Owner, 2026-12-24; had been 2.1 since 2026-08-28 |
 | UGC and mods | 2.1 on the spine | Scheduled for 2.0 in July 2026, moved by the spine |
 | Brass Court | 2.1 | |
 | Async PvP, animated art | After 2.0, not scheduled | Proposals |

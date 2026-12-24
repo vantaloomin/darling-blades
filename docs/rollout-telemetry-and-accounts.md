@@ -2,6 +2,8 @@
 
 # Rollout: anonymous telemetry and optional cloud accounts
 
+> **ACCOUNTS DROPPED — owner decision 2026-12-24.** Waves C0 to C4 will not be built, and the owner steps, runbook rows and risks that serve them (Supabase, OAuth, the keep-alive cron) are no longer owed. They are kept as a design record. The telemetry waves shipped in 1.8 and their sections still apply.
+
 The execution plan for
 [plan-telemetry-and-accounts.md](plan-telemetry-and-accounts.md). That document
 is the **spec** — what we build and why it is compliant. This one is the
@@ -17,17 +19,17 @@ release opens.
 All eight open decisions are now settled. Decision 4 was ruled by the owner on
 2026-08-28; the rest are the plan doc's recommendations, adopted the same day.
 **These are locked and are not relitigated** — reopening one reopens the wave
-that implements it.
+that implements it. The one change since is the owner's: accounts were dropped on 2026-12-24.
 
 | # | Decision | Ruling |
 | --- | --- | --- |
 | 1 | Telemetry default | **ON**, with a Settings toggle and a one-time notice on the update that introduces it |
 | 2 | Identity model | **A** — no client identifier; rotating server-side daily hash, salt never persisted, IP never written |
-| 3 | Vendors | **Split.** Cloudflare (telemetry) + Supabase (accounts). Unlinkability is structural, not a policy |
+| 3 | Vendors | **Split.** Cloudflare (telemetry) + Supabase (accounts). Unlinkability is structural, not a policy. *The Supabase half was dropped 2026-12-24* |
 | 4 | Naming collision | **Both renames.** `src/meta/telemetry.ts` → `balanceTelemetry.ts`; the new pure module is `playSignals.ts` (owner ruling, 2026-08-28) |
-| 5 | Placement | Telemetry rides **1.8**. Accounts stay **2.1** |
-| 6 | Accounts unlock content | **Never.** No cards, cosmetics, gold, achievements, or modes |
-| 7 | Age gate | **16 everywhere**, on account creation only. No gate on the game |
+| 5 | Placement | Telemetry rides **1.8**. ~~Accounts stay **2.1**~~ **Accounts dropped 2026-12-24** |
+| 6 | Accounts unlock content | **Never.** No cards, cosmetics, gold, achievements, or modes. *Moot since 2026-12-24* |
+| 7 | Age gate | **16 everywhere**, on account creation only. No gate on the game. *Moot since 2026-12-24: there are no accounts to gate* |
 | 8 | Desktop reporting | **Yes**, same code path, `platform: 'desktop'` |
 
 Decision 4 gives both halves a name, which matters more than it looks: after
@@ -46,9 +48,9 @@ done at least a week before that wave opens so a surprise does not stall it.
 | ~~Decide the Worker hostname~~ | T0 | **DECIDED 2026-09-10: `db-signals.loominvanta.workers.dev`.** A hello-world placeholder Worker named `db-signals` is deployed there to register the subdomain; the real signals Worker replaces it under the same name. It goes in the client and in the privacy page, so changing it later is a code change |
 | Cloudflare API token (Analytics read) → repo secret | T3 | Scope it to **Account Analytics: Read** only. Never a global key |
 | ~~Set the Worker's salt secret in Cloudflare~~ | T2 | **DONE 2026-09-17**: `SALT_SECRET` is set on `db-signals`. Ruled the same day (D-T0.2, see the T0 finding): the daily salt is a random value held in one Workers KV key for the UTC day and then deleted, with `SALT_SECRET` mixed in, so a past day can never be recomputed. The KV namespace is created in T2 with the deploy token; it is not an owner step |
-| Create the Supabase **prod** project, **EU region** | C0 | Region is chosen at creation and cannot be changed later |
-| Create the Supabase **dev** project | C0 | This exhausts the free plan's 2-project allowance. There is no third |
-| Register OAuth apps (Discord / Google / GitHub) | C0 | Redirect URIs must cover the Pages origin **and** the Tauri custom scheme |
+| ~~Create the Supabase **prod** project, **EU region**~~ | C0 | **Not needed: accounts dropped 2026-12-24.** Region is chosen at creation and cannot be changed later |
+| ~~Create the Supabase **dev** project~~ | C0 | **Not needed, as above.** This exhausts the free plan's 2-project allowance. There is no third |
+| ~~Register OAuth apps (Discord / Google / GitHub)~~ | C0 | **Not needed, as above.** Redirect URIs must cover the Pages origin **and** the Tauri custom scheme |
 | Publish the privacy page | T2 | Must be live before the first event is ever sent, not after. **RULED 2026-09-17: it goes live alongside 1.8.** The page ships inside the game's own Pages build, so the deploy that first carries a client able to send is the deploy that publishes the page: no build can send before its page exists. The desktop installer is tagged after that deploy |
 
 **Secret hygiene, on a public repo.** The Supabase **anon** key is designed to
@@ -57,7 +59,7 @@ Supabase **service_role** key is not, and must exist only as an Edge Function
 environment variable — never in the repo, never in a client bundle, never in a
 GitHub Actions log. The Cloudflare Analytics token lives only in repo secrets.
 Add a CI grep for both key shapes as part of wave C2 so a paste accident fails
-the build rather than shipping.
+the build rather than shipping. *(With accounts dropped there are no Supabase keys, and the wave C2 grep is not owed. The Cloudflare rule still applies.)*
 
 ---
 
@@ -566,7 +568,9 @@ doc:
 
 ---
 
-## Cloud accounts — target 2.1
+## Cloud accounts — DROPPED 2026-12-24 (was target 2.1)
+
+None of the waves below will be built. They are kept as a design record.
 
 ### C0 — Decision spike. **The wave that can fail.**
 
@@ -683,7 +687,7 @@ Written now, because the moment to write it is not at 2 a.m.
 | Cloud sync failing for one player | Token expiry, clock skew, or a conflict they dismissed | The export code is always the fallback. Never hand-edit a row |
 | The daily rollup workflow fails or stops | A rotated or expired `CLOUDFLARE_ANALYTICS_TOKEN`, a Cloudflare API change, or GitHub disabling the schedule after 60 days of repository inactivity | Nothing is lost for thirty days: the next good run backfills every missing day in its window. Past thirty days, run it locally with `--day` for each gap, before the 90-day wall takes the raw rows. A run that fails writes nothing, by design |
 | A rollup file holds a number below ten | A bug past both the fold and the guard | Treat as a publication incident: fix forward, do NOT rewrite the day silently, record what was exposed and for how long |
-| A player asks to be forgotten | — | Telemetry: nothing to delete, and say so plainly rather than implying a search happened. Accounts: point them at the in-app delete, which is self-serve by design |
+| A player asks to be forgotten | — | Telemetry: nothing to delete, and say so plainly rather than implying a search happened. There are no accounts (dropped 2026-12-24) |
 
 **Kill switches, in escalation order:** the Settings toggle (per player) →
 `?telemetry=off` (per session) → a build-time flag (next deploy) → disable the
@@ -691,7 +695,7 @@ Worker route (immediate, global, no deploy needed). The last one is the one that
 matters in an incident, and it must be tested during T2 rather than discovered
 during an outage.
 
-**The keep-alive cron is load-bearing.** A daily GitHub Actions ping against the
+**The keep-alive cron is load-bearing.** *(Never built, and not needed since accounts were dropped on 2026-12-24. The two cloud sync rows above are void for the same reason.)* A daily GitHub Actions ping against the
 Supabase project is the only thing standing between a quiet week and a paused
 production database. If that workflow is ever disabled, renamed, or has its
 secret rotated, cloud sync dies seven days later with no warning. Treat a failing
@@ -725,5 +729,5 @@ The free-tier figures in [plan-telemetry-and-accounts.md](plan-telemetry-and-acc
 were read on 2026-08-28 and are the kind of number that moves. **Re-read all
 seven vendor sources at the top of wave T0 and again at the top of wave C0**,
 and update the plan doc rather than trusting a figure that is by then a year
-old. Cloudflare's WAE pricing page in particular currently says usage is not yet
+old. (Wave C0 was dropped on 2026-12-24, so only the Cloudflare sources still matter.) Cloudflare's WAE pricing page in particular currently says usage is not yet
 being billed, which is explicitly a temporary state.

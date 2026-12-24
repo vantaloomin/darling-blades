@@ -1,6 +1,8 @@
-<!-- source-of-truth: docs/plan-telemetry-and-accounts.md, docs/rollout-telemetry-and-accounts.md, docs/legal/privacy-policy.md, docs/legal/terms-of-service.md · last-verified: 2026-09-10 · staged legal text for cloud accounts (2.1) — merge into the policy and terms at wave C3, not before -->
+<!-- source-of-truth: docs/plan-telemetry-and-accounts.md, docs/rollout-telemetry-and-accounts.md, docs/legal/privacy-policy.md, docs/legal/terms-of-service.md · last-verified: 2026-09-10 · DROPPED 2026-12-24: legal text once staged for cloud accounts (2.1) — kept as a record, do not merge -->
 
-# Staged for 2.1: cloud accounts legal text
+# Dropped: cloud accounts legal text
+
+> **DROPPED — owner decision 2026-12-24.** There will be no cloud saves and no accounts, so this text will never merge into the policy or the terms. It is kept as a design record.
 
 Not part of the 1.8 documents. This is the text that merges into
 [privacy-policy.md](privacy-policy.md) and

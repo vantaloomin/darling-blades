@@ -95,5 +95,4 @@ both formats — sharing the image is a deliberate act, not a surprise.
 ## Related
 
 [plan-save-portability.md](plan-save-portability.md) owns the text codec and the
-portability story this extends. Cloud saves remain the one Road-to-2.0 item with
-neither a plan doc nor code.
+portability story this extends. Cloud saves were dropped on 2026-12-24 (owner), so the save code and the save card are how a save moves between devices.

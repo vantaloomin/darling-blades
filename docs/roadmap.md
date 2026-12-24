@@ -1865,12 +1865,9 @@ invalidate its field). Warchest and Darlings ship **revealed** in 1.5.5
 > below remain the per-item detail; that doc is the schedule.
 >
 > Two standing corrections it carries: **multiplayer is cancelled** (the README
-> promised it in two places and has been fixed), and cloud saves was **the only
-> listed feature with neither a plan doc nor code**. That gap is now closed on
-> the doc side by
-> [plan-telemetry-and-accounts.md](plan-telemetry-and-accounts.md)
-> (investigation, 2026-08-28); it stays parked at 2.1 until its open decisions
-> are ruled, and still has no code.
+> promised it in two places and has been fixed), and **cloud saves and accounts
+> are dropped** (owner, 2026-12-24; they had been specced for 2.1 and never
+> built). Saves move between devices with the save code or the save card.
 
 - **Mechanic usage audit (proposal 2026-09-19; ON THE 1.9 LIST 2026-09-25).**
   [plan-mechanic-usage-audit.md](plan-mechanic-usage-audit.md) proposes the
@@ -1935,7 +1932,8 @@ invalidate its field). Warchest and Darlings ship **revealed** in 1.5.5
   `verify` job proved the toolchain on the PR; the Windows `release.yml` leg
   is proven by the next `v*` tag, so the first 1.8 tag is the remaining
   check. Record: [plan-node-24-upgrade.md](plan-node-24-upgrade.md).
-- **Anonymous telemetry + optional cloud accounts (investigation, 2026-08-28).**
+- **Anonymous telemetry (✅ SHIPPED in 1.8) + optional cloud accounts (DROPPED 2026-12-24, owner).**
+  There will be no cloud saves and no accounts, and no release slot is held for them. The rest of this entry is the record as written from 2026-08-28 to 2026-09-17.
   Two independent capabilities specced together in
   [plan-telemetry-and-accounts.md](plan-telemetry-and-accounts.md) because they
   share one privacy posture and one hard prohibition: they must never be
@@ -2129,8 +2127,8 @@ invalidate its field). Warchest and Darlings ship **revealed** in 1.5.5
   [plan-road-to-2.0.md](plan-road-to-2.0.md): 1.7 = Starborne, shipped
   2026-09-03; 1.8 = Drowned Deep + tap-cost activated abilities + anonymous
   telemetry, opened 2026-09-07 in [plan-1.8.md](plan-1.8.md); 1.9 = First
-  Dawn + accessibility + mobile; 2.0 = Core Set II + Story Mode; cloud saves
-  and UGC at 2.1; multiplayer cancelled. The text below is kept as the
+  Dawn + accessibility + mobile; 2.0 = Core Set II + Story Mode; UGC at 2.1;
+  multiplayer cancelled; cloud saves dropped 2026-12-24. The text below is kept as the
   2026-07-24 record, not as the plan.)_
   **1.7** = **Story Mode** + Expansion 8 (slate — candidate: themed to carry
   the story campaign) + **accessibility wave 1** (colorblind-safe

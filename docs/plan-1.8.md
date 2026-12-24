@@ -270,7 +270,7 @@ Small items 1.7.x left behind, with a recommended slot each:
 | Roadmap drift | the Planned ladder still says "1.8 = mobile overhaul + cloud sync"; 1.7.1 and 1.7.2 have no Recently-shipped block; dated 2026-08-25, review monthly | Docs sweep in wave 0 |
 
 Explicitly **not** in 1.8, per the spine: the mobile overhaul and accessibility
-(1.9), Story Mode (2.0), cloud accounts, UGC and replay coaching (2.1), the
+(1.9), Story Mode (2.0), cloud accounts (then 2.1, dropped 2026-12-24), UGC and replay coaching (2.1), the
 tribal E1/E2 engine tiers (unscheduled; a Large release carries little else),
 and multiplayer (cancelled).
 
@@ -362,4 +362,4 @@ Numbered so rulings can cite them. Recommendations are the first option.
 - No tap abilities on lands while the reserve rule stands.
 - No Sanity track and no double-faced cards (tabled in the slate for cause).
 - No mid-train sweep. No floors lowered.
-- No cloud accounts code, even though the spec is written; that is 2.1.
+- No cloud accounts code, even though the spec is written; that was 2.1 at the time, and was dropped on 2026-12-24.
