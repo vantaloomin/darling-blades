@@ -32,6 +32,7 @@ import {
   SACRIFICE_CHOOSER_CENTER_X,
   sacrificeCastChoices,
   type SacrificeCastInput,
+  unblockedDamage,
   targetArrowShaftEnd,
   targetRingTone,
 } from '../../src/ui/duelPresentation';
@@ -392,6 +393,28 @@ describe('Rage at the attack declaration', () => {
   it('does not call an all-Rage forced attack a skipped combat', () => {
     expect(forcedAttackNotice(0)).toMatch(/skipped/i);
     for (const count of [1, 2]) expect(forcedAttackNotice(count)).not.toMatch(/skip/i);
+  });
+});
+
+describe('the damage an attack would deal', () => {
+  const state = makeTestState({
+    battlefield: [
+      { iid: 1, cardId: 'bear', controller: 0, plusOneCounters: 2 },
+      { iid: 2, cardId: 'ds_bear', controller: 0 },
+      { iid: 3, cardId: 'bear', controller: 1 },
+    ],
+  });
+
+  it('is what the engine takes from the opponent when nothing blocks', () => {
+    // Marks count, and Twin Blades hits in both steps.
+    expect(unblockedDamage(state, TEST_DB, [1])).toBe(4);
+    expect(unblockedDamage(state, TEST_DB, [2])).toBe(4);
+    expect(unblockedDamage(state, TEST_DB, [1, 2])).toBe(8);
+    expect(state.combat, 'the forecast leaves the duel alone').toBeNull();
+  });
+
+  it('is 0 on a turn when combat damage is prevented', () => {
+    expect(unblockedDamage({ ...state, fogThisTurn: true }, TEST_DB, [1, 2])).toBe(0);
   });
 });
 

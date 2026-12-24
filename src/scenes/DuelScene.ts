@@ -223,6 +223,7 @@ import {
   type LandDropGuardInput,
   targetRingTone,
   toggleAttacker,
+  unblockedDamage,
 } from '../ui/duelPresentation';
 import { fitDuelModal } from '../ui/duelModal';
 import { duelButtonPairCenters, duelModalLayout } from '../ui/duelModalPresentation';
@@ -1801,7 +1802,7 @@ export class DuelScene extends Phaser.Scene {
       hasLegalBlocker,
       blockAssigned: this.blockAssignments.length > 0,
       isTouch: this.touch,
-      buttonLabel: this.phoneChrome?.primaryLabel() ?? this.hud.button.text.replace(/\s*[▶⏭]\s*/g, ' ').trim(),
+      buttonLabel: this.phoneChrome?.primaryLabel() ?? this.hud.button.text.split('\n')[0],
       moveOpen: this.phoneFocus !== null || this.phoneZone !== null,
       hasCastableRitual,
       hasCastableCharm,
@@ -7092,7 +7093,8 @@ export class DuelScene extends Phaser.Scene {
         : { kind: 'remove', onTap: () => this.onBattlefieldClick(iid) }));
       return {
         panel: {
-          kind: 'combat', heading: 'Your combat', face: null, forecast: null, rows,
+          kind: 'combat', heading: 'Your combat', face: null, rows,
+          forecast: declared.length > 0 ? { text: `${unblockedDamage(st, CARD_DB, declared)} damage if unblocked`, danger: false } : null,
           title: eligibleAttackers(st, CARD_DB, HUMAN).length > 0 ? 'Tap a creature to attack.' : 'Nothing can attack.',
         },
         foot: {
@@ -7754,9 +7756,20 @@ export class DuelScene extends Phaser.Scene {
         }
         break;
       }
-      case 'declareAttackers':
-        showButton(attackButtonLabel(attackDeclaration(this.selectedAttackers, this.rageAttackers())));
+      case 'declareAttackers': {
+        const declared = attackDeclaration(this.selectedAttackers, this.rageAttackers());
+        const label = attackButtonLabel(declared);
+        showButton(label);
+        if (declared.length === 0 || this.phone) break; // the phone's combat panel says the damage
+        const damage = `${unblockedDamage(this.duel.state, CARD_DB, declared)} damage`;
+        showButton(`${label}\n${damage}`);
+        if (this.hud.button.getWrappedText().length > 2) {
+          // At the largest text the circle holds the label alone; the board's combat line says the damage.
+          showButton(label);
+          this.combatPreviewText.setText(`⚔ ${damage} if unblocked`).setColor(theme.colors.body).setVisible(true);
+        }
         break;
+      }
       case 'declareBlockers': {
         if (this.blockAssignments.length > 0) {
           this.clearNoBlockArm();
