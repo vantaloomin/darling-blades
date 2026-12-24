@@ -610,7 +610,7 @@ export const UNREADABLE_SAVE_KEY = 'darlingblades.save.unreadable';
  */
 export type SaveLoadStatus = 'ok' | 'recovered' | 'newer' | 'unavailable' | 'backup-failed';
 
-type LoadResult = { data: SaveData; status: SaveLoadStatus; unbackedSave?: string };
+type LoadResult = { data: SaveData; status: SaveLoadStatus; unbackedSave?: string; firstLaunch?: boolean };
 
 /**
  * Single versioned JSON blob in localStorage; debounced writes. A missing save
@@ -624,6 +624,8 @@ export class SaveManager {
   readonly loadStatus: SaveLoadStatus;
   /** Available only when the original could not be safely set aside. */
   readonly unbackedSave: string | null;
+  /** No save was in the slot: this device's first launch, so defaults may still follow the device. */
+  readonly firstLaunch: boolean;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private writeFailure: 'none' | 'pending' | 'reported' = 'none';
   private writeFailureHandler: (() => void) | null = null;
@@ -648,6 +650,7 @@ export class SaveManager {
     this.data = loaded.data;
     this.loadStatus = loaded.status;
     this.unbackedSave = loaded.unbackedSave ?? null;
+    this.firstLaunch = loaded.firstLaunch ?? false;
   }
 
   /** Refuse every write until we know it is safe to replace the slot. */
@@ -662,7 +665,7 @@ export class SaveManager {
     } catch {
       return { data: freshSave(now), status: 'unavailable' };
     }
-    if (raw === null) return { data: freshSave(now), status: 'ok' };
+    if (raw === null) return { data: freshSave(now), status: 'ok', firstLaunch: true };
     let parsed: unknown;
     try {
       parsed = JSON.parse(raw);

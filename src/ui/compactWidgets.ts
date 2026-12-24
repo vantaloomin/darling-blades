@@ -9,7 +9,7 @@ import { sceneStage } from './SceneBackdrop';
 import { bindMenuScroll } from './menuScroll';
 import { createSearchInput, type SearchInputHandle } from './SearchInput';
 import { goldBadge, modalShell, panel, type GoldBadge, type ModalShell, type ModalShellOptions } from './themeWidgets';
-import { controlStrokeWidth, themedButtonColors, type ThemedButtonVariant } from './controlStyle';
+import { controlStrokeWidth, disabledButtonColors, themedButtonColors, type ThemedButtonVariant } from './controlStyle';
 import { colorInt, theme } from './theme';
 import { bakeUiIcon, uiIconSize, uiIconTinted, type UiIconName } from './uiIcons';
 import { splitIconLabel } from './iconLabel';
@@ -59,9 +59,15 @@ export interface CompactButton {
 const ICON_GAP = 10;
 const INLINE_GAP = 6;
 const ROW_INSET = 16;
+/** The least room a label keeps to the button's edge, and the least it may shrink to keep it. */
+const LABEL_INSET = 8;
+const MIN_LABEL_FIT = 0.7;
+/** A full-colour icon (the gold coin) on a disabled button. */
+const DISABLED_ICON_ALPHA = 0.6;
 
 export function compactButton(scene: Phaser.Scene, rect: Rect, text: string, opts: CompactButtonOptions): CompactButton {
   let variant = opts.variant ?? 'ghost';
+  let enabled = true;
   let colors = themedButtonColors(variant);
   const radius = opts.radius ?? theme.radius.control;
   const fontSize = opts.fontSize ?? theme.compactType.body;
@@ -101,18 +107,24 @@ export function compactButton(scene: Phaser.Scene, rect: Rect, text: string, opt
   const tintInline = (): void => {
     if (!inline) return;
     if (uiIconTinted(inline.name)) inline.image.setTint(colorInt(colors.fg));
-    else inline.image.clearTint();
+    else inline.image.clearTint().setAlpha(enabled ? 1 : DISABLED_ICON_ALPHA);
   };
   const inlineShown = (): boolean => inline?.image.visible ?? false;
   const place = (): void => {
     const inlineW = inlineShown() ? INLINE_GAP + inlineSize + INLINE_GAP + tail.width : 0;
     const contentW = (icon ? iconSize + (label.text ? ICON_GAP : 0) : 0) + label.width + inlineW;
-    const left = opts.align === 'left' ? opts.inset ?? ROW_INSET : Math.round((rect.width - contentW) / 2);
-    icon?.setX(left + iconSize / 2);
-    label.setX(left + (icon ? iconSize + ICON_GAP : 0));
+    // Words that outgrow the plate (the largest text) shrink to it rather than run past its edge.
+    const start = opts.align === 'left' ? opts.inset ?? ROW_INSET : LABEL_INSET;
+    const fit = Math.max(MIN_LABEL_FIT, Math.min(1, (rect.width - start - LABEL_INSET) / Math.max(1, contentW)));
+    for (const part of [label, tail]) part.setScale(fit);
+    icon?.setDisplaySize(iconSize * fit, iconSize * fit);
+    inline?.image.setDisplaySize(inlineSize * fit, inlineSize * fit);
+    const left = opts.align === 'left' ? start : Math.round((rect.width - contentW * fit) / 2);
+    icon?.setX(left + iconSize * fit / 2);
+    label.setX(left + (icon ? (iconSize + ICON_GAP) * fit : 0));
     if (inline && inlineShown()) {
-      inline.image.setX(label.x + label.width + INLINE_GAP + inlineSize / 2);
-      tail.setX(label.x + label.width + INLINE_GAP + inlineSize + INLINE_GAP);
+      inline.image.setX(label.x + label.displayWidth + (INLINE_GAP + inlineSize / 2) * fit);
+      tail.setX(label.x + label.displayWidth + (INLINE_GAP + inlineSize + INLINE_GAP) * fit);
     }
   };
   const inputZone = scene.add.zone(rect.width / 2, rect.height / 2, rect.width, rect.height)
@@ -122,10 +134,9 @@ export function compactButton(scene: Phaser.Scene, rect: Rect, text: string, opt
   place();
 
   let pointerState: PointerState = 'idle';
-  let enabled = true;
   const redraw = (): void => {
     if (!plate.scene) return;
-    // A faded (disabled) button shows no pointer state.
+    // A disabled button shows no pointer state.
     const state = enabled ? pointerState : 'idle';
     const hovered = state !== 'idle';
     plate.clear()
@@ -135,6 +146,17 @@ export function compactButton(scene: Phaser.Scene, rect: Rect, text: string, opt
     plate.lineStyle(controlStrokeWidth(hovered, variant), colorInt(hovered ? colors.hoverStroke : colors.stroke),
       hovered ? 1 : theme.alpha.chrome)
       .strokeRoundedRect(0, 0, rect.width, rect.height, radius);
+  };
+  // Disabled swaps the whole plate for the quiet one, whatever the variant: a
+  // faded gold button measured 2:1, and its words say what is still missing.
+  const recolour = (): void => {
+    colors = enabled ? themedButtonColors(variant) : disabledButtonColors();
+    label.setColor(colors.fg);
+    tail.setColor(colors.fg);
+    if (icon && opts.icon && uiIconTinted(opts.icon)) icon.setTint(colorInt(colors.fg));
+    else icon?.setAlpha(enabled ? 1 : DISABLED_ICON_ALPHA);
+    tintInline();
+    redraw();
   };
   bindTapButton(scene, inputZone, (pointer) => {
     if (enabled && !dragged(pointer)) opts.onTap(pointer);
@@ -148,7 +170,7 @@ export function compactButton(scene: Phaser.Scene, rect: Rect, text: string, opt
     container,
     inputZone,
     label,
-    labelRight: () => (inlineShown() ? tail.x + tail.width : label.x + label.width),
+    labelRight: () => (inlineShown() ? tail.x + tail.displayWidth : label.x + label.displayWidth),
     setLabel: (next) => {
       applyText(next);
       place();
@@ -156,18 +178,13 @@ export function compactButton(scene: Phaser.Scene, rect: Rect, text: string, opt
     setVariant: (next) => {
       if (next === variant) return;
       variant = next;
-      colors = themedButtonColors(variant);
-      label.setColor(colors.fg);
-      tail.setColor(colors.fg);
-      if (icon && opts.icon && uiIconTinted(opts.icon)) icon.setTint(colorInt(colors.fg));
-      tintInline();
-      redraw();
+      recolour();
     },
     setEnabled: (next) => {
-      enabled = next;
-      container.setAlpha(next ? 1 : 0.45);
       if (inputZone.input) inputZone.input.cursor = next ? 'pointer' : 'default';
-      redraw();
+      if (next === enabled) return;
+      enabled = next;
+      recolour();
     },
   };
 }

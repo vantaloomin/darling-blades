@@ -84,6 +84,17 @@ describe('SaveManager', () => {
     });
   });
 
+  it('knows a first launch from a returning or damaged save', () => {
+    const storage = fakeStorage();
+    const first = new SaveManager(storage);
+    expect(first.firstLaunch).toBe(true);
+    first.flush();
+    expect(new SaveManager(storage).firstLaunch).toBe(false);
+    const damaged = fakeStorage();
+    damaged.raw.set('darlingblades.save.v1', '{not json');
+    expect(new SaveManager(damaged).firstLaunch).toBe(false);
+  });
+
   it('recovers from corrupt data, keeping a copy of the unreadable blob', () => {
     const storage = fakeStorage();
     storage.raw.set('darlingblades.save.v1', '{not json');

@@ -45,6 +45,25 @@ describe('GestureRecognizer', () => {
     expect(rec.state).toBe('idle');
   });
 
+  it('taps on any release within slop when the control has no hold action', () => {
+    for (const held of [TAP_MAX_MS + 1, LONGPRESS_MS + 1, 5000]) {
+      const { rec, log } = make();
+      rec.down(1, 0, 0, 0, false);
+      expect(rec.deadline).toBeNull();
+      rec.timeout(held);
+      rec.up(1, 0, 0, held);
+      expect(log).toEqual(['pressStart', 'pressEnd', 'tap']);
+    }
+    // Dragging off still cancels it, and the next press is an ordinary one again.
+    const { rec, log } = make();
+    rec.down(1, 0, 0, 0, false);
+    rec.move(1, TAP_SLOP_PX + 1, 0, 10);
+    rec.up(1, TAP_SLOP_PX + 1, 0, 20);
+    rec.down(1, 0, 0, 1000);
+    rec.up(1, 0, 0, 1000 + TAP_MAX_MS + 1);
+    expect(log).toEqual(['pressStart', 'pressEnd', 'pressStart', 'pressEnd']);
+  });
+
   it('fires long-press via timeout at the deadline and consumes the release', () => {
     const { rec, log } = make();
     rec.down(1, 50, 50, 0);

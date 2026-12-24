@@ -90,6 +90,18 @@ const DISABLED_LABEL_ALPHA = 0.72;
 /** The close button's width on a phone: the touch floor. */
 const COMPACT_CLOSE = 44;
 
+/** The close mark every dialog wears: the drawn icon the phone sheets use, not a small "×". */
+export const CLOSE_LABEL = '{close}';
+
+/**
+ * Sit a close button's plate on its track's right edge, the edge the dialog's
+ * content and footer buttons share. The track is as wide as the hit floor, so
+ * a plate centred in it stops short of that edge.
+ */
+export function placeCloseButton(button: ThemedButton, track: Rect): void {
+  button.container.setPosition(track.x + track.width - button.getMeasuredSize().visual.width / 2, track.y + track.height / 2);
+}
+
 /** Rounded button chrome with an explicit Zone input target (never the container). */
 export function themedButton(
   scene: Phaser.Scene,
@@ -831,7 +843,7 @@ export function modalShell(scene: Phaser.Scene, opts: ModalShellOptions): ModalS
   let closeButton: ThemedButton | undefined;
   if (dismissal.showClose) {
     // A phone gets the mocks' square 44 px close (M-SettingsLegal, M-WhatIsSent).
-    closeButton = themedButton(scene, 0, 0, '×', {
+    closeButton = themedButton(scene, 0, 0, CLOSE_LABEL, {
       variant: 'ghost',
       size: stage.compact ? 'md' : 'sm',
       minWidth: stage.compact ? COMPACT_CLOSE : 30,
@@ -857,12 +869,7 @@ export function modalShell(scene: Phaser.Scene, opts: ModalShellOptions): ModalS
     closeHitHeight: closeSize.height,
     hasClose: closeButton !== undefined,
   });
-  if (closeButton) {
-    closeButton.container.setPosition(
-      layout.closeTrack.x + layout.closeTrack.width / 2,
-      layout.closeTrack.y + layout.closeTrack.height / 2,
-    );
-  }
+  if (closeButton) placeCloseButton(closeButton, layout.closeTrack);
   if (!usesCoordinator && dismissal.escToClose) scene.input.keyboard?.on('keydown-ESC', onEsc);
   if (opts.coordinator) {
     const registration: OverlayRegistration = {

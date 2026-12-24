@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { tapSlopWorldPx } from '../platform/renderScale';
 import { isRectContained, type Rect } from './layout';
-import { menuScrollOffset } from './menuText';
+import { menuScrollOffset, scrollKeyTarget } from './menuText';
 import { theme } from './theme';
 import { sceneHasOpenModal, type ModalShell, type ThemedButton } from './themeWidgets';
 
@@ -13,6 +13,29 @@ export interface MenuScrollHandle {
   maxScroll: number;
   /** Told the new offset whenever the player scrolls (drag or wheel). */
   onScroll: ((offset: number) => void) | null;
+}
+
+/** The live columns of each scene, so one key press scrolls one of them. */
+const COLUMNS = new WeakMap<Phaser.Scene, Set<KeyColumn>>();
+
+interface KeyColumn {
+  viewport: Rect;
+  unavailable(): boolean;
+  contains(p: Phaser.Input.Pointer): boolean;
+}
+
+/** The column a key scrolls: the one under the pointer, else the largest one on screen. */
+function keyColumn(scene: Phaser.Scene): KeyColumn | null {
+  const open = [...(COLUMNS.get(scene) ?? [])].filter((column) => !column.unavailable());
+  const area = (column: KeyColumn): number => column.viewport.width * column.viewport.height;
+  return open.find((column) => column.contains(scene.input.activePointer))
+    ?? open.reduce<KeyColumn | null>((best, column) => (best && area(best) >= area(column) ? best : column), null);
+}
+
+/** Keys typed into the search box or a code field belong to the field. */
+function typingInField(event: KeyboardEvent): boolean {
+  const target = event.target as { tagName?: string } | null;
+  return target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA';
 }
 
 /** A measured menu column. Its content uses world x and local y; no scaled input. */
@@ -71,15 +94,28 @@ export function bindMenuScroll(
     if (drag?.id === p.id && Math.abs(p.worldY - drag.y) > tapSlopWorldPx()) scrolled(drag.offset + drag.y - p.worldY);
   };
   const up = (p: Phaser.Input.Pointer): void => { if (drag?.id === p.id) drag = null; };
+  const column: KeyColumn = { viewport, unavailable, contains };
+  const columns = COLUMNS.get(scene) ?? new Set<KeyColumn>();
+  COLUMNS.set(scene, columns.add(column));
+  const key = (event: KeyboardEvent): void => {
+    if (event.altKey || event.ctrlKey || event.metaKey || typingInField(event) || keyColumn(scene) !== column) return;
+    const next = scrollKeyTarget(event.key, requested, maxScroll, viewport.height);
+    if (next === null) return;
+    event.preventDefault();
+    scrolled(next);
+  };
   let disposed = false;
   const cleanup = (): void => {
     if (disposed) return;
     disposed = true;
+    columns.delete(column);
+    scene.input.keyboard?.off('keydown', key);
     scene.input.off('wheel', wheel); scene.input.off('pointerdown', down); scene.input.off('pointermove', move);
     scene.input.off('pointerup', up); scene.input.off('pointerupoutside', up);
     scene.events.off(Phaser.Scenes.Events.SHUTDOWN, cleanup);
     mask.destroy(); thumb.destroy();
   };
+  scene.input.keyboard?.on('keydown', key);
   scene.input.on('wheel', wheel); scene.input.on('pointerdown', down); scene.input.on('pointermove', move);
   scene.input.on('pointerup', up); scene.input.on('pointerupoutside', up);
   content.once('destroy', cleanup);

@@ -6,6 +6,7 @@ import { applyBrowserOptOutDefault } from './meta/statsNotice';
 import { signals } from './net/signals';
 import { browserOptsOutOfTracking } from './net/signalsGate';
 import { showBlockingNotice } from './platform/blockingNotice';
+import { prefersReducedMotion } from './platform/clientProfile';
 import { applyDesktopWindowSize, isTauri } from './platform/desktopWindow';
 import { IS_DEV } from './platform/env';
 import { requestPersistentStorage } from './platform/persistentStorage';
@@ -226,6 +227,11 @@ installTextRasterGuards();
 // the controls' ship gates (src/ui/settingsPresentation.ts). A reset reloads
 // the page, so it comes back through here with the defaults.
 applySavedAccessibility(Services.save.data.settings, IS_DEV);
+
+// A device that asks for less motion starts there: a first launch opens at
+// "Fewer effects" instead of the full shakes and flashes. Only the starting
+// value follows the device; the Animations setting stays the player's.
+if (Services.save.firstLaunch && prefersReducedMotion()) Services.save.data.settings.animations = 'reduced';
 
 // Do Not Track and Global Privacy Control: a save that has never seen the
 // stats notice still holds the fresh default (sharing on), which src/meta

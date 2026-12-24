@@ -60,7 +60,7 @@ import {
 } from '../ui/statsPrivacyPresentation';
 import { colorInt, theme } from '../ui/theme';
 import { Toast } from '../ui/Toast';
-import { goldBadge, modalShell, panel, themedButton, type ThemedButton } from '../ui/themeWidgets';
+import { CLOSE_LABEL, goldBadge, modalShell, panel, placeCloseButton, themedButton, type ThemedButton } from '../ui/themeWidgets';
 import { unreadableSaveCopy } from '../ui/saveNoticeCopy';
 import { VERSION_LABEL } from '../version';
 
@@ -769,7 +769,7 @@ export class MainMenuScene extends Phaser.Scene {
     });
     // Corner dismiss: an explicit tap, so it acknowledges exactly like Later.
     // Pinned to the shell's top-right corner (shell is centered at 640x360).
-    const corner = themedButton(this, shell.tracks.closeTrack.x + shell.tracks.closeTrack.width / 2, shell.tracks.closeTrack.y + shell.tracks.closeTrack.height / 2, '×', {
+    const corner = themedButton(this, 0, 0, CLOSE_LABEL, {
       variant: 'ghost',
       size: 'sm',
       minWidth: 30,
@@ -778,6 +778,7 @@ export class MainMenuScene extends Phaser.Scene {
         shell.close();
       },
     });
+    placeCloseButton(corner, shell.tracks.closeTrack);
     content.add([fix.container, later.container, corner.container]);
   }
 

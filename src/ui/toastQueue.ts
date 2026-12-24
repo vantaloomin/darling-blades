@@ -1,4 +1,5 @@
 import type { SfxName } from '../audio/recipes';
+import { pressVerb } from '../platform/gestures';
 
 export interface ToastAction {
   scene: string;
@@ -68,7 +69,7 @@ export function collapseToastBatch(notices: readonly ToastNotice[]): ToastBatch 
     notice: summary ?? {
       title: `${notices.length} updates ready`,
       body: 'Several updates arrived together.',
-      detail: 'Tap to review.',
+      detail: `${pressVerb()} to review.`,
     },
   };
 }
