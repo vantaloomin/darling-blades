@@ -42,6 +42,8 @@ export const SHOP_COMPACT = {
   /** The sheets' inner padding, and the gap between their two columns. */
   sheetPad: 14,
   sheetGap: 16,
+  /** The deck preview's list: the least room a card's name keeps beside its owned mark; under it the mark takes a second line. */
+  previewNameMinW: 120,
 } as const;
 
 export interface PackStripItem {

@@ -33,7 +33,7 @@ import { BOOSTER_SKUS, packPriceForSku, type BoosterSku } from '../meta/boosterS
 import { packPoolSummary, type PackPoolSummary } from '../meta/packSummary';
 import { Services } from '../meta/services';
 import { checkpointAchievements } from '../meta/achievementCheckpoint';
-import { attachTouchGestures, bindTapButton, inflateHitArea } from '../platform/gestures';
+import { attachTouchGestures, bindTapButton, inflateHitArea, pressVerb } from '../platform/gestures';
 import { TAP_SLOP_PX } from '../platform/gestureCore';
 import { makeCardThumb } from '../ui/CardThumbCache';
 import { IS_DEV } from '../platform/env';
@@ -116,11 +116,11 @@ const WHEEL_STEP_COOLDOWN_MS = 250;
 const COLUMN_TEXT_INSET = 12;
 const COLUMN_TEXT_PAD_Y = 8;
 /**
- * A deck commit rebuilds the strip in place, so the bought card re-renders as
- * Clone Deck under the pointer. The second click of a double-click then landed
- * on that new button and cloned the deck the player had only meant to buy.
- * Any deck commit inside this window after another is dropped (the OS
- * double-click interval is 500 ms by default on Windows).
+ * A deck commit rebuilds the strip in place, so the bought card re-renders with
+ * Play (Clone Deck in the classic layout) under the pointer. The second click of
+ * a double-click then landed on that new button. Any press on it inside this
+ * window after a commit is dropped (the OS double-click interval is 500 ms by
+ * default on Windows).
  */
 const DECK_COMMIT_REPEAT_GUARD_MS = 500;
 
@@ -626,14 +626,15 @@ function deckPreviewModel(deck: DeckList | DarlingsPrecon): DeckPreviewModel {
 const copies = (n: number): string => `${n} ${n === 1 ? 'copy' : 'copies'}`;
 
 /** What buying a deck adds to the collection (previewDeckGrant mirrors the real grant, see Economy). */
-function deckGrantText(save: SaveData, deck: DeckList | DarlingsPrecon, owned: boolean): string {
+function deckGrantText(save: SaveData, deck: DeckList | DarlingsPrecon, owned: boolean, free = false): string {
   if (owned) return 'Adds no card copies: you already hold every card this deck runs.';
   const grant = previewDeckGrant(save, CARD_DB, deckProductCardIds(deck));
   if (grant.ownedCopies === 0) return `Adds ${copies(grant.grantedCopies)} to your collection. Basics are always free.`;
   const have = `You own ${grant.ownedCopies} of its ${grant.nonBasicCopies} cards.`;
+  const adds = free ? 'Claiming adds' : 'Buying adds';
   return grant.grantedCopies === grant.nonBasicCopies
-    ? `${have} Buying adds all ${grant.nonBasicCopies} again, on top of yours. Basics are always free.`
-    : `${have} Buying adds ${copies(grant.grantedCopies)}: a card you hold ${RULES.maxCopies} of gets no more. Basics are always free.`;
+    ? `${have} ${adds} all ${grant.nonBasicCopies} again, on top of yours. Basics are always free.`
+    : `${have} ${adds} ${copies(grant.grantedCopies)}: a card you hold ${RULES.maxCopies} of gets no more. Basics are always free.`;
 }
 
 /** The line above Buy when the player already holds some of a deck's cards; null when there is nothing to say. */
@@ -742,6 +743,8 @@ export class ShopScene extends Phaser.Scene {
   private deckStripSkus: DeckSku[] = [];
   /** Scene time of the last deck buy/claim/clone; see DECK_COMMIT_REPEAT_GUARD_MS. */
   private lastDeckCommitAt = Number.NEGATIVE_INFINITY;
+  /** The deck just claimed or bought, until another is chosen: the column says it is theirs and offers Play. */
+  private newDeckId: string | null = null;
   private deckStripArrows: { left: ThemedButton; right: ThemedButton } | null = null;
   private deckStripIndex = 0;
   private deckStripPointerId: number | null = null;
@@ -901,6 +904,7 @@ export class ShopScene extends Phaser.Scene {
     this.deckWheelAccum = 0;
     this.deckWheelLastStepAt = Number.NEGATIVE_INFINITY;
     this.lastDeckCommitAt = Number.NEGATIVE_INFINITY;
+    this.newDeckId = null;
     this.coordinator = new OverlayCoordinator();
     if (sceneStage(this).compact) {
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.onShutdown, this);
@@ -1983,6 +1987,7 @@ export class ShopScene extends Phaser.Scene {
       return false;
     }
     this.lastDeckCommitAt = this.time.now;
+    this.newDeckId = sku.deck.id;
     Sfx.play('coin');
     const achievementIds = this.checkpointAchievementUnlocks();
     Services.save.flush();
@@ -2018,10 +2023,8 @@ export class ShopScene extends Phaser.Scene {
     if (onSaved) onSaved(granted);
     else {
       queueToast({
-        title: granted ? 'Deck granted' : 'Deck cloned',
-        body: granted
-          ? `You already hold every card, so ${sku.deck.name} is in your deck library.`
-          : `${sku.deck.name} copy is in your deck library.`,
+        title: 'Deck saved',
+        body: granted ? `${sku.deck.name} is in Your Decks.` : `A copy of ${sku.deck.name} is in Your Decks.`,
       });
     }
     // The row re-renders as library-owned after a grant.
@@ -2743,7 +2746,9 @@ export class ShopScene extends Phaser.Scene {
     this.goldBadge = purse.badge;
     const tabsX = header.title.x + header.title.width + COMPACT.gap * 2;
     const tabsW = Math.max(0, Math.min(SHOP_COMPACT.tabsW, purse.left - COMPACT.gap * 2 - tabsX));
-    const tabs = compactSegments(this, { x: tabsX, y: shell.title.y, width: tabsW, height: COMPACT.touch }, ['Card Packs', 'Decks'],
+    // Centred on the bar, like Back and the gold beside them: the desktop's controls are shorter than the bar.
+    const tabsY = shell.title.y + (shell.title.height - COMPACT.touch) / 2;
+    const tabs = compactSegments(this, { x: tabsX, y: tabsY, width: tabsW, height: COMPACT.touch }, ['Card Packs', 'Decks'],
       this.tab === 'boosters' ? 0 : 1, (i) => this.setCompactTab(i === 0 ? 'boosters' : 'decks'));
     const skus = visibleBoosterSkus();
     // The drop rates open on their own pack, chosen in the column beside them.
@@ -3084,6 +3089,7 @@ export class ShopScene extends Phaser.Scene {
     const ui = this.compactUi;
     if (!ui || index < 0 || index >= this.compactDeckSkus().length || index === ui.deck) return;
     ui.deck = index;
+    this.newDeckId = null;
     this.drawCompactDeckSelection();
     this.renderCompactColumn();
   }
@@ -3239,7 +3245,7 @@ export class ShopScene extends Phaser.Scene {
     const pool = packPoolSummary(this.saveData, CARD_DB, packSetForSku(sku.sku));
     const rowLayer = this.add.container(0, 0);
     // Drop rates sits inside the text panel on the desktop, so it takes the text's inset.
-    const rowH = this.compactLinkRow(rowLayer, ink.x, 0, ink.width, 'info', 'Drop rates', `${pool.ownedDistinct}/${pool.poolSize} Owned`,
+    const rowH = this.compactLinkRow(rowLayer, ink.x, 0, ink.width, 'info', 'Drop rates', `${pool.ownedDistinct}/${pool.poolSize} owned`,
       ui.sheetKind === 'odds', () => {
         if (ui.sheetKind === 'odds') this.closeCompactSheet();
         else this.openCompactOdds(sku.sku);
@@ -3305,6 +3311,7 @@ export class ShopScene extends Phaser.Scene {
         if (!key || key === this.deckTab) return;
         this.deckTab = key;
         ui.deck = this.compactDeckDefault();
+        this.newDeckId = null;
         this.renderCompactMain(true);
         this.renderCompactColumn();
       });
@@ -3346,19 +3353,15 @@ export class ShopScene extends Phaser.Scene {
       fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.body, wordWrap: { width: ink.width }, lineSpacing: 2,
     });
     const note = owned
-      ? this.compactNote(ink.x, 0, ink.width, 'check', save.decks.some((d) => d.id === deck.id)
-        ? 'Owned. Clone Deck saves a fresh copy of the original list.'
-        : 'You hold every card in it. Clone Deck adds it to your library, free.', theme.colors.success)
+      ? this.compactNote(ink.x, 0, ink.width, 'check', this.ownedDeckText(deck), theme.colors.success)
       : freeClaim
-        ? this.compactNote(ink.x, 0, ink.width, 'star', isDarlingsPrecon(deck)
-          ? `Your one free Darling deck. The other Darling decks cost ${formatGold(ECONOMY.darlingsPreconPrice)}.`
-          : `Your one free starter. The other starters cost ${formatGold(ECONOMY.starterDeckPrice)} once you claim it.`, theme.colors.gold)
+        ? this.compactNote(ink.x, 0, ink.width, 'star', this.freeDeckText(deck), theme.colors.gold)
         : !affordable
           ? this.compactNote(ink.x, 0, ink.width, 'info', `You need ${formatGold(price - save.gold)} more to buy this deck.`, theme.colors.danger)
           : null;
-    // What the player already holds of it, said before the Buy rather than only inside the preview.
-    const overlapText = owned ? null : deckOverlapText(save, deck);
-    const overlap = overlapText ? this.compactNote(ink.x, 0, ink.width, 'cards', overlapText, theme.colors.body) : null;
+    // What the player already holds of it, said before the Buy rather than only inside the preview. A free claim costs nothing to repeat.
+    const overlapText = owned || freeClaim ? null : deckOverlapText(save, deck);
+    let overlap = overlapText ? this.compactNote(ink.x, 0, ink.width, 'cards', overlapText, theme.colors.body) : null;
     const room = rowY - COMPACT.gap - top - padY;
     const gap = 4;
     const heights = (): number => name.height + gap + identity.height + (archetype.visible && archetype.text ? gap + archetype.height : 0)
@@ -3366,6 +3369,19 @@ export class ShopScene extends Phaser.Scene {
     // How it plays gives way first, then the archetype; the preview has both in full.
     this.trimToHeight(plays, room - heights() - gap);
     if (!plays.visible || !plays.text) this.trimToHeight(archetype, room - (heights() - (archetype.visible ? gap + archetype.height : 0)) - gap);
+    // On the shortest phone at the largest text the owned count goes too, then the size line (both are in the
+    // preview), then the note shrinks and ends early: nothing may run under Preview deck.
+    if (overlap && heights() > room) {
+      for (const object of overlap.objects) object.destroy();
+      overlap = null;
+    }
+    if (note && heights() > room) {
+      for (const object of identity.objects.splice(0)) object.destroy();
+      identity.height = 0;
+      note.height = note.body.setFontSize(type.label).height;
+      this.trimToHeight(note.body, note.height - (heights() - room));
+      note.height = note.body.height;
+    }
     let y = name.y + name.height + gap;
     for (const object of identity.objects) (object as Phaser.GameObjects.Image).y += y;
     y += identity.height;
@@ -3413,11 +3429,31 @@ export class ShopScene extends Phaser.Scene {
     return { objects: [...pips, label], height: h };
   }
 
-  /** A deck's one action: Clone Deck when owned, Claim free when it is the free one, else Buy. */
+  /** What an owned deck's column says: a deck just claimed or bought is theirs, any other can be copied. */
+  private ownedDeckText(deck: DeckList | DarlingsPrecon): string {
+    if (this.newDeckId === deck.id) return `${deck.name} is yours.`;
+    const saved = this.saveData.decks.some((d) => d.id === deck.id);
+    return `${saved ? 'Owned.' : 'You own every card in it.'} Save a copy to Your Decks for free.`;
+  }
+
+  private freeDeckText(deck: DeckList | DarlingsPrecon): string {
+    return isDarlingsPrecon(deck)
+      ? `Free. Other Darling decks cost ${formatGold(ECONOMY.darlingsPreconPrice)} after this.`
+      : `Free. Other starters cost ${formatGold(ECONOMY.starterDeckPrice)} after this.`;
+  }
+
+  /** A deck's one action: Claim free when it is the free one, Buy, Play once it is theirs, or a plain Save a copy when it already was. */
   private compactDeckAction(rect: Rect, sku: DeckSku, owned: boolean, freeClaim: boolean, affordable: boolean, onCloned?: (granted: boolean) => void): CompactButton {
-    if (owned) {
-      return compactButton(this, rect, 'Clone Deck', { variant: 'primary', icon: 'copy', onTap: () => this.onCloneDeck(sku, onCloned) });
+    if (owned && this.newDeckId === sku.deck.id) {
+      return compactButton(this, rect, 'Play', {
+        variant: 'primary',
+        onTap: () => {
+          // Play stands where Claim free or Buy was, so a double-click's second press must not leave the Shop.
+          if (!this.deckCommitTooSoon()) this.scene.start('Play');
+        },
+      });
     }
+    if (owned) return compactButton(this, rect, 'Save a copy', { icon: 'copy', onTap: () => this.onCloneDeck(sku, onCloned) });
     const button = compactButton(this, rect, freeClaim ? 'Claim free' : `Buy · ${goldPrice(sku.price)}`, {
       variant: 'primary',
       ...(freeClaim ? { icon: 'star' as const } : {}),
@@ -3601,7 +3637,7 @@ export class ShopScene extends Phaser.Scene {
     const stats = this.add.container(0, left.y);
     container.add(stats);
     let y = 0;
-    const signature = this.add.text(left.x, y, model.darlingEntry ? 'YOUR DARLING · TAP TO INSPECT' : 'SIGNATURE CARDS · TAP TO INSPECT', {
+    const signature = this.add.text(left.x, y, `${model.darlingEntry ? 'YOUR DARLING' : 'SIGNATURE CARDS'} · ${pressVerb().toUpperCase()} TO INSPECT`, {
       ...sectionStyle, wordWrap: { width: left.width - S.thumbLane },
     });
     stats.add(signature);
@@ -3716,14 +3752,21 @@ export class ShopScene extends Phaser.Scene {
       const own = this.add.text(right.x + rowW - 4 - Math.max(mv.width, type.body) - 10, 0, previewOwnedMark(save, entry, previewOwned), {
         fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.success,
       }).setOrigin(1, 0);
+      // A phone's row is too narrow for the owned mark beside the name: it goes under it, so no word is broken.
+      const ownUnder = own.text !== '' && own.x - own.width - 8 - nameX < SHOP_COMPACT.previewNameMinW;
       const name = this.add.text(nameX, 0, entry.d.name, {
         fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, fontStyle: theme.weight.w600,
         color: entry === model.darlingEntry ? theme.colors.gold : theme.colors.heading,
         // Advanced wrap breaks a hyphenated name too long for its line rather than running it into the cost.
-        wordWrap: { width: Math.max(0, (own.text ? own.x - own.width : right.x + rowW - 4 - mv.width) - 8 - nameX), useAdvancedWrap: true },
+        wordWrap: { width: Math.max(0, (own.text && !ownUnder ? own.x - own.width : right.x + rowW - 4 - mv.width) - 8 - nameX), useAdvancedWrap: true },
       });
-      const h = Math.max(COMPACT.touch, name.height + 10);
+      const underH = ownUnder ? own.height : 0;
+      const h = Math.max(COMPACT.touch, name.height + underH + 10);
       for (const t of [count, name, own, mv]) t.setY(ly + (h - t.height) / 2);
+      if (ownUnder) {
+        name.y -= underH / 2;
+        own.setOrigin(0, 0).setPosition(nameX, name.y + name.height);
+      }
       this.addDeckPortrait(entry.d.id, right.x + art / 2, ly + h / 2, art, art, list);
       list.add([count, name, own, mv, this.add.graphics().lineStyle(1, theme.graphics.panelStroke, theme.alpha.chrome)
         .lineBetween(right.x, ly + h + 2, right.x + rowW, ly + h + 2)]);
@@ -3769,7 +3812,7 @@ export class ShopScene extends Phaser.Scene {
       fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, fontStyle: theme.weight.w700, color: theme.colors.muted, letterSpacing: 1,
     });
     y += heading.height + 4;
-    const grant = this.add.text(ink.x, y, deckGrantText(save, deck, owned), {
+    const grant = this.add.text(ink.x, y, deckGrantText(save, deck, owned, freeClaim), {
       fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.body, wordWrap: { width: ink.width - SHOP_COMPACT.thumbLane }, lineSpacing: 2,
     });
     y += grant.height + 12;
@@ -3784,15 +3827,16 @@ export class ShopScene extends Phaser.Scene {
       y += t.height + 4;
       return t;
     };
+    const savedText = (granted: boolean, saved: number): string => (granted ? `Saved. ${deck.name} is in Your Decks.`
+      : saved === 1 ? `Saved. A copy of ${deck.name} is in Your Decks.` : `Saved. ${saved} copies of ${deck.name} are in Your Decks.`);
     let decision: Phaser.GameObjects.Text;
     if (owned) {
-      decision = line(save.decks.some((d) => d.id === deck.id)
-        ? 'Owned. Clone Deck saves a fresh copy of the original list.'
-        : 'You hold every card in it. Clone Deck adds it to your library, free.', theme.colors.success);
+      // The saved line takes this one's place, so the panel keeps room for the taller of the two.
+      decision = line(savedText(false, 2), theme.colors.success);
+      const savedH = decision.height;
+      y += Math.max(0, decision.setText(this.ownedDeckText(deck)).height - savedH);
     } else if (freeClaim) {
-      decision = line(isDarlingsPrecon(deck)
-        ? `Your one free Darling deck. The other Darling decks cost ${formatGold(ECONOMY.darlingsPreconPrice)}.`
-        : `Your one free starter. The other starters cost ${formatGold(ECONOMY.starterDeckPrice)} once you claim it.`, theme.colors.gold);
+      decision = line(this.freeDeckText(deck), theme.colors.gold);
     } else if (affordable) {
       line(`Price ${formatGold(price)}`, theme.colors.heading);
       decision = line(`Balance ${formatGold(save.gold)} → ${formatGold(save.gold - price)} after`, theme.colors.body);
@@ -3805,15 +3849,13 @@ export class ShopScene extends Phaser.Scene {
     this.addColumnTextPanel(layer, col.y, col.y + Math.min(contentH, view.height));
     if (contentH > view.height) bindMenuScroll(this, block, view, contentH, () => this.inspect !== null, [], 0);
 
-    // Clone Deck keeps the preview open, so its line is the feedback and counts the copies.
+    // Save a copy keeps the preview open, so its line is the feedback and counts the copies.
     let copiesSaved = 0;
     const action = this.compactDeckAction({ x: col.x + closeW + COMPACT.gap, y: footY, width: col.width - closeW - COMPACT.gap, height: COMPACT.touch },
       sku, owned, freeClaim, affordable, (granted) => {
         if (!decision.active) return;
         if (!granted) copiesSaved++;
-        decision.setColor(theme.colors.success).setText(granted
-          ? `Saved. ${deck.name} is in your deck library.`
-          : copiesSaved === 1 ? `Saved. A copy of ${deck.name} is in your deck library.` : `Saved. ${copiesSaved} copies of ${deck.name} are in your deck library.`);
+        decision.setColor(theme.colors.success).setText(savedText(granted, copiesSaved));
       });
     layer.add(action.container);
     ui.columnZones.push(action.inputZone);

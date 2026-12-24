@@ -35,7 +35,7 @@ import type { SaveData } from '../meta/SaveManager';
 import { checkpointAchievements } from '../meta/achievementCheckpoint';
 import { PLAIN_VARIANT, TIER_LABEL, variantKey, type CardVariant } from '../meta/variants';
 import { finishOdds, formatOdds } from '../meta/pullOdds';
-import { bindTapButton, isTouchDevice } from '../platform/gestures';
+import { bindTapButton, isTouchDevice, pressVerb } from '../platform/gestures';
 import {
   collectionSetOptions,
   FilterBar,
@@ -2215,7 +2215,7 @@ export class CollectionScene extends Phaser.Scene {
     const cost = craftable ? craftCost(CARD_DB, d.id) : 0;
     const excess = owned > 0 ? shardableCount(save, d.id) : 0;
     const shardGain = excess > 0 ? shardGold(save, CARD_DB, d.id) : 0;
-    const heroLabels = ['Set default hero', 'Default hero (tap to clear)'];
+    const heroLabels = ['Set default hero', `Default hero (${pressVerb().toLowerCase()} to clear)`];
     const shardLabels = [`Hold to shard ×${excess} extra (+${formatGold(shardGain)})`, `Hold to release (+${formatGold(shardGain)})`];
     const craftLabel = `Craft (-${formatGold(cost)})`;
     const actions: { kind: 'hero' | 'shard' | 'craft'; height: number }[] = [];

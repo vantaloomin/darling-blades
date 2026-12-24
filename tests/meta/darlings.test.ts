@@ -157,17 +157,17 @@ describe('Darlings format helpers', () => {
   it('requires exactly 79 spell cards at both boundaries', () => {
     const save = legalSave();
     expect(messages(validateDarlingsDeck(DB, save, legalDeck().slice(0, DARLINGS_DECK_SIZE - 1), DARLING, reserve()))).toContain(
-      `Reserve-format decks need exactly ${DARLINGS_DECK_SIZE} cards (currently ${DARLINGS_DECK_SIZE - 1})`,
+      `This deck needs exactly ${DARLINGS_DECK_SIZE} cards. It has ${DARLINGS_DECK_SIZE - 1}.`,
     );
     expect(
       messages(validateDarlingsDeck(DB, save, [...legalDeck(), GREEN_CARD], DARLING, reserve())),
-    ).toContain(`Reserve-format decks need exactly ${DARLINGS_DECK_SIZE} cards (currently ${DARLINGS_DECK_SIZE + 1})`);
+    ).toContain(`This deck needs exactly ${DARLINGS_DECK_SIZE} cards. It has ${DARLINGS_DECK_SIZE + 1}.`);
   });
 
   it('rejects a land in the 79-card spell deck', () => {
     const cards = [...legalDeck().slice(0, DARLINGS_DECK_SIZE - 1), BASIC];
     expect(messages(validateDarlingsDeck(DB, legalSave(), cards, DARLING, reserve()))).toContain(
-      'Decks in this format hold no lands; build your Warchest instead',
+      'Lands go in your Warchest, not in your deck.',
     );
   });
 

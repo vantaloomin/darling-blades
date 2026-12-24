@@ -17,6 +17,7 @@ export const LAND_RESERVE_SIZE = 10;
 export const MAX_DUAL_LANDS = 5;
 
 const COLOR_ORDER: readonly Color[] = ['W', 'U', 'B', 'R', 'G'];
+const COLOR_WORDS: Record<Color, string> = { W: 'White', U: 'Blue', B: 'Black', R: 'Red', G: 'Green' };
 
 /** Parameters used only by explicit Warchest tuning callers. */
 export interface WarchestDeckValidationOptions {
@@ -72,6 +73,14 @@ function costColors(card: CardDef): Color[] {
   return COLOR_ORDER.filter((color) => (card.cost?.pips[color] ?? 0) > 0);
 }
 
+/** "Fire Attack needs Red mana, but your Warchest has no Red land." */
+function missingColorsMessage(name: string, colors: readonly Color[]): string {
+  const words = colors.map((color) => COLOR_WORDS[color]);
+  const list = (joiner: string): string =>
+    words.length < 2 ? words[0] : `${words.slice(0, -1).join(', ')} ${joiner} ${words[words.length - 1]}`;
+  return `${name} needs ${list('and')} mana, but your Warchest has no ${list('or')} land.`;
+}
+
 /** Validate the shared 10-card Warchest Reserves contract. */
 export function validateLandReserve(
   db: CardDb,
@@ -83,7 +92,7 @@ export function validateLandReserve(
   if (landReserve.length !== LAND_RESERVE_SIZE) {
     issues.push({
       kind: 'error',
-      message: `Warchest Reserves need exactly ${LAND_RESERVE_SIZE} lands (currently ${landReserve.length})`,
+      message: `Your Warchest needs exactly ${LAND_RESERVE_SIZE} lands. It has ${landReserve.length}.`,
     });
   }
 
@@ -111,13 +120,13 @@ export function validateLandReserve(
     if (count > RULES.maxCopies) {
       issues.push({
         kind: 'error',
-        message: `${card.name}: ${count} copies in Warchest Reserves (max ${RULES.maxCopies})`,
+        message: `Your Warchest has ${count} copies of ${card.name}. The limit is ${RULES.maxCopies}.`,
       });
     }
     if (count > ownedCount(save, id)) {
       issues.push({
         kind: 'error',
-        message: `${card.name}: ${count} in Warchest Reserves but only ${ownedCount(save, id)} owned`,
+        message: `Your Warchest has ${count} ${count === 1 ? 'copy' : 'copies'} of ${card.name}, but you own ${ownedCount(save, id)}.`,
       });
     }
   }
@@ -125,7 +134,7 @@ export function validateLandReserve(
   if (duals > MAX_DUAL_LANDS) {
     issues.push({
       kind: 'error',
-      message: `Warchest Reserves may contain at most ${MAX_DUAL_LANDS} dual lands (currently ${duals})`,
+      message: `Your Warchest can hold ${MAX_DUAL_LANDS} dual lands at most. It has ${duals}.`,
     });
   }
 
@@ -134,7 +143,7 @@ export function validateLandReserve(
     if (reserveColors.length > options.maxReserveColors) {
       issues.push({
         kind: 'error',
-        message: `Warchest Reserves may contain at most ${options.maxReserveColors} colors (currently ${reserveColors.length})`,
+        message: `Your Warchest can hold ${options.maxReserveColors} colors at most. It has ${reserveColors.length}.`,
       });
     }
 
@@ -155,7 +164,7 @@ export function validateLandReserve(
         if (missing.length > 0) {
           issues.push({
             kind: 'error',
-            message: `${card.name} has cost colors absent from its Warchest Reserves: ${missing.join('/')}`,
+            message: missingColorsMessage(card.name, missing),
           });
         }
       }
@@ -174,13 +183,13 @@ export function validateWarchestDeckShape(
   if (cards.length !== deckSize) {
     issues.push({
       kind: 'error',
-      message: `Reserve-format decks need exactly ${deckSize} cards (currently ${cards.length})`,
+      message: `This deck needs exactly ${deckSize} cards. It has ${cards.length}.`,
     });
   }
   if (cards.some((id) => db[id]?.types.includes('land'))) {
     issues.push({
       kind: 'error',
-      message: 'Decks in this format hold no lands; build your Warchest instead',
+      message: 'Lands go in your Warchest, not in your deck.',
     });
   }
   return issues;

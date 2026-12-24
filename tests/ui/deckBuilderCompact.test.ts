@@ -141,15 +141,19 @@ describe('the compact Deck Builder (mocks D-Cards, D-Cards130, D-Warchest, D-Dec
     }
   });
 
-  it('lays Your Decks out inside the content: the face, its actions and the list never collide', () => {
+  it('lays Your Decks out inside the content: the face, its actions and the list never collide, and Delete keeps clear', () => {
     for (const { name, m } of landscape) {
       for (const largeText of [false, true]) {
-        const L = decksScreen(m.content, largeText);
-        const all = [L.face, ...L.actions, L.list, L.newDeck, L.use];
-        all.forEach((r) => expect(inside(r, m.content), name).toBe(true));
-        disjoint(all, name);
-        expect(L.face.width / L.face.height).toBeCloseTo(1 / 1.4, 1);
-        L.actions.forEach((a) => expect(a.height).toBe(COMPACT.touch));
+        for (const statsH of [0, 110]) {
+          const L = decksScreen(m.content, largeText, statsH);
+          const all = [L.face, ...(L.stats ? [L.stats] : []), L.remove, ...L.actions, L.list, L.newDeck, L.use];
+          all.forEach((r) => expect(inside(r, m.content), name).toBe(true));
+          disjoint(all, name);
+          expect(L.face.width / L.face.height).toBeCloseTo(1 / 1.4, 1);
+          [L.remove, ...L.actions].forEach((a) => expect(a.height).toBe(COMPACT.touch));
+          // A destructive action has 24 design px of clear space around it.
+          L.actions.forEach((a) => expect(a.x - (L.remove.x + L.remove.width), name).toBeGreaterThanOrEqual(24));
+        }
       }
     }
   });
