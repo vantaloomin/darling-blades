@@ -334,25 +334,56 @@ export function coverFitImage(image: Phaser.GameObjects.Image, rect: Rect, biasU
   image.setPosition(cx - (cropX + cropW / 2 - image.width / 2) * scale, cy - (cropY + cropH / 2 - image.height / 2) * scale);
 }
 
+const SCRIM_KEY = 'compact-scrim';
+
 /**
  * A scrim over the lower part of a tile, from `from` (a share of its height)
- * down, so text reads over any art. Stepped bands rather than a gradient
- * fill, which not every renderer draws.
+ * down, so text reads over any art. One baked fade, stretched to fit: bands
+ * drawn one under the other fell between a phone's pixels and showed as lines
+ * across the art.
  */
-export function compactScrim(scene: Phaser.Scene, rect: Rect, from = 0.4, alpha = 0.94): Phaser.GameObjects.Graphics {
-  const scrim = scene.add.graphics();
-  const top = rect.y + rect.height * from;
-  const bottom = rect.y + rect.height;
-  const bands = 24;
-  const bandH = (bottom - top) / bands;
-  // Whole-pixel edges that meet exactly: an overlapping row draws twice as
-  // dark and reads as a line across the art.
-  const edge = (i: number): number => (i === bands ? bottom : Math.round(top + i * bandH));
-  for (let i = 0; i < bands; i++) {
-    scrim.fillStyle(theme.graphics.panelFill, Math.min(alpha, ((i + 1) / bands) * 1.1));
-    scrim.fillRect(rect.x, edge(i), rect.width, edge(i + 1) - edge(i));
+export function compactScrim(scene: Phaser.Scene, rect: Rect, from = 0.4, alpha = 0.94): Phaser.GameObjects.Image {
+  if (!scene.textures.exists(SCRIM_KEY)) {
+    // Not a power of two: those textures wrap, and the fade's dark foot bled into its clear top row.
+    const size = 250;
+    const texture = scene.textures.createCanvas(SCRIM_KEY, 5, size);
+    if (texture) {
+      const fade = texture.context.createLinearGradient(0, 0, 0, size);
+      fade.addColorStop(0, 'rgba(255, 255, 255, 0)');
+      fade.addColorStop(0.86, 'rgba(255, 255, 255, 1)');
+      texture.context.fillStyle = fade;
+      texture.context.fillRect(0, 0, 5, size);
+      texture.refresh();
+    }
   }
-  return scrim;
+  const height = rect.height * (1 - from);
+  return scene.add.image(rect.x, rect.y + rect.height - height, SCRIM_KEY).setOrigin(0)
+    .setDisplaySize(rect.width, height).setTint(theme.graphics.panelFill).setAlpha(alpha);
+}
+
+/** A gold-bordered tag with its top-left at (x, y): the newest pack's "New", a tile's "Start here". */
+export function compactChip(scene: Phaser.Scene, x: number, y: number, label: string, color: string = theme.colors.gold): Phaser.GameObjects.Container {
+  const text = scene.add.text(10, 3, label, {
+    fontFamily: theme.fonts.ui, fontSize: `${theme.compactType.label}px`, fontStyle: theme.weight.w700, color,
+  });
+  const w = text.width + 20;
+  const h = text.height + 6;
+  const plate = scene.add.graphics()
+    .fillStyle(theme.graphics.rowFillActive, 0.94).fillRoundedRect(0, 0, w, h, h / 2)
+    .lineStyle(theme.control.borderWidth, colorInt(color), 1).strokeRoundedRect(0, 0, w, h, h / 2);
+  return scene.add.container(x, y, [plate, text]).setSize(w, h);
+}
+
+/** The chosen one of a set of tiles: a gold outline and a check on its corner. */
+export function drawChosenTile(outline: Phaser.GameObjects.Graphics, rect: Rect): void {
+  const r = 11;
+  const cx = rect.x + rect.width - r - 8;
+  const cy = rect.y + r + 8;
+  outline
+    .lineStyle(3, colorInt(theme.colors.gold), 1).strokeRoundedRect(rect.x, rect.y, rect.width, rect.height, theme.radius.panel)
+    .fillStyle(colorInt(theme.colors.gold), 1).fillCircle(cx, cy, r)
+    .lineStyle(2.5, colorInt(theme.colors.onGold), 1).beginPath()
+    .moveTo(cx - 5, cy).lineTo(cx - 1.5, cy + 3.5).lineTo(cx + 5, cy - 4).strokePath();
 }
 
 /**

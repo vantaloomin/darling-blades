@@ -1,14 +1,13 @@
 /**
- * The Limited hub's compact composition, Phaser-free (mocks S-Limited-Hub,
- * S-Limited-Run, S-Limited-Retire; docs/plan-mobile-overhaul.md, wave 4).
+ * The Draft page's compact composition, Phaser-free
+ * (docs/plan-mobile-overhaul.md, wave 4).
  *
- * The main pane: the format's one-paragraph rules, the active run's panel (the
- * next rival's portrait beside its status while matches are being played),
- * and the draft records, scrolling, under them. The command column: New Run
- * with the Premium Draft entry as a card and Free Draft as the gold foot; with
- * a run active both entries are shown off, the foot is Continue, and Retire run
- * sits over it on its own row. One composition serves the phone and the desktop: sizes are
- * compact design px inside the content box.
+ * Two art tiles, Free and Premium, over a strip of finished drafts once there
+ * are some. The column says how the chosen draft works over its gold button.
+ * With a draft in progress its own tile says where it stands, the column marks
+ * the steps done, and Retire run sits over the gold Continue. One composition
+ * serves the phone and the desktop: sizes are compact design px inside the
+ * content box.
  */
 
 import { COMPACT, compactShell, type CompactShell } from './compactLayout';
@@ -17,27 +16,24 @@ import { GAP_FLOORS, type Rect } from './layout';
 export const LIMITED_COMPACT = {
   /** A panel's inner inset. */
   pad: 12,
-  /** The run panel's portrait: width over height (the mock's 100 x 128). */
-  portraitAspect: 100 / 128,
-  portraitH: 128,
-  /** A record row and the gap under it. */
-  get rowH(): number { return COMPACT.touch; },
+  /** Between the two tiles, and between them and the records strip. */
+  tileGap: 12,
+  /** A tile's words, in from its sides and foot. */
+  tilePad: 14,
+  /** Between two rows of records. */
   rowGap: 4,
+  /** At most this many finished drafts to a row. */
+  recordMaxColumns: 4,
 } as const;
 
-export interface LimitedHubLayout {
+export interface DraftHubLayout {
   shell: CompactShell;
-  /** The rules paragraph's box, at its measured height. */
-  intro: Rect;
-  /** The active run's panel. */
-  run: Rect;
-  /** The run panel's portrait (inside `run`), or null with no rival to show. */
-  portrait: Rect | null;
-  /** Where the run panel's text starts and how wide it may run. */
-  runText: Rect;
-  /** The records panel, under the run panel to the pane's foot. */
-  records: Rect;
-  /** The command column. */
+  /** Free, then Premium. */
+  tiles: [Rect, Rect];
+  /** The finished drafts under the tiles, or null while there are none (or no room for a row of them). */
+  records: Rect | null;
+  /** The strip has room for its heading and panel; without them it is a bare row. */
+  recordsTitled: boolean;
   column: Rect;
   /** The column's foot: the screen's one gold action. */
   foot: Rect;
@@ -45,31 +41,39 @@ export interface LimitedHubLayout {
   retire: Rect;
 }
 
+/** The records strip's measured heights: with its heading, and as a bare row. */
+export interface DraftRecordHeights { titled: number; bare: number }
+
 /**
- * `introH` is the rules paragraph's measured height and `runTextH` the run
- * panel's measured text stack; `portrait` asks for the rival's portrait, which
- * sets the panel's floor.
+ * `tileWordsH` is what a tile needs to keep its tag and its words apart, and
+ * `records` the strip's heights, null while no draft is finished. The strip
+ * drops its heading, then goes, before it squeezes the tiles' words.
  */
-export function limitedHubLayout(content: Rect, introH: number, runTextH: number, portrait: boolean): LimitedHubLayout {
-  const L = LIMITED_COMPACT;
+export function draftHubLayout(content: Rect, tileWordsH: number, records: DraftRecordHeights | null): DraftHubLayout {
   const shell = compactShell(content, { back: true });
   const main = shell.main;
   const column = shell.column ?? { x: main.x + main.width, y: main.y, width: 0, height: main.height };
-  const intro = { x: main.x, y: main.y, width: main.width, height: introH };
-  const runTop = intro.y + introH + COMPACT.gap;
-  // The run panel never takes more than half of what is left, so the records keep room to show.
-  const room = main.y + main.height - runTop;
-  const portraitH = portrait ? Math.min(L.portraitH, Math.floor(room / 2) - 2 * L.pad) : 0;
-  const runH = Math.min(Math.max(runTextH, portraitH) + 2 * L.pad, Math.floor(room / 2));
-  const run = { x: main.x, y: runTop, width: main.width, height: runH };
-  const pic = portrait && portraitH > 0
-    ? { x: run.x + L.pad, y: run.y + L.pad, width: Math.round(portraitH * L.portraitAspect), height: portraitH }
-    : null;
-  const textX = pic ? pic.x + pic.width + L.pad : run.x + L.pad;
-  const runText = { x: textX, y: run.y + L.pad, width: Math.max(0, run.x + run.width - L.pad - textX), height: runH - 2 * L.pad };
-  const recordsTop = run.y + runH + COMPACT.gap;
-  const records = { x: main.x, y: recordsTop, width: main.width, height: Math.max(0, main.y + main.height - recordsTop) };
+  const gap = LIMITED_COMPACT.tileGap;
+  const room = main.height - gap - tileWordsH;
+  const recordsTitled = records !== null && records.titled <= room;
+  const recordsH = records === null ? 0 : recordsTitled ? records.titled : records.bare <= room ? records.bare : 0;
+  const tileH = main.height - (recordsH > 0 ? recordsH + gap : 0);
+  const tileW = Math.floor((main.width - gap) / 2);
+  const tile = (i: number): Rect => ({ x: main.x + i * (main.width - tileW), y: main.y, width: tileW, height: tileH });
   const foot = shell.primary?.visual ?? { x: column.x, y: column.y + column.height - COMPACT.primaryH, width: column.width, height: COMPACT.primaryH };
-  const retire = { ...foot, y: foot.y - GAP_FLOORS.destructive - COMPACT.touch, height: COMPACT.touch };
-  return { shell, intro, run, portrait: pic, runText, records, column, foot, retire };
+  return {
+    shell,
+    tiles: [tile(0), tile(1)],
+    records: recordsH > 0 ? { x: main.x, y: main.y + main.height - recordsH, width: main.width, height: recordsH } : null,
+    recordsTitled,
+    column,
+    foot,
+    retire: { ...foot, y: foot.y - GAP_FLOORS.destructive - COMPACT.touch, height: COMPACT.touch },
+  };
+}
+
+/** The records strip's plates: how many to a row, each at least `minW` wide, and their shared width. */
+export function draftRecordColumns(width: number, minW: number): { columns: number; w: number } {
+  const columns = Math.max(1, Math.min(LIMITED_COMPACT.recordMaxColumns, Math.floor((width + COMPACT.gap) / (minW + COMPACT.gap))));
+  return { columns, w: (width - COMPACT.gap * (columns - 1)) / columns };
 }

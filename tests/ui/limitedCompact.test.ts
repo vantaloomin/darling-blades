@@ -1,16 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { COMPACT } from '../../src/ui/compactLayout';
-import { limitedHubLayout } from '../../src/ui/limitedCompact';
+import { draftHubLayout, draftRecordColumns, LIMITED_COMPACT } from '../../src/ui/limitedCompact';
 import { limitedBuilderLayout, limitedTileGrid } from '../../src/ui/limitedBuilderCompact';
 import { draftColumn, draftPackGrid, draftPicksGrid, LIMITED_DRAFT_COMPACT, limitedDraftLayout } from '../../src/ui/limitedDraftCompact';
 import { desktopCompactMetrics } from '../../src/platform/compactScenes';
 import { resolveScreenMetrics } from '../../src/platform/screenMetrics';
-import { SCREEN_FIXTURES } from '../../src/platform/screenFixtures';
+import { ANDROID_BARS_FIXTURE, SCREEN_FIXTURES, SHORT_SCREEN_FIXTURE } from '../../src/platform/screenFixtures';
 import { GAP_FLOORS, type Rect } from '../../src/ui/layout';
 
 const landscape = [
   ...SCREEN_FIXTURES.filter((f) => f.viewportWidth > f.viewportHeight).map((f) => ({ name: f.name, content: resolveScreenMetrics(f).content })),
   { name: 'desktop', content: desktopCompactMetrics().content },
+];
+
+/** Phones with their browser's bars showing, for the pages that hold up there. */
+const withBars = [
+  ...landscape,
+  ...[SHORT_SCREEN_FIXTURE, ANDROID_BARS_FIXTURE].map((f) => ({ name: f.name, content: resolveScreenMetrics(f).content })),
 ];
 
 const overlap = (a: Rect, b: Rect): boolean =>
@@ -19,18 +25,47 @@ const inside = (r: Rect, box: Rect): boolean =>
   r.x >= box.x - 1e-6 && r.y >= box.y - 1e-6 && r.x + r.width <= box.x + box.width + 1e-6 && r.y + r.height <= box.y + box.height + 1e-6;
 
 describe('the compact Limited screens (mocks S-Limited-Hub, S-Limited-Builder)', () => {
-  it('keeps the hub’s records in view under a run panel with a portrait, on every landscape screen', () => {
-    for (const { name, content } of landscape) {
-      const l = limitedHubLayout(content, 32, 96, true);
-      for (const [a, b] of [[l.intro, l.run], [l.run, l.records], [l.run, l.column], [l.records, l.column]] as const) {
-        expect(overlap(a, b), name).toBe(false);
+  it('keeps the Draft page’s tiles, records and column apart, and the tiles tall enough for their words', () => {
+    // A tile's tag, name and three facts, and the records strip, at the standard and the largest text.
+    for (const [words, strip] of [[138, { titled: 102, bare: 44 }], [176, { titled: 122, bare: 54 }]] as const) {
+      for (const { name, content } of withBars) {
+        for (const records of [null, strip]) {
+          const l = draftHubLayout(content, words, records);
+          const [free, premium] = l.tiles;
+          const at = `${name}, ${words}px words, ${records ? 'records' : 'no records'}`;
+          expect(free.width, at).toBe(premium.width);
+          for (const tile of l.tiles) {
+            expect(inside(tile, l.shell.main), at).toBe(true);
+            expect(tile.height, at).toBeGreaterThanOrEqual(words);
+            expect(overlap(tile, l.column), at).toBe(false);
+            if (l.records) expect(l.records.y - (tile.y + tile.height), at).toBeGreaterThanOrEqual(COMPACT.gap);
+          }
+          expect(premium.x - (free.x + free.width), at).toBeGreaterThanOrEqual(COMPACT.gap);
+          if (l.records) expect(inside(l.records, l.shell.main), at).toBe(true);
+          expect(inside(l.retire, l.column) && inside(l.foot, l.column), at).toBe(true);
+          expect(l.foot.y - (l.retire.y + l.retire.height), at).toBeGreaterThanOrEqual(GAP_FLOORS.destructive);
+        }
       }
-      expect(inside(l.portrait!, l.run) && inside(l.runText, l.run), name).toBe(true);
-      expect(overlap(l.portrait!, l.runText), name).toBe(false);
-      // The run panel takes at most half of what the rules leave, so the records keep the other half.
-      expect(l.records.height, name).toBeGreaterThanOrEqual(l.run.height - COMPACT.gap);
-      expect(inside(l.retire, l.column) && inside(l.foot, l.column), name).toBe(true);
-      expect(l.foot.y - (l.retire.y + l.retire.height), name).toBeGreaterThanOrEqual(GAP_FLOORS.destructive);
+    }
+  });
+
+  it('drops the records’ heading, then the records, only where they would squeeze the tiles', () => {
+    const strip = { titled: 102, bare: 44 };
+    for (const { name, content } of withBars) {
+      const l = draftHubLayout(content, 138, strip);
+      const shows = l.recordsTitled ? 'headed' : l.records ? 'a bare row' : 'none';
+      expect(shows, name).toBe(name === 'phone-android-bars' ? 'none' : name === 'phone-safari' ? 'a bare row' : 'headed');
+    }
+  });
+
+  it('gives each finished draft room for its words, at most four to a row', () => {
+    for (const width of [150, 360, 500, 720, 1400]) {
+      for (const minW of [130, 175]) {
+        const { columns, w } = draftRecordColumns(width, minW);
+        expect(columns).toBeLessThanOrEqual(LIMITED_COMPACT.recordMaxColumns);
+        if (columns > 1) expect(w).toBeGreaterThanOrEqual(minW);
+        expect(columns * w + (columns - 1) * COMPACT.gap).toBeCloseTo(width);
+      }
     }
   });
 

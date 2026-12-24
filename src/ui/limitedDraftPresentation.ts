@@ -94,6 +94,8 @@ export interface LimitedBuilderEntry {
  */
 export interface LimitedHubA11yFixture {
   save: SaveData;
+  /** Open with the Premium Draft chosen, where there is no run. */
+  premium?: boolean;
   /** Open with Retire already armed (its consequence line in the pool line's place). */
   armRetire?: boolean;
 }
