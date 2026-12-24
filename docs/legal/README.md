@@ -21,7 +21,7 @@ be live before the first event is sent"*, holds by construction.
 | [privacy-policy.md](privacy-policy.md) | What leaves the device, who receives it, how long it lives, player rights | 1.8 launch; hard-gated: live before the first T2 event |
 | [terms-of-service.md](terms-of-service.md) | Terms of use for the game | 1.8 launch (anchors the 16+ audience) |
 | [notices.md](notices.md) | Trademark non-affiliation, art rights, open-source notices | 1.8 launch (the README's MTG reference has no disclaimer today) |
-| [accounts-2.1-additions.md](accounts-2.1-additions.md) | Staged cloud-accounts text for the policy and terms | Merge at wave C3 (2.1), not before |
+| [accounts-2.1-additions.md](accounts-2.1-additions.md) | Cloud-accounts text once staged for the policy and terms | **Never: accounts were dropped 2026-12-24.** Kept as a record; do not merge |
 
 Launching together at 1.8 also leaves the pre-existing gap open until then:
 the GitHub update check and Pages hosting already disclose IPs with no
@@ -42,7 +42,7 @@ Every `[BRACKETED]` token in the drafts is an owner input. The full set:
 
 | Token | What it needs | Note |
 | --- | --- | --- |
-| ~~`[OPERATOR NAME]`~~ | **Filled 2026-09-15: `Blade Darlings`** | A publishing name, not an entity (owner ruling 2026-09-15: no LLC for 1.8, non-commercial, stay pseudonymous). Policy section 1 says so. Revisit at 2.1, when accounts hold real emails |
+| ~~`[OPERATOR NAME]`~~ | **Filled 2026-09-15: `Blade Darlings`** | A publishing name, not an entity (owner ruling 2026-09-15: no LLC for 1.8, non-commercial, stay pseudonymous). Policy section 1 says so. It was to be revisited when accounts held real emails; accounts were dropped 2026-12-24 |
 | ~~`[CONTACT EMAIL]`~~ | **Filled 2026-09-15: `admin@bladedarlings.com`** | A dedicated inbox, not a personal one. Watch it: the policy promises a reply within 30 days |
 | ~~`[COUNTRY / STATE]`~~ | **Filled 2026-09-15: Maryland, USA** | Governing law and venue for the terms |
 | `[1.8 RELEASE DATE]` | **Filled: September 24, 2026**, the 1.8 ship date and the day anonymous play stats began (the rollup's `startDate` must equal it) | Never moves. Since 1.9.0 no document prints it: the terms carry their own date, `[TERMS EFFECTIVE DATE]` |
@@ -51,8 +51,9 @@ Every `[BRACKETED]` token in the drafts is an owner input. The full set:
 | ~~`[PRIVACY URL]`~~ | **Decided 2026-09-17, moved to the custom domain 2026-09-24: `https://bladedarlings.com/privacy.html`** | The generator substitutes it, and rewrites it to the sibling `privacy.html` when it appears as a link; see "Hosting" |
 | ~~`[THIRD-PARTY NOTICES FILE]`~~ | **Filled 2026-09-22: a link to `THIRD_PARTY_NOTICES.txt`** | Generated beside the pages by `scripts/gen-third-party-notices.ts`; see "Third-party notices" |
 
-The 2.1 staging file carries its own extra placeholders (email sender, auth
-log retention, and others), listed at its top.
+The accounts file carries its own extra placeholders (email sender, auth
+log retention, and others). They never need filling, because accounts were
+dropped on 2026-12-24.
 
 ## Hosting: where the documents live
 
@@ -230,12 +231,12 @@ draft. Fixes marked *applied* are already in the files.
 6. **Ship a Content-Security-Policy.** `src-tauri/tauri.conf.json` has
    `"csp": null`, and the web build has none. A `connect-src 'self'
    https://api.github.com https://db-signals.loominvanta.workers.dev` policy
-   (plus the Supabase host at 2.1) makes the privacy page's "these are the only
+   makes the privacy page's "these are the only
    hosts the game contacts" claim **enforced by the browser**, the same way the
    ESLint fence makes layer purity structural. Tauri: set `app.security.csp`.
    Web: a `<meta http-equiv="Content-Security-Policy">` tag in `index.html`
    (Pages cannot set headers). Fold into T2.
-7. **Accounts will need a third vendor for email.** Supabase's built-in SMTP is
+7. **Accounts will need a third vendor for email.** *(Accounts were dropped on 2026-12-24, so this, finding 8 and the Supabase half of 9 are no longer owed.)* Supabase's built-in SMTP is
    rate-limited to a handful of emails per hour and is documented as not for
    production. Magic-link auth at any real scale needs custom SMTP (Resend,
    Postmark, SES, and so on), which is a new processor that receives email
@@ -257,8 +258,8 @@ draft. Fixes marked *applied* are already in the files.
 10. **EU representative (GDPR Art. 27).** A controller outside the EU that
     offers a service to people in the EU normally needs an EU representative,
     with an exemption for occasional, low-risk processing. Anonymous-by-design
-    telemetry fits the exemption comfortably; accounts at 2.1 are the point to
-    ask a lawyer.
+    telemetry fits the exemption comfortably. Accounts were to be the point to
+    ask a lawyer, and they were dropped on 2026-12-24.
 11. **The k = 10 floor is rollup-only.** Raw WAE rows (per-card rows, duel
     digests) sit queryable, below k, for 90 days. That is fine and expected;
     the policy states the 90-day raw retention so the k-anonymity promise is
@@ -296,7 +297,8 @@ Short confirm-or-change items. Defaults are what the drafts assume.
 
 - Fill every placeholder; `rg "\[[A-Z0-9 ./-]+\]" docs/legal` should find
   none (the character class must cover `1.8` and `THIRD-PARTY`).
-- Have a lawyer read the privacy policy and terms once, ideally before 2.1
-  (accounts), which is where the real obligations start.
+- Have a lawyer read the privacy policy and terms once, before the advertised
+  itch.io launch ([plan-2.0.md](../plan-2.0.md)). This used to say "before 2.1",
+  for accounts, which were dropped on 2026-12-24.
 - Match the policy's field list to the final `playSignals.ts` allowlist
   constant, byte for byte. The rollout's single-source rule applies here too.

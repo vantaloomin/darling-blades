@@ -1462,7 +1462,7 @@ Numbered so rulings can cite them. Recommendations are the first option.
 - No localization scaffold: English only (D3).
 - No player telemetry of mechanic usage; the audit is a harness tool.
 - No floors lowered. No mid-train sweep.
-- No cloud accounts code; that is 2.1.
+- No cloud accounts code; that was 2.1 at the time, and was dropped on 2026-12-24.
 
 ## Handoff (2026-10-04)
 
