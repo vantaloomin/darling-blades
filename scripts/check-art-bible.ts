@@ -25,6 +25,8 @@ import { STARBORNE } from '../src/data/cards/starborne';
 import { DROWNED_DEEP } from '../src/data/cards/drowned-deep';
 import { FIRST_DAWN } from '../src/data/cards/first-dawn';
 import { CORE_SET_2 } from '../src/data/cards/core-set-2';
+import { PEARLS } from '../src/data/cards/pearls';
+import { PEARLS_AND_PLUNDER } from '../src/data/cards/pearls-and-plunder';
 import { TK_JIN } from '../src/data/cards/tk-jin';
 import { TK_OTHER } from '../src/data/cards/tk-other';
 import { TK_SHU } from '../src/data/cards/tk-shu';
@@ -33,6 +35,7 @@ import { TK_WU } from '../src/data/cards/tk-wu';
 import { TOKENS } from '../src/data/cards/tokens';
 import type { CardDef } from '../src/data/cardTypes';
 import { ALL_CARDS, CARD_DB } from '../src/data/catalog';
+import { isLiveSet, PEARLS_AND_PLUNDER_SET } from '../src/data/liveness';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // Optional alternate directory argument, so the checker can be exercised
@@ -46,8 +49,13 @@ const FIRST_DAWN_TOKEN_IDS = new Set(['tok-hatchling', 'tok-pack-raptor', 'tok-t
 const FIRST_DAWN_TOKENS = TOKENS.filter((card) => FIRST_DAWN_TOKEN_IDS.has(card.id));
 const CORE_SET_2_TOKEN_IDS = new Set(['tok-pig']);
 const CORE_SET_2_TOKENS = TOKENS.filter((card) => CORE_SET_2_TOKEN_IDS.has(card.id));
+const PEARLS_AND_PLUNDER_TOKEN_IDS = new Set(['tok-shrimp', 'tok-dragon', 'tok-turtle']);
+const PEARLS_AND_PLUNDER_TOKENS = [
+  ...TOKENS.filter((card) => PEARLS_AND_PLUNDER_TOKEN_IDS.has(card.id)), ...PEARLS,
+];
 const BASE_TOKENS = TOKENS.filter(
-  (card) => !DARK_TALES_TOKEN_IDS.has(card.id) && !FIRST_DAWN_TOKEN_IDS.has(card.id) && !CORE_SET_2_TOKEN_IDS.has(card.id),
+  (card) => !DARK_TALES_TOKEN_IDS.has(card.id) && !FIRST_DAWN_TOKEN_IDS.has(card.id) && !CORE_SET_2_TOKEN_IDS.has(card.id) &&
+    !PEARLS_AND_PLUNDER_TOKEN_IDS.has(card.id),
 );
 
 /** Which faction file covers which set file(s), in entry order. */
@@ -71,6 +79,16 @@ const FILE_MAP: { file: string; sets: readonly (readonly CardDef[])[] }[] = [
   { file: 'drowned-deep.md', sets: [DROWNED_DEEP] },
   { file: 'first-dawn.md', sets: [FIRST_DAWN, FIRST_DAWN_TOKENS] },
   { file: 'core-set-2.md', sets: [CORE_SET_2, CORE_SET_2_TOKENS] },
+];
+
+/**
+ * A set whose card data landed before its art bible. Its ids are counted as
+ * owed rather than failed, and only while the set is not live: flipping its
+ * switch turns every missing entry into an error. Move the set into FILE_MAP
+ * when its file is written.
+ */
+const AWAITING_BIBLE: readonly { set: string; cards: readonly CardDef[] }[] = [
+  { set: PEARLS_AND_PLUNDER_SET, cards: [...PEARLS_AND_PLUNDER, ...PEARLS_AND_PLUNDER_TOKENS] },
 ];
 
 /** The 13 template fields from index.md §8, exact labels, exact order. */
@@ -296,8 +314,14 @@ for (const { file, sets } of FILE_MAP) {
 // covered by the file mapping (guards against a creature landing in a set file
 // the mapping does not know about).
 const expectedEverywhere = new Set(FILE_MAP.flatMap(({ sets }) => sets.flatMap((s) => s.filter(isCreature).map((c) => c.id))));
+const owed = new Set(AWAITING_BIBLE.flatMap(({ set, cards }) => (isLiveSet(set) ? [] : cards.map((card) => card.id))));
+let owedCount = 0;
 for (const card of ALL_CARDS) {
   if ((isCreature(card) || card.token) && !expectedEverywhere.has(card.id)) {
+    if (owed.has(card.id)) {
+      owedCount++;
+      continue;
+    }
     errors.push(`catalog: \`${card.id}\` (${card.name}) is a creature/token but no art-bible file covers its set`);
   }
 }
@@ -307,4 +331,4 @@ if (errors.length > 0) {
   console.error(`\ncheck-art-bible: ${errors.length} problem(s) across ${entryCount} entries`);
   process.exit(1);
 }
-console.log(`check-art-bible: ${entryCount} entries OK across ${FILE_MAP.length} files (${expectedEverywhere.size} creature/token ids covered)`);
+console.log(`check-art-bible: ${entryCount} entries OK across ${FILE_MAP.length} files (${expectedEverywhere.size} creature/token ids covered${owedCount > 0 ? `; ${owedCount} owed by sets that are not live` : ''})`);

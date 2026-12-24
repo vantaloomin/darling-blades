@@ -1,4 +1,4 @@
-import type { CardDef } from '../cardTypes';
+import type { AbilityDef, CardDef, EffectOp } from '../../engine/types';
 import { cost } from '../cardTypes';
 
 /**
@@ -6,8 +6,8 @@ import { cost } from '../cardTypes';
  * 2026-12-24): one-use artifact tokens, at most one of each kind per player
  * (`src/engine/pearls.ts`).
  *
- * Not in the catalog yet. They join `SET_GROUPS` with the set's cards, so
- * nothing in a live build can make, list or preload one before then.
+ * Only the set's own cards make one, so no live deck can before
+ * `FEATURES.pearlsAndPlunderLive`.
  */
 export const PEARLS = [
   {
@@ -78,3 +78,16 @@ export const PEARLS = [
     rarity: 'c',
   },
 ] as const satisfies readonly CardDef[];
+
+const PEARL_BY_ID: ReadonlyMap<string, CardDef> = new Map(PEARLS.map((pearl) => [pearl.id, pearl]));
+
+/** The Pearl this op makes, or undefined when it makes something else. */
+export function pearlMadeBy(op: EffectOp): CardDef | undefined {
+  return op.op === 'createToken' ? PEARL_BY_ID.get(op.token) : undefined;
+}
+
+/** Plunder: a combat-damage trigger that does nothing but make Pearls. */
+export function isPlunder(ability: AbilityDef): boolean {
+  return ability.when === 'combatDamageToPlayer' && (ability.ops?.length ?? 0) > 0 &&
+    ability.ops!.every((op) => pearlMadeBy(op) !== undefined);
+}
