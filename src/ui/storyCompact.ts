@@ -13,12 +13,15 @@
  */
 
 import { COMPACT, compactShell, type CompactShell } from './compactLayout';
-import type { Rect } from './layout';
+import { GAP_FLOORS, type Rect } from './layout';
 import { limitedBuilderScale } from './limitedBuilderCompact';
 
 export const STORY_COMPACT = {
   /** A panel's inner inset. */
   pad: 12,
+  /** The column plate's inset round its words. */
+  textPadX: 10,
+  textPadY: 8,
   /** A card tile's floor and shape (the frames' 72 x 102). */
   tileMinW: 72,
   tileAspect: 102 / 72,
@@ -63,6 +66,36 @@ export function storyColumn(shell: CompactShell): StoryColumn {
     secondary: { ...foot, width: secondaryW },
     primary: { ...foot, x: foot.x + secondaryW + COMPACT.gap, width: foot.width - secondaryW - COMPACT.gap },
   };
+}
+
+export interface StoryMapColumn {
+  /** The stop in view, over Abandon. */
+  body: Rect;
+  abandon: Rect;
+  viewDeck: Rect;
+  mapKey: Rect;
+}
+
+/** The map's column over its foot: View deck and Map key side by side, then Abandon run a destructive gap clear of them. */
+export function storyMapColumn(column: StoryColumn): StoryMapColumn {
+  const { foot, body } = column;
+  const h = COMPACT.touch;
+  const rowY = foot.y - COMPACT.gap - h;
+  const abandonY = rowY - GAP_FLOORS.destructive - h;
+  const half = Math.floor((foot.width - COMPACT.gap) / 2);
+  return {
+    body: { ...body, height: Math.max(0, abandonY - COMPACT.gap - body.y) },
+    abandon: { x: foot.x, y: abandonY, width: foot.width, height: h },
+    viewDeck: { x: foot.x, y: rowY, width: half, height: h },
+    mapKey: { x: foot.x + half + COMPACT.gap, y: rowY, width: foot.width - half - COMPACT.gap, height: h },
+  };
+}
+
+/** A full-width button over the foot, `gap` above it, and the column's body left over it. */
+export function storyOverFoot(column: StoryColumn, gap: number = COMPACT.gap): { over: Rect; body: Rect } {
+  const { foot, body } = column;
+  const over = { x: foot.x, y: foot.y - gap - COMPACT.touch, width: foot.width, height: COMPACT.touch };
+  return { over, body: { ...body, height: Math.max(0, over.y - COMPACT.gap - body.y) } };
 }
 
 export interface StoryScreenLayout {

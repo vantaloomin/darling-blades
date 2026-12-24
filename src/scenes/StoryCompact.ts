@@ -34,14 +34,14 @@ import { finishClearedRun, storyRoster } from '../meta/story/storyFlow';
 import { storyMapNodes, type StoryNode } from '../meta/story/storyMap';
 import { runMap, storyActByNumber, type StoryRun, type StoryState } from '../meta/story/storyState';
 import { prefersReducedMotion } from '../platform/clientProfile';
-import { bindTapButton, isTouchDevice } from '../platform/gestures';
+import { bindTapButton, isTouchDevice, pressVerb } from '../platform/gestures';
 import { currentAccessibility } from '../ui/accessibility';
 import { awaitArt } from '../ui/artGate';
 import { CARD_H, CARD_W, CardView } from '../ui/CardView';
 import { COMPACT, type CompactShell } from '../ui/compactLayout';
 import { dutyRowPips } from '../ui/duelPresentation';
-import { COMPACT_DRAG_SLOP, compactButton, compactDialog, compactHeader, compactScrim, compactSegments, coverFitImage, type CompactButton } from '../ui/compactWidgets';
-import type { Rect } from '../ui/layout';
+import { COMPACT_DRAG_SLOP, compactButton, compactDialog, compactHeader, compactIconButton, compactScrim, compactSegments, coverFitImage, desktopTextPanel, type CompactButton } from '../ui/compactWidgets';
+import { GAP_FLOORS, type Rect } from '../ui/layout';
 import { limitedTileGrid } from '../ui/limitedBuilderCompact';
 import { ensureNumeralPip, pipsFor } from '../ui/ManaSymbols';
 import { renderManaText } from '../ui/ManaText';
@@ -52,7 +52,7 @@ import { PackTile } from '../ui/PackTile';
 import { addPortraitArt } from '../ui/portraitArt';
 import { rulesText, typeLine } from '../ui/rulesText';
 import { sceneStage } from '../ui/SceneBackdrop';
-import { STORY_COMPACT, storyCardRow, storyMapPlan, storySceneLayout, storyScreenLayout, storyTiles, type StoryScreenLayout } from '../ui/storyCompact';
+import { STORY_COMPACT, storyCardRow, storyMapColumn, storyMapPlan, storyOverFoot, storySceneLayout, storyScreenLayout, storyTiles, type StoryScreenLayout } from '../ui/storyCompact';
 import { addStopMedallion, bakeStopGlow, reachableNodeIds, stopFace, trailDots, type StopFace } from '../ui/storyMapStops';
 import {
   abandonNote,
@@ -62,6 +62,7 @@ import {
   dailyBestLine,
   deckEntries,
   ENDLESS_GO_ON_NOTE,
+  ENDLESS_NO_KEEP_NOTE,
   ENDLESS_SUBTITLE,
   endlessBestLine,
   endlessSeedCopy,
@@ -76,12 +77,14 @@ import {
   nodeSummary,
   recordLine,
   restFloorNote,
+  RUN_STAKES,
   shopCartState,
   shortName,
   stageLabel,
   STORY_SELECT_MODES,
   togglePick,
   unlockLines,
+  unlockSentence,
   type StorySelectMode,
 } from '../ui/storyPresentation';
 import { colorInt, theme } from '../ui/theme';
@@ -101,6 +104,8 @@ export interface StoryDialogueHandle {
 
 /** How long an armed Abandon waits for its second press (the desktop's own). */
 const ABANDON_ARM_MS = 4000;
+/** The lines of a scene read so far, on their button and their sheet. */
+const EARLIER_LINES = 'Earlier lines';
 /** A hold this long on a card opens it in full. */
 const HOLD_MS = 450;
 
@@ -128,6 +133,15 @@ export interface StoryCompactHost {
   bossPortraitKey(avatarName: string | null, face: StopFace, d: number, highContrast: boolean): string | null;
 }
 
+/** A line that stays under the column's words, whether or not they scroll. */
+interface FootLine {
+  copy: string;
+  color?: string;
+  size?: number;
+  /** Dropped when keeping it would make the words scroll. */
+  spare?: boolean;
+}
+
 interface TextOpts {
   display?: boolean;
   bold?: boolean;
@@ -145,7 +159,7 @@ const BOON_ICON: Readonly<Record<StoryBoonId, UiIconName>> = {
 
 /** How a card is read in full: a hold on touch, a right-click with a mouse. */
 function readHint(): string {
-  return isTouchDevice() ? 'hold one to read it in full' : 'right-click one to read it in full';
+  return `${isTouchDevice() ? 'Hold' : 'Right-click'} one to read it in full.`;
 }
 
 /** "Got It" → "Got it": the compact screens write their labels in sentence case. */
@@ -201,31 +215,24 @@ export class StoryCompact {
     });
   }
 
-  /**
-   * A card's rules with real mana and tap pips (CardView's look, not "{T}"),
-   * cut to `room` px. Returns the box holding them and the drawn height.
-   */
-  private rules(x: number, y: number, raw: string, size: number, color: string, wrap: number, room: number): { box: Phaser.GameObjects.Container; height: number } | null {
+  /** A card's rules with real mana and tap pips (CardView's look, not "{T}"); returns the drawn height. */
+  private rules(x: number, y: number, raw: string, size: number, color: string, wrap: number): number {
     const box = this.scene.add.container(0, 0);
     const { raw: pipped, tapPips } = dutyRowPips(raw);
     const r = renderManaText(this.scene, box, x, y, pipped, { fontFamily: theme.fonts.ui, fontSize: `${size}px`, color, wordWrap: { width: wrap, useAdvancedWrap: true } });
     for (const index of tapPips) r.pips[index]?.setTexture('pip-T');
-    const lineH = r.text.height / Math.max(1, r.text.getWrappedText().length);
-    const lines = Math.floor(room / lineH);
-    if (lines < 1) {
-      box.destroy();
-      return null;
-    }
-    if (lines < r.text.getWrappedText().length) r.text.setMaxLines(lines);
     r.reflow();
-    return { box, height: r.text.height };
+    return r.text.height;
   }
 
   /** The top bar: back, the title over its line, and the run's gold and deck size when given. */
-  header(layout: { shell: CompactShell }, title: string, subtitle: string, run: StoryRun | null): void {
+  header(layout: { shell: CompactShell }, title: string, subtitle: string, run: StoryRun | null): { subtitleShown: boolean } {
     const shell = layout.shell;
-    compactHeader(this.scene, shell, { title, subtitle, gold: run?.gold, onBack: () => this.host.leave() });
-    if (!run) return;
+    const head = compactHeader(this.scene, shell, { title, subtitle, gold: run?.gold, onBack: () => this.host.leave() });
+    // These lines say what to do, and they sit on the still: body colour, not muted.
+    head.subtitle?.setColor(theme.colors.body);
+    const shown = { subtitleShown: head.subtitle !== null };
+    if (!run) return shown;
     // The deck chip sits left of the gold pill; the title already stops short of the right slot.
     const pill = 38;
     const cy = shell.right.y + shell.right.height / 2;
@@ -243,6 +250,7 @@ export class StoryCompact {
     this.scene.children.bringToTop(count);
     this.scene.add.image(left + 12 + icon / 2, cy, bakeUiIcon(this.scene, 'deck')).setDisplaySize(icon, icon).setTint(colorInt(theme.colors.body));
     count.setX(left + 12 + icon + 6);
+    return shown;
   }
 
   /** The gold pill's width as compactGoldPill draws it (padding, coin, gap, amount). */
@@ -259,19 +267,77 @@ export class StoryCompact {
     new Toast(this.scene, { modalGuard: this.host.guard, ...(column ? { rail: { right: column.x + column.width, top: column.y, width: column.width } } : {}) });
   }
 
-  /** A gold eyebrow ("YOUR PICK") at `y`; returns the line under it. */
-  private eyebrow(x: number, y: number, copy: string, wrap: number): number {
+  /** A gold eyebrow ("YOUR PICK") at `y`; returns the line under it. Left out when it needs more than `room`. */
+  private eyebrow(x: number, y: number, copy: string, wrap: number, room = Infinity): number {
     const t = this.text(x, y, copy.toUpperCase(), this.type.label, theme.colors.gold, { bold: true, wrap });
     t.setLetterSpacing(1);
-    return y + t.height + 6;
+    if (t.height + 6 <= room) return y + t.height + 6;
+    t.destroy();
+    return y;
   }
 
-  /** The refusal line, at the foot of the column's text. */
+  /** The refusal line on its own plate, over the foot of the column's text; hidden until a move is refused. */
   private noticeLine(body: Rect): Phaser.GameObjects.Text {
-    const line = this.text(body.x, body.y + body.height, '', this.type.label, theme.colors.danger, { bold: true, wrap: body.width }).setOrigin(0, 1);
+    const { textPadX, textPadY } = STORY_COMPACT;
+    const line = this.text(body.x, body.y + body.height, '', this.type.label, theme.colors.danger, { bold: true, wrap: body.width - 2 * textPadX })
+      .setOrigin(0, 1).setPadding(textPadX, textPadY).setBackgroundColor(theme.colors.panelFill).setVisible(false);
     this.notice = line;
     this.host.setNotice(line);
     return line;
+  }
+
+  /**
+   * Running text on the shared plate, as tall as its words (or all of `body`
+   * with `fill`). `draw` writes from y 0 in the given column and returns where
+   * it ended; words taller than `body` scroll, and the `foot` lines stay put
+   * under them, so a price or a rule is never the line that is cut. Returns
+   * everything drawn, for a redraw to clear.
+   */
+  private columnText(
+    body: Rect,
+    draw: (x: number, width: number) => number,
+    foot: readonly FootLine[] = [],
+    opts: { sheet?: ModalShell; fill?: boolean } = {},
+  ): Phaser.GameObjects.GameObject[] {
+    const { textPadX, textPadY } = STORY_COMPACT;
+    const x = body.x + textPadX;
+    const width = body.width - 2 * textPadX;
+    const before = new Set(this.scene.children.list);
+    const end = draw(x, width);
+    const words = this.scene.children.list.filter((o) => !before.has(o));
+    const gap = 6;
+    const lineUp = (lines: readonly FootLine[]): { feet: Phaser.GameObjects.Text[]; height: number } => {
+      const feet = lines.map((l) => this.text(x, 0, l.copy, l.size ?? this.type.label, l.color ?? theme.colors.body, { wrap: width }));
+      return { feet, height: feet.reduce((sum, t) => sum + gap + t.height, 0) };
+    };
+    const room = body.height - 2 * textPadY;
+    let { feet, height } = lineUp(foot);
+    if (end + height > room && foot.some((l) => l.spare)) {
+      for (const t of feet) t.destroy();
+      ({ feet, height } = lineUp(foot.filter((l) => !l.spare)));
+    }
+    const viewH = Math.max(0, Math.min(end, room - height));
+    const plate = desktopTextPanel(this.scene, { ...body, height: opts.fill ? body.height : viewH + height + 2 * textPadY }, 0);
+    if (end > viewH && feet.length) {
+      const cut = body.y + textPadY + viewH + gap / 2;
+      plate.lineStyle(1, theme.graphics.panelStroke, 1).lineBetween(x, cut, x + width, cut);
+    }
+    const list = this.scene.add.container(0, 0, words);
+    let y = (opts.fill ? body.y + body.height - textPadY - height : body.y + textPadY + viewH) + gap;
+    for (const t of feet) {
+      this.scene.children.bringToTop(t.setY(y));
+      y += t.height + gap;
+    }
+    opts.sheet?.container.add([plate, list, ...feet]);
+    // The view runs to the plate's edge, so the scroll thumb keeps clear of the words.
+    bindMenuScroll(this.scene, list, { x: body.x, y: body.y + textPadY, width: body.width - 2, height: viewH }, end, () => this.inspecting !== null && this.inspecting !== opts.sheet, [], 0, opts.sheet);
+    if (this.notice?.active) this.scene.children.bringToTop(this.notice);
+    return [plate, list, ...feet];
+  }
+
+  /** What to do while nothing is chosen, on the column's plate. */
+  private columnHint(body: Rect, copy: string, foot: readonly FootLine[] = []): Phaser.GameObjects.GameObject[] {
+    return this.columnText(body, (x, width) => this.text(x, 0, copy, this.type.body, theme.colors.body, { wrap: width }).height, foot);
   }
 
   private panelAt(r: Rect, alpha: number = theme.alpha.panel): Phaser.GameObjects.Graphics {
@@ -293,34 +359,25 @@ export class StoryCompact {
 
   /**
    * A card in the column: its name, its cost beside its type line, then its
-   * rules text cut to the room left above `bottom`, then `extra` lines.
-   * Returns everything drawn, so a re-selection can clear it.
+   * rules text, scrolling when it is longer than the column, over the `foot`
+   * lines. Returns everything drawn, so a re-selection can clear it.
    */
-  private cardDetail(body: Rect, eyebrow: string, card: CardDef, extra: { copy: string; color: string }[], bottom: number): Phaser.GameObjects.GameObject[] {
-    const out: Phaser.GameObjects.GameObject[] = [];
-    const before = new Set(this.scene.children.list);
-    let y = this.eyebrow(body.x, body.y, eyebrow, body.width);
-    const name = this.text(body.x, y, card.name, this.type.h1, theme.colors.heading, { display: true, bold: true, wrap: body.width });
-    y += name.height + 6;
-    const pip = Math.round(this.type.body * 1.2);
-    const pipsRight = this.pips(card, body.x, y + pip / 2, pip);
-    const lineX = pipsRight > body.x ? pipsRight + 4 : body.x;
-    const kind = this.text(lineX, y, typeLine(card), this.type.label, theme.colors.body, { wrap: Math.max(40, body.x + body.width - lineX) });
-    kind.setY(y + Math.max(0, (pip - kind.height) / 2));
-    y += Math.max(pip, kind.height) + 6;
-    const extras = extra.map((e) => this.text(body.x, 0, e.copy, this.type.label, e.color, { wrap: body.width }));
-    const extrasH = extras.reduce((s, t) => s + t.height + 4, 0);
-    const rules = rulesText(card);
-    if (rules) {
-      const r = this.rules(body.x, y, rules, this.type.label, theme.colors.muted, body.width, bottom - extrasH - y);
-      if (r) y += r.height + 6;
-    }
-    for (const t of extras) {
-      t.setY(y);
-      y += t.height + 4;
-    }
-    for (const obj of this.scene.children.list) if (!before.has(obj)) out.push(obj);
-    return out;
+  private cardDetail(body: Rect, eyebrow: string, card: CardDef, foot: readonly FootLine[]): Phaser.GameObjects.GameObject[] {
+    return this.columnText(body, (x, width) => {
+      let y = this.eyebrow(x, 0, eyebrow, width);
+      const name = this.text(x, y, card.name, this.type.h1, theme.colors.heading, { display: true, bold: true, wrap: width });
+      // A long name at large text would push the rules out of view.
+      if (name.getWrappedText().length > 2) name.setFontSize(this.type.h2);
+      y += name.height + 6;
+      const pip = Math.round(this.type.body * 1.2);
+      const pipsRight = this.pips(card, x, y + pip / 2, pip);
+      const lineX = pipsRight > x ? pipsRight + 4 : x;
+      const kind = this.text(lineX, y, typeLine(card), this.type.label, theme.colors.body, { wrap: Math.max(40, x + width - lineX) });
+      kind.setY(y + Math.max(0, (pip - kind.height) / 2));
+      y += Math.max(pip, kind.height);
+      const rules = rulesText(card);
+      return rules ? y + 6 + this.rules(x, y + 6, rules, this.type.label, theme.colors.body, width) : y;
+    }, foot);
   }
 
   /**
@@ -404,17 +461,14 @@ export class StoryCompact {
     const main: Rect = { x: frame.main.x, y: stage.content.y, width: frame.main.width, height: stage.content.height };
     const scale = Math.min(main.height / CARD_H, main.width / CARD_W);
     c.add(new CardView(this.scene, main.x + main.width / 2, main.y + main.height / 2).setScale(scale).setCard(card, { fx: 'full', artTier: 'primary' }));
-    const col = column.body;
-    const name = this.text(col.x, stage.content.y, card.name, type.h1, theme.colors.gold, { display: true, bold: true, wrap: col.width });
-    c.add(name);
-    const kind = this.text(col.x, name.y + name.height + 6, typeLine(card), type.body, theme.colors.heading, { wrap: col.width });
-    c.add(kind);
-    const rules = rulesText(card);
-    if (rules) {
-      const y = kind.y + kind.height + 8;
-      const r = this.rules(col.x, y, rules, type.label, theme.colors.body, col.width, column.foot.y - COMPACT.gap - y);
-      if (r) c.add(r.box);
-    }
+    const col = { ...column.body, y: stage.content.y, height: column.foot.y - COMPACT.gap - stage.content.y };
+    this.columnText(col, (x, width) => {
+      const name = this.text(x, 0, card.name, type.h1, theme.colors.gold, { display: true, bold: true, wrap: width });
+      const kind = this.text(x, name.height + 6, typeLine(card), type.body, theme.colors.heading, { wrap: width });
+      const y = kind.y + kind.height;
+      const rules = rulesText(card);
+      return rules ? y + 8 + this.rules(x, y + 8, rules, type.label, theme.colors.body, width) : y;
+    }, [], { sheet: shell });
     c.add(compactButton(this.scene, column.foot, 'Close', { onTap: () => shell.close() }).container);
     if (shell.closeButton) shell.closeButton.container.setVisible(false);
   }
@@ -431,9 +485,10 @@ export class StoryCompact {
 
   /**
    * A sheet over the whole content box (the run deck, the map key): its own
-   * shell, its title in the top bar, Close at the top right.
+   * shell, its title in the top bar, and Back where every screen has it.
+   * `subtitleShown` is false when larger text left the line no room.
    */
-  private fullSheet(title: string, subtitle: string, onClose?: () => void): { shell: ModalShell; layout: StoryScreenLayout } {
+  private fullSheet(title: string, subtitle: string, onClose?: () => void): { shell: ModalShell; layout: StoryScreenLayout; subtitleShown: boolean } {
     const stage = this.stage;
     const shell = modalShell(this.scene, {
       width: stage.width, height: stage.height, x: stage.width / 2, y: stage.height / 2,
@@ -453,21 +508,18 @@ export class StoryCompact {
     const shellRect = layout.shell;
     const before = new Set(this.scene.children.list);
     const head = this.text(shellRect.title.x, 0, title, this.type.h1, theme.colors.heading, { display: true, bold: true });
-    const sub = this.text(shellRect.title.x, 0, subtitle, this.type.label, theme.colors.muted);
+    const sub = this.text(shellRect.title.x, 0, subtitle, this.type.label, theme.colors.body);
     const room = shellRect.title.width + shellRect.right.width;
     if (sub.width > room) sub.setWordWrapWidth(room, true).setMaxLines(1);
     const block = head.height + sub.height;
-    head.setY(shellRect.title.y + Math.max(0, (shellRect.title.height - block) / 2));
+    const subtitleShown = block <= shellRect.title.height;
+    sub.setVisible(subtitleShown);
+    head.setY(shellRect.title.y + (shellRect.title.height - (subtitleShown ? block : head.height)) / 2);
     sub.setY(head.y + head.height);
-    if (block > shellRect.title.height) sub.setVisible(false);
-    if (shell.closeButton) {
-      const back = layout.shell.back?.visual ?? { x: stage.content.x, y: stage.content.y, width: COMPACT.touch, height: COMPACT.touch };
-      const visual = shell.closeButton.getMeasuredSize().visual;
-      shell.closeButton.container.setPosition(back.x + visual.width / 2, back.y + back.height / 2);
-    }
+    shell.closeButton?.container.setVisible(false);
+    compactIconButton(this.scene, shellRect.back?.visual ?? { x: stage.content.x, y: stage.content.y, width: COMPACT.touch, height: COMPACT.touch }, 'back', () => shell.close());
     c.add(this.scene.children.list.filter((obj) => !before.has(obj)));
-    if (shell.closeButton) c.bringToTop(shell.closeButton.container);
-    return { shell, layout };
+    return { shell, layout, subtitleShown };
   }
 
   // ------------------------------------------------------------------ choose a character
@@ -485,7 +537,7 @@ export class StoryCompact {
     if (this.host.selectMode === 'endless') return this.buildEndlessSelect(roster);
     const layout = this.layout();
     const type = this.type;
-    this.header(layout, 'Choose a character', 'Each has her own run deck and story', null);
+    const { subtitleShown } = this.header(layout, 'Choose a character', `${RUN_STAKES} Each has her own run deck.`, null);
     const tiles = storyTiles(layout.shell.main, roster.length);
     const marks = this.scene.add.graphics();
     const nameTexts: Phaser.GameObjects.Text[] = [];
@@ -541,41 +593,40 @@ export class StoryCompact {
       nameTexts.forEach((t, j) => t.setColor(j === i ? theme.colors.gold : theme.colors.heading));
       begin.setEnabled(i >= 0);
       view.setEnabled(i >= 0);
-      detail = i >= 0 ? this.selectDetail(body, roster[i], roster) : [];
+      detail = i >= 0 ? this.selectDetail(body, roster[i], roster, !subtitleShown) : [];
     };
     refresh();
   }
 
-  /** The chosen heroine in the column: her name and title, colours, record, and what the next heroine asks. */
-  private selectDetail(body: Rect, entry: ReturnType<typeof storyRoster>[number], roster: ReturnType<typeof storyRoster>): Phaser.GameObjects.GameObject[] {
-    const before = new Set(this.scene.children.list);
+  /** The chosen heroine in the column: her name and title, colours, record, and what the next heroine asks. `stakes` when the top bar had no room for them. */
+  private selectDetail(body: Rect, entry: ReturnType<typeof storyRoster>[number], roster: ReturnType<typeof storyRoster>, stakes: boolean): Phaser.GameObjects.GameObject[] {
     const type = this.type;
     const c = entry.character;
-    let y = this.eyebrow(body.x, body.y, shortName(c), body.width);
-    const title = this.text(body.x, y, heroineTitle(c) || shortName(c), type.h1, theme.colors.heading, { display: true, bold: true, wrap: body.width });
-    y += title.height + 8;
-    const pip = Math.round(type.body * 1.3);
-    let px = body.x;
-    for (const colour of c.colors) {
-      if (this.scene.textures.exists(`pip-${colour}`)) this.scene.add.image(px + pip / 2, y + pip / 2, `pip-${colour}`).setDisplaySize(pip, pip);
-      px += pip + 4;
-    }
-    const facts = this.text(px + 2, y, `${colourWords(c.colors)} · ${cardCount(c.starterDeck.length)}`, type.label, theme.colors.body, { wrap: body.x + body.width - px - 2 });
-    facts.setY(y + Math.max(0, (pip - facts.height) / 2));
-    y += Math.max(pip, facts.height) + 8;
-    const story = this.host.story;
-    const record = this.text(body.x, y, recordLine(story.wins[c.id] ?? 0, story.countedRuns[c.id] ?? 0), type.label, theme.colors.body, { wrap: body.width });
-    y += record.height + 8;
-    const next = roster.find((r) => !r.unlocked && r.predecessor?.id === c.id);
-    if (next) {
-      this.scene.add.graphics().lineStyle(1, theme.graphics.panelStroke, 1).lineBetween(body.x, y, body.x + body.width, y);
+    return this.columnText(body, (x, width) => {
+      let y = this.eyebrow(x, 0, shortName(c), width);
+      const title = this.text(x, y, heroineTitle(c) || shortName(c), type.h1, theme.colors.heading, { display: true, bold: true, wrap: width });
+      y += title.height + 8;
+      const pip = Math.round(type.body * 1.3);
+      let px = x;
+      for (const colour of c.colors) {
+        if (this.scene.textures.exists(`pip-${colour}`)) this.scene.add.image(px + pip / 2, y + pip / 2, `pip-${colour}`).setDisplaySize(pip, pip);
+        px += pip + 4;
+      }
+      const facts = this.text(px + 2, y, `${colourWords(c.colors)} · ${cardCount(c.starterDeck.length)}`, type.label, theme.colors.body, { wrap: x + width - px - 2 });
+      facts.setY(y + Math.max(0, (pip - facts.height) / 2));
+      y += Math.max(pip, facts.height) + 8;
+      const story = this.host.story;
+      for (const copy of [...(stakes ? [RUN_STAKES] : []), recordLine(story.wins[c.id] ?? 0, story.countedRuns[c.id] ?? 0)]) {
+        y += this.text(x, y, copy, type.label, theme.colors.body, { wrap: width }).height + 8;
+      }
+      const next = roster.find((r) => !r.unlocked && r.predecessor?.id === c.id);
+      if (!next) return y - 8;
+      this.scene.add.graphics().lineStyle(1, theme.graphics.panelStroke, 1).lineBetween(x, y, x + width, y);
       y += 8;
-      const copy = unlockLines(next);
       const lock = Math.round(type.label * 1.1);
-      this.scene.add.image(body.x + lock / 2, y + lock / 2 + 1, bakeUiIcon(this.scene, 'lock')).setDisplaySize(lock, lock).setTint(colorInt(theme.colors.muted));
-      this.text(body.x + lock + 6, y, `${shortName(next.character)}: ${copy.condition} (${copy.progress})`, type.label, theme.colors.muted, { wrap: body.width - lock - 6 });
-    }
-    return this.scene.children.list.filter((o) => !before.has(o));
+      this.scene.add.image(x + lock / 2, y + lock / 2 + 1, bakeUiIcon(this.scene, 'lock')).setDisplaySize(lock, lock).setTint(colorInt(theme.colors.body));
+      return y + this.text(x + lock + 6, y, unlockSentence(next), type.label, theme.colors.body, { wrap: width - lock - 6 }).height;
+    });
   }
 
   /** Act 1 or Endless, at the top of character select's column; returns the column left under it. */
@@ -600,7 +651,7 @@ export class StoryCompact {
     const layout = this.layout();
     const type = this.type;
     const story = this.host.story;
-    this.header(layout, 'Endless', ENDLESS_SUBTITLE, null);
+    const { subtitleShown } = this.header(layout, 'Endless', ENDLESS_SUBTITLE, null);
     const main = layout.shell.main;
     const daily = this.host.endlessDaily;
     const dateKey = endlessDateKey(Date.now());
@@ -619,30 +670,19 @@ export class StoryCompact {
       this.host.endlessDaily = i === 0;
       this.host.commit();
     });
-    let y = main.y + COMPACT.touch + 10;
     const seed = endlessSeedCopy(daily, dateKey);
-    const heading = this.text(tx, y, seed.heading, type.h2, theme.colors.heading, { display: true, bold: true, wrap: tw });
-    y += heading.height + 6;
     const best = chosen ? story.endless.bestLoop[chosen.id] ?? 0 : 0;
-    const lines: { copy: string; color: string; size: number }[] = [
-      { copy: seed.note, color: theme.colors.body, size: type.body },
-      { copy: endlessBestLine(best), color: theme.colors.body, size: type.body },
-      ...(daily ? [{ copy: dailyBestLine(dailyBestLoop(story, dateKey)), color: theme.colors.body, size: type.body }] : []),
-      { copy: endlessStartNote(ENDLESS_HEAD_START_PICKS, ENDLESS_HEAD_START_GOLD), color: theme.colors.muted, size: type.label },
-    ];
-    for (const line of lines) {
-      const t = this.text(tx, y, line.copy, line.size, line.color, { wrap: tw });
-      const room = main.y + main.height - y;
-      if (t.height > room) {
-        const lineH = t.height / Math.max(1, t.getWrappedText().length);
-        if (room < lineH) {
-          t.destroy();
-          break;
-        }
-        t.setMaxLines(Math.floor(room / lineH));
-      }
-      y += t.height + 6;
-    }
+    const top = main.y + COMPACT.touch + COMPACT.gap;
+    this.columnText({ x: tx, y: top, width: tw, height: main.y + main.height - top }, (x, width) => {
+      let y = this.text(x, 0, seed.heading, type.h2, theme.colors.heading, { display: true, bold: true, wrap: width }).height;
+      for (const copy of [
+        seed.note,
+        endlessBestLine(best),
+        ...(daily ? [dailyBestLine(dailyBestLoop(story, dateKey))] : []),
+        endlessStartNote(ENDLESS_HEAD_START_PICKS, ENDLESS_HEAD_START_GOLD),
+      ]) y += 6 + this.text(x, y + 6, copy, type.body, theme.colors.body, { wrap: width }).height;
+      return y;
+    }, [{ copy: subtitleShown ? ENDLESS_NO_KEEP_NOTE : `${RUN_STAKES} ${ENDLESS_NO_KEEP_NOTE}`, size: type.body }]);
 
     const col = layout.column;
     const body = this.modeSwitch(col.body);
@@ -665,7 +705,7 @@ export class StoryCompact {
       const nw = r.x + r.width - nx - 8 - lock;
       const name = this.text(nx, 0, shortName(entry.character), type.body, entry.unlocked ? theme.colors.heading : theme.colors.muted, { bold: true });
       fitMenuListName(name, nw, type.body, type.label);
-      const sub = this.text(nx, 0, entry.unlocked ? heroineTitle(entry.character) : 'Locked', type.label, theme.colors.muted);
+      const sub = this.text(nx, 0, entry.unlocked ? heroineTitle(entry.character) : 'Locked', type.label, entry.unlocked ? theme.colors.body : theme.colors.muted);
       ellipsizeText(sub, nw);
       const block = name.height + sub.height;
       name.setY(r.y + (r.height - block) / 2);
@@ -807,15 +847,15 @@ export class StoryCompact {
       for (const obj of detail) obj.destroy();
       detail = [];
       if (i < 0) {
-        detail = [this.text(col.body.x, col.body.y, 'Tap a boon to read it here. It lasts for this run.', type.body, theme.colors.muted, { wrap: col.body.width })];
+        detail = this.columnHint(col.body, `${pressVerb()} a boon to read it here. It lasts for this run.`);
         return;
       }
-      const before = new Set(this.scene.children.list);
-      let y = this.eyebrow(col.body.x, col.body.y, 'Your boon', col.body.width);
-      const name = this.text(col.body.x, y, boons[i].name, type.h1, theme.colors.heading, { display: true, bold: true, wrap: col.body.width });
-      y += name.height + 8;
-      this.text(col.body.x, y, boons[i].text, type.body, theme.colors.body, { wrap: col.body.width });
-      detail = this.scene.children.list.filter((o) => !before.has(o));
+      detail = this.columnText(col.body, (x, width) => {
+        const y = this.eyebrow(x, 0, 'Your boon', width);
+        const name = this.text(x, y, boons[i].name, type.h1, theme.colors.heading, { display: true, bold: true, wrap: width });
+        const text = this.text(x, name.y + name.height + 8, boons[i].text, type.body, theme.colors.body, { wrap: width });
+        return text.y + text.height;
+      });
     };
     refresh();
   }
@@ -874,24 +914,23 @@ export class StoryCompact {
     const add = compactButton(this.scene, col.primary, 'Add to deck', { variant: 'primary', onTap: () => {
       if (selected >= 0) onTake(options[selected]);
     } });
-    const notice = this.noticeLine(col.body);
+    this.noticeLine(col.body);
     const refresh = (): void => {
       this.markTile(row.marks, selected >= 0 ? row.tiles[selected] : null);
       add.setEnabled(selected >= 0);
       for (const obj of detail) obj.destroy();
       if (selected < 0) {
-        detail = [this.text(col.body.x, col.body.y, `Tap a card to choose it; ${readHint()}.\n\nRun deck ${cardCount(run.deck.length)}.`, this.type.body, theme.colors.muted, { wrap: col.body.width })];
+        detail = this.columnHint(col.body, `${pressVerb()} a card to choose it. ${readHint()}`, [{ copy: `Run deck: ${cardCount(run.deck.length)}.` }]);
         return;
       }
-      detail = this.cardDetail(col.body, 'Your pick', def(CARD_DB, options[selected]),
-        [{ copy: `Run deck ${run.deck.length} → ${cardCount(run.deck.length + 1)}.`, color: theme.colors.muted }], notice.y - notice.height - 4);
+      detail = this.cardDetail(col.body, 'Your pick', def(CARD_DB, options[selected]), [{ copy: `Run deck ${run.deck.length} → ${cardCount(run.deck.length + 1)}.` }]);
     };
     refresh();
   }
 
   // ------------------------------------------------------------------ the shop
 
-  /** The shop (N-36): the stock with prices, the last card tapped in the column, Leave and Buy. */
+  /** The shop (N-36): the stock with prices, the last card tapped in the column, and the way out, which buys the cart. */
   buildShop(run: StoryRun, node: StoryNode): void {
     const layout = this.layout();
     const type = this.type;
@@ -901,7 +940,7 @@ export class StoryCompact {
     let cart: string[] = [];
     let focus = -1;
     const ids = stock.map((o) => o.cardId);
-    const row = this.cardRowScreen(layout, 'Tap cards to add them to your cart', ids, true, (i) => {
+    const row = this.cardRowScreen(layout, `${pressVerb()} cards to add them to your cart`, ids, true, (i) => {
       const id = ids[i];
       if (cart.includes(id)) cart = cart.filter((c) => c !== id);
       else if (shopCartState(run.gold, stock, cart).addable.has(id)) cart = [...cart, id];
@@ -919,18 +958,16 @@ export class StoryCompact {
       return { t, icon };
     });
     const col = layout.column;
-    compactButton(this.scene, col.secondary, 'Leave', { onTap: () => {
-      const result = resolveShop(this.host.story, CARD_DB, []);
+    // Buying ends the visit, so one gold button says both; with a cart, leaving without it takes its own.
+    const leaveWith = (cards: readonly string[]): void => {
+      const result = resolveShop(this.host.story, CARD_DB, cards);
       if (!result.ok) return this.host.refused(result.reason);
       this.host.commit();
-    } });
-    const buy = compactButton(this.scene, col.primary, 'Buy', { variant: 'primary', onTap: () => {
-      if (cart.length === 0) return;
-      const result = resolveShop(this.host.story, CARD_DB, cart);
-      if (!result.ok) return this.host.refused(result.reason);
-      this.host.commit();
-    } });
-    const notice = this.noticeLine(col.body);
+    };
+    const { over, body: overBody } = storyOverFoot(col);
+    const skip = compactButton(this.scene, over, 'Leave without buying', { onTap: () => leaveWith([]) });
+    const go = compactButton(this.scene, col.foot, 'Leave', { variant: 'primary', onTap: () => leaveWith(cart) });
+    this.noticeLine(overBody);
     let detail: Phaser.GameObjects.GameObject[] = [];
     let cartMarks: Phaser.GameObjects.Graphics[] = [];
     const refresh = (): void => {
@@ -948,21 +985,22 @@ export class StoryCompact {
         this.markTile(g, row.tiles[i]);
         cartMarks.push(g);
       });
-      buy.setEnabled(cart.length > 0);
-      buy.setLabel(cart.length ? `Buy ${cart.length} · ${state.spent}` : 'Buy');
+      const body = cart.length ? overBody : col.body;
+      skip.container.setVisible(cart.length > 0);
+      go.setLabel(cart.length ? `Buy ${cart.length} and leave · ${state.spent}` : 'Leave');
       for (const obj of detail) obj.destroy();
-      const status = `Cart ${cardCount(cart.length)} · ${state.spent} gold. ${state.left} of ${run.gold} left.`;
+      const status = `Cart: ${state.spent} gold. ${state.left} left.`;
       if (focus < 0) {
-        detail = [this.text(col.body.x, col.body.y, `Tap a card to add it to your cart; ${readHint()}.\n\n${status}`, type.body, theme.colors.muted, { wrap: col.body.width })];
+        detail = this.columnHint(body, `${pressVerb()} a card to add it to your cart. ${readHint()}`, [{ copy: status }]);
         return;
       }
       const offer = stock[focus];
       const inCart = cart.includes(offer.cardId);
       const can = state.addable.has(offer.cardId);
-      detail = this.cardDetail(col.body, inCart ? 'In your cart' : 'Selected', def(CARD_DB, offer.cardId), [
-        { copy: inCart || can ? `${offer.price} gold. Adds to this run's deck only.` : `${offer.price} gold: not enough left.`, color: inCart || can ? theme.colors.muted : theme.colors.danger },
+      detail = this.cardDetail(body, inCart ? 'In your cart' : 'Selected', def(CARD_DB, offer.cardId), [
+        inCart || can ? { copy: `${offer.price} gold. For this run only.` } : { copy: `${offer.price} gold: not enough left.`, color: theme.colors.danger },
         { copy: status, color: theme.colors.gold },
-      ], notice.y - notice.height - 4);
+      ]);
     };
     refresh();
   }
@@ -1000,9 +1038,9 @@ export class StoryCompact {
   }
 
   /** A card picked from a grid, in the column, or the hint while none is. */
-  private gridDetail(body: Rect, bottom: number, eyebrow: string, id: string | null, hint: string, extra: { copy: string; color: string }[] = []): Phaser.GameObjects.GameObject[] {
-    if (!id) return [this.text(body.x, body.y, hint, this.type.body, theme.colors.muted, { wrap: body.width })];
-    return this.cardDetail(body, eyebrow, def(CARD_DB, id), extra, bottom);
+  private gridDetail(body: Rect, eyebrow: string, id: string | null, hint: { copy: string; foot?: FootLine[] }, foot: readonly FootLine[]): Phaser.GameObjects.GameObject[] {
+    if (!id) return this.columnHint(body, hint.copy, hint.foot);
+    return this.cardDetail(body, eyebrow, def(CARD_DB, id), foot);
   }
 
   /** Rest: the run deck, one card to remove or none, Rest. */
@@ -1018,11 +1056,11 @@ export class StoryCompact {
       if (!result.ok) return this.host.refused(result.reason);
       this.host.commit();
     } });
-    const notice = this.noticeLine(col.body);
+    this.noticeLine(col.body);
     let detail: Phaser.GameObjects.GameObject[] = [];
     const hint = canTrim
-      ? `Tap a card to remove it as you rest; ${readHint()}.\n\nRun deck ${cardCount(run.deck.length)}.`
-      : `${restFloorNote(minDeck)} Rest to go on.`;
+      ? { copy: `${pressVerb()} a card to remove it from your run deck. ${readHint()}`, foot: [{ copy: `Run deck: ${cardCount(run.deck.length)}.` }] }
+      : { copy: `${restFloorNote(minDeck)} Rest to go on.` };
     const redraw = this.deckGrid(layout.shell.main, layout.k, deckEntries(run.deck), (id) => (id === picked ? 1 : 0), canTrim ? (id) => {
       picked = picked === id ? null : id;
       refresh();
@@ -1031,7 +1069,7 @@ export class StoryCompact {
       redraw();
       rest.setLabel(picked ? 'Remove and rest' : 'Rest');
       for (const obj of detail) obj.destroy();
-      detail = this.gridDetail(col.body, notice.y - notice.height - 4, 'Remove', picked, hint, [{ copy: `Run deck ${run.deck.length} → ${cardCount(run.deck.length - 1)}.`, color: theme.colors.muted }]);
+      detail = this.gridDetail(col.body, 'Remove', picked, hint, [{ copy: `Run deck ${run.deck.length} → ${cardCount(run.deck.length - 1)}.` }]);
     };
     refresh();
   }
@@ -1049,8 +1087,9 @@ export class StoryCompact {
       const ending = endingSceneFor(run.characterId);
       this.host.commit({ keptCardId: picked, ...(ending ? { storyScene: { id: ending.id, then: 'screen' as const } } : {}) });
     } });
-    const notice = this.noticeLine(col.body);
+    this.noticeLine(col.body);
     let detail: Phaser.GameObjects.GameObject[] = [];
+    const rest = 'The rest of the run deck stays with the run.';
     const redraw = this.deckGrid(layout.shell.main, layout.k, keepOptions(run).map((id) => ({ id, count: 1 })), (id) => (id === picked ? 1 : 0), (id) => {
       picked = picked === id ? null : id;
       refresh();
@@ -1060,9 +1099,9 @@ export class StoryCompact {
       keep.setEnabled(!!picked);
       keep.setLabel(picked ? 'Keep this card' : 'Choose a card');
       for (const obj of detail) obj.destroy();
-      detail = this.gridDetail(col.body, notice.y - notice.height - 4, 'You keep', picked,
-        'Tap the card to keep: it joins your collection for good. The rest of the run deck stays with the run.',
-        [{ copy: 'Joins your collection for good. The rest of the run deck stays with the run.', color: theme.colors.muted }]);
+      detail = this.gridDetail(col.body, 'You keep', picked,
+        { copy: `${pressVerb()} the card you want to keep. It joins your collection. ${rest}` },
+        [{ copy: `It joins your collection. ${rest}` }]);
     };
     refresh();
   }
@@ -1092,34 +1131,39 @@ export class StoryCompact {
       y += t.height + 4;
     }
     y += 8;
-    const offer = this.text(box.x + STORY_COMPACT.pad, y, ENDLESS_GO_ON_NOTE, type.label, theme.colors.muted, { wrap: inner });
+    const offer = this.text(box.x + STORY_COMPACT.pad, y, ENDLESS_GO_ON_NOTE, type.label, theme.colors.body, { wrap: inner });
     const lineH = offer.height / Math.max(1, offer.getWrappedText().length);
     const room = box.y + box.height - STORY_COMPACT.pad - y;
     if (offer.height > room) offer.setMaxLines(Math.max(1, Math.floor(room / lineH)));
     const col = layout.column;
     const kept = this.host.keptCardId && CARD_DB[this.host.keptCardId] ? this.host.keptCardId : null;
-    let cy = this.eyebrow(col.body.x, col.body.y, 'Kept for your collection', col.body.width);
-    if (kept) {
-      const name = this.text(col.body.x, cy, def(CARD_DB, kept).name, type.h2, theme.colors.heading, { display: true, bold: true, wrap: col.body.width });
-      cy += name.height + 8;
-      const room = col.body.y + col.body.height - cy;
-      const h = Math.max(0, Math.min(room, Math.round(col.body.width * 0.55 * STORY_COMPACT.tileAspect)));
-      const w = Math.round(h / STORY_COMPACT.tileAspect);
-      if (h > 40) {
-        const cell = { x: col.body.x, y: cy, width: w, height: h };
-        new PackTile(this.scene, cell).showFace(def(CARD_DB, kept), 'white');
-        this.tileInput(cell, () => 0, [kept], () => this.inspect(kept));
-      }
-    } else {
-      this.text(col.body.x, cy, 'Your kept card is in your collection.', type.body, theme.colors.body, { wrap: col.body.width });
+    const { over, body } = storyOverFoot(col, GAP_FLOORS.destructive);
+    let cell = null as Rect | null;
+    this.columnText(body, (x, width) => {
+      let y = this.eyebrow(x, 0, 'Kept for your collection', width);
+      if (!kept) return y + this.text(x, y, 'Your kept card is in your collection.', type.body, theme.colors.body, { wrap: width }).height;
+      const room = body.height - 2 * STORY_COMPACT.textPadY;
+      const full = Math.round(body.width * 0.55 * STORY_COMPACT.tileAspect);
+      // The tile names the card too, so a short column gives the name's room to it.
+      const name = this.text(x, y, def(CARD_DB, kept).name, type.h2, theme.colors.heading, { display: true, bold: true, wrap: width });
+      if (y + name.height + COMPACT.gap + full > room) name.destroy();
+      else y += name.height + COMPACT.gap;
+      const h = Math.max(0, Math.min(full, room - y));
+      cell = { x, y: body.y + STORY_COMPACT.textPadY + y, width: Math.round(h / STORY_COMPACT.tileAspect), height: h };
+      return y + h;
+    });
+    if (kept && cell) {
+      new PackTile(this.scene, cell).showFace(def(CARD_DB, kept), 'white');
+      this.tileInput(cell, () => 0, [kept], () => this.inspect(kept));
     }
-    this.noticeLine(col.body);
-    compactButton(this.scene, col.secondary, 'Finish run', { onTap: () => {
-      const result = finishClearedRun(this.host.story);
-      if (!result.ok) return this.host.refused(result.reason);
-      this.host.commit();
-    } });
-    compactButton(this.scene, col.primary, 'Continue', { variant: 'primary', onTap: () => {
+    this.noticeLine(body);
+    compactButton(this.scene, over, 'Finish run', { onTap: () => this.confirmEndRun({
+      title: 'Finish this run?',
+      message: `The run ends here with Act ${run.act} cleared. Your kept card is already in your collection.`,
+      label: 'Finish run',
+      end: () => finishClearedRun(this.host.story),
+    }) });
+    compactButton(this.scene, col.foot, 'Go on to Endless', { variant: 'primary', onTap: () => {
       const result = enterEndless(this.host.story);
       if (!result.ok) return this.host.refused(result.reason);
       const intro = endlessIntroSceneDue(this.host.story);
@@ -1158,33 +1202,39 @@ export class StoryCompact {
       y += t.height + 4;
     }
     const col = layout.column;
-    let cy = this.eyebrow(col.body.x, col.body.y, 'Records', col.body.width);
-    const records = [endlessBestLine(story.endless.bestLoop[run.characterId] ?? 0)];
-    if (run.dailyDateKey !== null) records.push(dailyBestLine(dailyBestLoop(story, run.dailyDateKey)));
-    for (const copy of records) {
-      const t = this.text(col.body.x, cy, copy, type.body, theme.colors.body, { wrap: col.body.width });
-      cy += t.height + 6;
-    }
-    this.noticeLine(col.body);
-    compactButton(this.scene, col.secondary, 'End run', { onTap: () => this.confirmEndRun(loop) });
-    compactButton(this.scene, col.primary, `Go on to loop ${loop + 1}`, { variant: 'primary', onTap: () => {
+    const { over, body } = storyOverFoot(col, GAP_FLOORS.destructive);
+    this.columnText(body, (x, width) => {
+      let y = this.eyebrow(x, 0, 'Records', width);
+      const records = [endlessBestLine(story.endless.bestLoop[run.characterId] ?? 0)];
+      if (run.dailyDateKey !== null) records.push(dailyBestLine(dailyBestLoop(story, run.dailyDateKey)));
+      for (const copy of records) y += this.text(x, y, copy, type.body, theme.colors.body, { wrap: width }).height + 6;
+      return y - 6;
+    });
+    this.noticeLine(body);
+    compactButton(this.scene, over, 'End run', { onTap: () => this.confirmEndRun({
+      title: 'End this run?',
+      message: `The run ends here with ${loopsCleared(loop)}. Your best run is already saved.`,
+      label: 'End run',
+      end: () => abandonRun(story),
+    }) });
+    compactButton(this.scene, col.foot, `Go on to loop ${loop + 1}`, { variant: 'primary', onTap: () => {
       const result = nextEndlessLoop(story);
       if (!result.ok) return this.host.refused(result.reason);
       this.host.commit();
     } });
   }
 
-  /** Ask before ending an endless run between loops; the records are already kept. */
-  private confirmEndRun(loop: number): void {
+  /** Ask before ending a cleared run for good; what it earned is already kept. */
+  private confirmEndRun(ask: { title: string; message: string; label: string; end: () => { ok: true } | { ok: false; reason: string } }): void {
     if (this.sheet) return;
     const under = this.host.interactiveTargets();
     compactDialog(this.scene, {
-      title: 'End this run?',
-      message: `The run ends here with ${loopsCleared(loop)}. Your best run is already saved.`,
+      title: ask.title,
+      message: ask.message,
       secondary: { label: 'Keep going', onTap: (close) => close() },
-      primary: { label: 'End run', variant: 'danger', onTap: (close) => {
+      primary: { label: ask.label, variant: 'danger', onTap: (close) => {
         close();
-        const result = abandonRun(this.host.story);
+        const result = ask.end();
         if (!result.ok) return this.host.refused(result.reason);
         this.host.commit();
       } },
@@ -1236,9 +1286,9 @@ export class StoryCompact {
           const t = this.text(col.body.x, y, def(CARD_DB, id).name, this.type.body, theme.colors.heading, { wrap: col.body.width });
           y += t.height + 2;
         }
-        if (!last) this.text(col.body.x, y, `Tap cards to choose them; ${readHint()}.`, this.type.body, theme.colors.muted, { wrap: col.body.width });
+        if (!last) this.text(col.body.x, y, `${pressVerb()} cards to choose them. ${readHint()}`, this.type.body, theme.colors.body, { wrap: col.body.width });
       } else {
-        this.text(col.body.x, col.body.y, `${readHint().charAt(0).toUpperCase()}${readHint().slice(1)}.`, this.type.body, theme.colors.muted, { wrap: col.body.width });
+        this.text(col.body.x, col.body.y, readHint().replace('one', 'a card'), this.type.body, theme.colors.body, { wrap: col.body.width });
       }
       detail = this.scene.children.list.filter((o) => !pre.has(o));
       for (const obj of detail) c.add(obj);
@@ -1258,8 +1308,8 @@ export class StoryCompact {
 
   /**
    * The act's map (N-33): floors left to right with #654's medallions and
-   * dotted trails, the stop in view in the column, View deck and Abandon run
-   * over the stop's action. The map key opens from the top bar, and by
+   * dotted trails, the stop in view in the column, and Abandon run, View deck
+   * and Map key over the stop's action. The map key opens from the top bar, and by
    * itself the first time.
    */
   buildMap(run: StoryRun, openDuel: StoryNode | null): void {
@@ -1371,71 +1421,72 @@ export class StoryCompact {
       drawRing(node);
     }
 
-    // The column: the stop in view, then View deck and Map key, Abandon run, and the stop's action.
+    // The column: the stop in view, then Abandon run on its own, View deck and Map key, and the stop's action.
     const col = layout.column;
-    const rowY = col.foot.y - COMPACT.gap - COMPACT.touch;
-    const abandonY = rowY - COMPACT.gap - COMPACT.touch;
-    const half = Math.floor((col.foot.width - COMPACT.gap) / 2);
+    const { body, ...spots } = storyMapColumn(col);
     // The icons drop when a label and its icon would overrun the button (large text).
     const probe = this.scene.add.text(0, 0, 'View deck', { fontFamily: theme.fonts.ui, fontSize: `${theme.compactType.body}px`, fontStyle: theme.weight.w600 });
-    const withIcons = probe.width + theme.compactType.body * 1.45 + 10 + 8 <= half;
+    const withIcons = probe.width + theme.compactType.body * 1.45 + 10 + 8 <= spots.viewDeck.width;
     probe.destroy();
-    compactButton(this.scene, { x: col.foot.x, y: rowY, width: half, height: COMPACT.touch }, 'View deck', { icon: withIcons ? 'deck' : undefined, onTap: () => this.viewDeck(run) });
-    compactButton(this.scene, { x: col.foot.x + half + COMPACT.gap, y: rowY, width: col.foot.width - half - COMPACT.gap, height: COMPACT.touch }, 'Map key', { icon: withIcons ? 'help' : undefined, onTap: () => this.mapKey(bossName) });
+    compactButton(this.scene, spots.viewDeck, 'View deck', { icon: withIcons ? 'deck' : undefined, onTap: () => this.viewDeck(run) });
+    compactButton(this.scene, spots.mapKey, 'Map key', { icon: withIcons ? 'help' : undefined, onTap: () => this.mapKey(bossName) });
     let armed = false;
     let disarm: Phaser.Time.TimerEvent | null = null;
-    const body: Rect = { x: col.body.x, y: col.body.y, width: col.body.width, height: Math.max(0, abandonY - COMPACT.gap - col.body.y) };
-    const note = this.text(body.x, body.y + body.height, abandonNote(run, false), type.caption, theme.colors.muted, { wrap: body.width }).setOrigin(0, 1);
-    const abandon = compactButton(this.scene, { x: col.foot.x, y: abandonY, width: col.foot.width, height: COMPACT.touch }, 'Abandon run', {
-      variant: 'danger',
+    const end = (): void => {
+      disarm?.remove(false);
+      const result = abandonRun(this.host.story);
+      if (!result.ok) return this.host.refused(result.reason);
+      this.host.commit();
+    };
+    // Small and outlined, so the stop's action is the one to look at; the armed button covers it, full width and red.
+    const abandon = compactButton(this.scene, { ...spots.abandon, width: spots.viewDeck.width }, 'Abandon run', {
+      variant: 'dangerOutline',
       onTap: (pointer) => {
-        if (this.host.save.settings.confirmDestructive && !armed) {
-          armed = true;
-          abandon.setLabel(`${pointer?.wasTouch ?? isTouchDevice() ? 'Tap' : 'Click'} again to abandon`);
-          note.setText(abandonNote(run, true)).setColor(theme.colors.danger);
-          disarm?.remove(false);
-          disarm = this.scene.time.delayedCall(ABANDON_ARM_MS, () => {
-            disarm = null;
-            armed = false;
-            if (abandon.container.active) abandon.setLabel('Abandon run');
-            if (note.active) note.setText(abandonNote(run, false)).setColor(theme.colors.muted);
-          });
-          return;
-        }
-        disarm?.remove(false);
-        disarm = null;
-        const result = abandonRun(this.host.story);
-        if (!result.ok) return this.host.refused(result.reason);
-        this.host.commit();
+        if (!this.host.save.settings.confirmDestructive) return end();
+        confirm.setLabel(`${pressVerb(pointer?.wasTouch)} again to abandon`);
+        arm(true);
+        disarm = this.scene.time.delayedCall(ABANDON_ARM_MS, () => arm(false));
       },
     });
+    const confirm = compactButton(this.scene, spots.abandon, '', { variant: 'danger', onTap: end });
+    confirm.container.setVisible(false);
+    const arm = (on: boolean): void => {
+      if (!abandon.container.active) return;
+      armed = on;
+      abandon.container.setVisible(!on);
+      confirm.container.setVisible(on);
+      refreshPanel();
+    };
     this.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => disarm?.remove(false));
     const go = compactButton(this.scene, col.foot, 'Choose a stop', { variant: 'primary', onTap: () => this.host.goTo(run, selected, openDuel !== null) });
-    const eyebrow = this.text(body.x, body.y, '', type.label, theme.colors.gold, { bold: true, wrap: body.width }).setLetterSpacing(1);
-    const detailName = this.text(body.x, 0, '', type.h2, theme.colors.heading, { display: true, bold: true, wrap: body.width });
-    const detailBody = this.text(body.x, 0, '', type.label, theme.colors.body, { wrap: body.width });
-    const notice = this.text(body.x, 0, '', type.label, theme.colors.danger, { bold: true, wrap: body.width });
-    this.notice = notice;
-    this.host.setNotice(notice);
+    this.noticeLine(body);
+    let detail: Phaser.GameObjects.GameObject[] = [];
     const refreshPanel = (): void => {
       const shown = hovered ?? peek ?? selected;
-      if (!shown) {
-        eyebrow.setText('NEXT STOP');
-        detailName.setText('Choose a stop');
-        detailBody.setText('Tap a stop marked Next. Tap any other stop to read it.');
-      } else {
-        const avatar = shown.avatarId ? storyAvatarById(shown.avatarId) : null;
-        eyebrow.setText(shown === selected ? (openDuel ? 'YOUR DUEL' : 'NEXT STOP') : 'STOP');
-        detailName.setText(avatar ? `${NODE_KIND_LABEL[shown.kind]}: ${avatar.name}` : NODE_KIND_LABEL[shown.kind]);
+      const avatar = shown?.avatarId ? storyAvatarById(shown.avatarId) : null;
+      let where = 'Next stop';
+      let name = 'Choose a stop';
+      let words = `${pressVerb()} a stop marked Next to pick it. ${pressVerb()} any other stop to read about it.`;
+      if (shown) {
+        where = shown !== selected ? 'Stop' : openDuel ? 'Your duel' : 'Next stop';
+        name = avatar ? `${NODE_KIND_LABEL[shown.kind]}: ${avatar.name}` : NODE_KIND_LABEL[shown.kind];
         const summary = avatar ? `${avatar.title}. ${nodeSummary(shown.kind)}` : nodeSummary(shown.kind);
         const standing = mapStopStanding(shown.id === run.nodeId, legalIds.has(shown.id), stopFace(shown.id, path, reachable));
-        detailBody.setText(shown === selected || legalIds.has(shown.id) ? summary : `${standing} ${summary}`);
+        words = shown === selected || legalIds.has(shown.id) ? summary : `${standing} ${summary}`;
       }
-      detailName.setY(eyebrow.y + eyebrow.height + 4);
-      detailBody.setY(detailName.y + detailName.height + 4);
-      notice.setY(detailBody.y + detailBody.height + 4);
-      // The abandon note gives way when the stop's words reach it.
-      note.setVisible(detailBody.y + detailBody.height + 4 <= note.y - note.height);
+      for (const obj of detail) obj.destroy();
+      // Armed, the column says what a second press does and nothing else.
+      detail = armed
+        ? this.columnText(body, (x, width) => this.text(x, 0, abandonNote(run, true), type.label, theme.colors.danger, { bold: true, wrap: width }).height, [], { fill: true })
+        : this.columnText(body, (x, width) => {
+          const head = this.text(x, 0, name, type.h2, theme.colors.heading, { display: true, bold: true, wrap: width });
+          const t = this.text(x, 0, words, type.label, theme.colors.body, { wrap: width });
+          const block = head.height + 2 + t.height;
+          // A phone's browser bars leave room for the stop's name and words, not for the line over them.
+          head.setY(this.eyebrow(x, 0, where, width, body.height - 2 * STORY_COMPACT.textPadY - block));
+          t.setY(head.y + head.height + 2);
+          return head.y + block;
+        }, [{ copy: abandonNote(run, false), color: theme.colors.muted, size: type.caption, spare: true }], { fill: true });
       go.setEnabled(!!selected);
       go.setLabel(selected ? nodeActionLabel(selected.kind) : 'Choose a stop');
     };
@@ -1446,7 +1497,8 @@ export class StoryCompact {
   /** The map key: every stop's medallion, name and line, two columns; Got it. `first` marks it seen. */
   mapKey(bossName: string | null, first = false): void {
     if (this.sheet) return;
-    const { shell, layout } = this.fullSheet(MAP_KEY_TITLE, 'Next marks where you can go now. Tap any stop to read it.', () => {
+    const note = `Next marks where you can go now. ${pressVerb()} any stop to read about it.`;
+    const { shell, layout, subtitleShown } = this.fullSheet(MAP_KEY_TITLE, note, () => {
       if (!first) return;
       markMapKeySeen(this.host.story);
       if (!this.host.fixture) Services.save.flush();
@@ -1479,7 +1531,9 @@ export class StoryCompact {
       sum.setY(top + name.height + 2);
       c.add([name, sum]);
     });
-    c.add(compactButton(this.scene, layout.column.foot, sentenceCase(MAP_KEY_CLOSE), { variant: 'primary', onTap: () => shell.close() }).container);
+    const foot = layout.column.foot;
+    const stakes = this.text(area.x, foot.y + foot.height / 2, subtitleShown ? RUN_STAKES : `${note} ${RUN_STAKES}`, type.label, theme.colors.body, { wrap: foot.x - COMPACT.gap - area.x }).setOrigin(0, 0.5);
+    c.add([stakes, compactButton(this.scene, foot, sentenceCase(MAP_KEY_CLOSE), { variant: 'primary', onTap: () => shell.close() }).container]);
   }
 
   // ------------------------------------------------------------------ scenes and events
@@ -1524,7 +1578,7 @@ export class StoryCompact {
   /**
    * A scene's lines (frame N-34's left two thirds): the speaker's portrait,
    * the line's panel, the read-on hint, and Continue at the column's foot;
-   * Backlog and Skip in the top bar. Continue is the button, a tap anywhere,
+   * Earlier lines and Skip in the top bar. Continue is the button, a tap anywhere,
    * or Space or Enter. Everything it draws sits over the tap surface.
    */
   dialogue(stage: StoryStage, opts: DialogueOptions & { header: string; subtitle: string }): StoryDialogueHandle {
@@ -1541,19 +1595,19 @@ export class StoryCompact {
       return added;
     };
     stage.setShade(0.5);
-    const probe = this.text(0, 0, 'Tap', type.label, theme.colors.muted);
+    const probe = this.text(0, 0, pressVerb(), type.label, theme.colors.muted);
     const hintH = probe.height;
     probe.destroy();
     const frame = storySceneLayout(content, true, false, hintH);
     const tapZone = scene.add.zone(this.stage.width / 2, this.stage.height / 2, this.stage.width, this.stage.height).setInteractive().setDepth(DEPTH.tap);
     const base = new Set(scene.children.list);
     this.headerScrim(frame.shell);
-    compactHeader(scene, frame.shell, { title: opts.header, subtitle: opts.subtitle, onBack: () => this.host.leave() });
+    compactHeader(scene, frame.shell, { title: opts.header, subtitle: opts.subtitle, onBack: () => this.host.leave() }).subtitle?.setColor(theme.colors.body);
     if (opts.extras) {
       const right = frame.shell.right;
       const w = Math.floor((right.width - COMPACT.gap) / 2);
       const y = right.y + (right.height - COMPACT.touch) / 2;
-      compactButton(scene, { x: right.x, y, width: w, height: COMPACT.touch }, 'Backlog', { onTap: () => this.backlog(opts.lines, index, opts.heroineId, opts.header) });
+      compactButton(scene, { x: right.x, y, width: w, height: COMPACT.touch }, EARLIER_LINES, { onTap: () => this.backlog(opts.lines, index, opts.heroineId, opts.header) });
       compactButton(scene, { x: right.x + w + COMPACT.gap, y, width: right.width - w - COMPACT.gap, height: COMPACT.touch }, 'Skip', { onTap: () => finish(true) });
     }
     const chrome = lift(base);
@@ -1599,9 +1653,12 @@ export class StoryCompact {
       const body = this.text(l.text.x + pad, y, view.text, lineSize, view.name ? theme.colors.heading : theme.colors.body, { wrap: l.text.width - 2 * pad });
       body.setLineSpacing(Math.round(lineSize * 0.35));
       const last = index === opts.lines.length - 1;
-      const count = this.text(l.hint.x + l.hint.width, l.hint.y, `${index + 1} / ${opts.lines.length}`, type.label, theme.colors.muted).setOrigin(1, 0);
-      const hint = this.text(l.hint.x, l.hint.y, last ? 'Tap anywhere or press Continue' : 'Tap anywhere or Continue to read on', type.label, theme.colors.muted);
-      if (hint.width > l.hint.width - count.width - 12) ellipsizeText(hint, Math.max(0, l.hint.width - count.width - 12));
+      // The read-on line sits on the still, so it takes a plate the height of Continue.
+      const foot = l.column.foot;
+      this.panelAt({ x: l.hint.x, y: foot.y, width: l.hint.width, height: foot.height });
+      const count = this.text(l.hint.x + l.hint.width - pad, l.hint.y, `${index + 1} / ${opts.lines.length}`, type.label, theme.colors.body).setOrigin(1, 0);
+      const hint = this.text(l.hint.x + pad, l.hint.y, `${pressVerb()} anywhere to continue`, type.label, theme.colors.body);
+      ellipsizeText(hint, Math.max(0, count.x - count.width - 12 - hint.x));
       compactButton(scene, l.column.foot, last ? opts.finalLabel ?? 'Continue' : 'Continue', { variant: 'primary', onTap: advance });
       line = lift(from);
       void body;
@@ -1625,7 +1682,7 @@ export class StoryCompact {
   /** The lines so far, scrolling, newest at the foot (shown first). */
   private backlog(lines: readonly StoryLine[], upTo: number, heroineId: string | null, title: string): void {
     if (this.sheet) return;
-    const { shell, layout } = this.fullSheet('Backlog', title);
+    const { shell, layout } = this.fullSheet(EARLIER_LINES, title);
     const c = shell.container;
     const area: Rect = { x: layout.shell.main.x, y: layout.shell.main.y, width: layout.column.foot.x + layout.column.foot.width - layout.shell.main.x, height: layout.column.foot.y - COMPACT.gap - layout.shell.main.y };
     const list = this.scene.add.container(0, area.y);
@@ -1651,7 +1708,7 @@ export class StoryCompact {
    * then the choices in the column, a tap choosing and Choose going on. A
    * choice that cannot be taken is faded and says why. Returns the notice line.
    */
-  choices(stage: StoryStage, opts: { header: string; subtitle: string; run: StoryRun; speaker: StoryPortrait | null; line: StoryLineView | null; rows: readonly ChoiceRowSpec[]; onChoose: (index: number) => void }): Phaser.GameObjects.Text {
+  choices(stage: StoryStage, opts: { header: string; subtitle: string; run: StoryRun; speaker: StoryPortrait | null; line: StoryLineView | null; lines: readonly StoryLine[]; heroineId: string | null; rows: readonly ChoiceRowSpec[]; onChoose: (index: number) => void }): Phaser.GameObjects.Text {
     const type = this.type;
     const shown = this.hasPortrait(opts.speaker) ? opts.speaker : null;
     stage.setPortrait(null, null);
@@ -1667,16 +1724,31 @@ export class StoryCompact {
       const t = this.text(l.text.x + pad, l.text.y + pad, opts.line.text, lineSize, theme.colors.heading, { wrap: l.text.width - 2 * pad });
       t.setLineSpacing(Math.round(lineSize * 0.35));
     }
+    // Only the last line shows here; the rest of the scene is one press away before choosing.
+    if (opts.lines.length > 1) {
+      const probe = this.text(0, 0, EARLIER_LINES, type.body, theme.colors.body, { bold: true });
+      const w = Math.min(l.text.width - 2 * pad, probe.width + 32);
+      probe.destroy();
+      compactButton(this.scene, { x: l.text.x + pad, y: l.text.y + l.text.height - pad - COMPACT.touch, width: w, height: COMPACT.touch }, EARLIER_LINES,
+        { onTap: () => this.backlog(opts.lines, opts.lines.length - 1, opts.heroineId, opts.header) });
+    }
     const col = l.column;
-    let y = this.eyebrow(col.body.x, col.body.y, 'Choose', col.body.width);
     let picked = -1;
     const inset = 12;
     const plates: { g: Phaser.GameObjects.Graphics; r: Rect; enabled: boolean }[] = [];
+    const words = opts.rows.map((row) => {
+      const label = this.text(col.body.x + inset, 0, row.label, type.body, row.reason === null ? theme.colors.heading : theme.colors.body, { bold: true, wrap: col.body.width - 2 * inset });
+      const reason = row.reason ? this.text(col.body.x + inset, 0, row.reason, type.label, theme.colors.danger, { wrap: col.body.width - 2 * inset }) : null;
+      return { label, reason, h: (): number => Math.max(COMPACT.touch, label.height + (reason ? 2 + reason.height : 0) + 16) };
+    });
+    const rowsH = (): number => words.reduce((sum, w) => sum + w.h() + COMPACT.gap, -COMPACT.gap);
+    // Large text on a short screen: the rows take the eyebrow's room (the button says Choose), then a smaller size.
+    let y = this.eyebrow(col.body.x, col.body.y, 'Choose', col.body.width, col.body.height - rowsH());
+    if (rowsH() > col.body.height) for (const w of words) w.label.setFontSize(type.label);
     opts.rows.forEach((row, i) => {
       const enabled = row.reason === null;
-      const label = this.text(col.body.x + inset, 0, row.label, type.body, enabled ? theme.colors.heading : theme.colors.body, { bold: true, wrap: col.body.width - 2 * inset });
-      const reason = row.reason ? this.text(col.body.x + inset, 0, row.reason, type.label, theme.colors.danger, { wrap: col.body.width - 2 * inset }) : null;
-      const h = Math.max(COMPACT.touch, label.height + (reason ? 2 + reason.height : 0) + 16);
+      const { label, reason } = words[i];
+      const h = words[i].h();
       const r = { x: col.body.x, y, width: col.body.width, height: h };
       const g = this.scene.add.graphics();
       plates.push({ g, r, enabled });
@@ -1711,9 +1783,6 @@ export class StoryCompact {
       choose.setEnabled(picked >= 0);
     };
     draw();
-    const notice = this.text(col.body.x, Math.min(y, col.body.y + col.body.height), '', type.label, theme.colors.danger, { bold: true, wrap: col.body.width });
-    this.notice = notice;
-    this.host.setNotice(notice);
-    return notice;
+    return this.noticeLine(col.body);
   }
 }

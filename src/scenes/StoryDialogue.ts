@@ -301,7 +301,7 @@ export class StoryDialoguePlayer {
     const go = themedButton(this.scene, 0, 0, last ? this.opts.finalLabel ?? 'Continue' : 'Continue', {
       variant: 'primary', minWidth: 160, onTap: () => this.advance(),
     });
-    const backlog = this.opts.extras ? themedButton(this.scene, 0, 0, 'Backlog', { variant: 'ghost', minWidth: 120, onTap: () => this.openBacklog() }) : null;
+    const backlog = this.opts.extras ? themedButton(this.scene, 0, 0, 'Earlier Lines', { variant: 'ghost', minWidth: 120, onTap: () => this.openBacklog() }) : null;
     const skip = this.opts.extras ? themedButton(this.scene, 0, 0, 'Skip', { variant: 'ghost', minWidth: 120, onTap: () => this.skip() }) : null;
     const hit = (b: ReturnType<typeof themedButton> | null): { width: number; height: number } | null => (b ? b.getMeasuredSize().hit : null);
 
@@ -358,7 +358,7 @@ export class StoryDialoguePlayer {
       onClose: () => this.guard.close(),
     });
     const c = shell.container;
-    c.add(this.text('Backlog', theme.type.h1, theme.colors.heading, { display: true }).setPosition(shell.tracks.titleTrack.x, shell.tracks.titleTrack.y));
+    c.add(this.text('Earlier Lines', theme.type.h1, theme.colors.heading, { display: true }).setPosition(shell.tracks.titleTrack.x, shell.tracks.titleTrack.y));
     const content = shell.tracks.contentBounds;
     const gap = theme.space(4);
     const entries = backlogEntries(this.opts.lines, this.index, this.opts.heroineId).map((entry) => {
