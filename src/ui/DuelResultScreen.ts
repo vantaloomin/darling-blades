@@ -17,7 +17,7 @@ import { VERSUS_BUMPER_LAYOUT, versusBumperMaskPoints } from './versusBumperPres
  * bumper): the same slanted seam, with the winner's portrait lit on the left.
  * On desktop the other side goes dark and holds what happened, what it paid
  * and the way on; on the phone those stay in the command column. Every mode's
- * result uses it; only the Tower's run recap keeps a screen of its own.
+ * result uses it; only the Gauntlet's desktop recap keeps a screen of its own.
  *
  * Motion is decoration only: the buttons are live from the first frame.
  */
@@ -58,6 +58,8 @@ export interface DuelResultScreenOptions {
   balance: number;
   /** The daily quests this duel moved. */
   quests: readonly DuelResultQuest[];
+  /** Something this duel opened, in gold over the notes. */
+  news: string | null;
   /** Over the buttons: what comes next, or what to try. */
   notes: readonly string[];
   left: { label: string; onTap: () => void } | null;
@@ -67,7 +69,7 @@ export interface DuelResultScreenOptions {
 }
 
 const { width: W, height: H, splitTopX: SPLIT_TOP, splitBottomX: SPLIT_BOTTOM } = VERSUS_BUMPER_LAYOUT;
-/** The text column on the foe's side, clear of the seam's top end. */
+/** The text column on the other side, clear of the seam's top end. */
 const COLUMN = { x: 744, width: theme.design.safeRight - 744 } as const;
 const BUTTON_GAP = 16;
 /** The lit portrait's centre: a little left of the panel's, so the face keeps clear of the seam. */
@@ -117,7 +119,7 @@ export function duelResultScreen(scene: Phaser.Scene, opts: DuelResultScreenOpti
     headlineBlock(scene, opts, accent),
     rewardsBlock(scene, opts),
     questsBlock(scene, opts.quests),
-    notesBlock(scene, opts.notes),
+    notesBlock(scene, opts.news, opts.notes),
     buttonsBlock(scene, opts),
   ].filter((block): block is Block => block !== null);
   const heightOf = (list: readonly Block[]): number => list.reduce((sum, block, i) => sum + block.height + (i > 0 ? block.gap : 0), 0);
@@ -223,6 +225,8 @@ export interface PhoneResultPictureOptions {
   headline: string;
   lead: string;
   lines: readonly string[];
+  /** Something this duel opened, in gold under the lines. */
+  news: string | null;
   /** The whole stage, and the box clear of a notch. */
   stage: { width: number; height: number };
   safe: Rect;
@@ -268,6 +272,7 @@ export function phoneResultPicture(scene: Phaser.Scene, opts: PhoneResultPicture
   headline.setScale(Math.min(1, wrap / headline.width));
   add(opts.lead, type.h2, theme.colors.heading, theme.weight.w600).setWordWrapWidth(wrap, true);
   for (const line of opts.lines.filter((l) => l !== '')) add(line, type.body, theme.colors.body).setWordWrapWidth(wrap, true);
+  if (opts.news) add(opts.news, type.body, theme.colors.gold, theme.weight.w600).setWordWrapWidth(wrap, true);
   const gap = theme.space(2);
   let y = (height - texts.reduce((sum, row) => sum + row.displayHeight + gap, -gap)) / 2;
   for (const row of texts) {
@@ -388,13 +393,14 @@ function questsBlock(scene: Phaser.Scene, quests: readonly DuelResultQuest[]): B
   return { root, height: y - theme.space(3), gap: theme.space(5), optional: true };
 }
 
-function notesBlock(scene: Phaser.Scene, notes: readonly string[]): Block | null {
-  const lines = notes.filter((note) => note !== '');
+function notesBlock(scene: Phaser.Scene, news: string | null, notes: readonly string[]): Block | null {
+  const lines = [news ?? '', ...notes].filter((note) => note !== '');
   if (lines.length === 0) return null;
   const root = scene.add.container(0, 0);
   let y = 0;
   for (const line of lines) {
-    const row = text(scene, line, 'body', theme.colors.body).setY(y).setWordWrapWidth(COLUMN.width, true);
+    const row = (line === news ? text(scene, line, 'body', theme.colors.gold, theme.weight.w600) : text(scene, line, 'body', theme.colors.body))
+      .setY(y).setWordWrapWidth(COLUMN.width, true);
     root.add(row);
     y += row.height + theme.space(1);
   }

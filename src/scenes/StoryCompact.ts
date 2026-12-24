@@ -1622,8 +1622,7 @@ export class StoryCompact {
     const map = runMap(run);
     const legal = openDuel ? [] : legalNextNodes(this.host.story);
     const floorNow = run.nodeId ? map.floors.findIndex((f) => f.some((n) => n.id === run.nodeId)) + 1 : 0;
-    const goal = run.phase === 'endless' ? 'the claimant' : 'the boss';
-    const where = floorNow > 0 ? `Floor ${floorNow} of ${map.floors.length}` : `${map.floors.length} floors to ${goal}`;
+    const where = floorNow > 0 ? `Floor ${floorNow} of ${map.floors.length}` : `${map.floors.length} floors to the boss`;
     this.header(layout, stageLabel(run), `${character ? shortName(character) : 'Story'} · ${where}`, run);
     // The map key's button left of the deck chip would crowd the title: it lives in the column instead.
     const main = layout.shell.main;

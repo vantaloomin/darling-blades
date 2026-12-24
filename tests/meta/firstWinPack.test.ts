@@ -1,5 +1,5 @@
 /**
- * The free Core pack for a new player's first win: a win in any mode unlocks
+ * The free Base Set pack for a new player's first win: a win in any mode unlocks
  * it, it costs nothing, and it opens once, a reload included.
  */
 import { describe, expect, it } from 'vitest';
@@ -90,7 +90,7 @@ describe('the first-win pack', () => {
     expect(firstWinPackLine(save, true)).toBeNull();
   });
 
-  it('opens as an ordinary Core pack and takes no gold', () => {
+  it('opens as an ordinary Base Set pack and takes no gold', () => {
     const save = afterFirstWin();
     const gold = save.gold;
     const pack = openFirstWinPack(save, CARD_DB, createRngState(5))!;

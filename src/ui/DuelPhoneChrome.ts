@@ -311,8 +311,8 @@ export interface PhoneResultPanel {
   sub: string;
   rows: readonly { label: string; value: string }[];
   total: string | null;
-  /** Under the rewards ("Next: Mira", "No reward: the match ended too early."). */
-  note: string | null;
+  /** Under the rewards, most important first ("Next: Mira", "No reward: the match ended too early."); the last go when they don't fit. */
+  notes: readonly string[];
   /** Your gold over the foot; null for a replay's end, which pays nothing. */
   balance: number | null;
 }
@@ -1519,8 +1519,15 @@ export class DuelPhoneChrome {
       y += caption.height + 4;
     }
     const lines = [...panel.rows.map((row) => ({ ...row, total: false })), ...(panel.total ? [{ label: 'Total', value: panel.total, total: true }] : [])];
+    const notes = panel.notes.map((copy) => scene.add.text(x, 0, copy, {
+      fontFamily: theme.fonts.ui, fontSize: `${this.type.label}px`, color: theme.colors.body,
+      wordWrap: { width, useAdvancedWrap: true },
+    }).setDepth(theme.depth.hand));
+    const notesH = (): number => notes.reduce((sum, note) => sum + note.height + 8, 0);
+    const minRowsH = lines.reduce((sum, line) => sum + Math.ceil((line.total ? this.type.h2 : this.type.body) * 1.3), 0);
+    while (notes.length > 0 && y + minRowsH + notesH() > bottom) notes.pop()!.destroy();
     // Rows share what is left over the pill, never taller than a touch row.
-    const rowH = Math.min(COMPACT.touch + 4, Math.floor((bottom - y - (panel.note ? this.type.label * 2 + 8 : 0)) / Math.max(1, lines.length)));
+    const rowH = Math.min(COMPACT.touch + 4, Math.floor((bottom - y - notesH()) / Math.max(1, lines.length)));
     for (const line of lines) {
       const style = {
         fontFamily: theme.fonts.ui, fontSize: `${line.total ? this.type.h2 : this.type.body}px`,
@@ -1534,14 +1541,11 @@ export class DuelPhoneChrome {
       this.handObjects.push(value, label, rule);
       y += rowH;
     }
-    if (panel.note) {
-      const note = scene.add.text(x, y + 8, panel.note, {
-        fontFamily: theme.fonts.ui, fontSize: `${this.type.label}px`, color: theme.colors.body,
-        wordWrap: { width, useAdvancedWrap: true },
-      }).setDepth(theme.depth.hand);
-      this.handObjects.push(note);
-      if (note.y + note.height > bottom) note.destroy();
+    for (const note of notes) {
+      note.setY(y + 8);
+      y += note.height + 8;
     }
+    this.handObjects.push(...notes);
   }
 
   private drawClaimsPanel(panel: PhoneClaimsPanel): void {

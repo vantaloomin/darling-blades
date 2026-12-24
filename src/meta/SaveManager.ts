@@ -333,7 +333,7 @@ export interface SaveData {
     packsOpened: number;
     lastWinDay: string | null; // YYYY-MM-DD of last first-win-of-day bonus
   };
-  /** The free Core pack for a new player's first win. v40 addition; `opened` for a save that already had a win. */
+  /** The free Base Set pack for a new player's first win. v40 addition; `opened` for a save that already had a win. */
   firstWinPack: 'locked' | 'ready' | 'opened';
   gauntlet: GauntletState;
   /** The Tower or Limited duel in progress, if any (see `OpenDuel`). v38 addition. */

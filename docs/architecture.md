@@ -611,7 +611,7 @@ anywhere:
   ownership problems and their `activeDeckId` stay available for the Deck
   Builder repair flow. Tests inject a plain storage object.
 - **First-win pack** (`firstWinPack.ts`): `recordWin` is the one place a win is
-  counted, so the first one in any mode unlocks a free Core pack that the Shop
+  counted, so the first one in any mode unlocks a free Base Set pack that the Shop
   opens once.
 - **Economy functions** (`Economy.ts`) — `applyMatchResult`, `spendGold`,
   `todayString`; all constants come from `ECONOMY` in `src/config/rules.ts`.

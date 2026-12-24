@@ -10,6 +10,7 @@ import {
   DAILY_QUESTS,
   dailyQuestDef,
   dailyQuestStatuses,
+  dailyQuestsMovedSince,
   dailyRerollsRemaining,
   dailyStreakStatus,
   ensureDailyState,
@@ -197,6 +198,25 @@ describe('daily quests', () => {
       nextCount: 2,
       nextGold: ECONOMY.dailyStreakGold[1],
     });
+  });
+
+  it('lists the quests a duel moved, each with where it stood before', () => {
+    const save = setDailyQuests(['finish-two', 'win-one', 'deal-damage-20']);
+    const standing = (day: string) => new Map(dailyQuestStatuses(save, day).map((quest) => [quest.id, quest.progress]));
+    const lose: GameEvent[] = [{ e: 'gameEnded', winner: 1, reason: 'life' }];
+
+    applyDailyQuestProgress(save, TEST_DB, lose, '2026-07-08');
+    const before = standing('2026-07-08');
+    applyDailyQuestProgress(save, TEST_DB, lose, '2026-07-08');
+    expect(dailyQuestsMovedSince(save, before, '2026-07-08')).toMatchObject([{ id: 'finish-two', before: 1, progress: 2, complete: true }]);
+    expect(dailyQuestsMovedSince(save, standing('2026-07-08'), '2026-07-08')).toEqual([]);
+  });
+
+  it('counts from nothing when midnight dealt the quests again during the duel', () => {
+    const save = setDailyQuests(['finish-two', 'win-one', 'deal-damage-20']);
+    save.daily.quests[0].progress = 1;
+    const moved = dailyQuestsMovedSince(save, new Map([['finish-two', 2]]), '2026-07-08');
+    expect(moved).toMatchObject([{ id: 'finish-two', before: 0, progress: 1 }]);
   });
 
   it('advances streaks only on wins, not merely on games played', () => {

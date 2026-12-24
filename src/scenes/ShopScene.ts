@@ -1539,12 +1539,12 @@ export class ShopScene extends Phaser.Scene {
     this.revealPacks(n === 1 ? openPack(save, CARD_DB, rng, set) : { batch: openPacks(save, CARD_DB, rng, n, set) }, sku);
   }
 
-  /** The first win's free Core pack is still unopened. */
+  /** The first win's free Base Set pack is still unopened. */
   private freePackWaiting(): boolean {
     return this.saveData.firstWinPack === 'ready';
   }
 
-  /** Open the first win's free Core pack. Its cards and its spent mark are saved together, before the reveal starts. */
+  /** Open the first win's free Base Set pack. Its cards and its spent mark are saved together, before the reveal starts. */
   private openFreePack(): void {
     if (this.fixture || this.buying) return;
     const result = openFirstWinPack(this.saveData, CARD_DB, createRngState(Date.now() & 0x7fffffff));

@@ -71,14 +71,14 @@ export function practiceResultHeadline(won: boolean, drawn = false): 'VICTORY' |
   return drawn ? 'DRAW' : won ? 'VICTORY' : 'DEFEAT';
 }
 
-/** Who won and when, by the turn number the duel's own turn pill shows. `foe` is null for the unnamed AI. */
-export function resultMatchupCopy(outcome: { won: boolean; drawn: boolean }, foe: string | null, turn: number): string {
-  if (outcome.drawn) return foe ? `You and ${foe} drew on turn ${turn}.` : `The match was drawn on turn ${turn}.`;
-  if (outcome.won) return foe ? `You beat ${foe} on turn ${turn}.` : `You won on turn ${turn}.`;
-  return foe ? `${foe} beat you on turn ${turn}.` : `You lost on turn ${turn}.`;
+/** Who won and when, by the turn number the duel's own turn pill shows. `rival` is null for the unnamed AI. */
+export function resultMatchupCopy(outcome: { won: boolean; drawn: boolean }, rival: string | null, turn: number): string {
+  if (outcome.drawn) return rival ? `You and ${rival} drew on turn ${turn}.` : `The match was drawn on turn ${turn}.`;
+  if (outcome.won) return rival ? `You beat ${rival} on turn ${turn}.` : `You won on turn ${turn}.`;
+  return rival ? `${rival} beat you on turn ${turn}.` : `You lost on turn ${turn}.`;
 }
 
-/** You gave up: said as that, not as the foe beating you. Before the first turn there is no number to give. */
+/** You gave up: said as that, not as the rival beating you. Before the first turn there is no number to give. */
 export function concededCopy(turn: number): string {
   return turn > 0 ? `You conceded on turn ${turn}.` : 'You conceded.';
 }

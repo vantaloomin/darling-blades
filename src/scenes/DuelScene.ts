@@ -54,6 +54,7 @@ import {
 import type { CardVariant } from '../meta/variants';
 import { localDateKey, resolveGauntletRoster, rungSeed } from '../meta/gauntletSeed';
 import { LIMITED_MATCHES, limitedDuelData, limitedLandReserve, personaRevealTier, type LimitedDuelData } from '../meta/Limited';
+import { firstWinPackLine } from '../meta/firstWinPack';
 import { applyDailyQuestProgress, dailyQuestStatuses, dailyQuestsMovedSince, recordDailyWin } from '../meta/Quests';
 import {
   finishReplay,
@@ -2003,7 +2004,7 @@ export class DuelScene extends Phaser.Scene {
         lines: [next.line],
         gold: firstTime ? `+${formatGold(ECONOMY.startingGold)}` : null,
         breakdown: null,
-        note: null,
+        notes: [],
         left: { label: 'Menu', onTap: toMenu },
         primary: { label: next.label, onTap: next.go },
         leave: toMenu,
@@ -2996,7 +2997,7 @@ export class DuelScene extends Phaser.Scene {
       this.showPhoneResults({
         won: true, headline: message,
         lines: message === 'Replay complete' ? [] : ['This replay was recorded on an older version.'],
-        gold: null, breakdown: null, note: null, left: null,
+        gold: null, breakdown: null, notes: [], left: null,
         primary: { label: 'Exit', onTap: () => this.exitReplayViewer() },
         leave: () => this.exitReplayViewer(),
         replay: true,
@@ -12484,7 +12485,8 @@ export class DuelScene extends Phaser.Scene {
     /** A gold line with the coin under them. */
     gold: string | null;
     breakdown: { rows: RewardBreakdownRow[]; total: string } | null;
-    note: string | null;
+    /** Under the rewards, most important first. */
+    notes: readonly string[];
     left: { label: string; onTap: () => void } | null;
     primary: { label: string; onTap: () => void };
     /** Escape: where the desktop panel's close goes. */
@@ -12492,7 +12494,7 @@ export class DuelScene extends Phaser.Scene {
     /** A replay's end shows no gold. */
     replay?: boolean;
     /** A real duel closes on the winner's picture; without one the result is the band over the board. */
-    picture?: Pick<PhoneResultPictureOptions, 'outcome' | 'face' | 'lead'>;
+    picture?: Pick<PhoneResultPictureOptions, 'outcome' | 'face' | 'lead' | 'news'>;
   }): void {
     const chrome = this.phoneChrome;
     const main = this.phone?.main;
@@ -12512,7 +12514,7 @@ export class DuelScene extends Phaser.Scene {
         sub: this.matchupLabel(),
         rows: opts.breakdown?.rows ?? [],
         total: opts.breakdown?.total ?? null,
-        note: opts.note,
+        notes: opts.notes,
         balance: opts.replay ? null : Services.save.data.gold,
       },
       foot: { left: opts.left, primary: opts.primary, wide: opts.left === null },
@@ -12608,8 +12610,16 @@ export class DuelScene extends Phaser.Scene {
   }): void {
     const { outcome, face, shade, lead, how } = this.resultStory(opts.won, opts.reason);
     const lines = [how, ...(opts.lines ?? [])];
+    const news = firstWinPackLine(Services.save.data, opts.won);
+    const quests = dailyQuestsMovedSince(Services.save.data, this.questsBefore, todayString());
     if (this.phoneChrome) {
-      this.showPhoneResults({ ...opts, lines: [...lines, opts.hint ?? ''], gold: null, picture: { outcome, face, lead } });
+      this.showPhoneResults({
+        ...opts,
+        lines: [...lines, opts.hint ?? ''],
+        gold: null,
+        notes: [...(opts.note ? [opts.note] : []), ...quests.filter((quest) => quest.complete).map((quest) => `Daily quest done: ${quest.description}`)],
+        picture: { outcome, face, lead, news },
+      });
       return;
     }
     duelResultScreen(this, {
@@ -12622,9 +12632,10 @@ export class DuelScene extends Phaser.Scene {
       lines,
       rewards: opts.breakdown,
       balance: Services.save.data.gold,
-      quests: dailyQuestsMovedSince(Services.save.data, this.questsBefore, todayString()).map((quest) => ({
-        text: quest.description, before: quest.before, progress: quest.progress, target: quest.target, gold: quest.rewardGold,
+      quests: quests.map((quest) => ({
+        text: quest.description.replace(/\.$/, ''), before: quest.before, progress: quest.progress, target: quest.target, gold: quest.rewardGold,
       })),
+      news,
       notes: [opts.note ?? '', opts.hint ?? ''],
       left: opts.left,
       primary: opts.primary,
@@ -12646,17 +12657,17 @@ export class DuelScene extends Phaser.Scene {
     const mine: ResultPortrait = {
       cardId: this.myFaceCardId, label: this.myDeckName, ...(this.myHeroTextureKey ? { textureKey: this.myHeroTextureKey } : {}),
     };
-    const foe: ResultPortrait = { cardId: this.oppFaceCardId, label: this.opponentShortName() };
-    const [face, shade] = outcome === 'lost' ? [foe, mine] : [mine, foe];
+    const theirs: ResultPortrait = { cardId: this.oppFaceCardId, label: this.opponentShortName() };
+    const [face, shade] = outcome === 'lost' ? [theirs, mine] : [mine, theirs];
     return {
       outcome, face, shade,
-      lead: conceded ? concededCopy(turn) : resultMatchupCopy({ won, drawn }, this.resultFoeName(), turn),
+      lead: conceded ? concededCopy(turn) : resultMatchupCopy({ won, drawn }, this.resultRivalName(), turn),
       how: conceded ? '' : resultReasonCopy(won, reason, drawn),
     };
   }
 
-  /** The foe as the result names it; null for the unnamed difficulty AI. */
-  private resultFoeName(): string | null {
+  /** The rival as the result names it; null for the unnamed difficulty AI. */
+  private resultRivalName(): string | null {
     const name = this.opponentName();
     if (name === undefined) return null;
     return this.codeDuel?.name === DECK_CODE_OPPONENT_NAME ? 'the shared deck' : shortCardName(name);
@@ -12673,7 +12684,7 @@ export class DuelScene extends Phaser.Scene {
     const codeDuel = this.codeDuel;
     const level = this.practiceLevel ?? this.difficulty;
     const back = codeDuel
-      ? { label: 'Other Deck', go: () => this.scene.start('DeckCode', { code: codeDuel.code }) }
+      ? { label: 'Other deck', go: () => this.scene.start('DeckCode', { code: codeDuel.code }) }
       : { label: 'Change rival', go: () => this.scene.start('PracticePicker', { rivalId: this.opponent?.id, difficulty: level }) };
     this.showResultScreen({
       won,
@@ -12787,7 +12798,7 @@ export class DuelScene extends Phaser.Scene {
     });
   }
 
-  /** Gauntlet results: pay via applyGauntletResult and route through the tower. */
+  /** Gauntlet results: pay via applyGauntletResult and go on to the next rung, or end the run. */
   private showGauntletResults(won: boolean, reason: string): void {
     const rung = this.gauntletRung!;
     const save = Services.save.data;
@@ -12815,7 +12826,7 @@ export class DuelScene extends Phaser.Scene {
       reward.completed,
     );
     const breakdown = rewardBreakdown({
-      label: won ? `Rung ${rung}${reward.completed ? ' · tower cleared' : ''}` : 'Loss',
+      label: won ? `Rung ${rung}${reward.completed ? ' · Gauntlet cleared' : ''}` : 'Loss',
       gold: reward.gold,
       firstWinBonus: reward.firstWinBonus ? ECONOMY.firstWinOfDayBonus : null,
       streak: streak.advanced ? streak : null,
@@ -12825,22 +12836,22 @@ export class DuelScene extends Phaser.Scene {
       return;
     }
     const next = reward.nextRung;
-    const nextFoe = next === null ? null : this.avatarForGauntletFloor(next);
-    const toTower = (): void => { this.scene.start('Gauntlet'); };
-    if (next !== null && nextFoe) prefetchDuelArt(this, { opponentId: nextFoe.id, gauntletRung: next });
+    const nextRival = next === null ? null : this.avatarForGauntletFloor(next);
+    const toGauntlet = (): void => { this.scene.start('Gauntlet'); };
+    if (next !== null && nextRival) prefetchDuelArt(this, { opponentId: nextRival.id, gauntletRung: next });
     this.showResultScreen({
       won,
       reason,
       headline: 'RUNG CLEARED',
       breakdown,
-      note: nextFoe ? `Next: Rung ${next}, ${shortCardName(nextFoe.name)}` : null,
-      ...(next !== null && nextFoe
+      note: nextRival ? `Next: Rung ${next}, ${shortCardName(nextRival.name)}` : null,
+      ...(next !== null && nextRival
         ? {
-          left: { label: 'Tower', onTap: toTower },
-          primary: { label: 'Next Foe', onTap: () => this.restartDuel({ opponentId: nextFoe.id, gauntletRung: next }) },
+          left: { label: 'Gauntlet', onTap: toGauntlet },
+          primary: { label: 'Next rival', onTap: () => this.restartDuel({ opponentId: nextRival.id, gauntletRung: next }) },
         }
-        : { left: null, primary: { label: 'Tower', onTap: toTower } }),
-      leave: toTower,
+        : { left: null, primary: { label: 'Gauntlet', onTap: toGauntlet } }),
+      leave: toGauntlet,
     });
   }
 
@@ -12860,19 +12871,19 @@ export class DuelScene extends Phaser.Scene {
   ): void {
     if (this.phoneChrome) {
       // The phone keeps the result and the rewards; the rung portraits stay a desktop recap.
-      const toTower = (): void => { this.scene.start('Gauntlet'); };
+      const toGauntlet = (): void => { this.scene.start('Gauntlet'); };
       const { how, ...picture } = this.resultStory(completed, reason);
       this.showPhoneResults({
         won: completed,
         headline: completed ? 'SUCCESS' : 'FAILURE',
-        lines: [how, completed ? 'Tower cleared.' : `Stopped at Rung ${failedRung ?? 1}.`],
+        lines: [how, completed ? 'Gauntlet cleared.' : `Stopped at Rung ${failedRung ?? 1}.`],
         gold: null,
-        picture,
+        picture: { ...picture, news: null },
         breakdown,
-        note: null,
+        notes: [],
         left: { label: 'Menu', onTap: () => this.scene.start('MainMenu') },
-        primary: { label: 'Tower', onTap: toTower },
-        leave: toTower,
+        primary: { label: 'Gauntlet', onTap: toGauntlet },
+        leave: toGauntlet,
       });
       return;
     }
@@ -12909,7 +12920,7 @@ export class DuelScene extends Phaser.Scene {
         .text(
           640,
           136,
-          completed ? 'Tower cleared' : `Stopped at Rung ${failedRung ?? 1}. ${endedCopy}`,
+          completed ? 'Gauntlet cleared.' : `Stopped at Rung ${failedRung ?? 1}. ${endedCopy}`,
           {
             fontFamily: theme.fonts.ui,
             fontSize: `${theme.type.body}px`,
@@ -12979,7 +12990,7 @@ export class DuelScene extends Phaser.Scene {
       c.add(btn.container);
     };
     mk(510, 'Menu', 'ghost', () => this.scene.start('MainMenu'));
-    mk(770, 'Tower', 'primary', () => this.scene.start('Gauntlet'));
+    mk(770, 'Gauntlet', 'primary', () => this.scene.start('Gauntlet'));
     this.guard.open(this.overlayGuardTargets());
   }
 

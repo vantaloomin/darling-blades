@@ -1,5 +1,5 @@
 /**
- * The free Core pack for a new player's first win. The starting gold and a
+ * The free Base Set pack for a new player's first win. The starting gold and a
  * first win do not add up to a pack, so the win brings one: `save.firstWinPack`
  * goes from `locked` to `ready` with the first win in any mode, and to
  * `opened` when the player opens it in the Shop.
@@ -25,11 +25,11 @@ export function recordWin(save: SaveData, level: keyof SaveData['stats']['byDiff
  * one that unlocked it; else null.
  */
 export function firstWinPackLine(save: SaveData, won: boolean): string | null {
-  return won && save.stats.wins === 1 && save.firstWinPack === 'ready' ? 'A free Core pack is waiting in the Shop.' : null;
+  return won && save.stats.wins === 1 && save.firstWinPack === 'ready' ? 'A free Base Set pack is waiting in the Shop.' : null;
 }
 
 /**
- * Open the waiting pack: an ordinary Core pack at no price, or null when none
+ * Open the waiting pack: an ordinary Base Set pack at no price, or null when none
  * is waiting. The save is marked in the same step that adds the cards, so one
  * write holds both and the pack never opens twice.
  */

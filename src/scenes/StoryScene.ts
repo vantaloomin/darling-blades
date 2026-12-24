@@ -1013,7 +1013,7 @@ export class StoryScene extends Phaser.Scene {
   private buildLoopCleared(run: StoryRun, loop: number): void {
     const character = storyCharacterById(run.characterId);
     const boss = storyMapNodes(runMap(run)).find((node) => node.kind === 'boss');
-    const claimant = boss?.avatarId ? storyAvatarById(boss.avatarId).name : 'the claimant';
+    const claimant = boss?.avatarId ? storyAvatarById(boss.avatarId).name : 'the boss';
     const top = this.subtitle(`Loop ${loop} cleared.`);
     const lines = [
       `${character ? shortName(character) : 'Your heroine'} defeated ${claimant}.`,
