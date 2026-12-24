@@ -3882,7 +3882,7 @@ export class ShopScene extends Phaser.Scene {
     const largeText = currentAccessibility().textScale >= 1.3;
     const shell = modalShell(this, {
       width: stage.width, height: stage.height, x: stage.width / 2, y: stage.height / 2,
-      dimAlpha: 0.92, depth: theme.depth.inspect, dismissal: 'esc-only', coordinator: this.coordinator,
+      dimAlpha: 0.97, depth: theme.depth.inspect, dismissal: 'esc-only', coordinator: this.coordinator,
       registration: { dismissible: true, guardTargets: this.compactTargets().map(modalGuardTarget) },
       onClose: () => {
         if (this.inspect === shell) {
@@ -3912,17 +3912,25 @@ export class ShopScene extends Phaser.Scene {
     const next = compactButton(this, { x: textX + navW + COMPACT.gap, y: navY, width: navW, height: COMPACT.touch }, 'Next', { onTap: () => this.stepInspect(1) });
     c.add([previous.container, next.container]);
 
-    const area = { x: textX, y: content.y, width: textW, height: Math.max(0, navY - COMPACT.gap - content.y) };
+    // The name stops short of the close button, and the rest scrolls below them both.
+    const name = this.add.text(textX, content.y, entry.d.name, {
+      fontFamily: theme.fonts.display, fontSize: `${type.h2}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
+      wordWrap: { width: textW - COMPACT.touch - COMPACT.gap },
+    });
+    name.setY(content.y + Math.max(0, (COMPACT.touch - name.height) / 2));
+    c.add(name);
+    const areaY = Math.max(content.y + COMPACT.touch, name.y + name.height) + 4;
+    const area = { x: textX, y: areaY, width: textW, height: Math.max(0, navY - COMPACT.gap - areaY) };
     const layer = this.add.container(0, area.y);
     c.add(layer);
     let y = 0;
-    const add = (str: string, size: number, color: string, extra: Phaser.Types.GameObjects.Text.TextStyle = {}, width = textW - SHOP_COMPACT.thumbLane): void => {
-      const t = this.add.text(textX, y, str, { fontFamily: theme.fonts.ui, fontSize: `${size}px`, color, wordWrap: { width }, ...extra });
+    const add = (str: string, size: number, color: string, extra: Phaser.Types.GameObjects.Text.TextStyle = {}): void => {
+      const t = this.add.text(textX, y, str, {
+        fontFamily: theme.fonts.ui, fontSize: `${size}px`, color, wordWrap: { width: textW - SHOP_COMPACT.thumbLane }, ...extra,
+      });
       layer.add(t);
       y += t.height + 4;
     };
-    // The name stops short of the close button.
-    add(entry.d.name, type.h2, theme.colors.heading, { fontFamily: theme.fonts.display, fontStyle: theme.weight.w700 }, textW - COMPACT.touch - COMPACT.gap);
     if (!entry.d.token) add(rarityLine(entry.d), type.label, TIER_TEXT_COLOR[entry.d.rarity], { fontStyle: theme.weight.w700 });
     add(`${entry.n}× in this deck`, type.body, theme.colors.body);
     if (largeText) {
