@@ -18,6 +18,7 @@ import {
 } from './duelCompact';
 import { CardView } from './CardView';
 import { COIN_FLIP_FACE_TEXTURES } from './coinFlipLayout';
+import { coinFlipNote } from './mulliganRitualPresentation';
 import { dutyRowPips } from './duelPresentation';
 import { renderManaText } from './ManaText';
 import { formatCount } from './goldFormat';
@@ -1422,17 +1423,13 @@ export class DuelPhoneChrome {
     if (!panel.explain) return;
     // What the choice means, over the foot (T-01b).
     let y = this.L.foot.y - 8;
-    for (const [term, meaning] of [['Draw first:', 'you draw on your first turn.'], ['Play first:', 'you skip your first draw.']] as const) {
-      const rest = scene.add.text(0, y, meaning, {
+    for (const choice of ['draw', 'play'] as const) {
+      const note = scene.add.text(x, y, coinFlipNote(choice), {
         fontFamily: theme.fonts.ui, fontSize: `${this.type.label}px`, color: theme.colors.body,
+        wordWrap: { width, useAdvancedWrap: true },
       }).setOrigin(0, 1).setDepth(theme.depth.hand);
-      const bold = scene.add.text(x, y, term, {
-        fontFamily: theme.fonts.ui, fontSize: `${this.type.label}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
-      }).setOrigin(0, 1).setDepth(theme.depth.hand);
-      rest.setX(x + bold.width + 6);
-      ellipsizeText(rest, width - bold.width - 6);
-      this.handObjects.push(bold, rest);
-      y -= bold.height + 6;
+      this.handObjects.push(note);
+      y -= note.height + 6;
     }
     const g = scene.add.graphics().setDepth(theme.depth.hand);
     g.lineStyle(1, theme.graphics.panelStroke, 0.9).lineBetween(x, y, x + width, y);

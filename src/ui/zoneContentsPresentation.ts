@@ -1,15 +1,8 @@
-/** Room for a Whispers deadline and two separate 44px action hit targets. */
-export const WHISPERS_ZONE_LAYOUT = {
-  columns: 4,
-  columnGap: 200,
-  rows: 2,
-  firstCenterY: 195,
-  rowGap: 235,
-  deadlineOffset: 68,
-  deadlineHeight: 28,
-  actionOffset: 110,
-  actionGap: 46,
-  actionHitHeight: 44,
-  pagerY: 632,
-  pagerHitHeight: 44,
-} as const;
+export type PileZone = 'hand' | 'graveyard' | 'deck' | 'severed' | 'warchest';
+
+/** A pile's hover tip: whose it is, how many cards, then what a click on it does now (null for nothing). */
+export function pileTip(yours: boolean, zone: PileZone, count: number, click: string | null): string {
+  const name = zone === 'severed' ? 'Severed cards' : zone === 'warchest' ? 'Warchest' : zone;
+  const tally = zone === 'warchest' ? `${count} ${count === 1 ? 'land' : 'lands'}` : `${count}`;
+  return `${yours ? 'Your' : "Foe's"} ${name}: ${tally}${click ? `. ${click}` : ''}`;
+}

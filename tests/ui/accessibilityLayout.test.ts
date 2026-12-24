@@ -112,7 +112,7 @@ const ENROLLED: readonly Enrolled[] = [
     inset: { file: 'tests/ui/limitedPanePresentation.test.ts', tests: ['keeps every list row whole, above the pager and inside its panel in every accessibility cell', 'stacks the Details ledger in reading order above the panel inset in every accessibility cell'] },
   } },
   { module: 'src/ui/duelPanelPresentation.ts (Duel history, stack, zone, choices and coaches)', rules: {
-    frame: { file: 'tests/ui/duelPanelPresentation.test.ts', tests: ['keeps ordinary zone capacity and anchors while measured action growth remains above the pager', 'keeps deep stack pages inside the frame without shrinking cards or losing stack order'] },
+    frame: { file: 'tests/ui/duelPanelPresentation.test.ts', tests: ['keeps every part of the zone window inside its panel, and the panel inside the title-safe frame', 'keeps deep stack pages inside the frame without shrinking cards or losing stack order'] },
     gap: { file: 'tests/ui/duelPanelPresentation.test.ts', tests: ['keeps each whole Duty readable and puts overflow options on reachable pages', 'preserves complete history entries and their release gap across pages'] },
     inset: { file: 'tests/ui/duelPanelPresentation.test.ts', tests: ['keeps the coach footer outside the reading viewport at every text size'] },
   } },
