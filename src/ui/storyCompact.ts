@@ -7,9 +7,10 @@
  * main pane holds what is being chosen (heroines, boons, cards, the map, the
  * scene); the command column says what the choice does, over the screen's one
  * gold action. A scene's lines and choices sit in a band at the stage's foot,
- * under the painting and the speaker. One composition serves the phone and the
- * desktop: sizes are compact design px, times `k` (the content box over the
- * reference phone's 718 x 356, up to 1.6) where the frames sized them.
+ * under the painting and the speaker, and a run ends over a painting of its
+ * own. One composition serves the phone and the desktop: sizes are compact
+ * design px, times `k` (the content box over the reference phone's 718 x 356,
+ * up to 1.6) where the frames sized them.
  */
 
 import { COMPACT, compactShell, type CompactShell } from './compactLayout';
@@ -36,8 +37,6 @@ export const STORY_COMPACT = {
   bossD: 46,
   /** The map's inset from its panel's edge, beyond a medallion's radius. */
   mapPad: 14,
-  /** The act-clear portrait's width over the main pane's height. */
-  portraitShare: 0.5,
   /** The story portraits' shape, and how far down one its face reaches. */
   portraitAspect: 2 / 3,
   faceDown: 0.46,
@@ -327,5 +326,100 @@ export function storyBandLayout(content: Rect, stage: { width: number; height: n
     primary,
     portrait: portraitH < C.portraitMinH ? null : { x: content.x, y: shell.main.y, width: Math.round(portraitH * C.portraitAspect), height: portraitH },
     fits: plate.y >= shell.main.y - gap,
+  };
+}
+
+export interface StoryEndingInput {
+  /** The kept card's height over its width; null when there is no card to show. */
+  cardAspect: number | null;
+  /** The other duelist: a cut-out figure, her card art in a frame, or no one (the run was abandoned). */
+  rival: 'figure' | 'framed' | null;
+  titleH: number;
+  captionH: number;
+  statH: number;
+  stats: number;
+}
+
+export interface StoryEndingLayout {
+  shell: CompactShell;
+  column: StoryColumn;
+  /** The title and who beat whom, centred over the pane clear of Back. */
+  title: Rect;
+  /** The heroine at the left and the rival at the right, 2:3 figures that stand past the pane's edges. */
+  heroine: Rect;
+  rival: Rect | null;
+  /** The kept card between them, null when a tile's floor does not fit, and its line under it. */
+  card: Rect | null;
+  caption: Rect;
+  /** The run's numbers across the pane's foot. */
+  stats: Rect[];
+}
+
+/** Where the face sits across a story portrait. */
+const FACE = { left: 0.345, right: 0.7 } as const;
+/** How much of a figure stands past the pane's side and the stage's foot. */
+const FIGURE_OUT = { heroine: 0.1, rival: 0.14, down: 0.07 } as const;
+
+/** A run's number tile's width: an even share of the pane, up to a cap. */
+export function storyEndingStatW(content: Rect, stats: number): number {
+  const main = compactShell(content, { back: true }).main;
+  return Math.floor(Math.min(150, (main.width - COMPACT.gap * (stats - 1)) / stats));
+}
+
+/** What the title wraps to, clear of Back on both sides so it stays centred. */
+export function storyEndingTitleW(content: Rect): number {
+  return compactShell(content, { back: true }).main.width - 2 * (COMPACT.touch + 12);
+}
+
+/**
+ * How a run ends (an act or a loop cleared, a duel lost, the run abandoned):
+ * the heroine and her rival over a painting, the kept card between them, the
+ * run's numbers under them, and the column for what comes next. The figures
+ * give way to the card, so it never covers a face.
+ */
+export function storyEndingLayout(content: Rect, stage: { width: number; height: number }, input: StoryEndingInput): StoryEndingLayout {
+  const { gap } = COMPACT;
+  const shell = compactShell(content, { back: true });
+  const main = shell.main;
+  const right = main.x + main.width;
+  const mid = main.x + main.width / 2;
+  const titleW = storyEndingTitleW(content);
+  const title = { x: mid - titleW / 2, y: content.y, width: titleW, height: input.titleH };
+  const statW = storyEndingStatW(content, input.stats);
+  const statsX = Math.round(mid - (statW * input.stats + gap * (input.stats - 1)) / 2);
+  const statsY = main.y + main.height - input.statH;
+  const caption = { x: main.x, y: statsY - gap - input.captionH, width: main.width, height: input.captionH };
+  const top = title.y + title.height + gap;
+  const card = input.cardAspect === null ? null : ((): Rect | null => {
+    const h = Math.max(0, Math.min(caption.y - 4 - top, main.width * 0.36 * input.cardAspect));
+    const w = Math.round(h / input.cardAspect);
+    if (w < STORY_COMPACT.tileMinW) return null;
+    return { x: Math.round(mid - w / 2), y: Math.round(caption.y - 4 - h), width: w, height: Math.round(h) };
+  })();
+  const figure = (share: number, faceRoom: number, faceShare: number): { width: number; height: number } => {
+    const width = Math.round(Math.max(0, Math.min(stage.height * share * STORY_COMPACT.portraitAspect, faceRoom / faceShare)));
+    return { width, height: Math.round(width / STORY_COMPACT.portraitAspect) };
+  };
+  const foot = (h: number): number => Math.round(stage.height - h * (1 - FIGURE_OUT.down));
+  const h = figure(0.98, card ? card.x - gap - main.x : Infinity, FACE.right - FIGURE_OUT.heroine);
+  const heroine = { x: Math.round(main.x - h.width * FIGURE_OUT.heroine), y: foot(h.height), ...h };
+  const rival = input.rival === null ? null : input.rival === 'figure' ? ((): Rect => {
+    const r = figure(card ? 0.72 : 0.86, card ? right - card.x - card.width - gap : Infinity, 1 - FACE.left - FIGURE_OUT.rival);
+    return { x: Math.round(right - r.width * (1 - FIGURE_OUT.rival)), y: foot(r.height), ...r };
+  })() : ((): Rect => {
+    // Card art is 4:5.
+    const w = Math.round(Math.max(0, Math.min(main.width * 0.38, (statsY - gap - top) * 0.8)));
+    const height = Math.round(w * 1.25);
+    return { x: Math.round(right - w - main.width * 0.06), y: Math.round(top + (statsY - gap - top - height) / 2), width: w, height };
+  })();
+  return {
+    shell,
+    column: storyColumn(shell),
+    title,
+    heroine,
+    rival,
+    card,
+    caption,
+    stats: Array.from({ length: input.stats }, (_, i) => ({ x: statsX + i * (statW + gap), y: statsY, width: statW, height: input.statH })),
   };
 }

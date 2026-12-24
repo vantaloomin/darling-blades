@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { CARD_DB } from '../data/catalog';
 import { STORY_BOONS } from '../data/story/act1';
 import { storyCharacterById } from '../data/story/characters';
+import type { Avatar } from '../data/opponents';
 import { storyAvatarById } from '../data/story/opponents';
 import type { StoryBoonId, StoryCharacter, StoryLine } from '../data/story/types';
 import { def, type CardDef } from '../engine/types';
@@ -30,7 +31,7 @@ import {
 } from '../meta/story/StoryProgress';
 import { endingSceneFor, endlessIntroSceneDue } from '../meta/story/storyEvents';
 import { ENDLESS_HEAD_START_GOLD, ENDLESS_HEAD_START_PICKS } from '../data/story/endless';
-import { finishClearedRun, storyRoster } from '../meta/story/storyFlow';
+import { clearedRunUnlocks, endedRunUnlocks, finishClearedRun, lastRival, storyRoster, type StoryRunEnd } from '../meta/story/storyFlow';
 import { storyMapNodes, type StoryNode } from '../meta/story/storyMap';
 import { runMap, storyActByNumber, type StoryRun, type StoryState } from '../meta/story/storyState';
 import { prefersReducedMotion } from '../platform/clientProfile';
@@ -50,9 +51,10 @@ import { fitMenuListName } from '../ui/menuText';
 import { ModalGuard } from '../ui/Modal';
 import { PackTile } from '../ui/PackTile';
 import { addPortraitArt } from '../ui/portraitArt';
+import { rivalShortName } from '../ui/practiceCompact';
 import { cardGlossaryEntries, rulesText, typeLine } from '../ui/rulesText';
 import { sceneStage } from '../ui/SceneBackdrop';
-import { STOP_LABEL_GAP, STORY_CHOICE_STEPS, STORY_COMPACT, storyBandLayout, storyBandWidths, storyCardRow, storyFaceRow, storyMapColumn, storyMapPlan, storyOverFoot, storyScreenLayout, storyTiles, type StoryBandLayout, type StoryScreenLayout } from '../ui/storyCompact';
+import { STOP_LABEL_GAP, STORY_CHOICE_STEPS, STORY_COMPACT, storyBandLayout, storyBandWidths, storyCardRow, storyEndingLayout, storyEndingStatW, storyEndingTitleW, storyFaceRow, storyMapColumn, storyMapPlan, storyOverFoot, storyScreenLayout, storyTiles, type StoryBandLayout, type StoryEndingLayout, type StoryScreenLayout } from '../ui/storyCompact';
 import { addStopMedallion, bakeStopGlow, reachableNodeIds, stopFace, trailDots, type StopFace } from '../ui/storyMapStops';
 import {
   abandonNote,
@@ -61,10 +63,13 @@ import {
   colourWords,
   dailyBestLine,
   deckEntries,
+  endedRunNotes,
+  endingNumbers,
   ENDLESS_GO_ON_NOTE,
   ENDLESS_NO_KEEP_NOTE,
   ENDLESS_SUBTITLE,
   endlessBestLine,
+  endlessRecordLines,
   endlessSeedCopy,
   endlessStartNote,
   loopsCleared,
@@ -85,13 +90,15 @@ import {
   togglePick,
   unlockLines,
   unlockSentence,
+  type StoryEndingNumber,
   type StorySelectMode,
 } from '../ui/storyPresentation';
 import { colorInt, theme } from '../ui/theme';
 import { modalShell, panel, sceneHasOpenModal, type ModalShell } from '../ui/themeWidgets';
+import { addLoop } from '../ui/motion';
 import { Toast } from '../ui/Toast';
 import { ellipsizeText } from '../ui/textFit';
-import { backlogEntries, nextLineIndex, portraitArtId, storyLineView, type StoryLineView, type StoryPortrait } from '../ui/storyDialogue';
+import { backlogEntries, nextLineIndex, portraitArtId, storyEndingArt, storyLineView, type StoryEndingArt, type StoryLineView, type StoryPortrait } from '../ui/storyDialogue';
 import { DEPTH, storyTextureKey, type ChoiceRowSpec, type DialogueOptions, type StoryStage } from './StoryDialogue';
 import { bakeUiIcon, type UiIconName } from '../ui/uiIcons';
 
@@ -110,6 +117,11 @@ const EARLIER_LINES = 'Earlier lines';
 const CHOICE_INSET = 12;
 /** A hold this long on a card opens it in full. */
 const HOLD_MS = 450;
+/** The title over a run's end on desktop, and the wash over whoever lost. */
+const ENDING_TITLE = 40;
+const BEATEN_TINT = 0x837a9e;
+/** Card art in a frame has its own dark painting behind the figure, so it takes less. */
+const BEATEN_ART_TINT = 0xb3abc9;
 /** A full card face's corner, at the size the desktop rows draw it. */
 const FACE_RADIUS = 12;
 
@@ -127,7 +139,7 @@ export interface StoryCompactHost {
   selectMode: StorySelectMode;
   /** The endless screen's seed: the shared daily (default) or a random one. */
   endlessDaily: boolean;
-  commit(data?: { keptCardId?: string; storyScene?: { id: string; then: 'screen' | 'duel' } }): void;
+  commit(data?: { keptCardId?: string; storyScene?: { id: string; then: 'screen' | 'duel' }; ended?: StoryRunEnd }): void;
   leave(): void;
   goTo(run: StoryRun, node: StoryNode | null, alreadyEntered: boolean): void;
   /** Where a refused meta call is written. */
@@ -163,6 +175,20 @@ interface ChoiceWords {
   reason: Phaser.GameObjects.Text | null;
   /** The height its row needs. */
   h: number;
+}
+
+/** What one of a run's endings shows over its painting. */
+interface EndingSpec {
+  run: StoryRun;
+  art: StoryEndingArt;
+  /** The other duelist, null when the run was abandoned; and whether the heroine won. */
+  rival: Avatar | null;
+  won: boolean;
+  title: string;
+  line: string;
+  numbers: readonly StoryEndingNumber[];
+  /** The kept card, on a cleared act: null when this session did not see it kept. Its line stands in for it where it is not drawn. */
+  keptCardId?: string | null;
 }
 
 interface TextOpts {
@@ -1231,56 +1257,29 @@ export class StoryCompact {
     refresh();
   }
 
-  /** The run's end: the heroine, who fell, the run's numbers, the kept card, Finish run. */
+  /** Act 1 cleared (N-37): the kept card, what the win opened, and the two ways on. */
   buildCleared(run: StoryRun): void {
-    const layout = this.layout();
-    const type = this.type;
     const character = storyCharacterById(run.characterId);
-    const act = storyActByNumber(run.act);
-    const boss = act ? storyAvatarById(act.bossAvatarId) : null;
-    this.header(layout, `Act ${run.act} cleared`, character ? `${shortName(character)} · the run is won` : 'The run is won', run);
-    const main = layout.shell.main;
-    const picW = Math.min(Math.round(main.height * STORY_COMPACT.portraitShare), Math.round(main.width * 0.4));
-    const pic = { x: main.x, y: main.y, width: picW, height: main.height };
-    this.scene.add.graphics().fillStyle(theme.graphics.dim, 1).fillRoundedRect(pic.x, pic.y, pic.width, pic.height, theme.radius.panel);
-    if (character) this.portrait(character.darlingId, { x: pic.x + 2, y: pic.y + 2, width: pic.width - 4, height: pic.height - 4 });
-    this.scene.add.graphics().lineStyle(2, colorInt(theme.colors.gold), 1).strokeRoundedRect(pic.x, pic.y, pic.width, pic.height, theme.radius.panel);
-    const box = { x: pic.x + pic.width + COMPACT.gap, y: main.y, width: main.width - pic.width - COMPACT.gap, height: main.height };
-    this.panelAt(box);
-    const inner = box.width - 2 * STORY_COMPACT.pad;
-    let y = box.y + STORY_COMPACT.pad;
-    const head = this.text(box.x + STORY_COMPACT.pad, y, `${character ? shortName(character) : 'Your heroine'} defeated ${boss?.name ?? 'the boss'}.`, type.h2, theme.colors.heading, { display: true, bold: true, wrap: inner });
-    y += head.height + 10;
-    for (const copy of [`Fights played: ${run.fightsPlayed}`, `Run deck: ${cardCount(run.deck.length)}`]) {
-      const t = this.text(box.x + STORY_COMPACT.pad, y, copy, type.body, theme.colors.body, { wrap: inner });
-      y += t.height + 4;
-    }
-    y += 8;
-    const offer = this.text(box.x + STORY_COMPACT.pad, y, ENDLESS_GO_ON_NOTE, type.label, theme.colors.body, { wrap: inner });
-    const lineH = offer.height / Math.max(1, offer.getWrappedText().length);
-    const room = box.y + box.height - STORY_COMPACT.pad - y;
-    if (offer.height > room) offer.setMaxLines(Math.max(1, Math.floor(room / lineH)));
-    const col = layout.column;
+    const rival = lastRival(run);
     const kept = this.host.keptCardId && CARD_DB[this.host.keptCardId] ? this.host.keptCardId : null;
-    const { over, body } = storyOverFoot(col, GAP_FLOORS.destructive);
-    let cell = null as Rect | null;
-    this.columnText(body, (x, width) => {
-      let y = this.eyebrow(x, 0, 'Kept for your collection', width);
-      if (!kept) return y + this.text(x, y, 'Your kept card is in your collection.', type.body, theme.colors.body, { wrap: width }).height;
-      const room = body.height - 2 * STORY_COMPACT.textPadY;
-      const full = Math.round(body.width * 0.55 * STORY_COMPACT.tileAspect);
-      // The tile names the card too, so a short column gives the name's room to it.
-      const name = this.text(x, y, def(CARD_DB, kept).name, type.h2, theme.colors.heading, { display: true, bold: true, wrap: width });
-      if (y + name.height + COMPACT.gap + full > room) name.destroy();
-      else y += name.height + COMPACT.gap;
-      const h = Math.max(0, Math.min(full, room - y));
-      cell = { x, y: body.y + STORY_COMPACT.textPadY + y, width: Math.round(h / STORY_COMPACT.tileAspect), height: h };
-      return y + h;
+    const { column } = this.ending({
+      run,
+      art: storyEndingArt('cleared', character, rival),
+      rival,
+      won: true,
+      title: `Act ${run.act} cleared`,
+      line: `${this.heroineName(run)} defeated ${rival ? rivalShortName(rival.name) : 'the boss'}`,
+      numbers: endingNumbers(run, 'cleared'),
+      keptCardId: kept,
     });
-    if (kept && cell) {
-      new PackTile(this.scene, cell).showFace(def(CARD_DB, kept), 'white');
-      this.tileInput(cell, () => 0, [kept], () => this.inspect(kept));
-    }
+    const { over, body } = storyOverFoot(column, GAP_FLOORS.destructive);
+    const opened = clearedRunUnlocks(this.host.story);
+    this.columnText(body, (x, width) => {
+      let y = opened.characters.length || opened.endless ? this.eyebrow(x, 0, 'Unlocked', width) : 0;
+      y = this.unlockTiles(x, y, width, opened.characters);
+      y += this.text(x, y, opened.endless ? 'Endless is open' : 'Endless', this.type.h2, theme.colors.heading, { display: true, bold: true, wrap: width }).height + 4;
+      return y + this.text(x, y, ENDLESS_GO_ON_NOTE, this.type.label, theme.colors.body, { wrap: width }).height;
+    });
     this.noticeLine(body);
     compactButton(this.scene, over, 'Finish run', { onTap: () => this.confirmEndRun({
       title: 'Finish this run?',
@@ -1288,7 +1287,7 @@ export class StoryCompact {
       label: 'Finish run',
       end: () => finishClearedRun(this.host.story),
     }) });
-    compactButton(this.scene, col.foot, 'Go on to Endless', { variant: 'primary', onTap: () => {
+    compactButton(this.scene, column.foot, 'Go on to Endless', { variant: 'primary', onTap: () => {
       const result = enterEndless(this.host.story);
       if (!result.ok) return this.host.refused(result.reason);
       const intro = endlessIntroSceneDue(this.host.story);
@@ -1297,44 +1296,23 @@ export class StoryCompact {
   }
 
   /**
-   * A beaten endless claimant: the heroine, who fell, the run's numbers and
-   * records, then go on to the next loop or end the run there (asked first:
-   * ending cannot be undone).
+   * A beaten endless rival: the run's records, then go on to the next loop or
+   * end the run there (asked first: ending cannot be undone).
    */
   buildLoopCleared(run: StoryRun, loop: number): void {
-    const layout = this.layout();
-    const type = this.type;
     const story = this.host.story;
-    const character = storyCharacterById(run.characterId);
-    const who = character ? shortName(character) : 'Your heroine';
-    const boss = storyMapNodes(runMap(run)).find((node) => node.kind === 'boss');
-    const claimant = boss?.avatarId ? storyAvatarById(boss.avatarId).name : 'the claimant';
-    this.header(layout, `Loop ${loop} cleared`, `${who} · ${loopsCleared(loop)}`, run);
-    const main = layout.shell.main;
-    const picW = Math.min(Math.round(main.height * STORY_COMPACT.portraitShare), Math.round(main.width * 0.4));
-    const pic = { x: main.x, y: main.y, width: picW, height: main.height };
-    this.scene.add.graphics().fillStyle(theme.graphics.dim, 1).fillRoundedRect(pic.x, pic.y, pic.width, pic.height, theme.radius.panel);
-    if (character) this.portrait(character.darlingId, { x: pic.x + 2, y: pic.y + 2, width: pic.width - 4, height: pic.height - 4 });
-    this.scene.add.graphics().lineStyle(2, colorInt(theme.colors.gold), 1).strokeRoundedRect(pic.x, pic.y, pic.width, pic.height, theme.radius.panel);
-    const box = { x: pic.x + pic.width + COMPACT.gap, y: main.y, width: main.width - pic.width - COMPACT.gap, height: main.height };
-    this.panelAt(box);
-    const inner = box.width - 2 * STORY_COMPACT.pad;
-    let y = box.y + STORY_COMPACT.pad;
-    const head = this.text(box.x + STORY_COMPACT.pad, y, `${who} defeated ${claimant}.`, type.h2, theme.colors.heading, { display: true, bold: true, wrap: inner });
-    y += head.height + 10;
-    for (const copy of [`Fights played: ${run.fightsPlayed}`, `Run deck: ${cardCount(run.deck.length)}`]) {
-      const t = this.text(box.x + STORY_COMPACT.pad, y, copy, type.body, theme.colors.body, { wrap: inner });
-      y += t.height + 4;
-    }
-    const col = layout.column;
-    const { over, body } = storyOverFoot(col, GAP_FLOORS.destructive);
-    this.columnText(body, (x, width) => {
-      let y = this.eyebrow(x, 0, 'Records', width);
-      const records = [endlessBestLine(story.endless.bestLoop[run.characterId] ?? 0)];
-      if (run.dailyDateKey !== null) records.push(dailyBestLine(dailyBestLoop(story, run.dailyDateKey)));
-      for (const copy of records) y += this.text(x, y, copy, type.body, theme.colors.body, { wrap: width }).height + 6;
-      return y - 6;
+    const rival = lastRival(run);
+    const { column } = this.ending({
+      run,
+      art: storyEndingArt('loop', storyCharacterById(run.characterId), rival),
+      rival,
+      won: true,
+      title: `Loop ${loop} cleared`,
+      line: `${this.heroineName(run)} defeated ${rival ? rivalShortName(rival.name) : 'her rival'}`,
+      numbers: endingNumbers(run, 'cleared'),
     });
+    const { over, body } = storyOverFoot(column, GAP_FLOORS.destructive);
+    this.columnNotes(body, 'Records', endlessRecordLines(story, run));
     this.noticeLine(body);
     compactButton(this.scene, over, 'End run', { onTap: () => this.confirmEndRun({
       title: 'End this run?',
@@ -1342,11 +1320,211 @@ export class StoryCompact {
       label: 'End run',
       end: () => abandonRun(story),
     }) });
-    compactButton(this.scene, col.foot, `Go on to loop ${loop + 1}`, { variant: 'primary', onTap: () => {
+    compactButton(this.scene, column.foot, `Go on to loop ${loop + 1}`, { variant: 'primary', onTap: () => {
       const result = nextEndlessLoop(story);
       if (!result.ok) return this.host.refused(result.reason);
       this.host.commit();
     } });
+  }
+
+  /** A run that is over, by a lost duel or by choice: how far it came, what it counted for, and a new one. */
+  buildRunOver({ run, how }: StoryRunEnd): void {
+    const story = this.host.story;
+    const rival = how === 'lost' ? lastRival(run) : null;
+    const who = this.heroineName(run);
+    const { column } = this.ending({
+      run,
+      art: storyEndingArt(how, storyCharacterById(run.characterId), rival),
+      rival,
+      won: false,
+      title: how === 'lost' ? 'Run over' : 'Run abandoned',
+      line: rival ? `${rivalShortName(rival.name)} defeated ${who}` : `${who} · ${stageLabel(run)}`,
+      numbers: endingNumbers(run, how),
+    });
+    const opened = endedRunUnlocks(story, run);
+    const notes = endedRunNotes(story, run);
+    if (opened.length) this.columnText(column.body, (x, width) => this.unlockTiles(x, this.eyebrow(x, 0, 'Unlocked', width), width, opened) - COMPACT.gap);
+    else this.columnNotes(column.body, notes.heading, notes.lines);
+    compactButton(this.scene, column.foot, 'Start a new run', { variant: 'primary', onTap: () => this.host.commit() });
+  }
+
+  private heroineName(run: StoryRun): string {
+    const character = storyCharacterById(run.characterId);
+    return character ? shortName(character) : 'Your heroine';
+  }
+
+  /** A heading and its lines on the column's plate. */
+  private columnNotes(body: Rect, heading: string, lines: readonly string[]): void {
+    this.columnText(body, (x, width) => lines.reduce(
+      (y, copy) => y + this.text(x, y, copy, this.type.body, theme.colors.body, { wrap: width }).height + 8,
+      this.eyebrow(x, 0, heading, width),
+    ) - 8);
+  }
+
+  /**
+   * A run's end: its painting, the heroine and her rival with the loser in
+   * shade, the kept card full size between them, and the run's numbers. The
+   * caller writes the column. Returns the layout.
+   */
+  private ending(spec: EndingSpec): StoryEndingLayout {
+    const scene = this.scene;
+    const stage = this.stage;
+    const type = this.type;
+    const gold = colorInt(theme.colors.gold);
+    const kept = spec.keptCardId ?? null;
+    const titleSize = this.desktop ? ENDING_TITLE : type.displayXL;
+    const lineSize = this.desktop ? type.h2 : Math.round(type.body * 1.15);
+    const lineOpts: TextOpts = { display: true, bold: true, align: 'center', wrap: storyEndingTitleW(stage.content) };
+    const valueSize = this.desktop ? type.displayXL - 4 : type.h1;
+    const labelOpts: TextOpts = { align: 'center', wrap: storyEndingStatW(stage.content, spec.numbers.length) - 8 };
+    const titleH = this.heightOf(spec.title, titleSize, { display: true, bold: true });
+    const valueH = this.heightOf('0', valueSize, { display: true, bold: true });
+    const labelH = Math.max(...spec.numbers.map(({ label }) => this.heightOf(label, type.label, labelOpts)));
+    const hasFigure = spec.art.rival !== null && scene.textures.exists(storyTextureKey(spec.art.rival));
+    const l = storyEndingLayout(stage.content, stage, {
+      cardAspect: kept ? (this.desktop ? CARD_H / CARD_W : STORY_COMPACT.tileAspect) : null,
+      rival: spec.rival ? (hasFigure ? 'figure' : 'framed') : null,
+      titleH: titleH + 2 + this.heightOf(spec.line, lineSize, lineOpts),
+      captionH: this.heightOf('A', type.label) + 8,
+      statH: valueH + labelH + 4,
+      stats: spec.numbers.length,
+    });
+
+    const still = spec.art.background ? storyTextureKey(spec.art.background) : '';
+    if (scene.textures.exists(still)) {
+      const img = scene.add.image(stage.width / 2, stage.height / 2, still);
+      img.setScale(Math.max(stage.width / img.width, stage.height / img.height));
+    }
+    // Light behind the kept card, under the shades the title and the numbers read on.
+    const lights = l.card ? this.cardLight(l.card) : [];
+    this.fade({ x: 0, y: 0, width: stage.width, height: l.title.y + l.title.height + stage.height * 0.15 }, 0.9, 'top');
+    this.fade({ x: 0, y: stage.height * 0.6, width: stage.width, height: stage.height * 0.4 }, 0.9, 'bottom');
+
+    const figure = (id: string, r: Rect, lost: boolean): Phaser.GameObjects.Image | null => {
+      const key = storyTextureKey(id);
+      if (!scene.textures.exists(key)) return null;
+      const img = scene.add.image(r.x, r.y, key).setOrigin(0, 0).setDisplaySize(r.width, r.height);
+      return lost ? img.setTint(BEATEN_TINT) : img;
+    };
+    const rival = l.rival && hasFigure ? figure(spec.art.rival!, l.rival, spec.won) : null;
+    const heroine = spec.art.heroine ? figure(spec.art.heroine, l.heroine, spec.rival !== null && !spec.won) : null;
+    if (l.rival && spec.rival && !hasFigure) this.framedRival(l.rival, spec.rival, spec.won);
+
+    const mid = l.title.x + l.title.width / 2;
+    const title = this.text(mid, l.title.y, spec.title, titleSize, theme.colors.gold, { display: true, bold: true }).setOrigin(0.5, 0);
+    const line = this.text(mid, title.y + title.height + 2, spec.line, lineSize, theme.colors.heading, lineOpts).setOrigin(0.5, 0);
+    const rule = scene.add.graphics().lineStyle(1.5, gold, 0.9);
+    const ruleY = title.y + title.height / 2;
+    const ruleW = Math.min(80, (l.title.width - title.width) / 2 - 16);
+    if (ruleW > 16) for (const side of [-1, 1]) rule.lineBetween(mid + side * (title.width / 2 + 16), ruleY, mid + side * (title.width / 2 + 16 + ruleW), ruleY);
+
+    const face = kept && l.card ? this.keptCard(kept, l.card) : null;
+    if (spec.keptCardId !== undefined) this.plaque(mid, l.caption.y, l.card ? 'Kept for your collection' : 'Your kept card is in your collection', l.caption.height);
+
+    spec.numbers.forEach(({ n, label }, i) => {
+      const r = l.stats[i];
+      this.panelAt(r, 0.9);
+      this.text(r.x + r.width / 2, r.y + 4, n.toLocaleString('en-US'), valueSize, theme.colors.gold, { display: true, bold: true }).setOrigin(0.5, 0);
+      this.text(r.x + r.width / 2, r.y + valueH, label, type.label, theme.colors.body, labelOpts).setOrigin(0.5, 0);
+    });
+    compactIconButton(scene, l.shell.back!.visual, 'back', () => this.host.leave());
+
+    if (this.host.save.settings.animations !== 'full' || prefersReducedMotion()) return l;
+    const enter = (targets: (Phaser.GameObjects.GameObject | null)[], from: object, delay: number, duration: number, ease = 'Cubic.easeOut'): void => {
+      scene.tweens.add({ targets: targets.filter((t) => t !== null), ...from, delay, duration, ease });
+    };
+    enter([heroine], { x: { from: l.heroine.x - 60, to: l.heroine.x }, alpha: { from: 0, to: 1 } }, 0, 450);
+    if (rival) enter([rival], { x: { from: rival.x + 40, to: rival.x }, alpha: { from: 0, to: 1 } }, 150, 450);
+    enter([title, line, rule], { alpha: { from: 0, to: 1 } }, 200, 400);
+    // The card lands, and its light comes up with it.
+    for (const light of lights) enter([light], { alpha: { from: 0, to: light.alpha } }, 550, 600);
+    if (lights.length) addLoop(scene, { targets: lights[0], angle: 360, duration: 90_000, repeat: -1 });
+    if (face) enter([face], { scale: { from: face.scale * 1.25, to: face.scale }, alpha: { from: 0, to: 1 } }, 450, 380, 'Back.easeOut');
+    return l;
+  }
+
+  /** Turning rays and a glow behind the kept card. */
+  private cardLight(card: Rect): Phaser.GameObjects.Image[] {
+    const cx = card.x + card.width / 2;
+    const cy = card.y + card.height / 2;
+    const light = (key: string, w: number, h: number, alpha: number): Phaser.GameObjects.Image => this.scene.add.image(cx, cy, key)
+      .setTint(colorInt(theme.colors.gold)).setBlendMode(Phaser.BlendModes.ADD).setDisplaySize(w, h).setAlpha(alpha);
+    return [
+      light(this.bakeRays(), card.height * 2.3, card.height * 2.3, 0.45),
+      light(bakeStopGlow(this.scene, 128), card.width * 2.3, card.height * 1.75, 0.5),
+    ];
+  }
+
+  /** The kept card: its whole face on desktop, the tile the phone's rows use. A press reads it. Returns the face, to land it. */
+  private keptCard(id: string, r: Rect): CardView | null {
+    const face = this.desktop
+      ? new CardView(this.scene, r.x + r.width / 2, r.y + r.height / 2).setScale(r.width / CARD_W).setCard(def(CARD_DB, id), { fx: 'full', artTier: 'primary' })
+      : null;
+    if (!face) new PackTile(this.scene, r).showFace(def(CARD_DB, id), 'white');
+    this.tileInput(r, () => 0, [id], () => this.inspect(id));
+    return face;
+  }
+
+  /** A rival with no portrait of her own: her card art in a frame. */
+  private framedRival(r: Rect, rival: Avatar, lost: boolean): void {
+    this.scene.add.graphics().fillStyle(theme.graphics.dim, 1).fillRoundedRect(r.x, r.y, r.width, r.height, theme.radius.panel);
+    const art = this.portrait(rival.portraitCardId, { x: r.x + 3, y: r.y + 3, width: r.width - 6, height: r.height - 6 });
+    if (lost) art?.setTint(BEATEN_ART_TINT);
+    this.scene.add.graphics().lineStyle(3, lost ? theme.graphics.panelStroke : colorInt(theme.colors.gold), 1).strokeRoundedRect(r.x, r.y, r.width, r.height, theme.radius.panel);
+  }
+
+  /** Rays from the centre, fading out before the edge. */
+  private bakeRays(): string {
+    const key = 'story-rays';
+    if (this.scene.textures.exists(key)) return key;
+    const size = 700;
+    const c = size / 2;
+    const tex = this.scene.textures.createCanvas(key, size, size)!;
+    const ctx = tex.getContext();
+    const g = ctx.createRadialGradient(c, c, 0, c, c, c);
+    for (const [at, a] of [[0, 0.9], [0.45, 0.4], [1, 0]] as const) g.addColorStop(at, `rgba(255, 255, 255, ${a})`);
+    ctx.fillStyle = g;
+    const spokes = 20;
+    for (let i = 0; i < spokes; i++) {
+      const a = (i / spokes) * Math.PI * 2;
+      // Wide and narrow rays by turns.
+      const half = (Math.PI / spokes) * (i % 2 ? 0.3 : 0.55);
+      ctx.beginPath();
+      ctx.moveTo(c, c);
+      ctx.arc(c, c, c, a - half, a + half);
+      ctx.closePath();
+      ctx.fill();
+    }
+    tex.refresh();
+    return key;
+  }
+
+  /** The heroines a run just opened, down the column's words: the art over the name on desktop, beside it on the phone. Returns the next line. */
+  private unlockTiles(x: number, top: number, width: number, characters: readonly StoryCharacter[]): number {
+    const stroke = 1.5;
+    let y = top;
+    for (const character of characters) {
+      const r = this.desktop ? { x: x + stroke, y: y + stroke, width: width - 2 * stroke, height: 150 } : { x: x + stroke, y: y + stroke, width: 48, height: 48 };
+      this.portrait(character.darlingId, r);
+      if (this.desktop) compactScrim(this.scene, r, 0.45);
+      this.scene.add.graphics().lineStyle(stroke, colorInt(theme.colors.gold), 1).strokeRect(r.x, r.y, r.width, r.height);
+      const nameX = this.desktop ? r.x + 10 : r.x + r.width + 10;
+      const name = this.text(nameX, 0, shortName(character), this.type.h2, theme.colors.gold, { display: true, bold: true });
+      const words = this.text(nameX, 0, 'is now playable', this.type.body, theme.colors.body);
+      const block = name.height - 2 + words.height;
+      name.setY(this.desktop ? r.y + r.height - 8 - block : r.y + Math.max(0, (r.height - block) / 2));
+      words.setY(name.y + name.height - 2);
+      y = Math.max(r.y + r.height, words.y + words.height) + COMPACT.gap;
+    }
+    return y;
+  }
+
+  /** A short gold line on its own small plate, centred on `cx`. */
+  private plaque(cx: number, y: number, copy: string, h: number): void {
+    const t = this.text(cx, y + h / 2, copy, this.type.label, theme.colors.gold, { bold: true }).setOrigin(0.5);
+    const w = t.width + 24;
+    this.scene.add.graphics().fillStyle(theme.graphics.panelFill, 0.92).fillRoundedRect(cx - w / 2, y, w, h, h / 2);
+    this.scene.children.bringToTop(t);
   }
 
   /** Ask before ending a cleared run for good; what it earned is already kept. */
@@ -1561,7 +1739,7 @@ export class StoryCompact {
       disarm?.remove(false);
       const result = abandonRun(this.host.story);
       if (!result.ok) return this.host.refused(result.reason);
-      this.host.commit();
+      this.host.commit({ ended: { run, how: 'abandoned' } });
     };
     // Small and outlined, so the stop's action is the one to look at; the armed button covers it, full width and red.
     const abandon = compactButton(this.scene, { ...spots.abandon, width: spots.viewDeck.width }, 'Abandon run', {

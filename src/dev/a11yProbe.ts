@@ -70,6 +70,7 @@ import { sceneStage } from '../ui/SceneBackdrop';
 import { screenFixtureNamed } from '../platform/screenFixtures';
 import { COMPACT } from '../ui/compactLayout';
 import {
+  abandonRun,
   chooseBoon,
   currentStoryNode,
   endlessDateKey,
@@ -455,10 +456,10 @@ function storyDialogueProbeScenes(): ProbeScene[] {
 
 /**
  * A run walked on from the map, every duel won and every stop passed by,
- * until it stands at `stop`: a shop or a rest just entered, the keep after
+ * until it stands at `stop`: a shop, a rest or an elite just entered, the keep after
  * the boss, or the act-cleared summary with the keep claimed.
  */
-function storyWalkFixture(stop: 'shop' | 'rest' | 'keep' | 'cleared'): StoryState {
+function storyWalkFixture(stop: 'shop' | 'rest' | 'elite' | 'keep' | 'cleared'): StoryState {
   const story = storyProbeFixture('map');
   for (let guard = 0; guard < 30; guard++) {
     const legal = legalNextNodes(story);
@@ -483,10 +484,10 @@ function storyWalkFixture(stop: 'shop' | 'rest' | 'keep' | 'cleared'): StoryStat
 /**
  * Endless (2.0, docs/plan-story-endless.md): Guan Yu has cleared Act 1 and
  * reached loop 4, with today's daily at loop 2; `loop` walks a menu-started
- * run to that loop's fresh map (its title card), or `cleared` to that loop's
- * beaten claimant with her card reward taken.
+ * run to that loop's fresh map (its title card), `boss` to its claimant, or
+ * `cleared` to that claimant beaten with her card reward taken.
  */
-function storyEndlessFixture(stop: 'select' | { loop: number; at: 'map' | 'cleared' }): StoryState {
+function storyEndlessFixture(stop: 'select' | { loop: number; at: 'map' | 'boss' | 'cleared' }): StoryState {
   const story = storyProbeFixture('select');
   story.wins['guan-yu'] = 1;
   story.unlockedCharacterIds = [...new Set([...story.unlockedCharacterIds, 'persephone'])];
@@ -503,6 +504,7 @@ function storyEndlessFixture(stop: 'select' | { loop: number; at: 'map' | 'clear
   for (let guard = 0; guard < 20; guard++) {
     const next = legalNextNodes(story)[0];
     enterNode(story, next.id);
+    if (next.kind === 'boss' && stop.at === 'boss') return story;
     if (isDuelNode(next)) {
       recordFight(story, 'win');
       while (run.pendingCardRewards.length > 0) takeCardReward(story, null);
@@ -511,6 +513,21 @@ function storyEndlessFixture(stop: 'select' | { loop: number; at: 'map' | 'clear
     else resolveRest(story, null);
   }
   throw new Error('a11yProbe: the endless fixture never beat its claimant');
+}
+
+/** A run that is over: lost to its first elite or left on the map in Act 1, or lost to an Endless claimant. */
+function storyEndedScenes(): ProbeScene[] {
+  const over = (label: string, story: StoryState, how: 'lost' | 'abandoned'): ProbeScene => {
+    const run = story.activeRun!;
+    if (how === 'lost') recordFight(story, 'loss');
+    else abandonRun(story);
+    return { label: `Story / ${label}`, key: 'Story', data: { a11yFixture: { story }, ended: { run, how } } };
+  };
+  return [
+    over('run lost', storyWalkFixture('elite'), 'lost'),
+    over('run abandoned', storyProbeFixture('map'), 'abandoned'),
+    over('endless run lost', storyEndlessFixture({ loop: 3, at: 'boss' }), 'lost'),
+  ];
 }
 
 export const STORY_ENDLESS_SCENES: readonly ProbeScene[] = [
@@ -531,6 +548,8 @@ export const STORY_SCENES: readonly ProbeScene[] = [
   ...(['shop', 'rest', 'keep', 'cleared'] as const).map((stop) => ({
     label: `Story / ${stop}`, key: 'Story', data: { a11yFixture: { story: storyWalkFixture(stop) } },
   })),
+  { label: 'Story / cleared with the kept card', key: 'Story', data: { a11yFixture: { story: storyWalkFixture('cleared') }, keptCardId: 'tk-shu-guanyu' } },
+  ...storyEndedScenes(),
   ...STORY_ENDLESS_SCENES,
 ];
 

@@ -8,8 +8,9 @@
 import type { CardDb, Color } from '../engine/types';
 import { STORY_STOP_NAMES, STORY_STOP_ORDER, STORY_STOP_SUMMARY } from '../data/glossary';
 import type { StoryBoon, StoryCharacter, StoryNodeKind } from '../data/story/types';
-import type { StoryUnlockProgress } from '../meta/story/storyFlow';
-import { RUN_COUNT_FIGHTS, type StoryRun } from '../meta/story/storyState';
+import { dailyBestLoop } from '../meta/story/StoryProgress';
+import { storyRoster, uncountedRunFights, type StoryRunEnd, type StoryUnlockProgress } from '../meta/story/storyFlow';
+import { RUN_COUNT_FIGHTS, type StoryRun, type StoryState } from '../meta/story/storyState';
 
 const COLOUR_WORDS: Readonly<Record<Color, string>> = { W: 'White', U: 'Blue', B: 'Black', R: 'Red', G: 'Green' };
 
@@ -120,6 +121,57 @@ export function dailyBestLine(best: number): string {
   return best > 0 ? `Today's daily: ${loopsCleared(best)}` : "Today's daily: no loops cleared yet";
 }
 
+/** An Endless run's records: her deepest loop, and today's when it is the daily. */
+export function endlessRecordLines(story: StoryState, run: Pick<StoryRun, 'characterId' | 'dailyDateKey'>): string[] {
+  return [
+    endlessBestLine(story.endless.bestLoop[run.characterId] ?? 0),
+    ...(run.dailyDateKey === null ? [] : [dailyBestLine(dailyBestLoop(story, run.dailyDateKey))]),
+  ];
+}
+
+/** One of the numbers a run's end shows. */
+export interface StoryEndingNumber {
+  n: number;
+  label: string;
+}
+
+/**
+ * A run's numbers at its end. One loss ends a run, so every other fight in it
+ * was won. A cleared act or loop shows the gold it goes on with; a run that is
+ * over shows how far it came.
+ */
+export function endingNumbers(run: StoryRun, how: 'cleared' | StoryRunEnd['how']): StoryEndingNumber[] {
+  const won = run.fightsPlayed - (how === 'lost' ? 1 : 0);
+  const fights = { n: won, label: won === 1 ? 'Fight won' : 'Fights won' };
+  const deck = { n: run.deck.length, label: 'Cards in run deck' };
+  if (how === 'cleared') return [fights, deck, { n: run.gold, label: 'Run gold' }];
+  const loops = run.endlessLoop - 1;
+  // The last stop is not cleared when its duel was lost or it was never finished.
+  const floors = run.visitedNodeIds.length - (run.nodeId !== null && (how === 'lost' || !run.nodeResolved) ? 1 : 0);
+  return [
+    run.phase === 'endless' ? { n: loops, label: loops === 1 ? 'Loop cleared' : 'Loops cleared' } : { n: floors, label: floors === 1 ? 'Floor cleared' : 'Floors cleared' },
+    fights,
+    deck,
+  ];
+}
+
+/** What an ended run leaves behind: Endless records, how it counts toward the next heroine, or her record when no one waits on her. */
+export function endedRunNotes(story: StoryState, run: StoryRun): { heading: string; lines: string[] } {
+  if (run.phase === 'endless') return { heading: 'Records', lines: endlessRecordLines(story, run) };
+  const next = storyRoster(story).find((p) => !p.unlocked && p.predecessor?.id === run.characterId);
+  if (!next) {
+    return { heading: 'Records', lines: [recordLine(story.wins[run.characterId] ?? 0, story.countedRuns[run.characterId] ?? 0)] };
+  }
+  const short = uncountedRunFights(story, run);
+  return {
+    heading: 'Unlocks',
+    lines: [
+      short === null ? 'This run counts toward unlocks.' : `This run had ${short} of ${RUN_COUNT_FIGHTS} fights, so it does not count toward unlocks.`,
+      unlockSentence(next),
+    ],
+  };
+}
+
 /** Character select's two modes: an Act 1 run, or endless (open once any heroine has cleared Act 1). */
 export type StorySelectMode = 'act' | 'endless';
 
@@ -150,8 +202,8 @@ export function endlessStartNote(picks: number, gold: number): string {
 /** What an endless run never pays (E4). */
 export const ENDLESS_NO_KEEP_NOTE = "You don't keep a card after an Endless run.";
 
-/** The act-clear summary's offer to go on (P9). */
-export const ENDLESS_GO_ON_NOTE = 'You can go on to Endless: short maps, each ending in a boss duel. Your run deck and gold carry over. One loss ends the run.';
+/** What going on to Endless means, under its name on the act-clear summary (P9). */
+export const ENDLESS_GO_ON_NOTE = 'Short maps, each ending in a boss duel. Your run deck and gold carry over. One loss ends the run.';
 
 /**
  * A loop's title card (E7): the loop and its claimant, plus what she starts

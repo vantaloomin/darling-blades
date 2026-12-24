@@ -44,7 +44,7 @@ import {
   type EventChoiceNeeds,
   type EventOutcome,
 } from '../meta/story/storyEvents';
-import { finishClearedRun, storyRoster, storyScreen, type StoryScreen } from '../meta/story/storyFlow';
+import { clearedRunUnlocks, endedRunUnlocks, finishClearedRun, lastRival, storyRoster, storyScreen, type StoryRunEnd, type StoryScreen } from '../meta/story/storyFlow';
 import { isDuelNode, storyMapNodes, type StoryNode } from '../meta/story/storyMap';
 import { runMap, storyActByNumber, type StoryRun, type StoryState } from '../meta/story/storyState';
 import { prefersReducedMotion } from '../platform/clientProfile';
@@ -111,6 +111,7 @@ import {
   removeConfirmLabel,
   removeStepCopy,
   MOVE_ON_LABEL,
+  storyEndingArt,
   storyEventArtIds,
   storyLineView,
   storySceneArtIds,
@@ -153,6 +154,8 @@ export interface StorySceneData {
   a11yFixture?: { story: StoryState; at?: number; backlog?: boolean; selectMode?: StorySelectMode; endlessDaily?: boolean };
   /** The card the keep just granted, named on the cleared summary (this visit only). */
   keptCardId?: string;
+  /** A run that just ended without a clear, to sum up before character select (this visit only). */
+  ended?: StoryRunEnd;
   /** A script scene to play first (this visit only, never saved), then the run's screen or its open duel. */
   storyScene?: { id: string; then: 'screen' | 'duel' };
 }
@@ -170,6 +173,23 @@ interface PendingScene {
  */
 const playedThisSession = new Set<string>();
 const playedKey = (run: StoryRun, sceneId: string): string => `${run.runId}:${sceneId}`;
+
+/** The card each run kept this page session, by run id: the save says that a card was kept, not which one. */
+const keptThisSession = new Map<string, string>();
+
+/**
+ * The run whose duel this session last opened. A loss takes a run out of the
+ * save, so this is what is left to sum it up from; a reload in between shows
+ * character select, with the notice that the duel was forfeited.
+ */
+let dueling: { story: StoryState; run: StoryRun } | null = null;
+
+/** The run lost in the duel just left, once. */
+function lostRun(story: StoryState): StoryRunEnd | null {
+  const last = dueling;
+  dueling = null;
+  return last && last.story === story && !story.activeRun ? { run: last.run, how: 'lost' } : null;
+}
 
 /** How long an armed Abandon waits for its second press, as Limited's Retire does. */
 const ABANDON_ARM_MS = 4000;
@@ -207,6 +227,7 @@ function sceneStageCompact(scene: Phaser.Scene): boolean {
 export class StoryScene extends Phaser.Scene {
   private fixtureSave: SaveData | null = null;
   private keptCardId: string | null = null;
+  private ended: StoryRunEnd | null = null;
   private zoom!: CardZoomPreview;
   private guard = new ModalGuard();
   private selectedCharacterId: string | null = null;
@@ -245,7 +266,10 @@ export class StoryScene extends Phaser.Scene {
     }
     const fixture = IS_DEV ? data.a11yFixture ?? null : null;
     this.fixtureSave = fixture ? { ...structuredClone(Services.save.data), story: structuredClone(fixture.story) } : null;
-    this.keptCardId = data.keptCardId ?? null;
+    const run = this.story.activeRun;
+    if (data.keptCardId && run && !fixture) keptThisSession.set(run.runId, data.keptCardId);
+    this.keptCardId = data.keptCardId ?? (run ? keptThisSession.get(run.runId) : null) ?? null;
+    this.ended = sceneStageCompact(this) ? data.ended ?? (fixture ? null : lostRun(this.story)) : null;
     this.fixtureAt = fixture?.at ?? null;
     this.fixtureBacklog = fixture?.backlog ?? false;
     if (fixture?.selectMode) this.selectMode = fixture.selectMode;
@@ -265,9 +289,9 @@ export class StoryScene extends Phaser.Scene {
     });
     const screen = storyScreen(this.story);
     const pending = this.pendingScene(screen, data.storyScene ?? null);
-    const screenArt = pending ? storySceneArtIds(pending.scene) : [...this.eventArt(screen), ...this.mapArt(screen)];
+    const screenArt = pending ? storySceneArtIds(pending.scene) : [...this.eventArt(screen), ...this.mapArt(screen), ...this.endingArt(screen)];
     releaseStoryArt(this.textures, [STORY_BACKDROP_ART, ...screenArt]);
-    loadStoryArt(this, [STORY_BACKDROP_ART, ...(pending ? [] : this.mapArt(screen))], () => {
+    loadStoryArt(this, [STORY_BACKDROP_ART, ...(pending ? [] : [...this.mapArt(screen), ...this.endingArt(screen)])], () => {
       if (pending) return this.buildScenePlay(screen, pending);
       gateOnArt(this, this.artFor(screen), () => this.build(screen));
     });
@@ -310,9 +334,32 @@ export class StoryScene extends Phaser.Scene {
     return ids;
   }
 
+  /** How the run on this screen ended, if it did. */
+  private endingOf(screen: StoryScreen): { run: StoryRun; kind: Parameters<typeof storyEndingArt>[0] } | null {
+    if (this.ended) return { run: this.ended.run, kind: this.ended.how };
+    if (screen.kind === 'cleared') return { run: screen.run, kind: 'cleared' };
+    if (screen.kind === 'loopCleared') return { run: screen.run, kind: 'loop' };
+    return null;
+  }
+
+  /** The story art a run's end draws: its painting, the heroine and her rival. */
+  private endingArt(screen: StoryScreen): string[] {
+    const end = this.endingOf(screen);
+    if (!end) return [];
+    const art = storyEndingArt(end.kind, storyCharacterById(end.run.characterId), lastRival(end.run));
+    return [art.background, art.heroine, art.rival].filter((id) => id !== null);
+  }
+
   /** The card art a screen draws (portraits, thumbs and the run deck for the deck view). */
   private artFor(screen: StoryScreen): string[] {
     const ids = new Set<string>();
+    const end = this.endingOf(screen);
+    const rival = end && lastRival(end.run);
+    if (rival) ids.add(rival.portraitCardId);
+    if (this.ended) {
+      for (const opened of endedRunUnlocks(this.story, this.ended.run)) ids.add(opened.darlingId);
+      return [...ids];
+    }
     if (screen.kind === 'select') {
       for (const entry of storyRoster(this.story)) ids.add(entry.character.darlingId);
       return [...ids];
@@ -331,6 +378,7 @@ export class StoryScene extends Phaser.Scene {
     }
     if (screen.kind === 'shop') for (const offer of shopStock(run, screen.node, CARD_DB)) ids.add(offer.cardId);
     if (this.keptCardId) ids.add(this.keptCardId);
+    if (screen.kind === 'cleared') for (const opened of clearedRunUnlocks(this.story).characters) ids.add(opened.darlingId);
     return [...ids];
   }
 
@@ -419,6 +467,7 @@ export class StoryScene extends Phaser.Scene {
     const compact = this.compact;
     if (compact) {
       compact.toasts();
+      if (this.ended) return compact.buildRunOver(this.ended);
       switch (screen.kind) {
         case 'select': return compact.buildSelect();
         case 'boon': return compact.buildBoon(screen.run, screen.offers, (onIds) => compact.deckSheet({
@@ -472,6 +521,7 @@ export class StoryScene extends Phaser.Scene {
     if (this.fixtureSave) return this.commit();
     // Saved at the node boundary first, so the run resumes here if the duel never starts.
     Services.save.flush();
+    dueling = { story: this.story, run };
     this.scene.start('Duel', { story: { runId: run.runId, nodeId: node.id } });
   }
 
@@ -941,7 +991,7 @@ export class StoryScene extends Phaser.Scene {
       y += t.height + gap;
     }
     if (thumbH) this.cardThumb(theme.design.centerX, y + cardSize(0.4).height / 2, def(CARD_DB, this.keptCardId!), 0.4);
-    this.subtitleLine?.setText(`Act 1 cleared. ${ENDLESS_GO_ON_NOTE}`);
+    this.subtitleLine?.setText(`Act 1 cleared. You can go on to Endless. ${ENDLESS_GO_ON_NOTE}`);
     const finish = this.button('Finish Run', 'ghost', () => {
       const result = finishClearedRun(this.story);
       if (!result.ok) return this.refused(result.reason);

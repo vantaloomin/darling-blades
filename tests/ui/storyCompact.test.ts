@@ -9,7 +9,7 @@ import { storyActByNumber } from '../../src/meta/story/storyState';
 import { COMPACT } from '../../src/ui/compactLayout';
 import { GAP_FLOORS, inactiveGap, type Rect } from '../../src/ui/layout';
 import { resolveType, TEXT_SCALES } from '../../src/ui/accessibility';
-import { STOP_LABEL_GAP, STORY_CHOICE_STEPS, storyBandLayout, storyBandWidths, storyCardRow, storyFaceRow, storyMapColumn, storyMapPlan, storyScreenLayout, storyTiles, type StoryBandLayout } from '../../src/ui/storyCompact';
+import { STOP_LABEL_GAP, STORY_CHOICE_STEPS, STORY_COMPACT, storyBandLayout, storyBandWidths, storyCardRow, storyEndingLayout, storyFaceRow, storyMapColumn, storyMapPlan, storyScreenLayout, storyTiles, type StoryBandLayout } from '../../src/ui/storyCompact';
 import { MOVE_ON_LABEL } from '../../src/ui/storyDialogue';
 
 const landscape = [
@@ -77,7 +77,7 @@ describe('the compact Story screens (frames N-31 to N-37)', () => {
   });
 });
 
-/** Every landscape stage the band meets, short ones with browser bars included. */
+/** Every landscape stage the band and the endings meet, short ones with browser bars included. */
 const stages = [
   ...[...SCREEN_FIXTURES.filter((f) => f.viewportWidth > f.viewportHeight), SHORT_SCREEN_FIXTURE, ANDROID_BARS_FIXTURE].map((f) => ({ name: f.name, desktop: false, metrics: resolveScreenMetrics(f) })),
   { name: 'desktop', desktop: true, metrics: desktopCompactMetrics() },
@@ -168,6 +168,45 @@ describe('offered cards as full faces on desktop', () => {
           for (const [part, r] of parts) expect(inside(r, shell.main), `${where}: ${part}`).toBe(true);
           for (const c of row.cards) expect(c.height / c.width, where).toBeCloseTo(aspect, 1);
           if (count === 3) expect(row.cards[0].width, where).toBeGreaterThanOrEqual(200);
+        }
+      }
+    }
+  });
+});
+
+describe('how a run ends: one screen for a cleared act or loop, a defeat and an abandoned run', () => {
+  it('keeps the title, the kept card, the numbers and the column apart and inside the frame, and both faces clear of the card', () => {
+    for (const cell of cells) {
+      for (const cardAspect of [null, cell.desktop ? 1.4 : STORY_COMPACT.tileAspect]) {
+        for (const rival of ['figure', 'framed', null] as const) {
+          const where = `${cell.where}, ${rival} rival, ${cardAspect ? 'a' : 'no'} kept card`;
+          const { type } = cell;
+          const l = storyEndingLayout(cell.content, cell.stage, {
+            cardAspect,
+            rival,
+            titleH: type.displayXL * 1.3 + type.body * 1.15 * 1.3,
+            captionH: type.label * 1.25 + 8,
+            statH: type.h1 * 1.3 + 2 * type.label * 1.25 + 4,
+            stats: 3,
+          });
+          const back = { x: cell.content.x, y: cell.content.y, width: COMPACT.touch, height: COMPACT.touch };
+          const parts: [string, Rect][] = [
+            ['Back', back], ['the title', l.title], ...(l.card ? [['the kept card', l.card] as [string, Rect]] : []), ['its line', l.caption],
+            ...l.stats.map((r, i): [string, Rect] => [`number ${i + 1}`, r]), ['the notes', l.column.body], ['the last action', l.column.foot],
+          ];
+          expectApart(parts, where);
+          for (const [part, r] of parts) expect(inside(r, cell.content), `${where}: ${part}`).toBe(true);
+          // Only the shortest stage has no room for the card.
+          if (cardAspect && cell.name !== ANDROID_BARS_FIXTURE.name) expect(l.card, where).not.toBeNull();
+          if (l.card) {
+            expect(l.card.width, where).toBeGreaterThanOrEqual(STORY_COMPACT.tileMinW);
+            // A face spans the middle of a portrait: 0.345 to 0.7 across.
+            expect(l.heroine.x + l.heroine.width * 0.7, `${where}: the heroine's face`).toBeLessThanOrEqual(l.card.x);
+            if (rival === 'figure') expect(l.rival!.x + l.rival!.width * 0.345, `${where}: the rival's face`).toBeGreaterThanOrEqual(l.card.x + l.card.width);
+          }
+          if (rival === 'framed') {
+            expectApart([['the framed rival', l.rival!], ['the title', l.title], ...l.stats.map((r): [string, Rect] => ['a number', r]), ['the notes', l.column.body]], where);
+          }
         }
       }
     }
