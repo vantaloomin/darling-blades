@@ -85,7 +85,7 @@ def practice(page: Page) -> None:
     press(page, "PracticePicker", "Face ")
     press(page, "Duel", "Heads")
     # Winning the toss lets us choose. On a loss the opponent decides.
-    if press(page, "Duel", "Play First", "Keep") == "Play First":
+    if press(page, "Duel", "Play first", "Keep") == "Play first":
         press(page, "Duel", "Keep")
     page.wait_for_function("""() => {
         const duel = window.__game.scene.getScene('Duel').duel;

@@ -563,7 +563,7 @@ not substitutions for interface action/status colors.
 
 - Headings may be mythic and ceremonial: **Darling Blades**, **Daily Blades**,
   **The Silver Veil**.
-- Controls are verb-first and concrete: **End Turn**, **Claim**, **Confirm**,
+- Controls are verb-first and concrete: **End turn**, **Claim**, **Confirm**,
   **Cancel**, **How to Play**.
 - Instructions are plain, brief, and reassuring. State cost, consequence, and
   reversibility directly.

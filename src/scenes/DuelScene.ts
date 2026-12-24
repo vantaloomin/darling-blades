@@ -274,7 +274,7 @@ import { packRow, type RowPacking } from '../ui/rowPacking';
 import { gateOnArt } from '../ui/artGate';
 import { duelArtIds, nextDuelArt, prefetchDuelArt } from '../ui/duelArt';
 import { applyBackdrop, sceneStage } from '../ui/SceneBackdrop';
-import { blockForecastLine, castLeavesLine, combatRecap, DUEL_PHONE, duelPhoneLayout, duelSheet, foreseeRank, duelPhoneReadback, focusCard, handRowLook, lifePlate, markAbilityBlockedReason, phoneActionLabel, phoneSealCenter, phoneTriggerTitle, plainHistoryLine, shortReason, sideBoard, turnLineLabel, undoToastDetail, type DuelLayoutShape, type DuelPhoneLayout } from '../ui/duelCompact';
+import { blockForecastLine, castLeavesLine, combatRecap, DUEL_PHONE, duelPhoneLayout, duelSheet, foreseeRank, duelPhoneReadback, focusCard, handRowLook, lifePlate, markAbilityBlockedReason, phoneSealCenter, phoneTriggerTitle, plainHistoryLine, shortReason, sideBoard, turnLineLabel, undoToastDetail, type DuelLayoutShape, type DuelPhoneLayout } from '../ui/duelCompact';
 import { drawDuelSheet, type SheetArtTile } from '../ui/DuelPhoneSheet';
 import { DuelPhoneChrome, type PhoneCombatRow, type PhoneFocusPanel, type PhoneFoot, type PhoneHandRow, type PhoneInspectPanel, type PhoneManaSlot, type PhonePanel, type PhonePinnedRow, type PhoneRecapPanel, type PhoneChoiceOption, type PhoneChoicePanel, type PhoneClaimsPanel, type PhoneCoinPanel, type PhoneMenuPanel, type PhoneResultPanel, type PhoneTargetPanel, type PhoneZonePanel } from '../ui/DuelPhoneChrome';
 import { drawFocusBrackets, StackDisplay } from '../ui/StackDisplay';
@@ -289,7 +289,7 @@ const AI: PlayerId = 1;
 /** Every card id this build reads, for decoding a Duel Deck Codes launch. */
 const DUEL_CARD_IDS: readonly string[] = Object.keys(CARD_DB);
 /** The AI seat's name in a Duel Deck Codes duel: the code carries no deck name. */
-const DECK_CODE_OPPONENT_NAME = 'Shared Deck';
+const DECK_CODE_OPPONENT_NAME = 'Shared deck';
 
 /** Duel launch contract — see `DuelScene.create` / `DuelScene.build`. */
 export interface DuelSceneData {
@@ -453,7 +453,7 @@ type PhoneRowLayout = {
  * (mobile-lan-plan §1.4: adjacent target centers ≥90px for hands ≤9 —
  * (900−300·0.6)/8 = 90 exactly at 9 cards). The wider fan's edges overlap
  * the portrait (non-interactive) and cede the rightmost card's outer ~30px
- * to the End Turn chip's higher-depth rect — both harmless, and screen
+ * to the End turn chip's higher-depth rect — both harmless, and screen
  * space beats the tighter desktop aesthetic on a phone.
  */
 const HAND_SPAN_MOUSE = 760;
@@ -786,9 +786,9 @@ export class DuelScene extends Phaser.Scene {
   private tutCharmInfoShown = false;
   private tutCompleted = false;
   /**
-   * Dev-only: draw the tutorial's own chrome (the pause menu's Leave Tutorial
+   * Dev-only: draw the tutorial's own chrome (the pause menu's Leave tutorial
    * row and its "Tutorial" matchup line) over a fixture board without turning
-   * on the live tutorial, so no coach ticks and Leave Tutorial stays inert
+   * on the live tutorial, so no coach ticks and Leave tutorial stays inert
    * (`leaveTutorial` still requires `tutorial`); nothing writes the save.
    */
   private a11yTutorialChrome = false;
@@ -1353,13 +1353,13 @@ export class DuelScene extends Phaser.Scene {
     this.myDeckName = this.showcase
       ? this.showcase.deckName
       : this.replayMode
-      ? 'Replay Deck'
+      ? 'Replay deck'
       : this.tutorial
-      ? 'Tutorial Deck'
+      ? 'Tutorial deck'
       : this.limited
-        ? 'Draft Deck'
+        ? 'Draft deck'
         : story
-          ? 'Run Deck'
+          ? 'Run deck'
           : myDeckEntry?.name ?? STARTER_DECKS[0].name;
     // A deck-builder star is this specific deck's hero image. Limited/tutorial
     // deck overrides ignore saved-deck art; otherwise fall back to the old
@@ -2070,7 +2070,7 @@ export class DuelScene extends Phaser.Scene {
   }
 
   /**
-   * ⚙ Menu → Leave Tutorial, the mid-lesson counterpart of the first-run Skip
+   * ⚙ Menu → Leave tutorial, the mid-lesson counterpart of the first-run Skip
    * (MainMenuScene.skipTutorial). It is not an engine concede, so no result
    * screen runs and nothing reaches profile stats, streaks or quests. A
    * first-timer gets Skip's bonus and lands on the Shop's Decks tab to claim
@@ -2597,7 +2597,7 @@ export class DuelScene extends Phaser.Scene {
     this.passArc = this.add
       .circle(this.L.cluster.x, this.L.cluster.passY, this.L.cluster.passR, colorInt(theme.colors.btnEmphasisBg), 0.95)
       .setStrokeStyle(2.5, colorInt(theme.colors.gold), 0.9)
-      // With the End Turn chip and skip toast family: above arrows (50) and
+      // With the End turn chip and skip toast family: above arrows (50) and
       // the stack cards (55) are separate from this control, but keeping the control
       // cluster's established depth (56) keeps the ladder simple.
       .setDepth(56)
@@ -2683,14 +2683,14 @@ export class DuelScene extends Phaser.Scene {
       .setDepth(theme.depth.toast)
       .setAlpha(0);
 
-    // Feature 2 — "⏭ End Turn" quick button: fast-forwards the rest of your turn
+    // Feature 2 — "⏭ End turn" quick button: fast-forwards the rest of your turn
     // (see startEndTurn). Sits in the right cluster below the smart button
-    // (smart rect ends 582 / End Turn starts 594 — the 12px compact-cluster
+    // (smart rect ends 582 / End turn starts 594 — the 12px compact-cluster
     // gap from design-system.md interactive isolation, and the inflated
     // target bottoms out exactly on the 684 title-safe line); only
     // shown during your own Morning or Afternoon (syncButton toggles it).
     this.endTurnBtn = this.add
-      .text(this.L.cluster.x, this.L.cluster.endTurnY, '⏭ End Turn', {
+      .text(this.L.cluster.x, this.L.cluster.endTurnY, '⏭ End turn', {
         fontFamily: theme.fonts.display,
         fontSize: `${theme.type.label}px`,
         color: theme.colors.heading,
@@ -3671,7 +3671,7 @@ export class DuelScene extends Phaser.Scene {
   private syncTurnPill(turn: number, yours: boolean): void {
     const label = this.hud.turnPill.label;
     const fill = this.hud.turnPill.fill;
-    label.setText(turn === 0 ? '' : `${yours ? 'Your' : "Foe's"} turn \u00b7 ${turn}`);
+    label.setText(turn === 0 ? '' : `${yours ? 'Your' : 'Their'} turn \u00b7 ${turn}`);
     label.setColor(yours ? theme.colors.gold : theme.colors.body);
     const w = Math.max(52, label.width + 16);
     fill.clear();
@@ -3920,7 +3920,7 @@ export class DuelScene extends Phaser.Scene {
   }
 
   // ---------------------------------------------------------------------
-  // End-turn fast-forward (feature 2, "⏭ End Turn")
+  // End-turn fast-forward (feature 2, "⏭ End turn")
   // ---------------------------------------------------------------------
 
   /** Enter end-turn mode: fast-forward the rest of your turn (see endTurnTick). */
@@ -3928,7 +3928,7 @@ export class DuelScene extends Phaser.Scene {
     if (this.ended || !this.isHumanTurnDecision() || this.isHumanChooseTarget()) return;
     if (this.empowerChooser || this.gravePicker) return;
     if (this.pendingCasts || this.carry || this.landFan || this.overlay || this.inspect || this.pauseOverlay || this.zoneModal) return;
-    // End Turn skips the rest of the turn outright, so the guard applies from
+    // End turn skips the rest of the turn outright, so the guard applies from
     // either action phase. This button has no label of its own to re-colour, so
     // the notice toast carries the warning instead.
     if (shouldArmLandDrop(this.landDropGuardInput(true))) {
@@ -3998,9 +3998,9 @@ export class DuelScene extends Phaser.Scene {
       case 'main':
         return { type: 'passStep' };
       case 'declareAttackers': {
-        // End Turn is an explicit "skip the rest of my turn" — decline combat
+        // End turn is an explicit "skip the rest of my turn" — decline combat
         // outright (user-directed 2026-07-10; the old stop-if-I-can-attack
-        // pause made End Turn strand at the combat decision). Rage cannot be
+        // pause made End turn strand at the combat decision). Rage cannot be
         // declined, so the minimum legal declaration is the compelled set,
         // which is empty on any board with no Rage creature able to attack.
         this.selectedAttackers.clear();
@@ -4110,7 +4110,7 @@ export class DuelScene extends Phaser.Scene {
       case 'died': {
         Sfx.play('death');
         const v = this.views.get(e.iid);
-        const who = e.owner === HUMAN ? 'Your' : 'Enemy';
+        const who = e.owner === HUMAN ? 'Your' : "Opponent's";
         if (this.brokenHauntlinks.has(e.iid)) {
           // Keep the flag through the immediate post-event sync so the
           // departing underlap can visibly sever instead of using the normal
@@ -4125,7 +4125,7 @@ export class DuelScene extends Phaser.Scene {
       case 'recalled': {
         // A return to hand is not a death: no death sound, and the line says
         // where the card went (a token ceases to exist instead).
-        const who = e.owner === HUMAN ? 'Your' : 'Enemy';
+        const who = e.owner === HUMAN ? 'Your' : "Opponent's";
         this.log(
           e.token ? `${who} ${this.cardRef(e.cardId)} left play` : `${who} ${this.cardRef(e.cardId)} returned to its owner's hand`,
           e.cardId,
@@ -4139,7 +4139,7 @@ export class DuelScene extends Phaser.Scene {
         const host = this.duel.state.battlefield.find((perm) => perm.iid === e.hostIid);
         const hostName = host ? def(CARD_DB, host.cardId).name : 'a creature';
         this.log(
-          `${e.controller === HUMAN ? 'Your' : 'Enemy'} ${this.cardRef(e.cardId)} linked to ${hostName}`,
+          `${e.controller === HUMAN ? 'Your' : "Opponent's"} ${this.cardRef(e.cardId)} linked to ${hostName}`,
           e.cardId,
         );
         break;
@@ -4183,7 +4183,7 @@ export class DuelScene extends Phaser.Scene {
           );
           if (!moved) {
             this.log(
-              `${e.owner === HUMAN ? 'Your' : 'Enemy'} ${this.cardRef(e.cardId)} became unlinked`,
+              `${e.owner === HUMAN ? 'Your' : "Opponent's"} ${this.cardRef(e.cardId)} became unlinked`,
               e.cardId,
             );
           }
@@ -4307,7 +4307,7 @@ export class DuelScene extends Phaser.Scene {
         } else if (e.from === 'deck') {
           this.log(`${this.cardRef(e.cardId)} severed from the top of ${whose} deck`, e.cardId);
         } else {
-          this.log(`${e.player === HUMAN ? 'Your' : 'Enemy'} ${this.cardRef(e.cardId)} was severed`, e.cardId);
+          this.log(`${e.player === HUMAN ? 'Your' : "Opponent's"} ${this.cardRef(e.cardId)} was severed`, e.cardId);
         }
         this.showSeverTravel(e);
         break;
@@ -4562,7 +4562,7 @@ export class DuelScene extends Phaser.Scene {
     Sfx.play('death');
     const info = diedInfo.get(iid);
     if (!info) return;
-    const who = info.owner === HUMAN ? 'Your' : 'Enemy';
+    const who = info.owner === HUMAN ? 'Your' : "Opponent's";
     if (this.brokenHauntlinks.delete(iid)) {
       this.log(`${who} ${this.cardRef(info.cardId)} lost its host and went to its owner's graveyard`, info.cardId);
     } else {
@@ -5044,8 +5044,8 @@ export class DuelScene extends Phaser.Scene {
   }
 
   /**
-   * Transient center banner announcing a turn change ("Your Turn" / "<Name>'s
-   * Turn" + the turn number). Turn 1's caption also says who goes first: the
+   * Transient center banner announcing a turn change ("Your turn" / "<Name>'s
+   * turn" + the turn number). Turn 1's caption also says who goes first: the
    * coin flip settles under the mulligan screen, so nothing else on the board
    * says it. Fades in, holds, fades out and self-destroys;
    * a new one supersedes any still on screen so they can't stack. Non-
@@ -5057,8 +5057,8 @@ export class DuelScene extends Phaser.Scene {
       this.turnBanner.destroy();
     }
     // The phone's board is too narrow for a full title ("Guan Xing, Heir of the Green Dragon Blade"): its short name.
-    const foe = this.phone ? this.opponentShortName() : this.opponentName() ?? 'Opponent';
-    const who = isYou ? 'Your Turn' : `${foe}'s Turn`;
+    const name = this.phone ? this.opponentShortName() : this.opponentName() ?? 'Opponent';
+    const who = isYou ? 'Your turn' : `${name}'s turn`;
     const accent = isYou ? theme.colors.gold : theme.colors.body;
     const bannerY = this.fx.bannerY;
     const banner = this.add.container(this.fx.centerX, bannerY).setDepth(theme.depth.banner).setAlpha(0);
@@ -6132,7 +6132,7 @@ export class DuelScene extends Phaser.Scene {
       view.setCard(d, { fx: 'none', variant, fullArt: variant?.fullArt === true });
       this.darlingZoneViews.push(view);
       this.darlingZonePositions.set(player, { x: layout.x, y: layout.y, scale: zoneScale, angle: 0 });
-      const label = this.add.text(layout.labelX, layout.labelY, player === HUMAN ? 'Darling' : "Foe's Darling", {
+      const label = this.add.text(layout.labelX, layout.labelY, player === HUMAN ? 'Darling' : "Opponent's Darling", {
         fontFamily: theme.fonts.ui,
         fontSize: `${theme.type.micro}px`,
         fontStyle: theme.weight.w700,
@@ -6874,7 +6874,7 @@ export class DuelScene extends Phaser.Scene {
    * While the foe acts the foot is a waiting line instead (T-10).
    */
   private syncPhoneFoot(chrome: DuelPhoneChrome): void {
-    const primaryLabel = this.passArc.visible ? phoneActionLabel(this.hud.button.text) : null;
+    const primaryLabel = this.passArc.visible ? this.hud.button.text : null;
     const endTurn = this.endTurnBtn.visible;
     this.passArc.setVisible(false);
     this.hud.button.setVisible(false);
@@ -7104,7 +7104,7 @@ export class DuelScene extends Phaser.Scene {
               this.sync();
             },
           },
-          primary: { label: phoneActionLabel(attackButtonLabel(declared)), onTap: () => this.onButton() },
+          primary: { label: attackButtonLabel(declared), onTap: () => this.onButton() },
         },
       };
     }
@@ -7149,7 +7149,7 @@ export class DuelScene extends Phaser.Scene {
               this.sync();
             },
           },
-          primary: { label: phoneActionLabel(this.hud.button.text), danger: this.smartDanger, onTap: () => this.onButton() },
+          primary: { label: this.hud.button.text, danger: this.smartDanger, onTap: () => this.onButton() },
         },
       };
     }
@@ -7742,9 +7742,9 @@ export class DuelScene extends Phaser.Scene {
         showButton(
           armed
             ? LAND_DROP_CONFIRM_LABEL
-            : this.duel.state.step === 'main1' ? 'To Combat' : 'End Turn',
+            : this.duel.state.step === 'main1' ? 'To combat' : 'End turn',
         );
-        // The ⏭ End Turn quick button rides below the smart button on your own
+        // The ⏭ End turn quick button rides below the smart button on your own
         // Morning (hidden everywhere else — set false at the top; from your
         // Afternoon the smart button itself ends the turn). It is
         // suppressed in the tutorial so a fast-forward can't skip a taught beat.
@@ -7760,13 +7760,13 @@ export class DuelScene extends Phaser.Scene {
       case 'declareBlockers': {
         if (this.blockAssignments.length > 0) {
           this.clearNoBlockArm();
-          showButton(`Confirm Blocks (${this.blockAssignments.length})`);
+          showButton(`Confirm blocks (${this.blockAssignments.length})`);
           break;
         }
         const emptyBlock = this.emptyBlockSummary();
         if (!emptyBlock) {
           this.clearNoBlockArm();
-          showButton('Confirm Blocks (0)');
+          showButton('Confirm blocks (0)');
           break;
         }
         const requiresConfirmation = this.shouldArmNoBlock(emptyBlock.lethal);
@@ -7776,7 +7776,7 @@ export class DuelScene extends Phaser.Scene {
         showButton(
           armed
             ? emptyBlock.lethal ? 'Confirm: lethal' : 'Confirm: no blocks'
-            : `No Blocks · Take ${emptyBlock.damage}`,
+            : `No blocks · Take ${emptyBlock.damage}`,
         );
         break;
       }
@@ -9015,13 +9015,13 @@ export class DuelScene extends Phaser.Scene {
         : player === HUMAN
           ? view.you.severed
           : view.opp.severed;
-    const owner = player === HUMAN ? 'Your' : "Foe's";
-    const zoneLabel = zone === 'graveyard' ? 'Graveyard' : 'Severed';
+    const owner = player === HUMAN ? 'Your' : "Opponent's";
+    const zoneLabel = zone === 'graveyard' ? 'graveyard' : 'severed cards';
     // The graveyard is the one viewable zone whose ORDER is a rule (`raise
     // top`), so its header states the reading direction the grid now uses.
     const order = zone === 'graveyard' && cardIds.length > 1 ? ' · newest first' : '';
     const title = zone === 'deck'
-      ? `Your Deck · ${cardIds.length} cards left`
+      ? `Your deck · ${cardsLabel(cardIds.length)} left`
       : `${owner} ${zoneLabel} · ${cardIds.length}${order}`;
     // Your graveyard is where Retell decisions happen, and the modal covers
     // the board's mana strip: restate the untapped summary in the header.
@@ -9058,7 +9058,7 @@ export class DuelScene extends Phaser.Scene {
     }
     const view = this.duel.viewFor(HUMAN);
     const cardIds = player === HUMAN ? view.you.landReserve ?? [] : view.opp.landReserve ?? [];
-    const owner = player === HUMAN ? 'Your' : "Foe's";
+    const owner = player === HUMAN ? 'Your' : "Opponent's";
     const modal = showZoneContents(this, {
       title: `${owner} Warchest Reserves · ${cardIds.length}`,
       entries: this.reserveZoneEntries(cardIds, player),
@@ -9087,12 +9087,12 @@ export class DuelScene extends Phaser.Scene {
 
     const lands = this.battlefieldLands(player);
     const untapped = lands.filter((land) => !land.tapped).length;
-    const owner = player === HUMAN ? 'Your' : "Foe's";
+    const owner = player === HUMAN ? 'Your' : "Opponent's";
     const activeWarchest = this.isReserveDuel();
     const modal = showZoneContents(this, {
       title: activeWarchest
         ? `${owner} Active Warchest · ${lands.length} (${untapped} untapped)`
-        : `${owner} Lands · ${lands.length} (${untapped} untapped)`,
+        : `${owner} lands · ${lands.length} (${untapped} untapped)`,
       entries: this.landZoneEntries(lands, player === HUMAN),
       emptyText: activeWarchest ? 'No lands in the Active Warchest.' : 'No lands on the battlefield.',
       dimAlpha: 0.62,
@@ -9144,18 +9144,18 @@ export class DuelScene extends Phaser.Scene {
   }
 
   private phoneZoneTitle(zone: { player: PlayerId; tab: PhoneZoneTab }): string {
-    const owner = zone.player === HUMAN ? 'Your' : "Foe's";
+    const owner = zone.player === HUMAN ? 'Your' : "Opponent's";
     const count = this.phoneZoneEntries(zone).reduce((n, entry) => n + entry.count, 0);
     switch (zone.tab) {
-      case 'graveyard': return `${owner} Graveyard · ${count}${count > 1 ? ' · newest first' : ''}`;
-      case 'severed': return `${owner} Severed · ${count}`;
-      case 'deck': return `Your Deck · ${count} cards left`;
-      case 'hand': return `Your Hand · ${count}`;
+      case 'graveyard': return `${owner} graveyard · ${count}${count > 1 ? ' · newest first' : ''}`;
+      case 'severed': return `${owner} severed cards · ${count}`;
+      case 'deck': return `Your deck · ${cardsLabel(count)} left`;
+      case 'hand': return `Your hand · ${count}`;
       case 'reserves': return `${owner} Warchest Reserves · ${count}`;
       case 'lands': {
         const lands = this.battlefieldLands(zone.player);
         const untapped = lands.filter((land) => !land.tapped).length;
-        return `${owner} ${this.isReserveDuel() ? 'Active Warchest' : 'Lands'} · ${lands.length} (${untapped} untapped)`;
+        return `${owner} ${this.isReserveDuel() ? 'Active Warchest' : 'lands'} · ${lands.length} (${untapped} untapped)`;
       }
     }
   }
@@ -9892,7 +9892,7 @@ export class DuelScene extends Phaser.Scene {
     if (this.tutorial || this.a11yTutorialChrome) {
       // Leaving the lesson loses nothing (no result is recorded and it stays
       // replayable from How to Play), so it is a quiet, single-tap exit.
-      c.add(themedButton(this, 640, 500, 'Leave Tutorial', {
+      c.add(themedButton(this, 640, 500, 'Leave tutorial', {
         variant: 'ghost',
         minWidth: 220,
         onTap: (p) => {
@@ -10061,7 +10061,7 @@ export class DuelScene extends Phaser.Scene {
         exit: this.replayMode
           ? { label: 'Leave replay', danger: false, onTap: () => this.exitReplayViewer() }
           : tutorial
-          ? { label: 'Leave Tutorial', danger: false, onTap: () => this.leaveTutorial() }
+          ? { label: 'Leave tutorial', danger: false, onTap: () => this.leaveTutorial() }
           : { label: 'Concede', danger: true, onTap: () => this.phoneMenuConcede() },
       },
       foot: { left: null, primary: { label: 'Resume', onTap: () => this.closePhoneMenu() }, wide: true },
@@ -11466,7 +11466,7 @@ export class DuelScene extends Phaser.Scene {
     const c = shell.container;
     c.add(
       this.add
-        .text(theme.design.centerX, 185, 'Coin Flip', {
+        .text(theme.design.centerX, 185, 'Coin flip', {
           fontFamily: theme.fonts.display,
           fontSize: `${theme.type.h1}px`,
           fontStyle: theme.weight.w700,
@@ -11533,7 +11533,7 @@ export class DuelScene extends Phaser.Scene {
           };
           const [drawX, playX] = COIN_FLIP_CHOICE_CENTERS;
           for (const [x, side] of [[drawX, 'draw'], [playX, 'play']] as const) {
-            const button = themedButton(this, x, COIN_FLIP_RESULT_Y, side === 'play' ? 'Play First' : 'Draw First', {
+            const button = themedButton(this, x, COIN_FLIP_RESULT_Y, side === 'play' ? 'Play first' : 'Draw first', {
               variant: side === 'play' ? 'primary' : 'ghost',
               minWidth: COIN_FLIP_ACTION_WIDTH,
               onTap: (pointer) => {

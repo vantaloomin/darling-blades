@@ -353,8 +353,7 @@ function pageAgent() {
         case 'choosePlayDraw': {
           const call = agent.chore();
           if (call) return call;
-          // The phone's foot and the desktop's coin panel word it differently.
-          return intended.play ? agent.text('Play first') ?? agent.text('Play First') : agent.text('Draw first') ?? agent.text('Draw First');
+          return agent.text(intended.play ? 'Play first' : 'Draw first');
         }
         case 'keepHand':
           return agent.text('Keep');

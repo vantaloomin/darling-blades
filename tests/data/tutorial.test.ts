@@ -214,7 +214,7 @@ describe('tutorialCue (pure guide)', () => {
     hasLegalBlocker: false,
     blockAssigned: false,
     isTouch: false,
-    buttonLabel: 'To Combat',
+    buttonLabel: 'To combat',
     moveOpen: false,
     goalShown: false,
     warchestInfoShown: false,
@@ -296,10 +296,10 @@ describe('tutorialCue (pure guide)', () => {
     // After casting, the info card teaches the timing.
     const info = tutorialCue({ ...g, awaitingKind: 'endStepWindow', charmCast: true });
     expect(info.kind).toBe('charmInfo');
-    expect(info.text).toContain('foe');
+    expect(info.text).toContain('opponent');
   });
 
-  it('explains that attackers tap once, before the foe can attack back', () => {
+  it('explains that attackers tap once, before the opponent can attack back', () => {
     const attacked = { ...base, goalShown: true, warchestInfoShown: true, canPlayLand: false, attacked: true, step: 'main2' };
     expect(tutorialCue(attacked).kind).toBe('attackInfo');
     expect(tutorialCue({ ...attacked, attackInfoShown: true }).kind).not.toBe('attackInfo');

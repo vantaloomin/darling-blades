@@ -40,7 +40,7 @@ export function mulliganNote(taken: number, handSize: number, maxMulligans: numb
 export function coinFlipNote(choice: 'play' | 'draw'): string {
   return choice === 'play'
     ? 'Play first: you take the first turn, but draw no card on it.'
-    : 'Draw first: your foe takes the first turn, and you draw on yours.';
+    : 'Draw first: your opponent takes the first turn, and you draw on yours.';
 }
 
 /** The line under the bottoming title, as cards are set aside. */

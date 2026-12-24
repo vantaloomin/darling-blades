@@ -145,8 +145,8 @@ export const DUEL_LAYOUT = {
     },
     opponent: {
       // The tax chip hangs off the label's LEFT edge (right-anchored), 6px
-      // clear of "Foe's Darling": the label's right side runs into the frame.
-      x: 1156, y: 242, labelX: 1156, labelY: 194, taxX: 1114, taxY: 194, taxOriginX: 1,
+      // clear of "Opponent's Darling": the label's right side runs into the frame.
+      x: 1156, y: 242, labelX: 1156, labelY: 194, taxX: 1098, taxY: 194, taxOriginX: 1,
       castX: 1156, castY: 0, payDownX: 0, payDownY: 0,
     },
   },
@@ -156,9 +156,9 @@ export const DUEL_LAYOUT = {
    * it (2026-10-08 UI review), so the track moved down with it.
    */
   turnPill: { x: 1113, y: 300 },
-  /** Display-only phase track in the right sidebar above End Turn; last row clears the smart button (top 490). */
+  /** Display-only phase track in the right sidebar above End turn; last row clears the smart button (top 490). */
   phaseTrack: { x: 1113, firstRowY: 334, rowStep: 34 },
-  /** Right-side control cluster: smart button · ⏭ End Turn chip (top→bottom). */
+  /** Right-side control cluster: smart button · ⏭ End turn chip (top→bottom). */
   cluster: { x: 1108, passY: 536, endTurnY: 639, passR: 46 },
   /** Opponent hand/grave/deck icon stack in the left pile column. */
   oppPiles: {
@@ -235,7 +235,7 @@ export function manaStripPitch(step: number, pipSize: number, widestCount: numbe
 export const CLUSTER_BUTTON = { minWidth: 150, maxTextWidth: 150 - 2 * theme.space(3) } as const;
 
 /**
- * Centre x for a right-sidebar control (Confirm targets, End Turn): the
+ * Centre x for a right-sidebar control (Confirm targets, End turn): the
  * cluster's column, pulled left only as far as needed to keep its right edge
  * one space(2) clear of your pile column's tap targets.
  */

@@ -4,5 +4,5 @@ export type PileZone = 'hand' | 'graveyard' | 'deck' | 'severed' | 'warchest';
 export function pileTip(yours: boolean, zone: PileZone, count: number, click: string | null): string {
   const name = zone === 'severed' ? 'Severed cards' : zone === 'warchest' ? 'Warchest' : zone;
   const tally = zone === 'warchest' ? `${count} ${count === 1 ? 'land' : 'lands'}` : `${count}`;
-  return `${yours ? 'Your' : "Foe's"} ${name}: ${tally}${click ? `. ${click}` : ''}`;
+  return `${yours ? 'Your' : "Opponent's"} ${name}: ${tally}${click ? `. ${click}` : ''}`;
 }

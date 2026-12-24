@@ -160,6 +160,6 @@ describe('Whispers deadline', () => {
     expect(whispersDeadline(0, 0, 0)).toBe('Whispers: next Dawn');
     expect(whispersDeadline(1, 0, 0)).toBe('Whispers: after your turn');
     expect(whispersDeadline(1, 1, 0)).toBe('Whispers: next Dawn');
-    expect(whispersDeadline(0, 1, 0)).toBe("Whispers: after foe's turn");
+    expect(whispersDeadline(0, 1, 0)).toBe("Whispers: after opponent's turn");
   });
 });

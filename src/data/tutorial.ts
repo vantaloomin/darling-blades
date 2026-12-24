@@ -153,7 +153,7 @@ export interface TutorialCueInput {
   blockAssigned: boolean;
   /** Instruction copy uses "Click" on desktop, "Tap" on touch. */
   isTouch: boolean;
-  /** What the main button says right now ("To Combat", "Skip combat"): a cue names the button on the screen. */
+  /** What the main button says right now ("To combat", "Skip combat"): a cue names the button on the screen. */
   buttonLabel: string;
   /** On the phone: the card or the Warchest is open, and the main button finishes the move ("Cast"). */
   moveOpen: boolean;
@@ -183,19 +183,19 @@ export interface TutorialCue {
 export function tutorialCue(i: TutorialCueInput): TutorialCue {
   if ((i.charmCast && i.charmInfoShown) || i.safetyDone) return { kind: 'done', text: '' };
   if (!i.isHumanTurn) return { kind: 'wait', text: '' };
-  if (!i.goalShown) return { kind: 'goal', text: 'Win by taking your foe to 0 life.' };
+  if (!i.goalShown) return { kind: 'goal', text: 'Win by taking your opponent to 0 life.' };
   // Info cards fire the moment their spell resolves, whatever the phase.
   if (i.ritualCast && !i.ritualInfoShown)
     return { kind: 'ritualInfo', text: 'Rituals cast only on your own turn.' };
   // The attack lesson's follow-up, at the next window after the first attack.
   if (i.attacked && !i.attackInfoShown)
-    return { kind: 'attackInfo', text: "Attackers tap. They can't block on your foe's next turn." };
+    return { kind: 'attackInfo', text: "Attackers tap. They can't block on your opponent's next turn." };
   // The block lesson's follow-up: marked damage is temporary. Fires at the
   // player's next window after they declare a block (combat has resolved).
   if (i.blocked && !i.healInfoShown)
     return { kind: 'healInfo', text: 'Combat wounds are not permanent. Creatures heal back to full at Sunset.' };
   if (i.charmCast && !i.charmInfoShown)
-    return { kind: 'charmInfo', text: "Charm spells can be cast at any time, even on your foe's turn." };
+    return { kind: 'charmInfo', text: "Charm spells can be cast at any time, even on your opponent's turn." };
   const use = i.isTouch ? 'Tap' : 'Click';
   const press = `${use} ${i.buttonLabel}.`;
 

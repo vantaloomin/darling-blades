@@ -238,7 +238,7 @@ export function dutyEffectText(card: CardDef, abilityIndex = 0): string {
 }
 
 /**
- * History line, in the Your/Enemy family of the other permanent lines. The
+ * History line, in the Your/Opponent's family of the other permanent lines. The
  * effect is quoted because it is card text: its "you" is the Duty's
  * controller, which for the foe's Duty is not the reader.
  */
@@ -247,7 +247,7 @@ export function dutyNarration(cardName: string, controller: DuelSide, effect = '
   const act = marksSpent > 0
     ? `removes ${marksSpent === 1 ? 'a mark' : `${marksSpent} marks`}`
     : 'performs its Duty';
-  const line = `${controller === 'you' ? 'Your' : 'Enemy'} ${cardName} ${act}`;
+  const line = `${controller === 'you' ? 'Your' : "Opponent's"} ${cardName} ${act}`;
   return effect ? `${line}: “${effect}”` : line;
 }
 
@@ -413,7 +413,7 @@ export function orderedGraveyardSlots(cardIds: readonly string[]): GraveyardSlot
 export interface LandDropGuardInput {
   /** A `playLand` action is legal for the human right now. */
   landDropAvailable: boolean;
-  /** This press ends the turn: a main2 pass, or the End Turn fast-forward. */
+  /** This press ends the turn: a main2 pass, or the End turn fast-forward. */
   turnEnds: boolean;
   /** `settings.confirmLandDrop`. */
   confirmEnabled: boolean;
@@ -513,7 +513,7 @@ export function sacrificeCastChoices(input: SacrificeCastInput): SacrificeCastCh
  * The attack declaration the smart button submits: your picks plus every
  * creature Rage compels (`compelledAttackers`, the engine's own list).
  * "Attacks each turn if able" is a requirement, so the engine rejects any
- * declaration that leaves one out; the empty "Skip Combat" declaration first
+ * declaration that leaves one out; the empty "Skip combat" declaration first
  * of all. Your picks keep their order; compelled creatures you did not pick
  * follow them.
  */
@@ -523,9 +523,9 @@ export function attackDeclaration(selected: Iterable<number>, compelled: readonl
   return declared;
 }
 
-/** Smart-button label at the attack declaration. Skip Combat only when nobody attacks. */
+/** Smart-button label at the attack declaration. Skip combat only when nobody attacks. */
 export function attackButtonLabel(declared: readonly number[]): string {
-  return declared.length > 0 ? `Attack (${declared.length})` : 'Skip Combat';
+  return declared.length > 0 ? `Attack (${declared.length})` : 'Skip combat';
 }
 
 /**
@@ -608,7 +608,7 @@ function refusalReason(state: GameState, db: CardDb, player: PlayerId, action: A
 
 /** Armed smart-button label, in the terse family of "Confirm: no blocks". */
 export const LAND_DROP_CONFIRM_LABEL = 'Confirm: skip land';
-/** Toast for the End Turn path, which has no label of its own to change. */
+/** Toast for the End turn path, which has no label of its own to change. */
 export const LAND_DROP_NOTICE = 'You can still play a land this turn.';
 
 /** Smart-button label when the game stops for your answer. `stack` counts the spells waiting. */
@@ -739,15 +739,15 @@ export function departedInBatch(batch: readonly GameEvent[], iid: number): { car
 
 function whose(side: DuelSide, leading: boolean): string {
   if (side === 'you') return leading ? 'Your' : 'your';
-  return leading ? 'Enemy' : 'enemy';
+  return leading ? "Opponent's" : "the opponent's";
 }
 
 /**
  * The history line for a 1.9 event (player copy for approval, except the
  * Overcharge line, APPROVED 2026-09-29), or null when the event is not one of
  * these or says nothing:
- * - `hunted`: "Your [Raptor] hunts enemy [Goblin]: deals 3, takes 1". Both
- *   numbers always print, so a 0-Attack exchange reads as one.
+ * - `hunted`: "Your [Raptor] hunts the opponent's [Goblin]: deals 3,
+ *   takes 1". Both numbers always print, so a 0-Attack exchange reads as one.
  * - `triggerFired` for a Provoked ability: "Your [Thornback] is provoked".
  *   Every other trigger stays silent here, as before.
  * - `manaActivated`: "Your [Vyra] uses its ability 3 times: “This gets +1/+0

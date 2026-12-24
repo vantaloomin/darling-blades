@@ -654,21 +654,6 @@ export function turnLineLabel(turn: number, phase: string | null, foeName: strin
   return `Turn ${turn} · ${foeName === null ? 'Your' : `${foeName}'s`} ${word}`;
 }
 
-/**
- * The desktop smart button's label in the phone's sentence case (M29):
- * "To Combat" reads "To combat", the pass arrow goes, and a keyword in
- * brackets keeps its capital.
- */
-export function phoneActionLabel(label: string): string {
-  return label
-    .replace(/\s*[▶⏭]\s*/g, ' ')
-    .trim()
-    .split(' · ')
-    .map((part) => part.replace(/(^|\s)([A-Z])([a-z]+)/g, (match, space: string, first: string, rest: string, offset: number) =>
-      offset === 0 ? match : `${space}${first.toLowerCase()}${rest}`))
-    .join(' · ');
-}
-
 /** A history line for the banner: the [card] marks dropped. */
 export function plainHistoryLine(line: string): string {
   return line.replace(/\[([^\]]+)\]/g, '$1');

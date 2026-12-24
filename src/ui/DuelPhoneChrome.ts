@@ -294,7 +294,7 @@ export interface PhoneMenuPanel {
   kind: 'menu';
   sub: string;
   toggles: readonly PhoneMenuToggle[];
-  /** Concede (red, with its flag) or the tutorial's plain Leave Tutorial. */
+  /** Concede (red, with its flag) or the tutorial's plain Leave tutorial. */
   exit: { label: string; danger: boolean; onTap: () => void } | null;
   /** A line over the way out, where the column has room for it. */
   note?: string | null;
@@ -1387,7 +1387,7 @@ export class DuelPhoneChrome {
     const pane = this.L.hand;
     const x = pane.x + 2;
     const width = pane.width - 4;
-    const heading = scene.add.text(x, pane.y, 'Coin Flip', {
+    const heading = scene.add.text(x, pane.y, 'Coin flip', {
       fontFamily: theme.fonts.display, fontSize: `${this.type.h1}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
     }).setDepth(theme.depth.hand);
     const text = scene.add.text(x, heading.y + heading.height + 6, panel.text, {

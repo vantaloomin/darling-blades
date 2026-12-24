@@ -93,11 +93,11 @@ export class HistoryPanel {
     bg.lineStyle(1, theme.graphics.panelStroke, 1);
     bg.strokeRoundedRect(0, 40, PANEL_W, DESIGN_H - 80, 10);
 
-    // Click blocker: the 1a layout parks the smart button / End Turn /
+    // Click blocker: the 1a layout parks the smart button / End turn /
     // Concede cluster under the OPEN panel's footprint, and Phaser hit-tests
     // only interactive objects — a bare Graphics plate would let taps fall
     // through to the invisible controls beneath (a stray tap on the plate
-    // could submit "Skip Combat"). An invisible interactive rect over the
+    // could submit "Skip combat"). An invisible interactive rect over the
     // body swallows them; it rides the container, so when the panel is
     // closed (x ≥ 1280) the rect sits fully off-canvas and intercepts
     // nothing. Modal overlays (depth ≥100 with their own full-screen dims)

@@ -94,15 +94,15 @@ export function resultReasonCopy(won: boolean, reason: string, drawn = false): s
 }
 
 /**
- * The launch notice after a Tower, Limited or story duel was left unfinished
+ * The launch notice after a Gauntlet, Limited or story duel was left unfinished
  * and counted as a loss (settleAbandonedDuel). Its action opens the mode's hub.
  */
 export function abandonedDuelNotice(mode: 'gauntlet' | 'limited' | 'story'): ToastNotice {
   switch (mode) {
     case 'gauntlet':
       return {
-        title: 'Tower duel forfeited',
-        body: 'Your last Tower duel was left unfinished, so it counted as a loss.',
+        title: 'Gauntlet duel forfeited',
+        body: 'Your last Gauntlet duel was left unfinished, so it counted as a loss.',
         action: { scene: 'Gauntlet' },
         fitBody: true,
         neverCollapse: true,

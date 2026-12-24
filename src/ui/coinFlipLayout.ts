@@ -1,6 +1,6 @@
 export const COIN_FLIP_ACTION_WIDTH = 160;
 export const COIN_FLIP_ACTION_CENTERS = [552, 728] as const;
-/** Draw First and Play First stand further apart, each over the line that explains it. */
+/** Draw first and Play first stand further apart, each over the line that explains it. */
 export const COIN_FLIP_CHOICE_CENTERS = [504, 776] as const;
 export const COIN_FLIP_CALL_Y = 476;
 export const COIN_FLIP_RESULT_Y = 440;

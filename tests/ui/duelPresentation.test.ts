@@ -360,7 +360,7 @@ describe('Rage at the attack declaration', () => {
 
   it('never submits a declaration the engine refuses, with nothing picked or with picks', () => {
     // The old button sent exactly your picks: nothing picked meant the empty
-    // "Skip Combat" declaration, which Rage makes illegal.
+    // "Skip combat" declaration, which Rage makes illegal.
     expect(validateAttackers(board, db, 0, [])).not.toBeNull();
     for (const picked of [[], [8]]) {
       const declared = attackDeclaration(picked, compelled);
@@ -383,9 +383,9 @@ describe('Rage at the attack declaration', () => {
     expect(notice).not.toMatch(/attacker \d|\u2014/);
   });
 
-  it('is unchanged without Rage: your picks exactly, and Skip Combat when there are none', () => {
+  it('is unchanged without Rage: your picks exactly, and Skip combat when there are none', () => {
     expect(attackDeclaration([8, 3], [])).toEqual([8, 3]);
-    expect(attackButtonLabel(attackDeclaration([], []))).toBe('Skip Combat');
+    expect(attackButtonLabel(attackDeclaration([], []))).toBe('Skip combat');
     expect(toggleAttacker(new Set([8]), 8, []).selected.has(8)).toBe(false);
   });
 
