@@ -155,6 +155,15 @@ describe('cue distinctness (the gate)', () => {
   });
 });
 
+describe('choosing blocks', () => {
+  it('rings only the attackers the picked blocker can block, and leaves every attacker its lift', () => {
+    const ringed = BOARD_CUE_STATES.map((state) => cueIn(state, 'assignBlock'))
+      .filter((cue) => cue !== null && cue.side === 'theirs' && cue.rim !== null).map((cue) => cue!.state);
+    expect(ringed).toEqual(['blockableAttacker']);
+    for (const state of ['attacking', 'blockableAttacker'] as const) expect(cueIn(state, 'assignBlock')!.lift, state).toBe(true);
+  });
+});
+
 describe('the pick badge', () => {
   it('numbers picks from 1 in pick order and is absent for anything not picked', () => {
     expect(pickBadgeLabel(0)).toBe('1');
@@ -249,7 +258,7 @@ describe('the P/T cues (no longer one exclusive mood)', () => {
 describe('the tile chip and its priority', () => {
   const none = { link: null, dutyUsable: false, canAttack: false, assignedBlocker: false } as const;
 
-  it('names the action the tile is part of, and when two apply, the one a tap would take: a Hauntlink move, then a Duty, then the pump, then the attack toggle, then a block record', () => {
+  it('names the action the tile is part of, and when two apply, the one a tap would take: a Hauntlink move, then a Duty, then the pump, then the attack toggle, then the blocker pick, then a block record', () => {
     expect(tileChipLabel({ ...none, link: 'Link', dutyUsable: true, canAttack: true })).toBe('Link');
     expect(tileChipLabel({ ...none, link: 'Relink', dutyUsable: true, boostUsable: true })).toBe('Relink');
     expect(tileChipLabel({ ...none, dutyUsable: true, boostUsable: true, canAttack: true })).toBe('Duty');
@@ -257,6 +266,7 @@ describe('the tile chip and its priority', () => {
     expect(tileChipLabel({ ...none, boostUsable: true })).toBe('Boost');
     expect(tileChipLabel({ ...none, canAttack: true, assignedBlocker: true })).toBe('Attack');
     expect(tileChipLabel({ ...none, canAttack: true })).toBe('Attack');
+    expect(tileChipLabel({ ...none, canBlock: true })).toBe('Block');
     expect(tileChipLabel({ ...none, assignedBlocker: true })).toBe('Blocks');
     expect(tileChipLabel(none)).toBeNull();
     expect(cueIn('selectedAttacker', 'declareAttackers')!.chip).toBe('Attack');
@@ -281,7 +291,8 @@ describe('the tile chip and its priority', () => {
   const CHIP_INPUTS: Record<CueContext, readonly Partial<TileChipInput>[]> = {
     targeting: [],
     declareAttackers: [{ canAttack: true }],
-    declareBlockers: [{ assignedBlocker: true }],
+    declareBlockers: [{ canBlock: true }, { assignedBlocker: true }],
+    assignBlock: [{ canBlock: true }, { assignedBlocker: true }],
     idle: [{ link: 'Link' }, { link: 'Relink' }, { dutyUsable: true }, { boostUsable: true }],
     gravePicking: [],
   };

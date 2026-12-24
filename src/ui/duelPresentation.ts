@@ -10,6 +10,7 @@ import type { GameEvent } from '../engine/events';
 import type { ActivatedDef, CardDb, CardDef, GameState, PlayerId, TargetRef } from '../engine/types';
 import { activatedAbilitiesOf, def, markCostOf } from '../engine/types';
 import { BOOST_CHIP_LABEL, cueIn, tileChipLabel, type BoardCueState, type CueContext, type TileChipInput } from './boardCuePresentation';
+import { foreseeRank } from './duelCompact';
 import { manaActivatedEffectText } from './manaPumpPresentation';
 import { activatedText, rulesText } from './rulesText';
 import { sameTargetRef } from './targetSelection';
@@ -22,6 +23,8 @@ export function duelTilePresentation(input: TileChipInput & {
   context: CueContext; opponent: boolean; legal: boolean; picked: boolean;
   sacrifice: boolean; selectedAttacker: boolean; attacking: boolean; pendingBlocker: boolean;
   actionFlash: boolean;
+  /** An attacker the picked blocker can block (absent reads as false). */
+  blockable?: boolean;
 }): { state: BoardCueState | null; lifted: boolean; chip: ReturnType<typeof tileChipLabel> } {
   const targeting = input.context === 'targeting';
   const state: BoardCueState | null = input.sacrifice ? 'selectedSacrifice'
@@ -29,16 +32,34 @@ export function duelTilePresentation(input: TileChipInput & {
       : input.legal ? (input.opponent ? 'legalTargetOpponent' : 'legalTarget')
         : targeting ? (input.attacking ? 'attacking' : null)
           : input.selectedAttacker ? 'selectedAttacker'
-            : input.attacking ? 'attacking'
+            : input.attacking ? (input.blockable && input.context === 'assignBlock' ? 'blockableAttacker' : 'attacking')
               : input.assignedBlocker ? 'assignedBlocker'
                 : input.pendingBlocker ? 'pendingBlocker'
                   : input.canAttack ? 'eligibleAttacker'
-                    : input.actionFlash || input.link || input.dutyUsable || input.boostUsable ? 'actionReady' : null;
+                    : input.canBlock ? 'eligibleBlocker'
+                      : input.actionFlash || input.link || input.dutyUsable || input.boostUsable ? 'actionReady' : null;
   // Lift is orthogonal to the ring: picking a declared attacker cannot lower it.
   const lifted = Boolean((input.attacking && cueIn('attacking', input.context)?.lift) ||
     (input.selectedAttacker && cueIn('selectedAttacker', input.context)?.lift) ||
     (input.pendingBlocker && cueIn('pendingBlocker', input.context)?.lift));
   return { state, lifted, chip: targeting ? null : tileChipLabel(input) };
+}
+
+/**
+ * The target the first press of Space or Enter marks: one on the foe's side
+ * (the player, or a card of theirs) when the list holds one, else the first
+ * listed. A press never picks a target that was not marked before it.
+ */
+export function firstMarkedTarget(
+  targets: readonly TargetRef[],
+  controllerOf: (ref: TargetRef) => PlayerId | undefined,
+  you: PlayerId,
+): TargetRef | null {
+  const foes = targets.find((ref) => {
+    const controller = controllerOf(ref);
+    return controller !== undefined && controller !== you;
+  });
+  return foes ?? targets[0] ?? null;
 }
 
 /** Small, non-interactive center prompt used while a mandatory arrival target is chosen. */
@@ -588,7 +609,38 @@ function refusalReason(state: GameState, db: CardDb, player: PlayerId, action: A
 /** Armed smart-button label, in the terse family of "Confirm: no blocks". */
 export const LAND_DROP_CONFIRM_LABEL = 'Confirm: skip land';
 /** Toast for the End Turn path, which has no label of its own to change. */
-export const LAND_DROP_NOTICE = 'You still have a land drop this turn.';
+export const LAND_DROP_NOTICE = 'You can still play a land this turn.';
+
+/** Smart-button label when the game stops for your answer. `stack` counts the spells waiting. */
+export function responseButtonLabel(stack: number): string {
+  if (stack === 0) return 'Pass';
+  return stack === 1 ? 'Let it resolve' : `Let all ${stack} resolve`;
+}
+
+/** A spell's place in the order the stack resolves, counted from the top. A lone spell needs none. */
+export function stackOrderLabel(fromTop: number, count: number): string {
+  if (count <= 1) return '';
+  return fromTop === 0 ? 'Resolves first' : foreseeRank(fromTop);
+}
+
+/** The two block prompts: pick one of your creatures, then its attacker. `verb` is `pressVerb()`. */
+export function blockPrompt(verb: string, blockerPicked: boolean): string {
+  return blockerPicked ? `Now ${verb.toLowerCase()} the attacker.` : `${verb} a creature to block with.`;
+}
+
+/** Auto-skip line for a main phase with nothing to play in it. */
+export function phaseSkippedNotice(step: 'main1' | 'main2'): string {
+  return `${step === 'main1' ? 'Morning' : 'Afternoon'} skipped: nothing to play`;
+}
+
+/** The keys a Duel answers to, for its menu. */
+export const DUEL_KEYS: readonly { readonly keys: string; readonly does: string }[] = [
+  { keys: 'Space or Enter', does: 'Press the main button, or pick the marked target' },
+  { keys: 'Arrows', does: 'Mark a target or a choice' },
+  { keys: 'Backspace', does: 'Undo a target' },
+  { keys: 'Esc', does: 'Cancel, close or open this menu' },
+  { keys: 'Hold Z', does: 'Read the card you point at' },
+];
 
 /**
  * An armed Concede stands down after this long unanswered: the window

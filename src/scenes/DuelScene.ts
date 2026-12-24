@@ -108,7 +108,7 @@ import { COMPACT } from '../ui/compactLayout';
 import { CoachMark } from '../ui/CoachMark';
 import { CombatFx } from '../ui/CombatFx';
 import { planCombat, sequencedBatchRoutes, type CombatHit, type CombatStep } from '../ui/combatSequence';
-import { PROVOKED_SPENT_NOTE, provokedSpent, pickBadgeLabel, type CueContext } from '../ui/boardCuePresentation';
+import { BLOCK_CHIP_LABEL, PROVOKED_SPENT_NOTE, provokedSpent, pickBadgeLabel, type CueContext } from '../ui/boardCuePresentation';
 import {
   huntDrawnDamage,
   huntExchangeDraw,
@@ -179,8 +179,10 @@ import {
 import {
   attackButtonLabel,
   attackDeclaration,
+  blockPrompt,
   CARD_TRAVEL_MOTION,
   CONCEDE_ARM_MS,
+  DUEL_KEYS,
   DUTY_ACTION_LABEL,
   dutyActionLabel,
   DUTY_CANCEL_LABEL,
@@ -194,11 +196,14 @@ import {
   departedInBatch,
   eventHistoryLine,
   type EventLineLookup,
+  firstMarkedTarget,
   forcedAttackNotice,
   permanentActionLabel,
+  phaseSkippedNotice,
   duelTilePresentation,
   rageMustAttackNotice,
   refusedMoveLine,
+  responseButtonLabel,
   sacrificeCastChoices,
   type SacrificeCastChoice,
   TARGET_ARROW_HEAD_LENGTH,
@@ -270,7 +275,7 @@ import { applyBackdrop, sceneStage } from '../ui/SceneBackdrop';
 import { blockForecastLine, castLeavesLine, combatRecap, DUEL_PHONE, duelPhoneLayout, duelSheet, foreseeRank, duelPhoneReadback, focusCard, handRowLook, lifePlate, markAbilityBlockedReason, phoneActionLabel, phoneSealCenter, phoneTriggerTitle, plainHistoryLine, shortReason, sideBoard, turnLineLabel, undoToastDetail, type DuelLayoutShape, type DuelPhoneLayout } from '../ui/duelCompact';
 import { drawDuelSheet, type SheetArtTile } from '../ui/DuelPhoneSheet';
 import { DuelPhoneChrome, type PhoneCombatRow, type PhoneFocusPanel, type PhoneFoot, type PhoneHandRow, type PhoneInspectPanel, type PhoneManaSlot, type PhonePanel, type PhonePinnedRow, type PhoneRecapPanel, type PhoneChoiceOption, type PhoneChoicePanel, type PhoneClaimsPanel, type PhoneCoinPanel, type PhoneMenuPanel, type PhoneResultPanel, type PhoneTargetPanel, type PhoneZonePanel } from '../ui/DuelPhoneChrome';
-import { StackDisplay } from '../ui/StackDisplay';
+import { drawFocusBrackets, StackDisplay } from '../ui/StackDisplay';
 import { colorInt, theme } from '../ui/theme';
 import { backButton, modalShell, pager, panel, themedButton, type ModalShell, type ThemedButton } from '../ui/themeWidgets';
 import { duelPanelAlpha } from '../ui/duelPanelPresentation';
@@ -383,6 +388,12 @@ const DESKTOP_FX: DuelStageFx = {
   bannerMaxW: 560,
 };
 const TARGET_SNAP_R = 60;
+/** How long the board shows the spell or Duty that ended the duel before the result opens. */
+const RESULT_HOLD_MS = 700;
+const CHOOSE_TARGET_FIRST = 'Choose a target first.';
+const CARRY_HINT = 'Click the board to play this card. Click your hand to put it back.';
+/** The tutorial steps that teach the main button, where Space and Enter may press it. */
+const TUTORIAL_BUTTON_CUES: ReadonlySet<TutorialCueKind> = new Set(['advance', 'confirmAttack', 'confirmBlock']);
 /** How long the phone's combat recap (T-09) stays after the last strike lands. */
 const PHONE_RECAP_HOLD_MS = 2500;
 const TARGET_ARROW_COLOR = 0xffd166;
@@ -493,6 +504,14 @@ export class DuelScene extends Phaser.Scene {
   private undoBtn!: Phaser.GameObjects.Text;
   /** Always-on combat ledger shown while you assign blocks. */
   private combatPreviewText!: Phaser.GameObjects.Text;
+  /** What to do now, in the strip between the boards (`stripLine`). */
+  private promptText!: Phaser.GameObjects.Text;
+  /** The targeting line the strip shows, set with the target prompt. */
+  private targetLine: string | null = null;
+  /** Undo target, beside that line. */
+  private stripUndo: ThemedButton | null = null;
+  /** How to play a lifted card, shown for the first lift while no duel is on record yet. */
+  private carryHint: 'unused' | 'showing' | 'done' = 'unused';
   private ai!: AIPlayer;
   private difficulty: Difficulty = 'easy';
   /** Practice's Expert or Master, else null. Rewards count it as Hard; the record keeps its own count. */
@@ -632,7 +651,7 @@ export class DuelScene extends Phaser.Scene {
   private targetsExact = false;
   private edictPicks: number[] = [];
   private choiceState: Game['state'] | null = null;
-  private targetFocus = 0;
+  /** The target Space and Enter would pick; null until a key marks one. */
   private keyboardTarget: TargetRef | null = null;
   private lootPicker: ChoiceOverlay | null = null;
   private dutyPicker: ChoiceOverlay | null = null;
@@ -1077,8 +1096,10 @@ export class DuelScene extends Phaser.Scene {
     this.targetPicksUnordered = false;
     this.edictPicks = [];
     this.choiceState = null;
-    this.targetFocus = 0;
     this.keyboardTarget = null;
+    this.targetLine = null;
+    this.stripUndo = null;
+    this.carryHint = 'unused';
     this.lootPicker = null;
     this.dutyPicker = null;
     this.dutyConfirm = null;
@@ -2339,6 +2360,12 @@ export class DuelScene extends Phaser.Scene {
     this.oppPortrait.setPickBadge(oppPick);
     this.drawLifeTargetRing(this.lifeTargetRings.my, this.L.myLife, myTargetable, myColor);
     this.drawLifeTargetRing(this.lifeTargetRings.opp, this.L.oppLife, oppTargetable, oppColor);
+    this.playerMark.clear();
+    const mark = this.keyboardTarget;
+    if (mark?.kind === 'player' && this.isPlayerTargetable(mark.player)) {
+      const { centerX, centerY, width, height } = (mark.player === HUMAN ? this.portrait : this.oppPortrait).targetZone.getBounds();
+      drawFocusBrackets(this.playerMark, centerX, centerY, width / 2 + 6, height / 2 + 6);
+    }
     if (this.lifePickBadges?.active) this.lifePickBadges.destroy();
     this.lifePickBadges = null;
     // On desktop the portrait carries the number itself, a few pixels away.
@@ -2351,6 +2378,8 @@ export class DuelScene extends Phaser.Scene {
   }
 
   private lifePickBadges: Phaser.GameObjects.Container | null = null;
+  /** The keyboard's mark on a player, the brackets a marked tile wears. */
+  private playerMark!: Phaser.GameObjects.Graphics;
 
   /** Same numbered, opaque badge on grave cards and the phone's life totals as on tiles. */
   private addPickBadge(parent: Phaser.GameObjects.Container, x: number, y: number, index: number | readonly number[]): void {
@@ -2464,6 +2493,7 @@ export class DuelScene extends Phaser.Scene {
       my: this.add.graphics().setDepth(theme.depth.hudLabel),
       opp: this.add.graphics().setDepth(theme.depth.hudLabel),
     };
+    this.playerMark = this.add.graphics().setDepth(theme.depth.hudLabel);
 
     const phaseRows = PHASE_TRACK_ROWS.map((row, i) => {
       const y = this.L.phaseTrack.firstRowY + i * this.L.phaseTrack.rowStep;
@@ -2553,6 +2583,7 @@ export class DuelScene extends Phaser.Scene {
       isTargetable: (sid) => this.targetRefsForInput().some(
         (target) => target.kind === 'stackItem' && target.sid === sid,
       ),
+      isMarked: (sid) => this.keyboardTarget?.kind === 'stackItem' && this.keyboardTarget.sid === sid,
       onTarget: (sid) => this.tryTarget({ kind: 'stackItem', sid }),
       attachZoom: (view, card) => this.zoom.attach(view, card),
       // Same guard as the sticky-tap route: while the player is mid-target
@@ -2725,6 +2756,21 @@ export class DuelScene extends Phaser.Scene {
         backgroundColor: theme.colors.panelFill,
         padding: { x: 10, y: 2 },
         align: 'center',
+      })
+      .setOrigin(0.5)
+      .setDepth(theme.depth.hud)
+      .setVisible(false);
+    // The prompt beside it, on the same plate. Capped so large text still fits the gap.
+    this.promptText = this.add
+      .text(this.fx.centerX, this.L.gap.cy, '', {
+        fontFamily: theme.fonts.ui,
+        fontSize: `${Math.min(19, theme.type.body)}px`,
+        fontStyle: '600',
+        color: theme.colors.gold,
+        backgroundColor: theme.colors.panelFill,
+        padding: { x: 10, y: 2 },
+        align: 'center',
+        resolution: 2,
       })
       .setOrigin(0.5)
       .setDepth(theme.depth.hud)
@@ -3254,6 +3300,8 @@ export class DuelScene extends Phaser.Scene {
     if (this.targetPrompt?.active) this.targetPrompt.destroy();
     this.targetPrompt = null;
     this.dutyFinishButton = null;
+    this.stripUndo = null;
+    this.targetLine = null;
     if (this.pendingSacrifice || edictSacrificeSelection(this.duel.instanceState, CARD_DB, HUMAN, this.edictPicks)) {
       this.syncSacrificePrompt();
       return;
@@ -3261,7 +3309,13 @@ export class DuelScene extends Phaser.Scene {
     // The phone asks in its command column (syncPhoneHand); the board keeps its rings.
     if (this.phone) return;
     const duty = this.pendingCasts?.[0];
-    if (duty && duty.type !== 'linkHaunt') {
+    const mark = this.markedTargetLine();
+    if (duty?.type === 'linkHaunt') {
+      const source = this.duel.state.battlefield.find((perm) => perm.iid === duty.iid);
+      this.targetLine = mark ?? (source ? targetPromptTitle(def(CARD_DB, source.cardId).name) : null);
+      return;
+    }
+    if (duty) {
       const cardId = duty.type === 'activate'
         ? this.duel.state.battlefield.find((perm) => perm.iid === duty.iid)?.cardId
         : this.actionCardId(duty);
@@ -3271,14 +3325,27 @@ export class DuelScene extends Phaser.Scene {
       // A Hunt asks for its hunter, then its prey (1.9 A2.a); anything else keeps its title.
       const huntPrompt = huntStepPrompt(card, this.huntTargetSource(duty), step.selected.length,
         duty.type === 'activate' ? duty.abilityIndex ?? 0 : 0);
+      // A spell with one target goes on the pick itself: nothing to count, confirm or undo.
+      const oneTarget = step.count === 1 && !this.targetPicksUnordered;
+      const title = !oneTarget ? targetStepTitle(card.name, huntPrompt, targetPromptTitle(card.name), step.countText)
+        : huntPrompt === null ? targetPromptTitle(card.name) : `${card.name}: ${huntPrompt}`;
+      this.targetLine = mark ?? title;
       const prompt = this.add.container(0, 0).setDepth(theme.depth.toast);
+      if (!this.targetPicksUnordered && step.count > 1 && this.targetPicks.length > 0) {
+        this.stripUndo = themedButton(this, 0, this.L.gap.cy, 'Undo target', {
+          size: 'sm', minWidth: 120,
+          onTap: pointer => { if (!pointer.rightButtonReleased()) this.undoTargetSelection(); },
+        });
+        prompt.add(this.stripUndo.container);
+      }
+      const stripLeft = this.layoutStrip();
       // An ordered grave pick stays readable while the next slot is chosen
       // on the board. This readout never adds a legal target or input handler.
       this.targetPicks.forEach((ref, index) => {
         if (ref.kind !== 'grave' || this.targetPicks.slice(0, index).some(pick => this.targetRefEquals(pick, ref))) return;
         const pickedCard = this.graveTargetCardId(ref);
         if (!pickedCard) return;
-        const x = 350 - index * 64;
+        const x = stripLeft - 38 - index * 64;
         const picked = new CardView(this, x, this.L.gap.cy).setScale(0.18);
         picked.setCard(def(CARD_DB, pickedCard), { fx: 'none' });
         const indices = this.pickIndices(ref, this.targetPicks);
@@ -3286,22 +3353,14 @@ export class DuelScene extends Phaser.Scene {
         prompt.add(picked);
         this.addPickBadge(prompt, x, this.L.gap.cy, indices);
       });
-      prompt.add(this.add.text(640, this.L.gap.cy, targetStepTitle(card.name, huntPrompt, targetPromptTitle(card.name), step.countText), {
-        fontFamily: theme.fonts.ui, fontSize: `${theme.type.caption}px`, color: theme.colors.gold,
-        wordWrap: { width: 480 }, align: 'center', resolution: 2,
-      }).setOrigin(0.5));
-      this.dutyFinishButton = themedButton(this, this.L.cluster.x, this.L.cluster.endTurnY,
-        duty.type === 'activate' ? this.dutyLabelOf(duty) : 'Confirm targets', {
-          variant: 'primary', ...CLUSTER_BUTTON, enabled: step.complete !== null,
-          onTap: (pointer) => { if (!pointer.rightButtonReleased()) this.confirmPendingTargets(); },
-        });
-      this.dutyFinishButton.container.setX(clusterControlX(this.dutyFinishButton.getMeasuredBounds().hit.width));
-      prompt.add(this.dutyFinishButton.container);
-      if (!this.targetPicksUnordered && step.count > 1 && this.targetPicks.length > 0) {
-        prompt.add(themedButton(this, 640, this.L.gap.cy + 42, 'Undo target', {
-          size: 'sm', minWidth: 120,
-          onTap: pointer => { if (!pointer.rightButtonReleased()) this.undoTargetSelection(); },
-        }).container);
+      if (!oneTarget) {
+        this.dutyFinishButton = themedButton(this, this.L.cluster.x, this.L.cluster.endTurnY,
+          duty.type === 'activate' ? this.dutyLabelOf(duty) : 'Confirm targets', {
+            variant: 'primary', ...CLUSTER_BUTTON, enabled: step.complete !== null,
+            onTap: (pointer) => { if (!pointer.rightButtonReleased()) this.confirmPendingTargets(); },
+          });
+        this.dutyFinishButton.container.setX(clusterControlX(this.dutyFinishButton.getMeasuredBounds().hit.width));
+        prompt.add(this.dutyFinishButton.container);
       }
       this.targetPrompt = prompt;
       return;
@@ -3328,7 +3387,7 @@ export class DuelScene extends Phaser.Scene {
     );
     prompt.add(
       this.add
-        .text(layout.textX, layout.textY, deferred.text, {
+        .text(layout.textX, layout.textY, mark ? `${deferred.text}\n${mark}` : deferred.text, {
           fontFamily: theme.fonts.ui,
           fontSize: `${theme.type.caption}px`,
           color: theme.colors.body,
@@ -3339,6 +3398,77 @@ export class DuelScene extends Phaser.Scene {
         .setOrigin(0, 0),
     );
     this.targetPrompt = prompt;
+  }
+
+  /** What the strip between the boards says right now, or null for nothing. */
+  private stripLine(): string | null {
+    if (this.phone || this.replayMode || this.ended || this.animatingCombat) return null;
+    if (this.carryHint === 'showing') return CARRY_HINT;
+    if (this.targetLine) return this.targetLine;
+    if (this.targetPrompt?.active) return null; // an arrival or sacrifice prompt shows its card there
+    const a = this.duel.awaiting;
+    const combat = this.duel.state.combat;
+    if (a.kind === 'declareBlockers' && a.player === HUMAN && combat) {
+      if (this.tutorial) return null; // the lesson says it
+      if (this.pendingBlocker !== null) return blockPrompt(pressVerb(this.touch), true);
+      const free = blockOptions(this.duel.state, CARD_DB, HUMAN, combat)
+        .some((option) => !this.blockAssignments.some((block) => block.blocker === option.blocker));
+      return free ? blockPrompt(pressVerb(this.touch), false) : null;
+    }
+    return this.phoneWindowCaption();
+  }
+
+  /** Draw the eye to the prompt when a click did not follow it. */
+  private pulsePrompt(): void {
+    const t = this.promptText;
+    if (!t.visible || this.motionLevel() === 'off') return;
+    this.tweens.killTweensOf(t);
+    t.setScale(1);
+    this.tweens.add({
+      targets: t, scale: 1.12, duration: 150, yoyo: true, ease: 'Quad.easeOut',
+      onComplete: () => { if (t.active) t.setScale(1); },
+    });
+  }
+
+  /**
+   * One row of plates between the boards: a passing notice or the prompt, then
+   * the block forecast and Undo target. Centred on the board, and moved right
+   * of the stack readout or an arrival prompt while one covers the strip.
+   * Returns the row's left edge.
+   */
+  private layoutStrip(): number {
+    const cx = this.fx.centerX;
+    if (this.phone) return cx;
+    const line = this.stripLine();
+    const notice = this.skipText.alpha > 0 && this.skipText.text !== '';
+    this.promptText.setWordWrapWidth(null).setText(line ?? '').setVisible(line !== null && !notice)
+      // The lifted card must not cover the line that says how to put it down.
+      .setDepth(this.carryHint === 'showing' ? theme.depth.floats + 3 : theme.depth.hud);
+    const lead = notice ? this.skipText : line !== null ? this.promptText : null;
+    // Your blockers carry their chip across the tile's top edge, 5px below the strip's middle: end there.
+    const y = this.duel.awaiting.kind === 'declareBlockers' ? this.L.gap.cy + 5 - (lead?.height ?? 24) / 2 : this.L.gap.cy - 2;
+    const forecast = this.combatPreviewText.visible ? this.combatPreviewText : null;
+    const undo = this.stripUndo?.container ?? null;
+    const undoW = this.stripUndo?.getMeasuredBounds().hit.width ?? 0;
+    const gap = theme.space(2);
+    const zone = this.L.myZone;
+    const stack = this.stackDisplay.bounds();
+    const stackCovers = stack !== null && stack.y < y + 16 && stack.y + stack.height > y - 16;
+    const cardPrompt = !this.targetLine && this.targetPrompt?.active === true;
+    const left = Math.max(zone.x0 + gap, stackCovers ? stack.x + stack.width + gap : 0,
+      cardPrompt ? TARGET_PROMPT_LAYOUT.textX + TARGET_PROMPT_LAYOUT.textWidth + gap : 0);
+    const right = zone.x1 - gap;
+    const rest = (forecast ? forecast.width + gap : 0) + (undo ? undoW + gap : 0);
+    if (lead === this.promptText && lead.width > right - left - rest) lead.setWordWrapWidth(right - left - rest);
+    const width = (lead ? lead.width : -gap) + rest;
+    const start = Phaser.Math.Clamp(cx - width / 2, left, Math.max(left, right - width));
+    let x = start;
+    for (const [part, w] of [[lead, lead?.width ?? 0], [forecast, forecast?.width ?? 0], [undo, undoW]] as const) {
+      if (!part) continue;
+      part.setPosition(x + w / 2, y);
+      x += w + gap;
+    }
+    return start;
   }
 
   private rememberRetellAction(action: Action, events: readonly GameEvent[]): void {
@@ -3533,9 +3663,9 @@ export class DuelScene extends Phaser.Scene {
   private syncTurnPill(turn: number, yours: boolean): void {
     const label = this.hud.turnPill.label;
     const fill = this.hud.turnPill.fill;
-    label.setText(turn === 0 ? '' : `T${turn}`);
+    label.setText(turn === 0 ? '' : `${yours ? 'Your' : "Foe's"} turn \u00b7 ${turn}`);
     label.setColor(yours ? theme.colors.gold : theme.colors.body);
-    const w = Math.max(52, label.width + 22);
+    const w = Math.max(52, label.width + 16);
     fill.clear();
     fill.fillStyle(theme.graphics.rowFillActive, 1);
     fill.fillRoundedRect(this.L.turnPill.x - w / 2, this.L.turnPill.y - 14, w, 28, theme.radius.control);
@@ -3605,7 +3735,9 @@ export class DuelScene extends Phaser.Scene {
     if (!this.targetRefsForInput().some(candidate => this.targetRefEquals(candidate, ref))) return;
     // Both keyboard and pointer leave the old modal before advancing to the next slot.
     this.closeGravePicker(false);
-    this.keyboardTarget = ref;
+    // The mark ends with the pick it made, unless the same press could take that pick back.
+    const toggles = this.pendingSacrifice !== null || this.targetPicksUnordered || this.isHumanChooseTarget();
+    if (!toggles || !this.keyboardTarget || !this.targetRefEquals(this.keyboardTarget, ref)) this.keyboardTarget = null;
     if (this.pendingSacrifice) {
       if (ref.kind !== 'permanent') return;
       const { casts, selected } = this.pendingSacrifice;
@@ -3750,7 +3882,7 @@ export class DuelScene extends Phaser.Scene {
   private skipMessage(forced: Action): string {
     switch (forced.type) {
       case 'passStep':
-        return 'Action phase skipped (no playable cards)';
+        return phaseSkippedNotice(this.duel.state.step === 'main1' ? 'main1' : 'main2');
       case 'declareAttackers':
         return forcedAttackNotice(forced.attackers.length);
       case 'declareBlockers':
@@ -3772,7 +3904,11 @@ export class DuelScene extends Phaser.Scene {
     if (!t.active) return; // scene teardown raced the timer
     this.tweens.killTweensOf(t);
     t.setText(msg).setAlpha(1);
-    this.tweens.add({ targets: t, alpha: 0, delay: readingHoldDelay(1000, this.tweens.timeScale), duration: 400, ease: 'Cubic.easeIn' });
+    this.layoutStrip();
+    this.tweens.add({
+      targets: t, alpha: 0, delay: readingHoldDelay(1000, this.tweens.timeScale), duration: 400, ease: 'Cubic.easeIn',
+      onComplete: () => { if (t.active) this.layoutStrip(); },
+    });
   }
 
   // ---------------------------------------------------------------------
@@ -4105,7 +4241,7 @@ export class DuelScene extends Phaser.Scene {
         break;
       case 'targetsFizzled':
         this.whispersSpellIds.delete(e.sid);
-        this.log('Spell fizzled (no legal targets)');
+        this.log('The spell had no effect. Its target is gone.');
         break;
       case 'landPlayed':
         Sfx.play('land');
@@ -4241,7 +4377,11 @@ export class DuelScene extends Phaser.Scene {
         const outcome = duelOutcome(e.winner, HUMAN);
         this.drawnResult = outcome.drawn;
         if (this.replayMode) this.completeReplayPlayback();
-        else this.showResults(outcome.won, e.reason);
+        else if (batch.length > 0 && e.reason !== 'concede' && this.motionLevel() !== 'off') {
+          // A spell or Duty ended it: the board shows the hit first. After a
+          // combat sequence the strikes have already played, and the end comes with no batch.
+          this.time.delayedCall(RESULT_HOLD_MS, () => this.showResults(outcome.won, e.reason));
+        } else this.showResults(outcome.won, e.reason);
         break;
       }
       default:
@@ -4331,6 +4471,7 @@ export class DuelScene extends Phaser.Scene {
     const heldUndo = plan.steps.length === 0 ? { snapshot: this.undoSnapshot, blocked: this.undoBlocked } : null;
     this.undoSnapshot = null; // combat is resolving — no take-backs mid-sequence
     this.undoBlocked = null;
+    this.promptText.setVisible(false); // it asked for the choice this sequence answers
     // A Hunt spell's own targeting (its prompt, arrow and Confirm) ended with
     // the cast; clear it now rather than after the held board's sync.
     if (huntPlan.steps.length > 0) {
@@ -5056,7 +5197,6 @@ export class DuelScene extends Phaser.Scene {
       this.choiceState = st;
       this.edictPicks = [];
       this.targetPicks = [];
-      this.targetFocus = 0;
       this.keyboardTarget = null;
     }
     const view = this.duel.viewFor(HUMAN);
@@ -5224,6 +5364,7 @@ export class DuelScene extends Phaser.Scene {
     this.syncFaceTargeting();
     this.syncTargetPrompt();
     this.syncButton();
+    this.layoutStrip();
     this.drawArrows();
     this.syncOverlay();
     if (this.isHumanChooseTarget() && !this.gravePicker && this.targetsNeedPicker()) this.showGravePicker([]);
@@ -5467,12 +5608,17 @@ export class DuelScene extends Phaser.Scene {
   private cueContext(): CueContext {
     if (this.pendingCasts || this.pendingSacrifice || this.isHumanChooseTarget()) return 'targeting';
     const kind = this.duel.awaiting.kind;
+    if (kind === 'declareBlockers' && this.pendingBlocker !== null) return 'assignBlock';
     return kind === 'declareAttackers' || kind === 'declareBlockers' ? kind : 'idle';
   }
 
   private tilePresentation(perm: Permanent): ReturnType<typeof duelTilePresentation> {
     const context = this.cueContext();
     const link = hauntlinkActionLabel(this.hauntlinkActionsFor(perm.iid).length > 0, perm.attachedTo !== undefined);
+    const { combat } = this.duel.state;
+    const blocks = combat && (context === 'declareBlockers' || context === 'assignBlock') && this.isHumanTurnDecision()
+      ? blockOptions(this.duel.state, CARD_DB, HUMAN, combat) : [];
+    const assignedBlocker = this.blockAssignments.some(b => b.blocker === perm.iid);
     return duelTilePresentation({
       context, opponent: perm.controller !== HUMAN,
       legal: this.targetRefsForInput().some(ref => ref.kind === 'permanent' && ref.iid === perm.iid),
@@ -5482,7 +5628,10 @@ export class DuelScene extends Phaser.Scene {
       selectedAttacker: this.selectedAttackers.has(perm.iid),
       attacking: this.duel.state.combat?.attackers.includes(perm.iid) ?? false,
       pendingBlocker: this.pendingBlocker === perm.iid,
-      assignedBlocker: this.blockAssignments.some(b => b.blocker === perm.iid),
+      assignedBlocker,
+      canBlock: !assignedBlocker && this.pendingBlocker !== perm.iid && blocks.some(option => option.blocker === perm.iid),
+      blockable: blocks.some(option => option.blocker === this.pendingBlocker && option.canBlock.includes(perm.iid)) &&
+        this.blockAssignments.filter(b => b.attacker === perm.iid).length < RULES.maxBlockersPerAttacker,
       canAttack: context === 'declareAttackers' && this.isHumanTurnDecision() &&
         eligibleAttackers(this.duel.state, CARD_DB, HUMAN).includes(perm.iid),
       link, dutyUsable: this.activateActionsFor(perm.iid).length > 0,
@@ -5505,7 +5654,9 @@ export class DuelScene extends Phaser.Scene {
     // target is picked, when the word chips step aside.
     const keepsSword = this.phone !== null && cue.chip === null && cue.lifted
       && (this.duel.state.combat?.attackers.includes(perm.iid) ?? false);
-    view.setActionLabel(keepsSword ? 'Attack' : cue.chip, scale);
+    // On the phone the gold ring marks a possible blocker by itself: the word would cover the turn line.
+    const chip = this.phone && cue.chip === BLOCK_CHIP_LABEL ? null : cue.chip;
+    view.setActionLabel(keepsSword ? 'Attack' : chip, scale);
     const rowDepth = view.getData('rowDepth') as number | undefined;
     if (this.phone?.short && rowDepth !== undefined) view.setDepth(rowDepth + (view.wordChipShown ? 1 : 0));
     const sacrifice = this.pendingSacrifice?.selected ?? this.edictPicks;
@@ -5768,7 +5919,7 @@ export class DuelScene extends Phaser.Scene {
       : castTargetSpecsFor(card, action.type === 'castSpell' && action.retell === true,
         action.type === 'castSpell' && action.hauntlinked === true, action.type === 'castSpell' && action.empowered === true);
     this.targetPicks = [];
-    this.targetFocus = 0;
+    this.keyboardTarget = null;
     this.targetPicksUnordered = specs.length === 1 && (specs[0].upTo !== undefined || specs[0].exactly !== undefined);
     this.targetsExact = specs.length === 1 && specs[0].exactly !== undefined;
     this.pendingCasts = actions;
@@ -6715,13 +6866,7 @@ export class DuelScene extends Phaser.Scene {
    * While the foe acts the foot is a waiting line instead (T-10).
    */
   private syncPhoneFoot(chrome: DuelPhoneChrome): void {
-    let primaryLabel = this.passArc.visible ? phoneActionLabel(this.hud.button.text) : null;
-    // Passing a response closes the window and resolves the whole stack (W-Stack).
-    const a = this.duel.awaiting;
-    const stack = this.duel.state.stack.length;
-    if (primaryLabel === 'Pass' && 'player' in a && a.player === HUMAN && a.kind === 'respond' && stack > 0) {
-      primaryLabel = stack > 1 ? `Let all ${stack} resolve` : 'Let it resolve';
-    }
+    const primaryLabel = this.passArc.visible ? phoneActionLabel(this.hud.button.text) : null;
     const endTurn = this.endTurnBtn.visible;
     this.passArc.setVisible(false);
     this.hud.button.setVisible(false);
@@ -7586,12 +7731,13 @@ export class DuelScene extends Phaser.Scene {
         showButton(
           armed
             ? LAND_DROP_CONFIRM_LABEL
-            : this.duel.state.step === 'main1' ? 'To Combat' : 'Pass ▶',
+            : this.duel.state.step === 'main1' ? 'To Combat' : 'End Turn',
         );
-        // The ⏭ End Turn quick button rides above the smart button on your own
-        // Morning or Afternoon (hidden everywhere else — set false at the top). It is
+        // The ⏭ End Turn quick button rides below the smart button on your own
+        // Morning (hidden everywhere else — set false at the top; from your
+        // Afternoon the smart button itself ends the turn). It is
         // suppressed in the tutorial so a fast-forward can't skip a taught beat.
-        if (!this.tutorial) {
+        if (!this.tutorial && this.duel.state.step === 'main1') {
           this.endTurnBtn.setVisible(true);
           inflateHitArea(this.endTurnBtn, 90, 90);
         }
@@ -7625,7 +7771,8 @@ export class DuelScene extends Phaser.Scene {
       }
       case 'respond':
       case 'endStepWindow':
-        showButton('Pass');
+        // Passing a response closes the window and resolves the whole stack.
+        showButton(responseButtonLabel(items.length));
         break;
       case 'hauntlinkWindow':
         showButton('Pass (Hauntlink)');
@@ -7934,6 +8081,12 @@ export class DuelScene extends Phaser.Scene {
     if (this.versusBumperActive) return;
     if (this.replayMode) return;
     if (this.ended || this.animatingCombat || this.inspect || this.zoneModal || this.pauseOverlay) return;
+    if (this.tutorial) {
+      // A lesson card takes the press as it takes a click. Any other lesson
+      // teaches one control, and the key is only ever the main button.
+      if (this.coach?.dismissInfo()) return;
+      if (!TUTORIAL_BUTTON_CUES.has(tutorialCue(this.buildTutorialInput()).kind)) return;
+    }
     if (this.empowerChooser) {
       if (this.dutyPicker) this.dutyPicker.confirm();
       else this.dutyConfirm?.();
@@ -7947,27 +8100,112 @@ export class DuelScene extends Phaser.Scene {
     }
     if (this.carry) return; // a lifted card decides by drop or cancel, never Space
     if (this.ended || this.inspect || this.zoneModal) return; // modals do not pass under
-    const refs = this.targetRefsForInput();
-    const focused = refs.find(ref => this.keyboardTarget && this.targetRefEquals(ref, this.keyboardTarget)) ??
-      refs[this.targetFocus % Math.max(1, refs.length)];
-    if (this.pendingSacrifice || edictSacrificeSelection(this.duel.instanceState, CARD_DB, HUMAN, this.edictPicks)) {
-      if (space && focused) this.tryTarget(focused);
-      else this.confirmSacrificeSelection();
-      return;
-    }
-    if (this.isHumanChooseTarget()) {
-      if (focused) this.confirmTriggerTarget(focused);
-      return;
-    }
-    if (this.pendingCasts?.[0]?.type !== 'linkHaunt' && this.pendingCasts) {
-      if (space && focused) this.tryTarget(focused);
-      else this.confirmPendingTargets();
+    if (this.pendingCasts || this.isHumanChooseTarget()) {
+      this.onTargetKey(space);
       return;
     }
     if (this.gravePicker) return;
     if (this.overlay && this.confirmForeseeOverlay()) return;
     if (this.overlay) return;
     this.onButton(); // self-guards: auto-skip input lock + not-your-decision
+  }
+
+  /**
+   * Space or Enter while targets are being chosen. The first press marks a
+   * target and the next one picks it, so a key never picks what the player
+   * has not seen marked. Space takes a pick back where picks toggle; Enter
+   * confirms the picks once they are enough.
+   */
+  private onTargetKey(space: boolean): void {
+    const refs = this.targetRefsForInput();
+    const marked = this.markedTarget(refs);
+    if (refs.length === 0 || (!space && this.picksComplete())) {
+      if (this.choosingSacrifice()) this.confirmSacrificeSelection();
+      else if (this.pendingCasts) this.confirmPendingTargets();
+      return;
+    }
+    if (!marked) this.markTarget(firstMarkedTarget(refs, (ref) => this.targetController(ref), HUMAN));
+    else if (space || !this.isPicked(marked)) this.tryTarget(marked);
+  }
+
+  /** Whether what is picked so far is enough to confirm. */
+  private picksComplete(): boolean {
+    const edict = edictSacrificeSelection(this.duel.instanceState, CARD_DB, HUMAN, this.edictPicks);
+    if (edict) return edict.action !== null;
+    const sacrifice = this.pendingSacrifice;
+    if (sacrifice) {
+      return sacrificeSelection(this.duel.instanceState, CARD_DB, HUMAN, sacrifice.casts, sacrifice.selected).actions.length > 0;
+    }
+    return this.targetPicks.length > 0 && this.pendingTargetStep().complete !== null;
+  }
+
+  private choosingSacrifice(): boolean {
+    return this.pendingSacrifice !== null
+      || edictSacrificeSelection(this.duel.instanceState, CARD_DB, HUMAN, this.edictPicks) !== null;
+  }
+
+  /** The target a key has marked, while it can still be picked. */
+  private markedTarget(refs: readonly TargetRef[] = this.targetRefsForInput()): TargetRef | null {
+    const mark = this.keyboardTarget;
+    return mark ? refs.find((ref) => this.targetRefEquals(ref, mark)) ?? null : null;
+  }
+
+  private isPicked(ref: TargetRef): boolean {
+    const sacrifices = this.pendingSacrifice?.selected ?? this.edictPicks;
+    return this.pickIndices(ref, this.targetPicks).length > 0 || (ref.kind === 'permanent' && sacrifices.includes(ref.iid));
+  }
+
+  private targetController(ref: TargetRef): PlayerId | undefined {
+    if (ref.kind === 'player' || ref.kind === 'grave') return ref.player;
+    return ref.kind === 'permanent'
+      ? this.duel.state.battlefield.find((perm) => perm.iid === ref.iid)?.controller
+      : this.duel.state.stack.find((item) => item.sid === ref.sid)?.controller;
+  }
+
+  private targetName(ref: TargetRef): string {
+    if (ref.kind === 'player') return DUTY_PLAYER_LABELS[ref.player];
+    const cardId = this.pickerCardId(ref);
+    return cardId ? def(CARD_DB, cardId).name : 'a card';
+  }
+
+  /** The prompt while a key has a target marked: what is marked, and what the next press does. */
+  private markedTargetLine(): string | null {
+    const marked = this.markedTarget();
+    if (!marked) return null;
+    const press = this.isPicked(marked) ? 'remove it' : 'pick it';
+    return `Marked: ${this.targetName(marked)}. Press Space to ${press}${this.picksComplete() ? ', or Enter to confirm' : ''}.`;
+  }
+
+  /** Mark a target for the keyboard, wherever it is drawn. */
+  private markTarget(ref: TargetRef | null): void {
+    if (!ref) return;
+    this.keyboardTarget = ref;
+    for (const perm of this.duel.state.battlefield) {
+      const view = this.views.get(perm.iid);
+      if (view) this.syncTileCue(view, perm, view.scaleX);
+    }
+    this.syncFaceTargeting();
+    this.syncTargetPrompt();
+    this.syncButton();
+    this.layoutStrip();
+    this.markPickerCard(ref);
+    // The phone's column and the sacrifice prompt keep their own words, so a notice says it there.
+    const line = this.markedTargetLine();
+    if (line && (this.phone || this.choosingSacrifice())) this.showTransientNotice(line);
+  }
+
+  /** The mark on a card in the graveyard picker, which the board's tiles cannot show. */
+  private markPickerCard(ref: TargetRef): void {
+    if (!this.gravePicker || this.phone) return;
+    this.gravePicker.getByName('duel-picker-mark')?.destroy();
+    // The picker lists the legal targets, then any picks no longer among them; players there are buttons, not cards.
+    const cards = this.targetRefsForInput().filter((target) => target.kind !== 'player');
+    const views = this.gravePicker.list.filter((child): child is CardView => child instanceof CardView && child.data?.has('a11yPickBadge') === true);
+    const view = views[cards.findIndex((target) => this.targetRefEquals(target, ref))];
+    if (!view) return;
+    const mark = this.add.graphics().setName('duel-picker-mark');
+    drawFocusBrackets(mark, view.x, view.y, (CARD_W * view.scaleX) / 2 + 6, (CARD_H * view.scaleY) / 2 + 6);
+    this.gravePicker.add(mark);
   }
 
   private onChoiceNavigate(e: KeyboardEvent): void {
@@ -7985,22 +8223,14 @@ export class DuelScene extends Phaser.Scene {
       picker.move(delta);
       return;
     }
-    if (this.empowerChooser || this.overlay) return;
+    if (this.empowerChooser || this.overlay || this.tutorial) return;
     const refs = this.targetRefsForInput();
     if (!refs.length) return;
     e.preventDefault();
-    const current = refs.findIndex(ref => this.keyboardTarget && this.targetRefEquals(ref, this.keyboardTarget));
-    this.targetFocus = ((current >= 0 ? current : this.targetFocus) + delta + refs.length) % refs.length;
-    this.keyboardTarget = refs[this.targetFocus];
-    const ref = this.keyboardTarget;
-    const cardId = ref.kind === 'permanent' ? this.duel.state.battlefield.find(p => p.iid === ref.iid)?.cardId
-      : ref.kind === 'grave' ? this.graveTargetCardId(ref)
-        : ref.kind === 'stackItem' ? this.duel.state.stack.find(item => item.sid === ref.sid)?.cardId : undefined;
-    this.showTransientNotice(cardId ? `Target: ${def(CARD_DB, cardId).name}` : ref.kind === 'player' ? DUTY_PLAYER_LABELS[ref.player] : 'Choose a target');
-    for (const perm of this.duel.state.battlefield) {
-      const view = this.views.get(perm.iid);
-      if (view) this.syncTileCue(view, perm, view.scaleX);
-    }
+    const current = refs.findIndex((ref) => this.keyboardTarget && this.targetRefEquals(ref, this.keyboardTarget));
+    this.markTarget(current < 0
+      ? firstMarkedTarget(refs, (ref) => this.targetController(ref), HUMAN)
+      : refs[(current + delta + refs.length) % refs.length]);
   }
 
   private onTargetBackspace(e: KeyboardEvent): void {
@@ -8036,9 +8266,17 @@ export class DuelScene extends Phaser.Scene {
     }
     // A queued arrival target is mandatory and has no cancel path. Esc must
     // not turn into a hidden way to leave that choice via the pause menu.
-    if (this.isHumanChooseTarget()) return;
+    if (this.isHumanChooseTarget()) {
+      this.showTransientNotice(CHOOSE_TARGET_FIRST);
+      return;
+    }
     if (this.pendingCasts) {
       this.cancelPendingTargeting(); // mirrors the right-click cancel path
+      return;
+    }
+    // An open History closes before the menu opens over it.
+    if (this.history['open'] && this.history.tab.input?.enabled) {
+      this.history['toggle']();
       return;
     }
     if (this.replayMode) {
@@ -8286,6 +8524,7 @@ export class DuelScene extends Phaser.Scene {
     const carry = this.carry;
     if (!carry) return;
     this.carry = null;
+    this.endCarryHint();
     carry.curtain.destroy();
     carry.ghost?.destroy();
     if (carry.proxy.active) carry.proxy.destroy();
@@ -8318,7 +8557,19 @@ export class DuelScene extends Phaser.Scene {
       if (p.rightButtonReleased()) return;
       this.settleCarry(p);
     });
+    // A new player's first lift says what the next click does, until a duel is on record.
+    const { stats, replays } = Services.save.data;
+    if (this.carryHint === 'unused' && stats.wins + stats.losses === 0 && replays.length === 0) {
+      this.carryHint = 'showing';
+      this.layoutStrip();
+    }
     return curtain;
+  }
+
+  private endCarryHint(): void {
+    if (this.carryHint !== 'showing') return;
+    this.carryHint = 'done';
+    this.layoutStrip();
   }
 
   /**
@@ -8495,6 +8746,7 @@ export class DuelScene extends Phaser.Scene {
       return;
     }
     this.carry = null;
+    this.endCarryHint();
     carry.curtain.destroy();
     carry.ghost?.destroy();
     this.tweens.add({
@@ -8597,6 +8849,10 @@ export class DuelScene extends Phaser.Scene {
             );
           }
         }
+      } else if (st.combat.attackers.includes(iid)) {
+        // An attacker first: the block starts from your side, as the prompt says.
+        if (opts.length === 0) this.showTransientNotice('None of your creatures can block.');
+        else this.pulsePrompt();
       }
       this.sync();
     }
@@ -9497,12 +9753,18 @@ export class DuelScene extends Phaser.Scene {
    * would restart the duel). Never opens over a mulligan/pick or inspect overlay.
    */
   private showPauseMenu(): void {
-    if (this.ended || this.overlay || this.inspect || this.pauseOverlay || this.zoneModal || this.isHumanChooseTarget()) return;
+    if (this.ended || this.overlay || this.inspect || this.pauseOverlay || this.zoneModal) return;
     // Only during your own decision window — never over a pick/inspect overlay,
     // mid-combat animation, or the AI's turn. That keeps the game from ending
     // behind the overlay (which would double-guard the board with the results
     // overlay) and means Concede is always valid while the menu is open.
-    if (this.animatingCombat || !this.isHumanTurnDecision()) return;
+    const closed = this.isHumanChooseTarget() ? CHOOSE_TARGET_FIRST
+      : this.animatingCombat ? 'The menu opens when combat ends.'
+        : !this.isHumanTurnDecision() ? 'The menu opens on your turn.' : null;
+    if (closed) {
+      this.showTransientNotice(closed);
+      return;
+    }
     this.concedeArmed = false;
     // The tutorial's coach cue must not sit over the menu; Resume restores it.
     this.coach?.setCueSuppressed(true);
@@ -9647,8 +9909,36 @@ export class DuelScene extends Phaser.Scene {
 
     fitDuelModal(this, shell, { width: 420, height: 430, rows: [{ y: 190 }, { y: 226, wrapWidth: 340 },
       { y: 276 }, { y: 326 }, { y: 376 }, { y: 426 }, { y: 500 }] });
+    if (!this.touch) this.addKeysPlate(c);
     this.pauseOverlay = c;
     this.pauseGuard.open(this.overlayGuardTargets());
+  }
+
+  /** The keys that work in a Duel, on their own plate beside the menu. */
+  private addKeysPlate(c: Phaser.GameObjects.Container): void {
+    const x = 870, pad = theme.space(4), rowGap = theme.space(3);
+    const style = { fontFamily: theme.fonts.ui, fontSize: `${theme.type.label}px`, resolution: 2 };
+    const wrapWidth = theme.design.safeRight - x - pad * 2;
+    const title = this.add.text(x + pad, 0, 'Keys', { ...style, fontStyle: theme.weight.w700, color: theme.colors.heading });
+    const rows = DUEL_KEYS.map(({ keys, does }) => [
+      this.add.text(x + pad, 0, keys, { ...style, fontStyle: theme.weight.w600, color: theme.colors.gold }),
+      this.add.text(x + pad, 0, does, { ...style, color: theme.colors.body, wordWrap: { width: wrapWidth } }),
+    ] as const);
+    const height = pad * 2 + title.height + rows.reduce((sum, [k, d]) => sum + rowGap + k.height + d.height, 0);
+    const width = pad * 2 + Math.max(title.width, ...rows.flatMap(([k, d]) => [k.width, d.width]));
+    const top = theme.design.height / 2 - height / 2;
+    const plate = panel(this, x, top, width, height);
+    // A click on the list is not a click outside the menu.
+    const blocker = this.add.zone(x + width / 2, theme.design.height / 2, width, height).setInteractive();
+    let y = top + pad;
+    title.setY(y);
+    y += title.height;
+    for (const [k, d] of rows) {
+      k.setY(y += rowGap);
+      d.setY(y += k.height);
+      y += d.height;
+    }
+    c.add([plate, blocker, title, ...rows.flat()]);
   }
 
   /**

@@ -2,15 +2,26 @@ import Phaser from 'phaser';
 import type { StackItem, CardDef, TargetRef } from '../engine/types';
 import { drawPhoneStack } from './DuelPhoneStack';
 import type { Rect } from './layout';
-import { bindTapButton } from '../platform/gestures';
+import { bindTapButton, pressVerb } from '../platform/gestures';
 import { CardView, CARD_H, CARD_W } from './CardView';
 import { colorInt, theme } from './theme';
 import { duelPanelAlpha, stackPanelPage } from './duelPanelPresentation';
 import { fitMenuName } from './menuText';
-import { pager } from './themeWidgets';
+import { stackOrderLabel } from './duelPresentation';
+import { pager, sceneHasOpenModal } from './themeWidgets';
 
 const CARD_SCALE = 0.32;
 const CARD_GAP = 8;
+
+/** The keyboard's mark on a target that is not a tile: the tile's corner brackets (`BoardCardView.setKeyboardFocus`). */
+export function drawFocusBrackets(g: Phaser.GameObjects.Graphics, x: number, y: number, halfW: number, halfH: number): void {
+  const length = 13;
+  g.lineStyle(theme.outline.focus, colorInt(theme.colors.heading), 1);
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+    g.beginPath().moveTo(x + sx * (halfW - length), y + sy * halfH)
+      .lineTo(x + sx * halfW, y + sy * halfH).lineTo(x + sx * halfW, y + sy * (halfH - length)).strokePath();
+  }
+}
 
 export interface StackDisplayOptions {
   x: number;
@@ -18,6 +29,8 @@ export interface StackDisplayOptions {
   cardFor: (cardId: string) => CardDef;
   casterLabel: (controller: StackItem['controller']) => string;
   isTargetable: (sid: number) => boolean;
+  /** The keyboard's marked target. */
+  isMarked?: (sid: number) => boolean;
   onTarget: (sid: number) => void;
   /** Hover-zoom hookup, the scene's `zoom.attach` (desktop dwell preview). */
   attachZoom?: (view: CardView, card: CardDef) => void;
@@ -46,6 +59,8 @@ export class StackDisplay {
   private phoneListStart = 0;
   private pageControl: ReturnType<typeof pager> | null = null;
   private itemCenters = new Map<number, { x: number; y: number }>();
+  /** The readout's panel in scene coordinates; null while nothing shows. */
+  private panel: Rect | null = null;
 
   constructor(scene: Phaser.Scene, opts: StackDisplayOptions) {
     this.opts = opts;
@@ -53,6 +68,17 @@ export class StackDisplay {
       .container(opts.x, opts.y)
       .setDepth(theme.depth.stackReadout)
       .setVisible(false);
+    // The wheel turns a long stack's pages, one a notch.
+    const wheel = (p: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number): void => {
+      const at = this.panel;
+      if (!this.pageControl || !at || dy === 0 || sceneHasOpenModal(scene)) return;
+      if (p.worldX < at.x || p.worldX > at.x + at.width || p.worldY < at.y || p.worldY > at.y + at.height) return;
+      // A modal over the board deafens the readout's cards and pager alike.
+      if (!this.interactiveTargets().some((target) => (target instanceof CardView ? target.inputZone : target)?.input?.enabled)) return;
+      this.showPage(Math.max(0, this.page + Math.sign(dy)));
+    };
+    scene.input.on('wheel', wheel);
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.input.off('wheel', wheel));
   }
 
   setItems(items: readonly StackItem[], live: boolean): void {
@@ -74,6 +100,7 @@ export class StackDisplay {
     this.targetCards = [];
     this.inspectCards = [];
     this.itemCenters.clear();
+    this.panel = null;
     const visible = live && items.length > 0;
     this.root.setVisible(visible);
     if (!visible) return;
@@ -94,8 +121,8 @@ export class StackDisplay {
     const visibleItems = items.slice(layout.start, layout.start + layout.count);
     const rowWidth = layout.width;
     const labels = visibleItems.map((item, index) => {
-      const order = items.length > 1 ? `${layout.start + index + 1} of ${items.length}` : 'TOP';
-      const text = this.root.scene.add.text(0, -cardHeight / 2 - 9, `${this.opts.casterLabel(item.controller)} \u00b7 ${order}`, {
+      const order = stackOrderLabel(items.length - 1 - (layout.start + index), items.length);
+      const text = this.root.scene.add.text(0, -cardHeight / 2 - 9, [this.opts.casterLabel(item.controller), order].filter(Boolean).join('\n'), {
         fontFamily: theme.fonts.ui, fontSize: `${theme.type.micro}px`, fontStyle: theme.weight.w700,
         color: this.opts.isTargetable(item.sid) ? theme.colors.gold : theme.colors.body,
         stroke: theme.colors.dim, strokeThickness: 3, resolution: 2, align: 'center',
@@ -194,9 +221,14 @@ export class StackDisplay {
       const label = labels[index].setX(x);
       this.root.add(label);
 
+      if (targetable && this.opts.isMarked?.(item.sid)) {
+        const mark = this.root.scene.add.graphics().setName('duel-stack-mark');
+        drawFocusBrackets(mark, x, 0, cardWidth / 2 + 6, cardHeight / 2 + 6);
+        this.root.add(mark);
+      }
       if (targetable) {
         const hint = this.root.scene.add
-          .text(x, cardHeight / 2 + 8, 'Tap to target', {
+          .text(x, cardHeight / 2 + 8, `${pressVerb()} to target`, {
             fontFamily: theme.fonts.ui,
             fontSize: `${theme.type.micro}px`,
             color: theme.colors.gold,
@@ -212,9 +244,8 @@ export class StackDisplay {
       this.pageControl = pager(this.root.scene, -44, pagerY, layout.page, layout.pageCount, page => this.showPage(page));
       this.root.add(this.pageControl.container);
     }
-    this.root.setData('a11ySurface', { x: this.root.x - scrimW / 2, y: this.root.y + scrimTop,
-      width: scrimW, height: scrimBottom - scrimTop });
-
+    this.panel = { x: this.root.x - scrimW / 2, y: this.root.y + scrimTop, width: scrimW, height: scrimBottom - scrimTop };
+    this.root.setData('a11ySurface', this.panel);
   }
 
   /**
@@ -224,6 +255,11 @@ export class StackDisplay {
    */
   interactiveTargets(): Phaser.GameObjects.GameObject[] {
     return [...this.targetCards, ...this.inspectCards, ...(this.pageControl ? [this.pageControl.previous, this.pageControl.next] : [])];
+  }
+
+  /** The readout's panel, for text that must stay clear of it; null while hidden and on the phone. */
+  bounds(): Rect | null {
+    return this.panel;
   }
 
   /** Current world-space card centre, refreshed every time the readout reflows. */
