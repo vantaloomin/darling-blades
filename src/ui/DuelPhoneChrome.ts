@@ -296,6 +296,8 @@ export interface PhoneMenuPanel {
   toggles: readonly PhoneMenuToggle[];
   /** Concede (red, with its flag) or the tutorial's plain Leave Tutorial. */
   exit: { label: string; danger: boolean; onTap: () => void } | null;
+  /** A line over the way out, where the column has room for it. */
+  note?: string | null;
   /** The short variant's pile counts (M21), the foe's first, in place of the matchup line. */
   piles?: readonly { name: string; counts: Record<ZoneCount, number> }[];
 }
@@ -1639,6 +1641,13 @@ export class DuelPhoneChrome {
       sw.bindHover(zone);
       y += rowH;
     });
+    if (panel.note) {
+      const note = scene.add.text(x, bottom, panel.note, {
+        ...subStyle, wordWrap: { width, useAdvancedWrap: true },
+      }).setOrigin(0, 1).setDepth(theme.depth.hand);
+      if (note.y - note.height < y + 4) note.destroy();
+      else this.handObjects.push(note);
+    }
   }
 
   private drawChoicePanel(panel: PhoneChoicePanel): void {

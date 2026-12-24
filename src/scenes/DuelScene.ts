@@ -229,6 +229,8 @@ import { duelButtonPairCenters, duelModalLayout } from '../ui/duelModalPresentat
 import type { Rect } from '../ui/layout';
 import { duelRecapLayout } from '../ui/duelRecapPresentation';
 import { currentAccessibility } from '../ui/accessibility';
+import { backGuard } from '../platform/backGuard';
+import { isTauri } from '../platform/desktopWindow';
 import { compactSceneMetrics } from '../platform/compactScenes';
 import { readingHoldDelay } from '../platform/animPolicy';
 import { CLUSTER_BUTTON, clusterControlX, DUEL_LAYOUT, duelHudType, foeLifeBadgeCenter, LIFE_BADGE_SIZE, LIFE_TARGET_RING, manaStripPitch, MY_CREATURES_OVER_BAND, myCreatureBand, pickerGrid, SEVERED_PILE_HIT } from '../ui/duelLayout';
@@ -391,6 +393,7 @@ const TARGET_SNAP_R = 60;
 /** How long the board shows the spell or Duty that ended the duel before the result opens. */
 const RESULT_HOLD_MS = 700;
 const CHOOSE_TARGET_FIRST = 'Choose a target first.';
+const LEAVING_COUNTS_AS_LOSS = 'Closing the game counts as a loss.';
 const CARRY_HINT = 'Click the board to play this card. Click your hand to put it back.';
 /** The tutorial steps that teach the main button, where Space and Enter may press it. */
 const TUTORIAL_BUTTON_CUES: ReadonlySet<TutorialCueKind> = new Set(['advance', 'confirmAttack', 'confirmBlock']);
@@ -8053,6 +8056,27 @@ export class DuelScene extends Phaser.Scene {
       kb?.off('keydown-BACKSPACE', this.onTargetBackspace, this);
       this.input.off('pointermove', this.onTargetPointerMove, this);
     });
+    if (!isTauri()) this.events.once(Phaser.Scenes.Events.SHUTDOWN, backGuard().hold(() => this.onBrowserBack()));
+  }
+
+  /**
+   * The browser's Back closes what the phone has open, then works as Esc does:
+   * it cancels, closes or opens the menu. False once the duel is over, when
+   * Back may leave the page.
+   */
+  private onBrowserBack(): boolean {
+    if (this.ended) return false;
+    if (this.phoneMenu) this.closePhoneMenu();
+    else if (this.phoneFocus) this.closePhoneFocus();
+    else if (this.phoneZone) this.closePhoneZone();
+    else if (this.phoneHistoryOpen) this.togglePhoneHistory();
+    else this.input.keyboard?.emit('keydown-ESC', new KeyboardEvent('keydown', { key: 'Escape' }));
+    return true;
+  }
+
+  /** A Gauntlet, Draft or Story duel left by closing the game is a loss at the next launch (settleAbandonedDuel). */
+  private leavingCostsTheDuel(): boolean {
+    return !this.replayMode && !this.ended && (this.gauntletRung !== null || this.limited !== null || this.story !== null);
   }
 
   /** Redraw the targeting arrow as the mouse moves (desktop only — no touch hover). */
@@ -9799,7 +9823,7 @@ export class DuelScene extends Phaser.Scene {
     );
     c.add(
       this.add
-        .text(640, 226, this.matchupLabel(), {
+        .text(640, 226, this.leavingCostsTheDuel() ? `${this.matchupLabel()}\n${LEAVING_COUNTS_AS_LOSS}` : this.matchupLabel(), {
           fontFamily: theme.fonts.ui,
           fontSize: `${theme.type.caption}px`,
           color: theme.colors.muted,
@@ -9995,6 +10019,7 @@ export class DuelScene extends Phaser.Scene {
       panel: {
         kind: 'menu',
         sub: this.matchupLabel(),
+        note: this.leavingCostsTheDuel() ? LEAVING_COUNTS_AS_LOSS : null,
         piles: this.phone?.short ? ([AI, HUMAN] as const).map((player) => ({
           name: player === HUMAN ? 'You' : this.opponentShortName(),
           counts: {
