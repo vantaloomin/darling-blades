@@ -121,6 +121,20 @@ describe('the first-run notice and the stamp', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 
+  it('sends nothing about play that came before the notice, then or after Continue', () => {
+    // A new player is offered the tutorial first, so they can play before being told.
+    Services.save.data.settings.statsNoticeVersion = 0;
+    signals.start();
+    signals.cardsPlayed(PLAYED.slice(0, 3));
+    signals.sessionEnding();
+    expect(fetchSpy).toHaveBeenCalledTimes(0);
+
+    openTheNoticeAsTheSceneDoes().dismiss();
+    signals.sessionEnding();
+    // The heartbeat alone: the cards played before the notice were never kept.
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
   it('nothing is sent when the dialog is torn down without Continue', () => {
     Services.save.data.settings.statsNoticeVersion = 0;
     signals.start();

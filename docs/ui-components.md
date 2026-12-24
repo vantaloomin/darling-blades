@@ -103,9 +103,10 @@ net, keeping 8px between inflated hit rects.
   uses them; they stay for other callers. `tests/ui/toastQueue.test.ts` pins
   that a burst with no opted-in notice is handled byte for byte as before.
 - `StatsNoticeDialog` (`createStatsNoticeDialog`): the first-run
-  anonymous-stats notice, a blocking overlay on the main menu shown BEFORE the
-  tutorial prompt whenever the saved notice version is below
-  `STATS_NOTICE_VERSION` (owner ruling 2026-09-19, superseding the toast). It
+  anonymous-stats notice, a blocking overlay on the main menu shown whenever the
+  saved notice version is below `STATS_NOTICE_VERSION` (owner ruling
+  2026-09-19, superseding the toast), and after the tutorial prompt when that
+  is offered (2.0.9). It
   carries the sharing toggle in its SAVED state, the state-aware line only for
   a development build or a browser signal, `What is sent` (opens the panel
   below on its own `ModalGuard`, above the dialog) and `Continue`. There is no
@@ -118,7 +119,7 @@ net, keeping 8px between inflated hit rects.
   a test bans agree, accept, consent, allow and permission from its copy. The
   dialog holds no copy and no decisions; it draws the pure controller
   `createStatsNoticeController`, and `menuArrivalSteps` owns the order (notice,
-  then deck repair or tutorial).
+  then deck repair; or tutorial, then notice).
 - `StatsPrivacyPanel` (`createStatsPrivacyPanel`) with
   `statsPrivacyPresentation.ts`: the "What is sent" modal reached from the
   Settings Privacy row, and the pure module that holds every string of the

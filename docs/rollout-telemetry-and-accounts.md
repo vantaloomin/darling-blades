@@ -409,7 +409,11 @@ UI:
   permission from its copy. Nothing is sent while it is open. Probed in a
   browser on a fresh save 2026-09-19: the dialog is first on screen, the
   toggle saves at once, Escape closes only the `What is sent` panel, Continue
-  stamps and hands on to the tutorial prompt, no console errors.
+  stamps and hands on to the tutorial prompt, no console errors. **The order
+  changed in 2.0.9: the tutorial is offered first and the notice follows it**,
+  on Skip or on the next visit to the menu. Nothing is sent in between, because
+  the gate refuses every send until the notice is stamped, and play before it
+  is never kept for later.
 
 Docs:
 

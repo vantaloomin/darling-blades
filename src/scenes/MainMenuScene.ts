@@ -266,7 +266,7 @@ export class MainMenuScene extends Phaser.Scene {
     fixture: boolean,
   ): void {
     if (fixture) {
-      if (data.tutorial) this.promptTutorial();
+      if (data.tutorial) this.promptTutorial(() => undefined);
       else if (data.repair?.length) this.showDeckRepairNotice(data.repair);
       else if (data.homeScreen) this.showHomeScreenHelp();
       else data.a11yOpen?.(this);
@@ -581,8 +581,7 @@ export class MainMenuScene extends Phaser.Scene {
 
   /**
    * Everything the menu shows on arrival, in the order `menuArrivalSteps`
-   * gives: the first-run stats notice first whenever it is owed, then the
-   * deck-repair notice, else the tutorial prompt (owner ruling 2026-09-19).
+   * gives.
    *
    * The deck-repair decision is taken here, before anything opens, because it
    * also syncs `deckRepairNoticeAck` and that sync has always run on every
@@ -606,9 +605,9 @@ export class MainMenuScene extends Phaser.Scene {
   }
 
   /**
-   * Run one step and hand the rest on. Only the stats notice continues the
-   * chain (from its own close callback); the deck-repair modal and the tutorial
-   * prompt are terminal, exactly as they were before.
+   * Run one step and hand the rest on from its close callback. The deck-repair
+   * modal ends the chain. So does the tutorial prompt, except that a skipper
+   * still owed the stats notice sees it on the way to the Shop.
    */
   private runArrivalStep(
     steps: readonly MenuArrivalStep[],
@@ -633,14 +632,27 @@ export class MainMenuScene extends Phaser.Scene {
       if (flagged) this.showDeckRepairNotice(flagged);
       return;
     }
-    this.promptTutorial();
+    // Skipping leaves for the Shop's Decks tab, where the free starter is
+    // claimed (parity with completing the tutorial).
+    const claimDeck = (): void => { this.scene.start('Shop', { tab: 'decks' }); };
+    this.promptTutorial(() => {
+      this.skipTutorial();
+      if (steps[index + 1] !== 'statsNotice') {
+        claimDeck();
+        return;
+      }
+      this.showStatsNotice(() => {
+        // The notice's own write waits a moment; the answer is saved before the menu goes.
+        Services.save.flush();
+        claimDeck();
+      });
+    });
   }
 
   /**
    * The first-run anonymous-stats notice (privacy policy section 8: a player is
-   * told before anything new is sent). It blocks the menu and comes before the
-   * tutorial prompt, so a new player is told first and can switch sharing off
-   * in the same breath.
+   * told before anything new is sent). It blocks the menu, and the player can
+   * switch sharing off in the same breath.
    *
    * Nothing is stamped while it is open: the gate re-reads the save at every
    * send and refuses while the saved notice version is below the current one,
@@ -934,15 +946,15 @@ export class MainMenuScene extends Phaser.Scene {
    * First-run opt-in tutorial prompt (shown once, gated on !tutorialDone). Both
    * choices grant the same onboarding bonus and mark the tutorial seen, so a
    * skipper is never punished; the free starter deck is then claimed in the Shop.
-   * Replayable anytime via "How to Play". (The old deck-selection popup is gone —
-   * players claim their free starter in the Shop's Decks tab.)
+   * Replayable anytime via "How to Play". Taking it leaves the menu; `onSkip`
+   * runs once the prompt has closed.
    */
-  private promptTutorial(): void {
+  private promptTutorial(onSkip: () => void): void {
     if (sceneStage(this).compact) {
       this.compactNotice('New to card games?', TUTORIAL_PROMPT_MESSAGE,
-        { label: 'Skip', onTap: () => this.skipTutorial() },
+        { label: 'Skip', onTap: (close) => close() },
         { label: 'Start tutorial', onTap: () => this.startTutorial() },
-        () => {});
+        onSkip);
       return;
     }
     const title = this.add.text(0, 0, 'New to card games?', {
@@ -954,14 +966,14 @@ export class MainMenuScene extends Phaser.Scene {
       });
     const layout = menuNoticeLayout(840, title.height, message.height);
     const shell = modalShell(this, { width: layout.width, height: layout.height,
-      titleTrackHeight: layout.titleTrackHeight, dismissal: 'mandatory', onClose: () => this.guard.close() });
+      titleTrackHeight: layout.titleTrackHeight, dismissal: 'mandatory', onClose: () => { this.guard.close(); onSkip(); } });
     this.guard.open(this.menuItems);
     title.setPosition(shell.tracks.titleTrack.x, shell.tracks.titleTrack.y);
     message.setPosition(shell.tracks.contentBounds.x, shell.tracks.contentBounds.y);
     shell.container.add([title, message]);
     const y = shell.tracks.footerTrack.y + shell.tracks.footerTrack.height / 2;
     const start = themedButton(this, 510, y, 'Start Tutorial', { variant: 'primary', minWidth: 180, onTap: () => this.startTutorial() });
-    const skip = themedButton(this, 770, y, 'Skip', { variant: 'ghost', minWidth: 180, onTap: () => this.skipTutorial() });
+    const skip = themedButton(this, 770, y, 'Skip', { variant: 'ghost', minWidth: 180, onTap: () => shell.close() });
     shell.container.add([start.container, skip.container]);
   }
 
@@ -1073,18 +1085,13 @@ export class MainMenuScene extends Phaser.Scene {
     this.scene.start('Duel', tutorialLaunchData(new ScriptAI(CARD_DB)));
   }
 
-  /**
-   * Skip: grant the same onboarding bonus + mark it seen, then head to the Shop's
-   * Decks tab to claim the free starter deck (parity with completing the tutorial).
-   */
+  /** Skip: grant the same onboarding bonus and mark the tutorial seen. */
   private skipTutorial(): void {
-    if (this.fixture) return;
     const save = Services.save.data;
     if (!save.tutorialDone) {
       save.tutorialDone = true;
       save.gold += ECONOMY.startingGold;
     }
     Services.save.flush();
-    this.scene.start('Shop', { tab: 'decks' });
   }
 }

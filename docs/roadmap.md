@@ -11,8 +11,8 @@ See [Planned](#planned) for current release work. The snapshot below records ver
   configs; the save key moved to `darlingblades.save.v1` with a one-time read
   of the legacy `waifutcg.save.v1` key so existing saves survive. The on-disk
   repo folder is now `DarlingBlades` (renamed from `WaifuTCG`).
-- **Playable end-to-end.** First launch shows the anonymous-stats notice
-  with its switch, then offers an optional **tutorial**; a new player claims a
+- **Playable end-to-end.** First launch offers an optional **tutorial**, then
+  shows the anonymous-stats notice with its switch; a new player claims a
   free starter deck in the shop and plays the **Avatar Gauntlet** (a 28-rung
   tower on a daily-reshuffled ladder, the First Dawn pair at rungs 27-28
   built for 1.9) or Practice duels, then rewards, shop, pack opening, collection
