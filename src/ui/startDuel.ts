@@ -32,9 +32,9 @@ export function startDuel(scene: Phaser.Scene, launch: SavedDuelLaunch, start: (
   const { mode, opponentName } = saved.log.context;
   let chosen = false;
   compactDialog(scene, {
-    ...savedDuelInTheWayCopy(mode, opponentName, saved.turn),
+    ...savedDuelInTheWayCopy(saved.launch.deckCode ? 'deckCode' : mode, opponentName, saved.turn),
     secondary: {
-      label: 'Give it up',
+      label: 'Start new duel',
       variant: 'danger',
       onTap: (close) => {
         chosen = true;

@@ -75,7 +75,7 @@ pools as the two from that commit still ahead of their sets.
 **Ruled, 2026-12-24:**
 
 - **2.1's set is Pearls and Plunder**, 150 cards with the mechanics Plunder and Hoard. The tone is "Fun Fantasy Adventure" in daylight. It ships before Story Mode's Act 2 on purpose. Its rules, cards, Red Flag Raiders theme deck and Gauntlet rungs 29-30 (Zheng Yi Sao, Ao Guang) are already on `release/2.1`, hidden behind `FEATURES.pearlsAndPlunderLive`.
-- **2.1 can resume a duel.** This lifts the "no mid-duel saves" non-goal in [plan-story-mode.md](plan-story-mode.md). Built 2026-12-25 on `release/2.1` for every mode but the tutorial; how it works is in [architecture.md](architecture.md#the-meta-layer), under the saved duel.
+- **2.1 can resume a duel.** This lifts the "no mid-duel saves" non-goal in [plan-story-mode.md](plan-story-mode.md). Built 2026-12-25 on `release/2.1` for every mode but the tutorial, on choices the owner confirmed the same day; how it works is in [architecture.md](architecture.md#the-meta-layer), under the saved duel.
 - **Act 2 (2.2) is a sea voyage** whose boss is Ao Guang, the Dragon Queen. **The Jin court moves to Act 3 (2.4).**
 - **Replay coaching comes after Suggest a deck**, because it reuses that feature's scoring ([plan-suggested-decks.md](plan-suggested-decks.md)). Neither has been started.
 - **The itch.io launch is dropped.** The owner does not think it is worth the effort under itch's new AI policies. No itch build was ever made. The card art packs that were sized for itch's file limit stay, because the website uses them.
