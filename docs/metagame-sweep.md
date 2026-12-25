@@ -1,4 +1,4 @@
-<!-- source-of-truth: scripts/personas/craft.ts, scripts/personas/templates.ts, scripts/personas/lever.ts, scripts/personas/compare-crafts.ts, scripts/run-sweep.ps1, .github/workflows/metagame-sweep.yml, .github/workflows/metagame-sweep-round.yml, tests/personas/fanout.test.ts, tests/personas/lever.test.ts · last-verified: 2026-10-16 -->
+<!-- source-of-truth: scripts/personas/craft.ts, scripts/personas/templates.ts, scripts/personas/lever.ts, scripts/personas/measure-worker.ts, scripts/personas/replay.ts, scripts/personas/compare-crafts.ts, scripts/run-sweep.ps1, .github/workflows/metagame-sweep.yml, .github/workflows/metagame-sweep-round.yml, tests/personas/fanout.test.ts, tests/personas/lever.test.ts, tests/personas/replay.test.ts · last-verified: 2026-12-25 -->
 
 # The persona metagame sweep
 
@@ -279,6 +279,16 @@ seed is derived from its matchup and its index in the matchup, not from which
 worker ran it (measured 2026-09-22: the same craft at one, two and four workers
 produced byte-identical files), so a four-core runner and a sixteen-worker local
 run agree.
+
+## How a swap's games are played
+
+Two things keep a measurement cheap without touching its result. Both are always on, and neither enters the run configuration, so a sweep may change code across them and still resume, merge and carry.
+
+**One shared queue.** The workers of a craft claim games one at a time from one list, so every core stays busy until the last game. Until 2026-12-25 each worker got a fixed quarter of the list, which is sorted by matchup, and long matchups left the other cores idle: replaying measured game times through that split, a 4-core runner did useful work 73% of the time on attrition, 81% on weenie, 55% on reanimator and 44% on stompy.
+
+**Reusing the games a swap cannot have changed** (`scripts/personas/replay.ts`). A candidate differs from the incumbent in one slot of the list and plays the same seeds. The shuffle moves positions without looking at the cards in them, and the brains never see a library's contents, so the two games are the same game, action for action, until that slot's card leaves the library or Foresee shows it. A craft keeps every game of its two most useful decks (normally the incumbent and the candidate in hand) and uses them two ways: when the slot's card never came up, the candidate's result is the incumbent's result and nothing is played; when it came up late, the shared opening is resubmitted without asking the brains and they play only the rest. Across four personas' tuned decks (2026-12-25), 53% of a swap's games needed no play at all, and with the shortened games counted a measurement took 58% of its full playing time for attrition, 54% for weenie, 45% for draw-go and 24% for warband.
+
+It applies where a craft keeps per-game outcomes, which is `--race` or `--screen`; a plain craft gets the shared queue only. `--no-memo` turns it off. `tests/personas/replay.test.ts` plays swapped games in full and with reuse and compares them action for action, and checks that a craft with reuse writes the same bytes as one that plays every game. A chunk that continues from a checkpoint starts without recorded games, so its first few swaps cost more.
 
 ## Racing and screening the swaps (levers 2 and 3)
 
