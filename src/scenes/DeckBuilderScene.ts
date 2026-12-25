@@ -24,9 +24,13 @@ import {
   defaultFilterState,
   pageNeighbourhood,
   SORT_LABEL,
+  toggleChoice,
   type CollectionFilterState,
   type SortMode,
 } from '../meta/collectionFilter';
+import {
+  DECK_STYLES, deckFacts, deckStyle, suggestDeck, type DeckSuggestion, type SuggestRequest, type SuggestResult,
+} from '../meta/deckTutor/suggest';
 import { decodeDeck, deckCodeErrorMessage, encodeDeck } from '../meta/DeckCode';
 import { darlingFaceCardFor, faceCardFor } from '../meta/deckFace';
 import { CLASSIC_RETIRED_ISSUE, deckHealth } from '../meta/deckRepair';
@@ -101,8 +105,8 @@ import { applyBackdrop, sceneStage } from '../ui/SceneBackdrop';
 import { createSearchInput, type SearchInputHandle } from '../ui/SearchInput';
 import { drawColorPips, drawFacetPicker } from '../ui/facetPicker';
 import {
-  colorPicker, colorPlate, colorSummary, costPicker, costSummary, onePicker, rarityPicker, raritySummary, typePicker, typeSummary,
-  type FacetPickerModel,
+  COLOR_CHOICE_LABEL, colorPicker, colorPlate, colorSummary, costPicker, costSummary, onePicker, rarityPicker, raritySummary, typePicker, typeSummary,
+  type FacetChoice, type FacetPickerModel,
 } from '../ui/filterFacets';
 import { currentAccessibility } from '../ui/accessibility';
 import { COMPACT, compactShell, DESKTOP_GRID, isDesktopStage } from '../ui/compactLayout';
@@ -197,6 +201,8 @@ import {
   importedWorkingState,
   planDeckCodeImport,
   restoreDeckBaseline,
+  suggestedDeckName,
+  suggestMissingLine,
   unsavedChangesCopy,
   type BuilderFormat,
   type CollapsedDeckRow,
@@ -247,7 +253,9 @@ export interface DeckBuilderSceneData {
   deckId?: string;
   /** Read-only dev fixture clone; never installed in Services. */
   a11yFixture?: { save: SaveData; mode?: DeckPaneMode; page?: number; touch?: boolean; focusCardId?: string; pickerRow?: number;
-    modal?: 'decks' | 'darling' | 'reserve' | 'landStyles' | 'repair' | 'rename' | 'format' | 'export' | 'import' | 'unsaved' | 'filters';
+    modal?: 'decks' | 'darling' | 'reserve' | 'landStyles' | 'repair' | 'rename' | 'format' | 'export' | 'import' | 'unsaved' | 'filters' | 'suggest';
+    /** What the Suggest a deck sheet opens on. */
+    suggest?: Partial<Omit<CompactSuggest, 'result'>>;
     filter?: CompactFacetName };
 }
 
@@ -293,8 +301,17 @@ type CompactTakeover =
   | { kind: 'slot'; index: number };
 
 /** A sheet over the phone builder's main pane and top bar, beside a column of its own. */
+/** What the Suggest a deck sheet is set to, and the deck that made. */
+interface CompactSuggest extends SuggestRequest {
+  format: 'warchest' | 'darlings';
+  colors: Color[];
+  /** The choice open in the column, over the other settings. */
+  picker: 'style' | 'colors' | 'darling' | null;
+  result: SuggestResult | null;
+}
+
 interface CompactSheet {
-  kind: 'inspect' | 'code' | 'darling' | 'cosmetic' | 'landStyles';
+  kind: 'inspect' | 'code' | 'darling' | 'cosmetic' | 'landStyles' | 'suggest';
   container: Phaser.GameObjects.Container;
   drawColumn: (layer: Phaser.GameObjects.Container, column: Rect) => void;
   /** A DOM field in the sheet (the deck code), shown while no dialog covers it. */
@@ -2533,7 +2550,7 @@ export class DeckBuilderScene extends Phaser.Scene {
     return id;
   }
 
-  private showNewDeckFormatPrompt(onChoose: (format: BuilderFormat) => void): void {
+  private showNewDeckFormatPrompt(onChoose: (format: BuilderFormat) => void, onSuggest?: () => void): void {
     const formats = offeredBuilderFormats(this.reserveFormatsEnabled, this.classicRetired);
     if (this.compactUi) {
       // D-NewDeck: the formats as choice rows, each with what it asks for.
@@ -2554,7 +2571,11 @@ export class DeckBuilderScene extends Phaser.Scene {
             onChoose(format);
           },
         })),
-        primary: { label: 'Cancel', variant: 'ghost', onTap: (close) => close() },
+        // A third row would not fit the smallest phone, so Suggest a deck stands beside Cancel.
+        ...(onSuggest ? {
+          secondary: { label: 'Cancel', onTap: (close: () => void) => close() },
+          primary: { label: 'Suggest a deck', variant: 'emphasis' as const, onTap: (close: () => void) => { close(); onSuggest(); } },
+        } : { primary: { label: 'Cancel', variant: 'ghost' as const, onTap: (close: () => void) => close() } }),
       });
       return;
     }
@@ -3851,7 +3872,7 @@ export class DeckBuilderScene extends Phaser.Scene {
         case 'landStyles': this.showLandStylesModal(); break;
         case 'repair': this.showRepairModal(this.currentIssues().filter((i) => i.kind === 'error')); break;
         case 'rename': if (this.workingDeckId) this.promptRename(this.workingDeckId); break;
-        case 'format': this.showNewDeckFormatPrompt(() => {}); break;
+        case 'format': this.showNewDeckFormatPrompt(() => {}, () => {}); break;
         case 'export': this.exportDeckCode(); break;
         case 'import': this.showDeckCodeOverlay('import'); break;
         case 'unsaved': this.deck.push(BASIC_LAND_IDS[0]); this.confirmUnsavedChanges('leave', () => {}); break;
@@ -3859,6 +3880,7 @@ export class DeckBuilderScene extends Phaser.Scene {
           this.openFilterPanel();
           if (fixture.filter) this.openCompactFacet(fixture.filter);
           break;
+        case 'suggest': this.openCompactSuggest(null, fixture.suggest); break;
       }
       if (fixture.focusCardId && !fixture.modal && CARD_DB[fixture.focusCardId]) this.openCompactInspect(fixture.focusCardId);
     }
@@ -4529,9 +4551,22 @@ export class DeckBuilderScene extends Phaser.Scene {
     const desktop = isDesktopStage(sceneStage(this));
     if (entries.length === 0) {
       const hint = desktop ? 'Click a card in your pool to add it. Right-click removes one.' : 'Tap a card in your pool to add it.';
-      layer.add(this.add.text(view.x + view.width / 2, view.y + view.height / 2, hint, {
+      const text = this.add.text(view.x + view.width / 2, view.y + view.height / 2, hint, {
         fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.muted, align: 'center', wordWrap: { width: view.width - 16 },
-      }).setOrigin(0.5));
+      }).setOrigin(0.5);
+      layer.add(text);
+      // Only over a deck saved empty: a list the player has just cleared could still come back.
+      if (this.isReserveFormat() && this.activeSavedDeck() && !this.hasUnsavedDeckEdits()) {
+        // The smallest phone at the largest text has room for the button alone.
+        const over = text.height + COMPACT.gap * 2;
+        const hinted = over + COMPACT.touch <= view.height;
+        const top = view.y + Math.max(0, view.height - COMPACT.touch - (hinted ? over : 0)) / 2;
+        if (hinted) text.setOrigin(0.5, 0).setY(top);
+        else text.destroy();
+        const width = Math.min(view.width, 240);
+        layer.add(compactButton(this, { x: view.x + (view.width - width) / 2, y: top + (hinted ? over : 0), width, height: COMPACT.touch },
+          'Suggest a deck', { onTap: () => this.openCompactSuggest() }).container);
+      }
       return;
     }
     if (desktop) {
@@ -5907,6 +5942,209 @@ export class DeckBuilderScene extends Phaser.Scene {
     });
   }
 
+  /**
+   * Suggest a deck (2.1): a playable deck from the cards the player owns, in
+   * the sheet; the column says what to build and redraws the sheet as it
+   * changes. Saving makes a new deck, or fills the empty one that is open.
+   * `onCancel` goes back to the view that opened it.
+   */
+  private openCompactSuggest(onCancel: (() => void) | null = null, start: Partial<CompactSuggest> = {}): void {
+    const ui = this.compactUi;
+    if (!ui) return;
+    const save = this.save;
+    const open = this.activeSavedDeck();
+    const target = !onCancel && open && this.deck.length === 0 ? open : null;
+    const state: CompactSuggest = {
+      format: target?.format === 'darlings' ? 'darlings' : 'warchest',
+      style: 'balanced', colors: [], darlingId: target?.darlingId ?? null, attempt: 0, picker: null, result: null, ...start,
+    };
+    const suggest = (): void => {
+      state.result = suggestDeck(CARD_DB, (cardId) => ownedCount(save, cardId), state);
+    };
+    suggest();
+    let body: Phaser.GameObjects.Container | null = null;
+    let draw = (): void => {};
+    /** Something the deck depends on changed: start from its best list again. */
+    const change = (attempt = 0): void => {
+      state.attempt = attempt;
+      suggest();
+      draw();
+      this.renderCompactColumn();
+    };
+    const pick = (picker: CompactSuggest['picker']): void => {
+      state.picker = picker;
+      // Each setting's choices open at the top of their list.
+      ui.takeoverScroll = null;
+      ui.takeoverOffset = 0;
+      this.renderCompactColumn();
+    };
+    let saved = false;
+    const keep = (deck: DeckSuggestion): void => {
+      saved = true;
+      const id = target?.id ?? generateDeckId(save);
+      saveDeck(save, {
+        id,
+        name: target?.name ?? suggestedDeckName(
+          deck.darlingId ? def(CARD_DB, deck.darlingId).name : deckStyle(state.style).label, save.decks.map((other) => other.name), DECK_NAME_MAX_LENGTH),
+        cards: deck.cards, format: state.format, darlingId: deck.darlingId, landReserve: deck.landReserve,
+      });
+      this.closeCompactSheet(false);
+      // Filling the open deck keeps its id, so its empty baseline must go too.
+      this.savedDeckSnapshot = null;
+      this.useDeck(id);
+      this.renderCompactHeader();
+    };
+    this.openCompactSheet('suggest', (c, frame) => {
+      draw = (): void => {
+        body?.destroy();
+        body = this.add.container(0, 0);
+        c.add(body);
+        this.drawCompactSuggestion(body, frame, state);
+      };
+      draw();
+    }, (layer, col) => {
+      if (state.picker) this.drawCompactSuggestPicker(layer, col, state, change, () => pick(null));
+      else this.drawCompactSuggestColumn(layer, col, state, change, pick, keep);
+    }, () => {
+      if (!saved) onCancel?.();
+    });
+  }
+
+  /** The suggested deck: what it holds, and its cards; or what the collection is missing for one. */
+  private drawCompactSuggestion(c: Phaser.GameObjects.Container, frame: Rect, state: CompactSuggest): void {
+    const type = theme.compactType;
+    const pad = BUILDER_COMPACT.sheetPad;
+    const result = state.result;
+    const facts = result?.ok ? deckFacts(CARD_DB, result.deck.cards) : null;
+    const bodyY = this.compactSheetHead(c, frame, 'Suggest a deck', result?.ok && facts ? [
+      ...(result.deck.darlingId ? [def(CARD_DB, result.deck.darlingId).name] : []),
+      `${facts.creatures} creatures`, `${facts.removal} removal`, `${facts.draw} card draw`,
+    ].join(' · ') : undefined);
+    const view = { x: frame.x + pad, y: bodyY, width: frame.width - pad * 2, height: frame.y + frame.height - pad - bodyY };
+    if (!result?.ok) {
+      c.add(this.add.text(view.x + view.width / 2, view.y + view.height / 2, result ? suggestMissingLine(result, state) : '', {
+        fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.muted, align: 'center', wordWrap: { width: view.width },
+      }).setOrigin(0.5));
+      return;
+    }
+    const pip = Math.round(type.h2 * 1.1);
+    const pipsW = result.deck.colors.length * (pip + 3) - 3;
+    const pips = drawColorPips(this, frame.x + frame.width - pad - pipsW, frame.y + pad + type.h1 * 0.6, result.deck.colors, pipsW, pip);
+    if (pips) c.add(pips);
+    this.drawDeckContents(c, view, result.deck.cards, result.deck.landReserve);
+  }
+
+  /** What to build: the format, the style, and a Standard deck's colours or the Darling, over Try another and the foot. */
+  private drawCompactSuggestColumn(
+    layer: Phaser.GameObjects.Container, col: Rect, state: CompactSuggest,
+    change: (attempt?: number) => void, pick: (picker: CompactSuggest['picker']) => void, keep: (deck: DeckSuggestion) => void,
+  ): void {
+    const type = theme.compactType;
+    const { touch, gap } = COMPACT;
+    const formats = ['warchest', 'darlings'] as const;
+    let y = col.y;
+    layer.add(compactSegments(this, { x: col.x, y, width: col.width, height: touch }, formats.map((format) => formatLabel(format)),
+      formats.indexOf(state.format), (i) => {
+        state.format = formats[i];
+        change();
+      }).container);
+    y += touch + gap;
+    const plate = (caption: string, value: string, pips: readonly Color[], onTap: () => void): void => {
+      const chevron = Math.round(type.body * 0.9);
+      const label = this.add.text(col.x + 10, 0, caption, { fontFamily: theme.fonts.ui, fontSize: `${type.caption}px`, color: theme.colors.muted });
+      const words = this.add.text(col.x + 10, 0, '', {
+        fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, fontStyle: theme.weight.w600, color: theme.colors.heading,
+      });
+      const room = col.width - 20 - chevron - gap;
+      ellipsizeText(words, room, value);
+      const height = Math.max(touch, 12 + label.height + words.height);
+      const top = y + (height - label.height - words.height) / 2;
+      label.setY(top);
+      words.setY(top + label.height);
+      const zone = this.add.zone(col.x + col.width / 2, y + height / 2, col.width, height).setInteractive({ useHandCursor: true });
+      bindTapButton(this, zone, () => { if (!sceneHasOpenModal(this)) onTap(); });
+      layer.add([
+        this.add.graphics()
+          .fillStyle(theme.graphics.rowFill, theme.alpha.panel).fillRoundedRect(col.x, y, col.width, height, theme.radius.control)
+          .lineStyle(theme.control.borderWidth, theme.graphics.panelStroke, theme.alpha.chrome)
+          .strokeRoundedRect(col.x, y, col.width, height, theme.radius.control),
+        label, words,
+        this.add.image(col.x + col.width - 10 - chevron / 2, y + height / 2, bakeUiIcon(this, 'chevron'))
+          .setDisplaySize(chevron, chevron).setAngle(90).setTint(colorInt(theme.colors.muted)),
+        zone,
+      ]);
+      const drawn = drawColorPips(this, words.x, words.y + words.height / 2, pips, room);
+      if (drawn) {
+        words.setVisible(false);
+        layer.add(drawn);
+      }
+      y += height + gap;
+    };
+    plate('Style', deckStyle(state.style).label, [], () => pick('style'));
+    if (state.format === 'warchest') {
+      plate('Colors', state.colors.length > 0 ? state.colors.map((color) => COLOR_CHOICE_LABEL[color]).join(', ') : 'Any', state.colors, () => pick('colors'));
+    } else {
+      plate('Darling', state.darlingId ? def(CARD_DB, state.darlingId).name : 'Any', [], () => pick('darling'));
+    }
+    const deck = state.result?.ok ? state.result.deck : null;
+    const another = compactButton(this, { x: col.x, y, width: col.width, height: touch }, 'Try another', { onTap: () => change(state.attempt + 1) });
+    another.setEnabled(deck !== null);
+    layer.add(another.container);
+    y += touch + gap * 2;
+    if (deck) {
+      const stats = this.compactStatsBlock(col.width, deck.cards, deck.landReserve);
+      // A phone's column has no room under the settings; the sheet's facts line stands in.
+      if (y + stats.height > col.y + col.height - touch - gap) stats.container.destroy();
+      else layer.add(stats.container.setPosition(col.x, y));
+    }
+    this.compactFootPair(layer, col, { label: 'Cancel', onTap: () => this.closeCompactSheet() }, {
+      label: 'Save deck', enabled: deck !== null, onTap: () => { if (deck) keep(deck); },
+    });
+  }
+
+  /** One setting's choices, in the column over the others. A choice rebuilds the deck beside it. */
+  private drawCompactSuggestPicker(
+    layer: Phaser.GameObjects.Container, col: Rect, state: CompactSuggest, change: () => void, onDone: () => void,
+  ): void {
+    const ui = this.compactUi!;
+    const { touch, gap } = COMPACT;
+    const one = (label: string, selected: boolean, apply: () => void): FacetChoice => ({ label, selected, apply });
+    const models: Record<NonNullable<CompactSuggest['picker']>, () => [title: string, FacetPickerModel]> = {
+      style: () => ['Style', onePicker(DECK_STYLES.map((style) => one(style.label, style.id === state.style, () => { state.style = style.id; })))],
+      colors: () => ['Colors', {
+        kind: 'many', columns: 3, note: state.colors.length === 0 ? 'Tick none for the strongest pair you own.' : undefined,
+        choices: (['W', 'U', 'B', 'R', 'G'] as const).map((color) => ({
+          ...one(COLOR_CHOICE_LABEL[color], state.colors.includes(color), () => toggleChoice(state.colors, color)), pip: color,
+        })),
+      }],
+      darling: () => ['Darling', onePicker([
+        one('Any', state.darlingId === null, () => { state.darlingId = null; }),
+        ...listOwnedLegendaryCreatures(CARD_DB, this.save).map((card) => one(card.name, card.id === state.darlingId, () => { state.darlingId = card.id; })),
+      ])],
+    };
+    const [heading, model] = models[state.picker!]();
+    const back = compactIconButton(this, { x: col.x, y: col.y, width: touch, height: touch }, 'back', onDone);
+    const title = this.add.text(col.x + touch + 12, 0, heading, {
+      fontFamily: theme.fonts.display, fontSize: `${theme.compactType.h2}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
+    });
+    title.setY(col.y + (touch - title.height) / 2);
+    const footY = col.y + col.height - touch;
+    const done = compactButton(this, { x: col.x, y: footY, width: col.width, height: touch }, 'Done', { variant: 'primary', onTap: onDone });
+    const view = { x: col.x, y: col.y + touch + gap, width: col.width, height: 0 };
+    view.height = Math.max(0, footY - gap - view.y);
+    const list = this.add.container(0, view.y);
+    layer.add([back.container, title, done.container, list]);
+    const drawn = drawFacetPicker(this, list, view.x, view.width - BUILDER_COMPACT.thumbLane, model);
+    const scroll = bindMenuScroll(this, list, view, drawn.height, undefined, [], 0, undefined, ui.takeoverOffset);
+    ui.takeoverScroll = scroll;
+    const zone = this.add.zone(view.x + view.width / 2, view.y + view.height / 2, view.width, view.height).setInteractive({ useHandCursor: true });
+    layer.add(zone);
+    bindTapButton(this, zone, (pointer) => {
+      if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP || sceneHasOpenModal(this)) return;
+      if (drawn.tapAt(pointer.worldX, pointer.worldY - view.y + scroll.offset())) change();
+    });
+  }
+
   /** A deck's card back or playmat (D-CardBackPicker): the choices as tiles, the picked one's blurb in the column, Equip. */
   private openCompactCosmetic(kind: 'cardBack' | 'playmat'): void {
     const active = this.activeSavedDeck();
@@ -6278,7 +6516,10 @@ export class DeckBuilderScene extends Phaser.Scene {
     art.show(artKeys);
 
     const newDeck = compactButton(this, L.newDeck, 'New deck', {
-      icon: 'plus', onTap: () => this.showNewDeckFormatPrompt((format) => this.compactCreateDeck(format)),
+      icon: 'plus', onTap: () => this.showNewDeckFormatPrompt((format) => this.compactCreateDeck(format), this.reserveFormatsEnabled ? () => {
+        this.closeCompactDecks();
+        this.openCompactSuggest(() => this.openCompactDecks());
+      } : undefined),
     });
     const editing = preview !== null && preview.id === this.workingDeckId;
     const use = compactButton(this, L.use, editing ? 'Edit deck' : 'Use', {

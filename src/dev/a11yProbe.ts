@@ -281,6 +281,13 @@ export const WAVE_2B_SCENES: readonly ProbeScene[] = [
   ...(['warchest', 'style'] as const).map((mode) => ({ label: `Deck Builder / ${mode}`, key: 'DeckBuilder', data: builderFixture({ mode }) })),
   ...(['decks', 'darling', 'reserve', 'landStyles', 'repair', 'rename', 'format', 'export', 'import', 'unsaved', 'filters'] as const)
     .map((modal) => ({ label: `Deck Builder / ${modal}`, key: 'DeckBuilder', data: builderFixture({ modal }, modal === 'repair' ? WAVE_2B_FIXTURE_IDS.fullCatalog : WAVE_2B_FIXTURE_IDS.darlings) })),
+  ...([
+    ['deck', {}], ['Darlings deck', { format: 'darlings' }], ['styles', { picker: 'style' }], ['colors', { picker: 'colors', colors: ['W', 'B'] }],
+    ['Darling choices', { format: 'darlings', picker: 'darling' }],
+  ] as const).map(([name, suggest]) => ({
+    label: `Deck Builder / suggest / ${name}`, key: 'DeckBuilder',
+    data: builderFixture({ modal: 'suggest', suggest: { ...suggest, colors: 'colors' in suggest ? [...suggest.colors] : [] } }),
+  })),
   { label: 'Deck Builder / set options', key: 'DeckBuilder', data: builderFixture({ modal: 'filters', filter: 'set' }) },
   { label: 'Collection / full catalog', key: 'Collection', data: { a11yFixture: { save: BATCH_B_SAVE } } },
   { label: 'Collection / full catalog / scrolled to the end', key: 'Collection', data: { a11yFixture: { save: BATCH_B_SAVE, scroll: 'end' } } },

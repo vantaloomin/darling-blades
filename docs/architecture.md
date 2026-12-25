@@ -659,6 +659,11 @@ anywhere:
   Unlocks are recomputed from the save, while claiming is explicit and
   idempotent. `collectionFilter.ts` owns the shared completion math used by
   both achievements and the Collection header.
+- **Suggest a deck** (`src/meta/deckTutor/suggest.ts`, `partners.ts`) — a legal
+  Standard or Darlings deck from owned cards, for the Deck Builder's sheet:
+  deterministic, no test games and no saved state. How its card values were set
+  and how strong its decks are:
+  [plan-suggested-decks.md](plan-suggested-decks.md#what-shipped-in-21).
 - **Cosmetics** (`src/meta/cosmetics.ts`) — pure account-style catalog for
   card backs and playmats. `CARD_BACKS` and `PLAYMATS` carry stable ids,
   player-facing names and blurbs, unlock metadata, and playmat recolor data.

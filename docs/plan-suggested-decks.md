@@ -1,4 +1,4 @@
-<!-- source-of-truth: docs/roadmap.md, docs/architecture.md, docs/ai.md, scripts/personas/craft.ts, scripts/personas/templates.ts, scripts/personas/score.ts, src/meta/DeckStorage.ts, src/meta/SaveManager.ts, src/meta/Replay.ts, src/engine/view.ts, src/scenes/DeckBuilderScene.ts, src/scenes/ProfileScene.ts · last-verified: 2026-07-26 · design/plan doc - re-verify when the referenced code changes -->
+<!-- source-of-truth: docs/roadmap.md, docs/architecture.md, docs/ai.md, scripts/personas/craft.ts, scripts/personas/templates.ts, scripts/personas/score.ts, src/meta/deckTutor/suggest.ts, src/meta/deckTutor/partners.ts, scripts/deck-tutor-lab.ts, src/meta/DeckStorage.ts, src/meta/SaveManager.ts, src/meta/Replay.ts, src/engine/view.ts, src/scenes/DeckBuilderScene.ts, src/scenes/ProfileScene.ts · last-verified: 2026-12-25 · design/plan doc - re-verify when the referenced code changes -->
 
 # Suggested decks and replay coach arc
 
@@ -6,6 +6,32 @@
 > Before that the slot was "after 2.0" (owner ruling 2026-09-25, [plan-1.9.md](plan-1.9.md)).
 > The spine had placed Tutor v1 at 1.9. The release numbers in the goal below
 > are the plan's original 2026-07 slots, kept as written.
+
+## What shipped in 2.1
+
+Suggest a deck is built on `release/2.1`. The rest of this page is the 2026-07 design; where the two differ, this section is right.
+
+**What the player gets.** `Suggest a deck` is a button in the New deck dialog of Your Decks, and in an empty deck. The player picks Standard or Darlings, one of six styles, and colors or a Darling (both start at Any). The deck appears at once beside the settings, with its card list, curve and counts of creatures, removal and card draw. `Try another` gives a different deck for the same settings. `Save deck` makes a new deck, or fills the empty one it was opened from. When the collection is too small, the screen says how many cards are missing. It uses owned cards only, and basic lands are free as everywhere else.
+
+**How it works.** `src/meta/deckTutor/suggest.ts` fills a style's slots and curve with the owned cards that score best, once per color pair, and keeps the strongest pair. A Darlings deck with no chosen Darling tries the strongest owned legendary creature of each color set, and prefers one or two colors because ten lands pay for no more. `src/meta/deckTutor/partners.ts` marks down cards whose conditions the list does not back (a Dinokin payoff with no Dinokin). It is deterministic, runs in the page, and needs no save change.
+
+**What changed from the design, and why.**
+
+- **No test games on the player's device.** A Medium game takes about 100 ms on a desktop core, and telling two close decks apart takes thousands of games. So there is no hill climb, worker, progress view or `Quick suggestion` label. Test games were played offline instead, to set what a card is worth.
+- **Its own card values, not the persona harness's.** Over 2,800 random decks, the summed power score (`src/power/scoreCore.ts`) predicted wins and `rateCard` did not (r 0.02). `scripts/personas/` is unchanged, so its sweeps stay comparable.
+- **Style names in the Shop's words**: Balanced, Fast attacks, Many small attackers, Big creatures, Removal and card draw, Creatures that return.
+- **No `Replace current deck`.** Suggesting never overwrites a deck that has cards in it.
+
+**How strong the decks are.** `npx tsx scripts/deck-tutor-lab.ts` plays a suggestion for every style against all 18 starter and theme decks. Share of games won, 2026-12-25:
+
+| Cards owned | Medium (2,556 games) | Hard (576 games) |
+| --- | --- | --- |
+| The starter deck as shipped | 43.9% | 52.8% |
+| A starter and 6 packs | 55.6% | 60.2% |
+| A starter, a theme deck and 50 packs | 58.9% | 68.1% |
+| Every card | 64.4% | 70.4% |
+
+The starter row is only 180 and 36 games, so read it as a rough yardstick. Darlings suggestions are checked for legality, not strength.
 
 ## Goal
 
