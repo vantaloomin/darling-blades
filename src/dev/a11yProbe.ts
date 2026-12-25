@@ -372,6 +372,7 @@ export const WAVE_2D_SCENES: readonly ProbeScene[] = [
   duelFixture('duty'),
   duelFixture('mandate-yours'),
   duelFixture('mandate-theirs'),
+  duelFixture('pearls'),
   duelFixture('coach-cue', { requiredText: [WAVE_2D_COACH_CUE] }),
   duelFixture('coach-info', { requiredText: [WAVE_2D_COACH_INFO] }),
   ...(['pause', 'result', 'replay-complete', 'replay-unavailable', 'recap', 'coin'] as const).map(a11yOverlay => ({

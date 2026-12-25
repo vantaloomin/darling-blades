@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  boardFullFits,
   castLeavesLine,
   combatRecap,
   DUEL_PHONE,
@@ -12,6 +13,7 @@ import {
   handRowLook,
   lifePlate,
   medallionRows,
+  pearlStrip,
   plainHistoryLine,
   sheetGrid,
   sideBoard,
@@ -113,6 +115,28 @@ describe('the phone Duel (mocks T-03a, T-03b, T-10, T-13a)', () => {
             for (const r of [...boxes, ...strip]) expect(inside(r, half), `${tag}: ${JSON.stringify(r)}`).toBe(true);
             disjoint(boxes, tag);
             for (const s of strip) for (const c of boxes) expect(overlap(s, c), tag).toBe(false);
+          }
+        }
+      }
+    }
+  });
+
+  it('fits a Pearl tray at the end of any strip, clear of the other permanents and "Board full" (2.1)', () => {
+    for (const { name, m } of landscape) {
+      const L = duelPhoneLayout(m.content);
+      for (const [side, half] of [['opp', L.oppHalf], ['mine', L.myHalf]] as const) {
+        for (const inset of [0, DUEL_PHONE.darlingSlot]) {
+          const tray = pearlStrip(half, side, false, inset);
+          const disc = (s: { x: number; y: number }, d: number): Rect => ({ x: s.x - d / 2, y: s.y - d / 2, width: d, height: d });
+          const sockets = tray.spots.map((s) => disc(s, tray.d));
+          for (const r of sockets) expect(inside(r, half), name).toBe(true);
+          disjoint(sockets, name);
+          for (const others of [1, 4]) {
+            const width = tray.width + inset;
+            const chip = boardFullFits(half, others, width) ? DUEL_PHONE.boardFullSlot : 0;
+            const b = sideBoard(half, side, 8, others, false, width + chip);
+            const last = disc(b.strip[others - 1], b.stripD);
+            expect(last.x + last.width + chip, `${name} ${side} ${others}`).toBeLessThanOrEqual(sockets[0].x);
           }
         }
       }

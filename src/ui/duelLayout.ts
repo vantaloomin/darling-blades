@@ -183,6 +183,43 @@ export const DUEL_LAYOUT = {
   menu: { x: 1206, y: 688 },
 } as const;
 
+/**
+ * A side's Pearl tray (2.1): five sockets, one for each kind, at the outer end
+ * of its row of other permanents. It shows only while that side holds a Pearl,
+ * and the row moves inward beside it. Your sockets sit a little below the
+ * row's centre line, clear of a full-size creature tile above them.
+ */
+export const PEARL_TRAY = { d: 40, pitch: 44, gap: 16, myDrop: 6, minBand: 180 } as const;
+
+/** The five socket centres of a desktop tray, left to right in `PEARL_KINDS` order. */
+export function pearlTraySpots(side: 'opp' | 'mine'): { x: number; y: number }[] {
+  const { d, pitch, myDrop } = PEARL_TRAY;
+  const first = side === 'opp'
+    ? DUEL_LAYOUT.oppPermanentBand.x0 + d / 2
+    : DUEL_LAYOUT.myPermanentBand.x1 - d / 2 - 4 * pitch;
+  const y = side === 'opp' ? DUEL_LAYOUT.oppPermanentBand.cy : DUEL_LAYOUT.myPermanentBand.cy + myDrop;
+  return Array.from({ length: 5 }, (_, i) => ({ x: first + i * pitch, y }));
+}
+
+/**
+ * The row of other permanents beside a tray: where it starts from (its left
+ * edge for the foe, its right edge for you) and how wide it may grow before it
+ * reaches that side's mana counters, `manaSlots` of them `manaPitch` apart.
+ */
+export function bandBesideTray(side: 'opp' | 'mine', manaSlots: number, manaPitch: number): { edge: number; usable: number } {
+  const { d, pitch, gap, minBand } = PEARL_TRAY;
+  const trayW = 4 * pitch + d + gap;
+  const slots = Math.max(1, manaSlots);
+  const opp = side === 'opp';
+  const mana = opp ? DUEL_LAYOUT.oppManaStrip : DUEL_LAYOUT.myManaStrip;
+  const edge = opp ? DUEL_LAYOUT.oppPermanentBand.x0 + trayW : DUEL_LAYOUT.myPermanentBand.x1 - trayW;
+  const room = opp
+    ? mana.x0 - (slots - 1) * manaPitch - mana.pipSize / 2 - gap - edge
+    : edge - (mana.x0 + slots * manaPitch) - gap;
+  const full = opp ? DUEL_LAYOUT.oppPermanentBand.usable : DUEL_LAYOUT.myPermanentBand.usable;
+  return { edge, usable: Math.max(minBand, Math.min(full, room)) };
+}
+
 /** Your Warchest pile's drawn extent around its anchor (36px icon over its count badge). */
 export const MY_RESERVE_PILE_VISUAL = { halfWidth: 20, top: -28, bottom: 28 } as const;
 

@@ -1089,7 +1089,9 @@ Pearl (`src/engine/pearls.ts`) is an artifact token of one of five kinds, and a
 player controls at most **one of each kind**. Pearls count toward neither cap
 above. When an effect would create a Pearl you already control, it does not
 enter: it is **sold**, and you gain `RULES.pearlSaleLife` (1) life, an ordinary
-life gain that fires whatever watches for one. No card in the live pool makes
+life gain that fires whatever watches for one. The Duel shows a side's Pearls in
+a tray of five sockets (`src/ui/PearlTray.ts`), one for each kind, while that
+side holds at least one. No card in the live pool makes
 Pearls yet; they arrive with the Pearls and Plunder set.
 
 Creating a creature token also respects the creature cap: `createToken` in

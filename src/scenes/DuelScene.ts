@@ -84,6 +84,7 @@ import type { GameEvent } from '../engine/events';
 import { Game } from '../engine/Game';
 import { combineManaCosts, manaSources, solveMana } from '../engine/mana';
 import { keepingManaPlan } from '../engine/manaKeep';
+import { isPearl } from '../engine/pearls';
 import { ensureSplitPip } from '../ui/ManaSymbols';
 import { ensureNumeralBadgeInk, INTER_FIGURE_HEIGHT } from '../ui/NumeralGlyphs';
 import { getEffectiveStats, isSummoningSick, isSwornActive } from '../engine/statics';
@@ -239,7 +240,7 @@ import { backGuard } from '../platform/backGuard';
 import { isTauri } from '../platform/desktopWindow';
 import { compactSceneMetrics } from '../platform/compactScenes';
 import { readingHoldDelay } from '../platform/animPolicy';
-import { CLUSTER_BUTTON, clusterControlX, DUEL_LAYOUT, duelHudType, foeLifeBadgeCenter, LIFE_BADGE_SIZE, LIFE_TARGET_RING, manaStripPitch, MY_CREATURES_OVER_BAND, myCreatureBand, pickerGrid, SEVERED_PILE_HIT } from '../ui/duelLayout';
+import { bandBesideTray, CLUSTER_BUTTON, clusterControlX, DUEL_LAYOUT, duelHudType, foeLifeBadgeCenter, LIFE_BADGE_SIZE, LIFE_TARGET_RING, manaStripPitch, MY_CREATURES_OVER_BAND, myCreatureBand, PEARL_TRAY, pearlTraySpots, pickerGrid, SEVERED_PILE_HIT } from '../ui/duelLayout';
 import { shouldPlayVersusBumper, versusLeitmotifPitch } from '../ui/versusBumperPresentation';
 import { activeVisibleSavedDeck } from '../ui/deckBuilderHelpers';
 import { ModalGuard } from '../ui/Modal';
@@ -277,10 +278,12 @@ import {
 } from '../ui/mulliganRitualPresentation';
 import { groupReserveSlots, landFanSlots } from '../ui/reserveModalPresentation';
 import { packRow, type RowPacking } from '../ui/rowPacking';
+import { PEARLS } from '../data/cards/pearls';
+import { PearlTray } from '../ui/PearlTray';
 import { gateOnArt } from '../ui/artGate';
 import { duelArtIds, nextDuelArt, prefetchDuelArt } from '../ui/duelArt';
 import { applyBackdrop, sceneStage } from '../ui/SceneBackdrop';
-import { blockForecastLine, castLeavesLine, combatRecap, DUEL_PHONE, duelPhoneLayout, duelSheet, foreseeRank, duelPhoneReadback, focusCard, handRowLook, lifePlate, markAbilityBlockedReason, phoneSealCenter, phoneTriggerTitle, plainHistoryLine, shortReason, sideBoard, turnLineLabel, undoToastDetail, type DuelLayoutShape, type DuelPhoneLayout } from '../ui/duelCompact';
+import { blockForecastLine, boardFullFits, castLeavesLine, combatRecap, DUEL_PHONE, duelPhoneLayout, duelSheet, foreseeRank, duelPhoneReadback, focusCard, handRowLook, lifePlate, markAbilityBlockedReason, pearlStrip, phoneSealCenter, phoneTriggerTitle, plainHistoryLine, shortReason, sideBoard, turnLineLabel, undoToastDetail, type DuelLayoutShape, type DuelPhoneLayout } from '../ui/duelCompact';
 import { drawDuelSheet, type SheetArtTile } from '../ui/DuelPhoneSheet';
 import { DuelPhoneChrome, type PhoneCombatRow, type PhoneFocusPanel, type PhoneFoot, type PhoneHandRow, type PhoneInspectPanel, type PhoneManaSlot, type PhonePanel, type PhonePinnedRow, type PhoneRecapPanel, type PhoneChoiceOption, type PhoneChoicePanel, type PhoneClaimsPanel, type PhoneCoinPanel, type PhoneMenuPanel, type PhoneResultPanel, type PhoneTargetPanel, type PhoneZonePanel } from '../ui/DuelPhoneChrome';
 import { drawFocusBrackets, StackDisplay } from '../ui/StackDisplay';
@@ -446,8 +449,8 @@ type PermanentRowLayout = PermanentRowLayoutBase & (
   | { align: 'left'; x0: number }
   | { align: 'right'; x1: number }
 );
-/** The phone's medallions: each permanent at its own spot, drawn round at one diameter. */
-type PhoneRowLayout = {
+/** Medallions, each at its own spot and drawn round at one diameter: the phone's whole board, and every Pearl tray. */
+type MedallionRowLayout = {
   align: 'spots';
   spots: readonly { x: number; y: number }[];
   round: number;
@@ -569,6 +572,7 @@ export class DuelScene extends Phaser.Scene {
   private manaStripZones: Phaser.GameObjects.Zone[] = [];
   /** Your mana strip's live pitch (wider than the tuned step at large text). */
   private myManaPitch: number = DUEL_LAYOUT.myManaStrip.step;
+  private oppManaPitch: number = DUEL_LAYOUT.oppManaStrip.step;
   /**
    * The board and HUD geometry the scene reads: the desktop's "immersive fan"
    * (wireframe 1a, src/ui/duelLayout.ts), or the phone's places restated in
@@ -607,6 +611,8 @@ export class DuelScene extends Phaser.Scene {
   private phoneResultBand: Phaser.GameObjects.Container | null = null;
   /** "Board full" on each side's strip (N-09), made on first need. */
   private phoneBoardFull: Record<PlayerId, Phaser.GameObjects.Container | null> = { 0: null, 1: null };
+  /** Each side's Pearl tray (2.1), while that side holds a Pearl. */
+  private pearlTrays: Record<PlayerId, PearlTray | null> = { 0: null, 1: null };
   /** The Mandate's sheet is open on the phone (N-04). */
   private phoneMandate = false;
   /** This duel's Mandate claims, oldest first, for that sheet's column. */
@@ -1002,6 +1008,7 @@ export class DuelScene extends Phaser.Scene {
     this.landFan = null;
     this.myManaRowEndX = null;
     this.myManaPitch = DUEL_LAYOUT.myManaStrip.step;
+    this.oppManaPitch = DUEL_LAYOUT.oppManaStrip.step;
     this.reserveFormatsEnabled = FEATURES.reserveFormats;
     if (!this.reserveFormatsEnabled && data.replay?.format) {
       this.scene.start('Profile');
@@ -2139,6 +2146,7 @@ export class DuelScene extends Phaser.Scene {
     this.phoneResultBand = null;
     this.phoneMandate = false;
     this.phoneBoardFull = { 0: null, 1: null };
+    this.pearlTrays = { 0: null, 1: null };
     this.mandateClaims = [];
     this.lifeGainedThisTurn = [0, 0];
     this.spellCards = new Map();
@@ -4381,6 +4389,8 @@ export class DuelScene extends Phaser.Scene {
       }
       case 'pearlSold':
       case 'tokenRefused': {
+        // The Pearl that is already there is why this one was sold.
+        if (e.e === 'pearlSold') this.pearlTrays[e.player]?.ring(e.tokenCardId, this.motionLevel() === 'full');
         const line = eventHistoryLine(e, this.eventLineLookup(batch));
         if (line) this.log(line, e.tokenCardId);
         break;
@@ -5320,17 +5330,19 @@ export class DuelScene extends Phaser.Scene {
     for (const player of [AI, HUMAN] as const) {
       const playerPermanents = visiblePermanents.filter((p) => p.controller === player);
       const creatures = playerPermanents.filter((p) => isType(def(CARD_DB, p.cardId), 'creature'));
-      const nonCreatures = playerPermanents.filter(
-        (p) => !isType(def(CARD_DB, p.cardId), 'creature'),
-      );
+      const nonCreatures = playerPermanents.filter((p) => this.inPermanentBand(p));
+      const trayWidth = this.syncPearlTray(player, playerPermanents, seen);
 
       if (this.phone) {
         // Two rows of medallions and the outer strip (src/ui/duelCompact.ts).
-        const board = sideBoard(player === AI ? this.phone.oppHalf : this.phone.myHalf,
-          player === AI ? 'opp' : 'mine', creatures.length, nonCreatures.length, this.phone.short);
+        const half = player === AI ? this.phone.oppHalf : this.phone.myHalf;
+        const full = creatures.length >= RULES.maxCreatures && boardFullFits(half, nonCreatures.length, trayWidth);
+        const board = sideBoard(half,
+          player === AI ? 'opp' : 'mine', creatures.length, nonCreatures.length, this.phone.short,
+          trayWidth && full ? trayWidth + DUEL_PHONE.boardFullSlot : trayWidth);
         this.syncPermanentRow(creatures, seen, { align: 'spots', spots: board.creatures, round: board.d, depth: 5, liftSelected: true });
         this.syncPermanentRow(nonCreatures, seen, { align: 'spots', spots: board.strip, round: board.stripD, depth: 4, liftSelected: false });
-        this.syncBoardFullChip(player, creatures.length >= RULES.maxCreatures, board);
+        this.syncBoardFullChip(player, full, board);
         continue;
       }
 
@@ -5348,30 +5360,7 @@ export class DuelScene extends Phaser.Scene {
         }
         : this.myCreatureRowLayout(creatures.length));
 
-      const permanentBandLayout: PermanentRowLayout = player === AI
-        ? {
-          align: 'left',
-          x0: this.L.oppPermanentBand.x0,
-          cy: this.L.oppPermanentBand.cy,
-          usable: this.L.oppPermanentBand.usable,
-          tileWidth: PERMANENT_BAND_TILE_W,
-          maxSpacing: PERMANENT_BAND_MAX_SPACING,
-          baseScale: PERMANENT_BAND_SCALE,
-          depth: 4,
-          liftSelected: false,
-        }
-        : {
-          align: 'right',
-          x1: this.L.myPermanentBand.x1,
-          cy: this.L.myPermanentBand.cy,
-          usable: this.L.myPermanentBand.usable,
-          tileWidth: PERMANENT_BAND_TILE_W,
-          maxSpacing: PERMANENT_BAND_MAX_SPACING,
-          baseScale: PERMANENT_BAND_SCALE,
-          depth: 4,
-          liftSelected: false,
-        };
-      this.syncPermanentRow(nonCreatures, seen, permanentBandLayout);
+      this.syncPermanentRow(nonCreatures, seen, this.permanentBandLayout(player));
     }
     this.syncLinkedPermanents(seen);
     for (const [iid, view] of [...this.views]) {
@@ -5419,6 +5408,73 @@ export class DuelScene extends Phaser.Scene {
     if (this.tutorial) this.tutorialTick();
   }
 
+  /** Whether a shown permanent stands in the row of others: not a creature, and not a Pearl, which has its tray. */
+  private inPermanentBand(perm: Permanent): boolean {
+    const d = def(CARD_DB, perm.cardId);
+    return !isType(d, 'creature') && !isPearl(d);
+  }
+
+  /** The desktop row of artifacts, enchantments and Quests, moved inward while that side's Pearl tray shows. */
+  private permanentBandLayout(player: PlayerId): PermanentRowLayout {
+    const base: PermanentRowLayoutBase = {
+      cy: 0,
+      usable: 0,
+      tileWidth: PERMANENT_BAND_TILE_W,
+      maxSpacing: PERMANENT_BAND_MAX_SPACING,
+      baseScale: PERMANENT_BAND_SCALE,
+      depth: 4,
+      liftSelected: false,
+    };
+    const mine = player === HUMAN;
+    const beside = this.pearlTrays[player]
+      ? bandBesideTray(mine ? 'mine' : 'opp', this.manaSlots(player).length, mine ? this.myManaPitch : this.oppManaPitch)
+      : null;
+    if (mine) {
+      const { x1, cy, usable } = this.L.myPermanentBand;
+      return { ...base, align: 'right', x1: beside?.edge ?? x1, cy, usable: beside?.usable ?? usable };
+    }
+    const { x0, cy, usable } = this.L.oppPermanentBand;
+    return { ...base, align: 'left', x0: beside?.edge ?? x0, cy, usable: beside?.usable ?? usable };
+  }
+
+  /**
+   * One side's Pearl tray and the Pearls in it (2.1). It appears with the
+   * first Pearl and goes with the last. Returns the width it takes from the
+   * phone's strip, 0 when there is none.
+   */
+  private syncPearlTray(player: PlayerId, permanents: readonly Permanent[], seen: Set<number>): number {
+    const held = permanents.filter((perm) => isPearl(def(CARD_DB, perm.cardId)));
+    if (held.length === 0) {
+      this.pearlTrays[player]?.destroy();
+      this.pearlTrays[player] = null;
+      return 0;
+    }
+    const side = player === AI ? 'opp' : 'mine';
+    const inset = this.duel.state.players[player].darlingZone !== undefined ? DUEL_PHONE.darlingSlot : 0;
+    const strip = this.phone
+      ? pearlStrip(player === AI ? this.phone.oppHalf : this.phone.myHalf, side, this.phone.short, inset)
+      : { spots: pearlTraySpots(side), d: PEARL_TRAY.d, width: 0 };
+    let tray = this.pearlTrays[player];
+    if (!tray?.standsAt(strip.spots, strip.d)) {
+      tray?.destroy();
+      tray = new PearlTray(this, PEARLS.map((card, i) => ({ card, ...strip.spots[i] })), strip.d, 3);
+      this.pearlTrays[player] = tray;
+      tray.zones.forEach((zone, i) => {
+        const card = PEARLS[i];
+        this.zoom.attach(zone, card);
+        bindTapButton(this, zone, () => { if (!this.pendingCasts) this.showInspect(card); }, { card });
+      });
+    }
+    const order = PEARLS.flatMap((card, i) => {
+      const perm = held.find((entry) => entry.cardId === card.id);
+      return perm ? [{ perm, spot: strip.spots[i] }] : [];
+    });
+    this.syncPermanentRow(order.map(({ perm }) => perm), seen, {
+      align: 'spots', spots: order.map(({ spot }) => spot), round: strip.d, depth: 4, liftSelected: false,
+    });
+    return strip.width + (this.phone ? inset : 0);
+  }
+
   /**
    * Your creature row for `count` tiles: centred, or kept off your Warchest
    * when long, and a little smaller while the row below it is in use.
@@ -5426,7 +5482,7 @@ export class DuelScene extends Phaser.Scene {
   private myCreatureRowLayout(count: number): PermanentRowLayout {
     const bandInUse = !this.phone && this.duel.state.battlefield.some((perm) => {
       const d = def(CARD_DB, perm.cardId);
-      return perm.controller === HUMAN && !isType(d, 'creature') && !isType(d, 'land') &&
+      return perm.controller === HUMAN && this.inPermanentBand(perm) && !isType(d, 'land') &&
         (perm.attachedTo === undefined || d.activated !== undefined);
     });
     const { cy, scale } = bandInUse ? MY_CREATURES_OVER_BAND : { cy: this.L.myCreatures.cy, scale: 1 };
@@ -5448,15 +5504,15 @@ export class DuelScene extends Phaser.Scene {
   private syncPermanentRow(
     row: readonly Permanent[],
     seen: Set<number>,
-    layout: PermanentRowLayout | PhoneRowLayout,
+    layout: PermanentRowLayout | MedallionRowLayout,
   ): void {
-    const phoneRow = layout.align === 'spots' ? layout : null;
+    const medallionRow = layout.align === 'spots' ? layout : null;
     const tileRow = layout.align === 'spots' ? null : layout;
     const packed = tileRow ? packRow(row.length, tileRow.usable, tileRow.tileWidth, tileRow.maxSpacing, ROW_GUTTER) : null;
     row.forEach((perm, i) => {
       seen.add(perm.iid);
       const scale = tileRow && packed ? tileRow.baseScale * packed.scale : 1;
-      const spot = phoneRow?.spots[i];
+      const spot = medallionRow?.spots[i];
       const x = spot ? spot.x : this.permanentRowX(tileRow!, packed!, i, row.length, scale);
       const baseY = spot ? spot.y : tileRow!.cy;
       const y = layout.liftSelected ? this.creatureY(perm.iid, baseY) : baseY;
@@ -5469,7 +5525,7 @@ export class DuelScene extends Phaser.Scene {
       let view = this.views.get(perm.iid);
       // A medallion's art is baked at its diameter: a crowded row that
       // shrinks the discs draws them again rather than scaling.
-      const redraw = view !== undefined && phoneRow !== null && view.round !== phoneRow.round;
+      const redraw = view !== undefined && medallionRow !== null && view.round !== medallionRow.round;
       if (view && redraw) {
         this.tweens.killTweensOf(view);
         view.destroy();
@@ -5477,7 +5533,7 @@ export class DuelScene extends Phaser.Scene {
         view = undefined;
       }
       if (!view) {
-        view = new BoardCardView(this, x, y, d, phoneRow ? { round: phoneRow.round } : {});
+        view = new BoardCardView(this, x, y, d, medallionRow ? { round: medallionRow.round } : {});
         view.setDepth(depth);
         view.setScale(scale);
         view.setTapped(perm.tapped, false);
@@ -6420,7 +6476,7 @@ export class DuelScene extends Phaser.Scene {
     if (player === HUMAN) {
       this.myManaRowEndX = xAnchor + slots.length * pitch;
       this.myManaPitch = pitch;
-    }
+    } else this.oppManaPitch = pitch;
     const width = Math.max(44, maxX - minX);
     const zone = this.add
       .zone((minX + maxX) / 2, cy, width, 44)
@@ -8574,21 +8630,9 @@ export class DuelScene extends Phaser.Scene {
         perm.controller === HUMAN &&
         (perm.attachedTo === undefined || def(CARD_DB, perm.cardId).activated !== undefined) &&
         !isType(def(CARD_DB, perm.cardId), 'land') &&
-        isType(def(CARD_DB, perm.cardId), 'creature') === creature,
+        (creature ? isType(def(CARD_DB, perm.cardId), 'creature') : this.inPermanentBand(perm)),
     );
-    const layout: PermanentRowLayout = creature
-      ? this.myCreatureRowLayout(row.length + 1)
-      : {
-        align: 'right',
-        x1: this.L.myPermanentBand.x1,
-        cy: this.L.myPermanentBand.cy,
-        usable: this.L.myPermanentBand.usable,
-        tileWidth: PERMANENT_BAND_TILE_W,
-        maxSpacing: PERMANENT_BAND_MAX_SPACING,
-        baseScale: PERMANENT_BAND_SCALE,
-        depth: 4,
-        liftSelected: false,
-      };
+    const layout = creature ? this.myCreatureRowLayout(row.length + 1) : this.permanentBandLayout(HUMAN);
     const count = row.length + 1;
     const packed = packRow(count, layout.usable, layout.tileWidth, layout.maxSpacing, ROW_GUTTER);
     const scale = layout.baseScale * packed.scale;
@@ -11302,6 +11346,7 @@ export class DuelScene extends Phaser.Scene {
       ...this.darlingZoneViews.map((view) => view.inputZone).filter((zone): zone is Phaser.GameObjects.Zone => !!zone),
       ...this.darlingZoneControls,
       ...this.manaStripZones,
+      ...([HUMAN, AI] as const).flatMap((player) => this.pearlTrays[player]?.zones ?? []),
       ...this.handViews,
       ...[
         this.oppReservePile.inputZone,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bandBesideTray,
   CLUSTER_BUTTON,
   clusterControlX,
   DUEL_LAYOUT,
@@ -7,6 +8,8 @@ import {
   manaStripPitch,
   MY_RESERVE_PILE_VISUAL,
   myCreatureBand,
+  PEARL_TRAY,
+  pearlTraySpots,
   lifeBadgeBounds,
   PORTRAIT_NAME_PLATE_H,
   passButtonBounds,
@@ -124,6 +127,29 @@ describe('Duel HUD: controls that grow with text', () => {
     }
     // A narrow control stays on the cluster's own column.
     expect(clusterControlX(90)).toBe(L.cluster.x);
+  });
+});
+
+/** 2.1: the row of other permanents gives up its outer end while a side holds a Pearl. */
+describe('Duel board: the Pearl tray', () => {
+  it('stands clear of the other permanents, and they of the mana counters', () => {
+    for (const side of ['opp', 'mine'] as const) {
+      const reach = PEARL_TRAY.d / 2 + 5;
+      const xs = pearlTraySpots(side).map((spot) => spot.x);
+      const tray = { left: Math.min(...xs) - reach, right: Math.max(...xs) + reach };
+      const mana = side === 'opp' ? L.oppManaStrip : L.myManaStrip;
+      for (const slots of [1, 3, 5]) {
+        const { edge, usable } = bandBesideTray(side, slots, mana.step);
+        const manaEdge = side === 'opp' ? mana.x0 - (slots - 1) * mana.step - mana.pipSize / 2 : mana.x0 + slots * mana.step;
+        if (side === 'opp') {
+          expect(edge).toBeGreaterThan(tray.right);
+          expect(edge + usable).toBeLessThan(manaEdge);
+        } else {
+          expect(edge).toBeLessThan(tray.left);
+          expect(edge - usable).toBeGreaterThan(manaEdge);
+        }
+      }
+    }
   });
 });
 

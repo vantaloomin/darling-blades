@@ -51,6 +51,13 @@ export const DUEL_PHONE = {
   stripD: 34,
   stripPitch: 44,
   stripInset: 4,
+  /** The Pearl tray's pitch (2.1), at the strip's far end, and the floor it packs to on a narrow board. */
+  pearlPitch: 40,
+  pearlPitchMin: 36,
+  /** What a Darling's thumbnail takes of the strip's far end. */
+  darlingSlot: 40,
+  /** What the "Board full" chip takes after the strip's last disc. */
+  boardFullSlot: 100,
   /**
    * The short variant (M21, mock P3): 72 px portraits with only the mana
    * under them (the pile counts move behind the menu), 44 px medallions
@@ -196,11 +203,39 @@ function centredRow(count: number, cx: number, pitch: number): number[] {
 }
 
 /**
+ * The phone's Pearl tray (2.1): five socket centres at the far end of a side's
+ * strip, in `PEARL_KINDS` order, and the width it keeps from the strip's other
+ * permanents. `inset` is what already stands at that end (a Darling's card).
+ */
+export function pearlStrip(half: Rect, side: 'opp' | 'mine', short: boolean, inset = 0): { spots: MedallionSpot[]; d: number; width: number } {
+  const P = DUEL_PHONE;
+  const { stripD: d, stripY: y } = sideBoard(half, side, 0, 0, short);
+  const pitch = Math.max(P.pearlPitchMin, Math.min(P.pearlPitch, ((half.width - 2 * P.gap - inset) * 0.45 - d) / 4));
+  const right = half.x + half.width - P.gap - inset - d / 2;
+  return {
+    spots: Array.from({ length: 5 }, (_, i) => ({ x: right - (4 - i) * pitch, y })),
+    d,
+    width: 4 * pitch + d + P.gap,
+  };
+}
+
+/**
+ * Whether "Board full" still fits in a side's strip beside its Pearl tray and
+ * `others` more permanents. The narrowest phones leave the words to the hand
+ * rows, which say the same of every card it stops.
+ */
+export function boardFullFits(half: Rect, others: number, trayWidth: number): boolean {
+  const room = half.width - 2 * DUEL_PHONE.gap - trayWidth - DUEL_PHONE.boardFullSlot;
+  return trayWidth === 0 || room >= Math.max(0, others) * DUEL_PHONE.medallionMin * 0.75;
+}
+
+/**
  * Lay one side of the board out in its half. `side` is 'opp' for the half
  * above the line (its strip on top, its front row at the bottom) or 'mine'
- * (front row at the top, strip at the foot).
+ * (front row at the top, strip at the foot). `stripReserve` is the width the
+ * strip leaves free at its far end.
  */
-export function sideBoard(half: Rect, side: 'opp' | 'mine', creatureCount: number, otherCount: number, short = false): SideBoard {
+export function sideBoard(half: Rect, side: 'opp' | 'mine', creatureCount: number, otherCount: number, short = false, stripReserve = 0): SideBoard {
   const P = DUEL_PHONE;
   const pad = P.gap;
   const medallion = short ? P.short.medallion : P.medallion;
@@ -235,7 +270,7 @@ export function sideBoard(half: Rect, side: 'opp' | 'mine', creatureCount: numbe
   const stripY = side === 'opp' ? half.y + stripInset + stripD / 2 : half.y + half.height - stripInset - stripD / 2;
   const others = Math.max(0, Math.floor(otherCount));
   // The strip starts at the left and packs tighter once it would run out of room.
-  const stripPitch = others > 1 ? Math.min(P.stripPitch, (usableW - stripD) / (others - 1)) : P.stripPitch;
+  const stripPitch = others > 1 ? Math.min(P.stripPitch, Math.max(0, usableW - stripReserve - stripD) / (others - 1)) : P.stripPitch;
   const strip = Array.from({ length: others }, (_, i) => ({ x: half.x + pad + stripD / 2 + i * stripPitch, y: stripY }));
   return { d, creatures, rowY, strip, stripD, stripY };
 }
