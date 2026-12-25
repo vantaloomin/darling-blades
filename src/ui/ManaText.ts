@@ -2,6 +2,8 @@ import type Phaser from 'phaser';
 import { ensureNumeralPip, numeralPipKey } from './ManaSymbols';
 
 const NBSP = '\u00a0';
+/** Zero width and not whitespace, so Phaser's advanced wrap can't trim the padding before it. */
+const END_GUARD = '\u200b';
 const TOKEN_GROUP = /(?:\{(?:\d+|[WUBRGC])\})+/g;
 const TOKEN = /\{(\d+|[WUBRGC])\}/g;
 
@@ -106,6 +108,7 @@ export function padManaTextSegments(
     text += padding.padding;
     runs.push({ ...padding, pips: segment.pips });
   }
+  if (segments.at(-1)?.kind === 'pipRun') text += END_GUARD;
   return { text, runs };
 }
 
