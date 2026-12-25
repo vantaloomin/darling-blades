@@ -36,7 +36,7 @@ This lands before any card data.
 - [ ] **(silent)** Replay version: decide whether `REPLAY_LOG_VERSION` in `src/meta/Replay.ts` changes.
 - [ ] **(silent)** The AI uses the mechanic, on Easy, Medium and Hard. Measure how often it does.
 - [ ] **(silent)** The power scorer prices it: `src/power/scoreCore.ts`. The typecheck asks for a rate only for a new effect or trigger. Pearls, as tokens, were priced near zero until the balance lab.
-- [ ] **(silent)** Draft bots value it: `src/meta/draftPicker.ts`.
+- [ ] **(silent)** Draft bots value it: `src/meta/draftPicker.ts`. A card with no such role must read 0, so older sets' picks stay the same.
 - [ ] **(silent)** The usage audit counts it: `scripts/mechanicUsage.ts` and `scripts/mechanicUsageCollector.ts`.
 - [ ] Glossary entry, icon and generated card text ([steps](adding-cards.md#adding-a-keyword-or-a-named-mechanic)).
 - [ ] **(silent)** The Duel shows it clearly on desktop and on the phone, at the largest text size and in high contrast.
@@ -51,7 +51,7 @@ This lands before any card data.
 - [ ] **(silent)** A test file for the set that pins the owner's card count and rarity counts, and that the switch hides everything.
 - [ ] New tribes that a card's text names: `src/data/axes.ts`.
 - [ ] Attack effects for every creature: `src/data/attackFx.ts`.
-- [ ] **(silent)** The duplicate check against the whole pool, and the local card database rebuilt with `terms --check` ([card-workbench](../.claude/skills/card-workbench/SKILL.md)).
+- [ ] **(silent)** The duplicate check against the whole pool, `npx tsx scripts/audit-overlap.ts all`, read against [the owner's rule](d8-near-duplicate-review.md#the-rule-approved-2026-09-28). It reads live cards only, so turn the set's switch on locally first. Also the local card database rebuilt with `terms --check` ([card-workbench](../.claude/skills/card-workbench/SKILL.md)).
 
 ## 4. Art
 
@@ -76,7 +76,7 @@ Art takes the longest. Start it the day the card list locks.
 
 ## 6. Things to win and play against
 
-- [ ] **(owner) (silent)** Set achievements in `src/meta/Achievements.ts`. Past sets have six to nine: own 25%, 50% and all of the set, own the headline legends or every UR, then one goal per new mechanic or main tribe. Rainbow and special versions are optional.
+- [ ] **(owner)** Set achievements in `src/meta/Achievements.ts`. A test fails when a live set has no goal for owning every card. Past sets have six to nine: own 25%, 50% and all of the set, own the headline legends or every UR, then one goal per new mechanic or main tribe. Rainbow and special versions are optional.
 - [ ] **(silent)** Gauntlet bosses in `src/data/opponents.ts`: a Warchest deck, a Darlings deck, a portrait, a personality and a title each. Players also meet them in Practice.
 - [ ] Gold for each new rung: `gauntletRungGold` in `src/config/rules.ts`.
 - [ ] The highest rung in `worker/src/schema.ts`, so play stats accept it. The Worker then needs a redeploy (section 8).
@@ -89,8 +89,8 @@ Art takes the longest. Start it the day the card list locks.
 - [ ] **(silent)** Every card scored at the current starting life, then a balance lab with the set mixed into the live pool. **(owner)** approves card changes.
 - [ ] **(silent)** Each theme deck measured against the older shop decks.
 - [ ] **(silent)** Each new boss measured at 200 seeds, with her own floor in `tests/ai/winrate.test.ts`. The top rung should be the hardest.
-- [ ] **(silent)** The metagame sweep with the set in the pool. `--pool dev` in `scripts/personas/craft.ts` names the unreleased set by hand, so point it at the new one.
-- [ ] **(silent)** The progression run at the new pool size (`scripts/progression-sim.ts`). A bigger pool makes a full collection slower.
+- [ ] **(silent)** The metagame sweep with the set in the pool, run on the release branch. The workflow's `--pool dev` adds every set that is still switched off ([metagame-sweep.md](metagame-sweep.md)). It takes several days.
+- [ ] **(silent)** The progression run at the new pool size (`scripts/progression-sim.ts`). It reads live cards only, so turn the set's switch on locally first. A bigger pool makes a full collection slower.
 
 ## 8. Release day
 
@@ -129,6 +129,6 @@ Counted from the code on 2026-12-25, except the last two achievement counts, whi
 Two trials on `release/2.1` on 2026-12-25, both thrown away afterwards:
 
 - **A made-up set** was added with only what the typecheck asked for: an id, a title, a blurb and a drop rates entry. It had no icon, booster, pack front, deck, boss, achievement or switch. In the set, shop, pack and catalog tests, one failed: the set had no cards carrying the keywords.
-- **Pearls and Plunder was switched on** with no achievements and no pictures. Eight tests failed, all on pinned names and numbers. (The AI and engine tests were not part of this trial.) `verify:docs` also failed on the pack front and the art bible. Nothing mentioned the achievements or the 150 missing pictures.
+- **Pearls and Plunder was switched on** with no achievements and no pictures. Eight tests failed, all on pinned names and numbers. (The AI and engine tests were not part of this trial.) `verify:docs` also failed on the pack front and the art bible. Nothing mentioned the achievements or the 150 missing pictures. The achievements have a test now.
 
 The other silent labels come from reading the code and its tests. When a test starts to catch one, remove its label here.

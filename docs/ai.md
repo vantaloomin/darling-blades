@@ -569,6 +569,29 @@ unchanged base f2c25228 and again, after the review's fixes, against
 planner's Provoked term diverged 55 of the 112 weenie games, so the harness
 sees this planner.
 
+## Pearls, Plunder and Hoard (2.1)
+
+The terms live in `src/ai/pearls.ts` and are zero unless a Pearl or a card that
+makes or reads one is involved, so games between other decks play move for move
+as before. Pinned in `tests/ai/pearls.test.ts`.
+
+- **Making a Pearl** is worth 1.5 (drawing a card is 1.25). One of a kind you
+  already hold is worth the 1 life it sells for, 0.35.
+- **Plunder in combat.** An attacker that would connect adds the value of its
+  Pearl, for the side attacking and for the side choosing blocks, so a Plunder
+  creature is worth blocking.
+- **Spending one.** A Pearl's effect is weighed against at least 1, so it is not
+  spent on a scratch that heals, and against 1.5 times whatever Hoard it alone
+  was keeping on. With another Pearl held, that second cost is 0. Any artifact
+  that is only a one-use Duty follows the same rule (`isOneUse`).
+- **Hoard** is read off the board. A Hoard card not yet in play is priced as on
+  half the time (0.35 for a card that names one kind).
+- **Drafting.** `pearlPickScore` in `src/meta/draftPicker.ts` gives a maker the
+  worth of its Pearls (Plunder at half, because it has to connect), a Hoard card
+  0.75 for each maker already drafted, and a maker 0.75 for each Hoard card, up
+  to four of each. Deck building uses the same term over the whole pool. The
+  weights are untuned, like Provoked's. Pinned in `tests/meta/draftPearls.test.ts`.
+
 ## Hunt and Provoked: Medium, Easy and the draft (1.9, A2.b)
 
 The shared reads above take a self-Hunt (an `any` or `yours` Hunt on your

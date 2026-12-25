@@ -99,6 +99,7 @@ can already count where it matters.
 | Darlings | call the Darling, pay down her tax | `castDarling`, `payDownDarlingTax` |
 | Charm-speed play | act in a window instead of passing | any action but `passResponse` while `awaiting.kind` is `respond`, `endStepWindow` or `hauntlinkWindow` |
 | Hunt (1.9) | hunt, and with what prey | a Hunt spell's cast, an arrival hunter's cast or Darling call naming prey, a paid Empower Hunt, a hunting Duty, a hunting trigger's prey choice; an `any` Hunt at her own creature is its own row, and a taken Hunt that lost the hunter and killed nothing is a sense check |
+| Pearls (2.1) | spend a Pearl, or hold it | `activate` of a Pearl, counted apart from Duty; spending the last Pearl under a Hoard card, and casting a Hoard card with no Pearl, are sense checks |
 
 Passive mechanics, counted as frequency only where a deck is built on them
 and only if U3 says so: Mark and Propagate totals, Quest chapters reached,

@@ -14,7 +14,8 @@ import { addCard, craftCard } from '../../src/meta/Collection';
 import { CARD_BACKS } from '../../src/meta/cosmetics';
 import { collectiblePool } from '../../src/meta/collectionFilter';
 import { cardMechanics } from '../../src/data/glossary';
-import { DROWNED_DEEP_SET, DUAT_SET, FIRST_DAWN_SET, STARBORNE_SET } from '../../src/data/liveness';
+import { DROWNED_DEEP_SET, DUAT_SET, FIRST_DAWN_SET, isLiveSet, STARBORNE_SET } from '../../src/data/liveness';
+import { SET_IDS } from '../../src/data/setTitles';
 import { freshSave } from '../../src/meta/SaveManager';
 import { variantKey } from '../../src/meta/variants';
 
@@ -686,6 +687,28 @@ describe('Core Set II and Pearls and Plunder achievements', () => {
         .filter(({ def }) => /^theme-(core-set-2|pearls-and-plunder)-/.test(def.id))
         .map(({ def, target }) => [def.id, target]);
       expect(listed).toEqual(APPROVED.filter(([id]) => live || !id.startsWith('theme-pearls')));
+    } finally {
+      FEATURES.pearlsAndPlunderLive = previous;
+    }
+  });
+});
+
+describe('every live set has achievements', () => {
+  // The Base Set has no theme goals: the collection and color goals cover it. A
+  // set joins this list when its switch goes on; Pearls and Plunder is checked
+  // ahead of that.
+  const sets = SET_IDS.filter((id) => id !== 'base' && (isLiveSet(id) || id === 'pearls-and-plunder'));
+
+  it.each(sets)('%s: owning every card of the set completes a goal of its own', (set) => {
+    const previous = FEATURES.pearlsAndPlunderLive;
+    if (set === 'pearls-and-plunder') FEATURES.pearlsAndPlunderLive = true;
+    try {
+      const save = freshSave(0);
+      const ids = collectiblePool(Object.values(CARD_DB)).filter((card) => card.set === set).map((card) => card.id);
+      for (const id of ids) addCard(save, CARD_DB, id);
+      const whole = evaluateAchievements(save, CARD_DB)
+        .filter(({ def, target, unlocked }) => def.bucket === 'theme' && target === ids.length && unlocked);
+      expect(whole.length, `${set} has no "own every card" achievement`).toBeGreaterThan(0);
     } finally {
       FEATURES.pearlsAndPlunderLive = previous;
     }
