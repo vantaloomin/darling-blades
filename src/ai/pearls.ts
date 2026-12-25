@@ -1,7 +1,7 @@
 import { controlsPearl, isPearl, pearlKindOf } from '../engine/pearls';
 import { getEffectiveStats } from '../engine/statics';
-import type { AbilityDef, CardDb, EffectOp, Keyword, Permanent, PlayerId } from '../engine/types';
-import { def, isType } from '../engine/types';
+import type { AbilityDef, CardDb, CardDef, EffectOp, Keyword, Permanent, PlayerId } from '../engine/types';
+import { activatedAbilitiesOf, def, isType } from '../engine/types';
 
 /**
  * How the brains price Pearls (2.1). Everything here reads the public board, in
@@ -20,6 +20,12 @@ export const HOARD_HOLD_WEIGHT = 1.5;
 export const HOARD_TRIGGER_FIRINGS = 2;
 /** A Pearl on the board, as a share of its best use: it still costs mana and a turn's wait. */
 export const PEARL_BOARD_SHARE = 0.6;
+
+/** An artifact that does nothing but its Duty, and severs itself to do it: every Pearl, and cards built like one. */
+export function isOneUse(card: CardDef): boolean {
+  return card.types.length === 1 && isType(card, 'artifact') && !card.abilities?.length && !card.manaAbility &&
+    activatedAbilitiesOf(card).some((ability) => ability.ops.some((op) => op.op === 'severSelf'));
+}
 
 /** What `player` gains when this op makes Pearls, or undefined when it makes something else. */
 export function pearlTokenGain(battlefield: readonly Permanent[], db: CardDb, player: PlayerId, op: EffectOp): number | undefined {

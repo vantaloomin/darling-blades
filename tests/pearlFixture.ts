@@ -8,6 +8,10 @@ export const pearlDb: CardDb = dbOf(
   ...(PEARLS as readonly CardDef[]),
   card('body', { attack: 1, defense: 1 }),
   card('relic', { types: ['artifact'], attack: undefined, defense: undefined }),
+  card('one-use-box', { types: ['artifact'], attack: undefined, defense: undefined, activated: {
+    cost: { tap: true, mana: { generic: 2, pips: {} } },
+    ops: [{ op: 'draw', n: 2 }, { op: 'damage', n: 3, to: 'controller' }, { op: 'severSelf' }],
+  } }),
   card('raider', { attack: 2, defense: 2, abilities: [tide] }),
   card('plain-raider', { attack: 2, defense: 2 }),
   card('hoarder', { attack: 2, defense: 2, abilities: [
