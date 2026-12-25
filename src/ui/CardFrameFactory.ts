@@ -106,7 +106,7 @@ interface CardBackStyle {
   innerBottom: string;
   accent: string;
   softAccent: string;
-  sigil: 'storm' | 'veil' | 'storybook' | 'neon' | 'seed';
+  sigil: 'storm' | 'veil' | 'storybook' | 'neon' | 'seed' | 'cutlasses';
 }
 
 const CARD_BACK_STYLES: Record<string, CardBackStyle> = {
@@ -149,6 +149,14 @@ const CARD_BACK_STYLES: Record<string, CardBackStyle> = {
     accent: '#5ff0e0',
     softAccent: 'rgba(95,240,224,0.42)',
     sigil: 'seed',
+  },
+  'back-pearls-and-plunder-cutlasses': {
+    shell: '#0b2236',
+    innerTop: '#1f7fa6',
+    innerBottom: '#123a5c',
+    accent: '#f2cf7a',
+    softAccent: 'rgba(242,207,122,0.5)',
+    sigil: 'cutlasses',
   },
 };
 
@@ -196,6 +204,37 @@ function bakeStyledCardBack(ctx: CanvasRenderingContext2D, style: CardBackStyle)
       ctx.strokeStyle = radius === 17 ? style.accent : style.softAccent;
       ctx.stroke();
     }
+    ctx.restore();
+    return;
+  }
+  if (style.sigil === 'cutlasses') {
+    // The set icon: crossed blades under one pearl, which replaces the shared
+    // centre dot, so this branch also returns on its own.
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.scale(side, 1);
+      ctx.beginPath();
+      ctx.moveTo(-70, 104);
+      ctx.quadraticCurveTo(66, 20, 92, -124);
+      ctx.quadraticCurveTo(10, -26, -84, 86);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-104, 72);
+      ctx.lineTo(-58, 122);
+      ctx.moveTo(-80, 96);
+      ctx.lineTo(-108, 126);
+      ctx.lineWidth = 13;
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.beginPath();
+    ctx.arc(0, 12, 40, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff6ea';
+    ctx.fill();
+    ctx.lineWidth = 7;
+    ctx.strokeStyle = style.innerBottom;
+    ctx.stroke();
     ctx.restore();
     return;
   }

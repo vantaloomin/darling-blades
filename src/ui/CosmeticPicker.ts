@@ -1,11 +1,11 @@
 import Phaser from 'phaser';
 import {
-  CARD_BACKS,
   DEFAULT_CARD_BACK_ID,
   DEFAULT_PLAYMAT_ID,
-  PLAYMATS,
   cardBackTextureKey,
   isCosmeticOwned,
+  liveCardBacks,
+  livePlaymats,
   type CardBackDefinition,
   type PlaymatDefinition,
 } from '../meta/cosmetics';
@@ -79,7 +79,7 @@ export function defaultIdFor(kind: CosmeticKind): string {
 
 export function openCosmeticPicker(scene: Phaser.Scene, opts: CosmeticPickerOptions): ModalShell {
   const entries: readonly (CardBackDefinition | PlaymatDefinition)[] =
-    opts.kind === 'cardBack' ? CARD_BACKS : PLAYMATS;
+    opts.kind === 'cardBack' ? liveCardBacks() : livePlaymats();
   // Measure-then-place: every plate's text is built before the shell, so the
   // shell can grow by exactly what larger text needs. At standard text the
   // release geometry stands: the 596 shell, the plate at its natural ~392, and

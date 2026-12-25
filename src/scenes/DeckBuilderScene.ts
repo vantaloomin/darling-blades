@@ -158,7 +158,8 @@ import {
   DEFAULT_CARD_BACK_ID,
   DEFAULT_PLAYMAT_ID,
   isCosmeticOwned,
-  PLAYMATS,
+  liveCardBacks,
+  livePlaymats,
   playmatForId,
   type CardBackDefinition,
   type PlaymatDefinition,
@@ -5911,7 +5912,7 @@ export class DeckBuilderScene extends Phaser.Scene {
     const active = this.activeSavedDeck();
     if (!active || !this.compactUi) return;
     const type = theme.compactType;
-    const entries: readonly (CardBackDefinition | PlaymatDefinition)[] = kind === 'cardBack' ? CARD_BACKS : PLAYMATS;
+    const entries: readonly (CardBackDefinition | PlaymatDefinition)[] = kind === 'cardBack' ? liveCardBacks() : livePlaymats();
     const defaultId = kind === 'cardBack' ? DEFAULT_CARD_BACK_ID : DEFAULT_PLAYMAT_ID;
     const equippedId = (): string => (kind === 'cardBack' ? active.cardBack : active.playmat) ?? defaultId;
     const owned = this.save.cosmetics.owned;
@@ -5921,7 +5922,8 @@ export class DeckBuilderScene extends Phaser.Scene {
       const pad = BUILDER_COMPACT.sheetPad;
       const bodyY = this.compactSheetHead(c, frame, kind === 'cardBack' ? 'Card back' : 'Playmat', `Style for ${active.name}. This deck only.`);
       const body = { x: frame.x + pad, y: bodyY, width: frame.width - pad * 2, height: frame.y + frame.height - pad - bodyY };
-      const tiles = tileGrid(body, entries.length, 3, 12);
+      // Two rows, so a seventh style does not squeeze every preview.
+      const tiles = tileGrid(body, entries.length, Math.max(3, Math.ceil(entries.length / 2)), 12);
       let layer: Phaser.GameObjects.Container | null = null;
       drawTiles = () => {
         layer?.destroy();

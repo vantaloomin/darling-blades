@@ -131,7 +131,7 @@ The owner locked these 150 cards on 2026-12-24, and approved eight balance chang
 - **Chief of the Castaways** {2}{G}{G}, R, Creature (Human Castaway) 3/4. Hoard: other creatures you control get +1/+1.
 - **Mangrove Witch** {1}{G}, R, Creature (Human Witch) 1/2. Whenever a creature you control gets a Mark, you gain 1 life. / When this arrives, create a Jade Pearl.
 - **Down into the Diamond Valley** {2}{G}, R, Ritual. Put the first land of your Warchest onto the battlefield tapped. / Hoard: draw a card.
-- **Feast on the Whale's Back** {2}{G}, R, Charm. Creatures you control get +2/+2 and gain Overrun until Sunset.
+- **Feast on the Whale's Back** {2}{G}, R, Charm. Creatures you control get +2/+2 until Sunset. Create a Jade Pearl.
 - **The Island That Moves at Night** {2}{G}, R, Enchantment. During your Dawn, Mark target creature you control. / Hoard: during your Dawn, you gain 1 life.
 - **Conch Trumpet** {1}{G}, R, Artifact. {2}, {T}: Target creature you control gets +2/+2 until Sunset.
 - **Coconut-Grove Castaway** {1}{G}, C, Creature (Human Castaway) 2/1. When this dies, create a Jade Pearl.

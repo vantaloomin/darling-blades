@@ -1649,7 +1649,7 @@ export const PEARLS_AND_PLUNDER: readonly CardDef[] = [
     cost: cost(2, 'G'),
     colors: ['G'],
     abilities: [
-      { when: 'spell', ops: [{ op: 'boost', p: 2, t: 2, scope: 'allYours', keywords: ['overrun'] }] },
+      { when: 'spell', ops: [{ op: 'boost', p: 2, t: 2, scope: 'allYours' }, { op: 'createToken', token: 'tok-jade-pearl', count: 1 }] },
     ],
     rarity: 'r',
   },

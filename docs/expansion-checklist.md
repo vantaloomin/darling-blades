@@ -82,7 +82,7 @@ Art takes the longest. Start it the day the card list locks.
 - [ ] The highest rung in `worker/src/schema.ts`, so play stats accept it. The Worker then needs a redeploy (section 8).
 - [ ] **(silent)** Story's endless run picks up new bosses by itself. Hold one back in `src/data/story/endless.ts`.
 - [ ] **(silent)** Story starter decks and reward pools are fixed lists in `src/data/story/characters.ts`. New cards never join them by themselves. Run `npm run check-story` and the Story matrix after a change.
-- [ ] **(silent)** The extras the owner said yes to: card backs and playmats in `src/meta/cosmetics.ts`, land styles in [land-art.md](land-art.md), Darlings decks in `src/data/darlingsPrecons.ts`.
+- [ ] **(silent)** The extras the owner said yes to: card backs and playmats in `src/meta/cosmetics.ts` (name the `set`, so the pickers hide them until it is live; a card back also needs a style in `src/ui/CardFrameFactory.ts` and a picture brief in [scene-art.md](scene-art.md), a playmat is colors only), land styles in [land-art.md](land-art.md), Darlings decks in `src/data/darlingsPrecons.ts`.
 
 ## 7. Balance
 
@@ -122,7 +122,7 @@ Counted from the code on 2026-12-25, except the last two achievement counts, whi
 | Drowned Deep | 252 | 1 | 25-26 | 8, added in 1.8.1 | |
 | First Dawn | 166 | 1 | 27-28 | 6 | |
 | Core Set II | 250 | 3 | none | 6, added in 2.1 | |
-| Pearls and Plunder (not live) | 150 | 1 | 29-30 | 6 | |
+| Pearls and Plunder (not live) | 150 | 1 | 29-30 | 6 | Card back, playmat |
 
 ## How the silent label was checked
 
