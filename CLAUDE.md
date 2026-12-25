@@ -55,6 +55,7 @@ branch / commit / PR / merge flow: [docs/git-workflow.md](docs/git-workflow.md).
 | `npm run verify:release` | local Pages verification including full tests, required half-resolution art and browser checks ([setup](README.md#getting-started)) |
 | `npm run check-story` / `npx tsx scripts/balance-matrix.ts --story --seeds 200` | Story Mode content check (script, art, cards, avatars) / seeded Act 1 runs per heroine |
 | `npx tsx scripts/balance-matrix.ts --avatars --seeds 40` | balance matrices (call tsx directly — PowerShell eats `--` via npm run) |
+| `npx tsx scripts/quick-sweep/run.ts --help` | the quick sweep: is any deck or card too strong? About two hours on GitHub (push a commit with `[quick-sweep]` in its message). See [docs/metagame-sweep.md](docs/metagame-sweep.md#the-quick-sweep) |
 | `npm run sweep-dash` | live metagame-sweep dashboard (:5185; pairs with craft.ts --status-file) |
 | `npm run signals-dash` | local viewer for the anonymous play-stats daily totals (:5186; reads the `signals-data` branch's `rollups/`, set `SIGNALS_ROLLUP_DIR`) |
 | `.\scripts\run-sweep.ps1` | launch the metagame sweep as a Windows Scheduled Task so it outlives the shell (`-Status`, `-Resume`, `-Stop`) |
