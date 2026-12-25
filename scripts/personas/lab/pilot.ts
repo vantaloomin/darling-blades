@@ -31,7 +31,7 @@ if (stage === 'polish') {
   const propose = (current: any, _p: any, _t: any, rng: any): any => {
     for (let tries = 0; tries < 200; tries++) {
       const deck: string[] = current.deck, count = (id: string) => deck.filter((x) => x === id).length;
-      const out = deck[rngInt(rng, deck.length)], want = [1, 2, 4][rngInt(rng, 3)], pearls = unit(rng) < 0.6, near = unit(rng) < 0.8;
+      const out = deck[rngInt(rng, deck.length)], want = [1, 2, 4][rngInt(rng, 3)], pearls = start !== 'control' && unit(rng) < 0.6, near = unit(rng) < 0.8;
       const cards = legal.filter((c: any) => c.id !== out && count(c.id) < 4 && (c.set === 'pearls-and-plunder') === pearls && (!near || Math.abs(mv(c.id) - mv(out)) <= 1));
       if (!cards.length) continue;
       const card = pick(cards, rng); let left = Math.min(want, count(out), 4 - count(card.id));
@@ -40,7 +40,7 @@ if (stage === 'polish') {
     }
     return null;
   };
-  const deck = list(shells[shell][start]), g = C.buildGreedyDeck(template, pool, 13003);
+  const deck = list(shells[shell][start === 'control' ? 'old' : start]), g = C.buildGreedyDeck(template, pool, 13003);
   const initial = { ...g, deck, landReserve: reserve, selectedColors: colors, assigned: deck.map((cardId) => ({ cardId, role: 'threats' })), quotaShortfalls: [] };
   const seeds = Number(process.env.SEEDS ?? 60), iterations = Number(process.env.ITERATIONS ?? 120);
   const mo = { field: 'personas', seeds, seed: 24001, personaId: shell, landReserve: reserve, fieldComposition: F, workers: 4 };

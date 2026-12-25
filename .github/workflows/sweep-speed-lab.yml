@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: quick-sweep-pilot
+  group: quick-sweep-pilot-control
   cancel-in-progress: false
 jobs:
   polish:
@@ -17,9 +17,9 @@ jobs:
     strategy:
       fail-fast: false
       # The metagame sweep needs up to eight of the account's twenty runners.
-      max-parallel: 10
+      max-parallel: 8
       matrix:
-        start: [pp, old]
+        start: [control]
         shell: [weenie, draw-go, attrition, reanimator, blue-green, black-green, stompy, blue-red, midrange, warband, burn]
     steps:
       - uses: actions/checkout@v5
@@ -36,26 +36,3 @@ jobs:
           name: deck-${{ matrix.shell }}-${{ matrix.start }}
           path: decks
           retention-days: 5
-  rr:
-    name: Round robin ${{ matrix.shard }}
-    needs: polish
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0, 1, 2, 3, 4, 5]
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: deck-*
-          path: decks
-          merge-multiple: true
-      - run: npx tsx scripts/personas/lab/pilot.ts rr ${{ matrix.shard }} 6 decks
