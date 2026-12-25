@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { judge } from './climb';
 const read = (f: string): any => JSON.parse(readFileSync(new URL(f, import.meta.url), 'utf8'));
-const shells = read('./shells.json'), prefabs = read('./prefabs.json');
+const pass = process.env.PASS ?? '';
+const shells = read(`./shells${pass}.json`), prefabs = read(`./prefabs${pass}.json`);
 import { buildLandReserve } from '../../reserveMatrixDecks';
 const list = (d: Record<string, number>) => Object.entries(d).flatMap(([id, n]) => Array<string>(n).fill(id));
 const reserveOf = (s: string): string[] => shells[s].reserve ?? buildLandReserve(shells[s].colors);

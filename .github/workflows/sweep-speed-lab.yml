@@ -1,5 +1,5 @@
-# Temporary: the quick sweep's second pass. Never merged.
-name: Quick sweep pilot
+# Temporary: which cards carry the quick sweep's top decks. Never merged.
+name: Quick sweep card check
 on:
   push:
     branches: [claude/project-thread-hc9ffl]
@@ -7,27 +7,45 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: quick-sweep-pass-2
+  group: quick-sweep-cards
   cancel-in-progress: false
 env:
   PASS: '2'
+  DECKS: scripts/personas/lab/pass2-decks.json
 jobs:
-  polish:
-    name: ${{ matrix.shell }} ${{ matrix.start }}
+  check:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       # The metagame sweep needs up to eight of the account's twenty runners.
-      max-parallel: 10
+      max-parallel: 12
       matrix:
-        start: [old]
-        shell: [attrition, draw-go, weenie, black-green, reanimator, blue-green, stompy, blue-red, midrange, warband, burn]
         include:
-          - { start: pp, shell: attrition }
-          - { start: pp, shell: draw-go }
-          - { start: pp, shell: warband }
-          - { start: pp, shell: burn }
+          - { name: s-blue-red-1, run: 'suspect.ts $DECKS blue-red/old cs2-dragon-banner cs2-mandate-tally-stone,cs2-seal-of-office,cs2-fire-ship-beacon' }
+          - { name: s-blue-red-2, run: 'suspect.ts $DECKS blue-red/old pp-island-was-a-whale,so-ember-squall' }
+          - { name: s-blue-red-3, run: 'suspect.ts $DECKS blue-red/old pp-artemisia-of-halicarnassus,tk-wu-daqiao' }
+          - { name: s-draw-go-1, run: 'suspect.ts $DECKS draw-go/old cs2-dragon-banner cs2-mandate-tally-stone,cs2-seal-of-office,cs2-imperial-decree' }
+          - { name: s-draw-go-2, run: 'suspect.ts $DECKS draw-go/old pp-island-was-a-whale,pp-judged-by-the-harbor-court' }
+          - { name: s-draw-go-3, run: 'suspect.ts $DECKS draw-go/pp pp-island-was-a-whale' }
+          - { name: s-burn, run: 'suspect.ts $DECKS burn/old cs2-dragon-banner cs2-mandate-tally-stone,cs2-fire-ship-beacon' }
+          - { name: s-reanimator-1, run: 'suspect.ts $DECKS reanimator/old cs2-purge-of-jin,pp-jeanne-de-clisson' }
+          - { name: s-reanimator-2, run: 'suspect.ts $DECKS reanimator/old gm-midnight-bite,pp-lady-of-seven-daggers' }
+          - { name: s-attrition, run: 'suspect.ts $DECKS attrition/pp pp-lady-of-seven-daggers,pp-black-spot' }
+          - { name: s-midrange, run: 'suspect.ts $DECKS midrange/old pp-judged-by-the-harbor-court' }
+          - { name: s-weenie, run: 'suspect.ts $DECKS weenie/old pp-raise-the-white-sail' }
+          - { name: s-blue-green, run: 'suspect.ts $DECKS blue-green/old pp-island-was-a-whale' }
+          - { name: a-warband, run: 'addin.ts $DECKS 40 2 4 cs2-dragon-banner,cs2-mandate-tally-stone,pp-festival-dragon,pp-box-that-must-stay-shut warband/pp' }
+          - { name: a-midrange, run: 'addin.ts $DECKS 40 2 4 cs2-dragon-banner,cs2-mandate-tally-stone,pp-festival-dragon,pp-box-that-must-stay-shut midrange/old' }
+          - { name: a-reanimator, run: 'addin.ts $DECKS 40 2 4 cs2-dragon-banner,cs2-mandate-tally-stone,pp-festival-dragon,pp-box-that-must-stay-shut reanimator/old' }
+          - { name: a-attrition, run: 'addin.ts $DECKS 40 2 4 cs2-dragon-banner,cs2-mandate-tally-stone,pp-festival-dragon,pp-box-that-must-stay-shut attrition/pp' }
+          - { name: a-weenie, run: 'addin.ts $DECKS 40 2 4 cs2-dragon-banner,cs2-mandate-tally-stone,pp-festival-dragon,pp-box-that-must-stay-shut weenie/old' }
+          - { name: a-blue-green, run: 'addin.ts $DECKS 40 2 4 cs2-dragon-banner,cs2-mandate-tally-stone,pp-festival-dragon,pp-box-that-must-stay-shut blue-green/old' }
+          - { name: v-banner-as-is, run: 'causal.ts $DECKS cs2-dragon-banner 100 "" blue-red/old draw-go/old burn/old' }
+          - { name: v-banner-cost-2, patch: "458s/cost(1)/cost(2)/", run: 'causal.ts $DECKS cs2-dragon-banner 100 "" blue-red/old draw-go/old burn/old' }
+          - { name: v-banner-no-warcry, patch: "460s/, grantKeywords: \\['warcry'\\]//", run: 'causal.ts $DECKS cs2-dragon-banner 100 "" blue-red/old draw-go/old burn/old' }
+          - { name: v-banner-no-attack, patch: "460s/p: 1, t: 0/p: 0, t: 0/", run: 'causal.ts $DECKS cs2-dragon-banner 100 "" blue-red/old draw-go/old burn/old' }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -35,34 +53,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx tsx scripts/personas/lab/pilot.ts polish ${{ matrix.shell }} ${{ matrix.start }} decks
+      - if: ${{ matrix.patch }}
         env:
-          ITERATIONS: 120
-      - uses: actions/upload-artifact@v4
-        with:
-          name: deck-${{ matrix.shell }}-${{ matrix.start }}
-          path: decks
-          retention-days: 5
-  rr:
-    name: Round robin ${{ matrix.shard }}
-    needs: polish
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0, 1, 2, 3, 4, 5]
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: deck-*
-          path: decks
-          merge-multiple: true
-      - run: npx tsx scripts/personas/lab/pilot.ts rr ${{ matrix.shard }} 6 decks
+          PATCH: ${{ matrix.patch }}
+        run: sed -i "$PATCH" src/data/cards/core-set-2.ts && git diff --stat && git diff -U0 && ! git diff --quiet
+      - run: npx tsx scripts/personas/lab/${{ matrix.run }}
