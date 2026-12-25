@@ -84,6 +84,7 @@ import type { GameEvent } from '../engine/events';
 import { Game } from '../engine/Game';
 import { combineManaCosts, manaSources, solveMana } from '../engine/mana';
 import { keepingManaPlan } from '../engine/manaKeep';
+import { isPearl, PEARL_KINDS, pearlKindOf } from '../engine/pearls';
 import { ensureSplitPip } from '../ui/ManaSymbols';
 import { ensureNumeralBadgeInk, INTER_FIGURE_HEIGHT } from '../ui/NumeralGlyphs';
 import { getEffectiveStats, isSummoningSick, isSwornActive } from '../engine/statics';
@@ -191,6 +192,7 @@ import {
   DUTY_CANCEL_LABEL,
   DUTY_PLAYER_LABELS,
   dutyBlockedCopy,
+  dutyBlockedLabel,
   dutyEffectText,
   dutyNarration,
   dutyTargetsNeedPicker,
@@ -239,7 +241,7 @@ import { backGuard } from '../platform/backGuard';
 import { isTauri } from '../platform/desktopWindow';
 import { compactSceneMetrics } from '../platform/compactScenes';
 import { readingHoldDelay } from '../platform/animPolicy';
-import { CLUSTER_BUTTON, clusterControlX, DUEL_LAYOUT, duelHudType, foeLifeBadgeCenter, LIFE_BADGE_SIZE, LIFE_TARGET_RING, manaStripPitch, MY_CREATURES_OVER_BAND, myCreatureBand, pickerGrid, SEVERED_PILE_HIT } from '../ui/duelLayout';
+import { CLUSTER_BUTTON, clusterControlX, DUEL_LAYOUT, duelHudType, foeLifeBadgeCenter, LIFE_BADGE_SIZE, LIFE_TARGET_RING, manaStripPitch, MY_CREATURES_OVER_BAND, myCreatureBand, PEARL_PILE, pickerGrid, SEVERED_PILE_HIT, UNDO_HIT } from '../ui/duelLayout';
 import { shouldPlayVersusBumper, versusLeitmotifPitch } from '../ui/versusBumperPresentation';
 import { activeVisibleSavedDeck } from '../ui/deckBuilderHelpers';
 import { ModalGuard } from '../ui/Modal';
@@ -277,6 +279,9 @@ import {
 } from '../ui/mulliganRitualPresentation';
 import { groupReserveSlots, landFanSlots } from '../ui/reserveModalPresentation';
 import { packRow, type RowPacking } from '../ui/rowPacking';
+import { PearlWheel } from '../ui/PearlWheel';
+import { cardMechanics } from '../data/glossary';
+import { PEARLS } from '../data/cards/pearls';
 import { gateOnArt } from '../ui/artGate';
 import { duelArtIds, nextDuelArt, prefetchDuelArt } from '../ui/duelArt';
 import { applyBackdrop, sceneStage } from '../ui/SceneBackdrop';
@@ -427,7 +432,7 @@ const PERMANENT_BAND_TILE_W = TILE_W * PERMANENT_BAND_SCALE;
 const PERMANENT_BAND_MAX_SPACING = 98;
 type ViewableZone = 'deck' | 'graveyard' | 'severed';
 /** The phone's zone sheet tabs: a graveyard beside its severed pile, the Active Warchest beside its Reserves. */
-type PhoneZoneTab = ViewableZone | 'lands' | 'reserves' | 'hand';
+type PhoneZoneTab = ViewableZone | 'lands' | 'reserves' | 'hand' | 'pearls';
 type DarlingCastAction = Extract<Action, { type: 'castDarling' }>;
 type PendingCastAction = Extract<Action, { type: 'castSpell' }> | DarlingCastAction;
 type LinkHauntAction = Extract<Action, { type: 'linkHaunt' }>;
@@ -607,6 +612,13 @@ export class DuelScene extends Phaser.Scene {
   private phoneResultBand: Phaser.GameObjects.Container | null = null;
   /** "Board full" on each side's strip (N-09), made on first need. */
   private phoneBoardFull: Record<PlayerId, Phaser.GameObjects.Container | null> = { 0: null, 1: null };
+  /** Each side's Pearls (2.1): the circle in the pile columns, or on the phone at the strip's far end. */
+  private pearlPiles!: Record<PlayerId, PileView>;
+  private phonePearls: Record<PlayerId, { wheel: PearlWheel; zone: Phaser.GameObjects.Zone } | null> = { 0: null, 1: null };
+  /** Whether that side's Pearls are drawn: yours from the start if your deck reads them, the foe's from their first Pearl. */
+  private pearlsShown: Record<PlayerId, boolean> = { 0: false, 1: false };
+  /** What each side held at the last sync, so an arrival is announced once; null before the first. */
+  private pearlsHeld: Record<PlayerId, readonly string[] | null> = { 0: null, 1: null };
   /** The Mandate's sheet is open on the phone (N-04). */
   private phoneMandate = false;
   /** This duel's Mandate claims, oldest first, for that sheet's column. */
@@ -2139,6 +2151,9 @@ export class DuelScene extends Phaser.Scene {
     this.phoneResultBand = null;
     this.phoneMandate = false;
     this.phoneBoardFull = { 0: null, 1: null };
+    this.phonePearls = { 0: null, 1: null };
+    this.pearlsShown = { 0: false, 1: false };
+    this.pearlsHeld = { 0: null, 1: null };
     this.mandateClaims = [];
     this.lifeGainedThisTurn = [0, 0];
     this.spellCards = new Map();
@@ -2487,6 +2502,16 @@ export class DuelScene extends Phaser.Scene {
         if (p.button === 2 && !this.carry && !this.landFan) this.showReserveModal(HUMAN);
       });
     }
+    const pearlPile = (player: PlayerId): PileView => {
+      const { x, y } = player === HUMAN ? this.L.pearls.human : this.L.pearls.opponent;
+      const pile: PileView = new PileView(this, x, y, 'pearls', {
+        iconSize: PEARL_PILE.icon,
+        onTap: (p) => { if (!p.rightButtonReleased()) this.onPileTap(pile, () => this.showPearlModal(player)); },
+        tip: () => this.pileTipText(player, 'pearls'),
+      });
+      return pile.setVisible(false);
+    };
+    this.pearlPiles = { [HUMAN]: pearlPile(HUMAN), [AI]: pearlPile(AI) } as Record<PlayerId, PileView>;
     // --- Commander portrait (1a): your deck's face card, reacts to the game ---
     this.portrait = new CommanderPortrait(this, this.L.portrait.x, this.L.portrait.y, {
       width: this.L.portrait.w,
@@ -2766,7 +2791,7 @@ export class DuelScene extends Phaser.Scene {
     this.undoBtn.on('pointerover', (p: Phaser.Input.Pointer) => {
       if (!p.wasTouch && this.undoBlocked && this.undoBtn.visible) this.showTransientNotice(this.undoBlocked);
     });
-    inflateHitArea(this.undoBtn, 90, 90);
+    inflateHitArea(this.undoBtn, UNDO_HIT.width, UNDO_HIT.height);
 
     // Always-on combat ledger: the 12px caption plus 4px total vertical
     // padding is centered in the 34px gap between the creature tile bounds.
@@ -2814,6 +2839,7 @@ export class DuelScene extends Phaser.Scene {
     for (const pile of [
       this.oppHandPile, this.oppGravePile, this.oppDeckPile, this.oppSeveredPile, this.oppReservePile,
       this.mySeveredPile, this.myDeckPile, this.myGravePile, this.myReservePile,
+      this.pearlPiles[HUMAN], this.pearlPiles[AI],
     ]) {
       pile.setVisible(false);
       pile.inputZone?.disableInteractive();
@@ -4151,7 +4177,7 @@ export class DuelScene extends Phaser.Scene {
           // departing underlap can visibly sever instead of using the normal
           // generic board-card fade.
           this.log(`${who} ${this.cardRef(e.cardId)} lost its host and went to its owner's graveyard`, e.cardId);
-        } else if (v || tookPartInHunt(batch, e.iid)) {
+        } else if (v || tookPartInHunt(batch, e.iid) || isPearl(def(CARD_DB, e.cardId))) {
           // A hunter that died in its own arrival Hunt never had a tile; its death is still said.
           this.log(`${who} ${this.cardRef(e.cardId)} died`, e.cardId);
         }
@@ -4383,6 +4409,9 @@ export class DuelScene extends Phaser.Scene {
       case 'tokenRefused': {
         const line = eventHistoryLine(e, this.eventLineLookup(batch));
         if (line) this.log(line, e.tokenCardId);
+        if (e.e === 'pearlSold') {
+          this.sayAtPearls(e.player, `${def(CARD_DB, e.tokenCardId).name} sold`);
+        }
         break;
       }
       case 'mandateDraw': {
@@ -5210,6 +5239,8 @@ export class DuelScene extends Phaser.Scene {
     if (ref.kind === 'permanent') {
       const v = this.views.get(ref.iid);
       if (v) return { x: v.x, y: v.y };
+      const pearl = this.duel.state.battlefield.find((perm) => perm.iid === ref.iid);
+      if (pearl && isPearl(def(CARD_DB, pearl.cardId))) return this.pearlSpot(pearl.controller);
     }
     if (ref.kind === 'player') {
       // Face damage detonates ON the targetable portrait-corner life total.
@@ -5320,14 +5351,14 @@ export class DuelScene extends Phaser.Scene {
     for (const player of [AI, HUMAN] as const) {
       const playerPermanents = visiblePermanents.filter((p) => p.controller === player);
       const creatures = playerPermanents.filter((p) => isType(def(CARD_DB, p.cardId), 'creature'));
-      const nonCreatures = playerPermanents.filter(
-        (p) => !isType(def(CARD_DB, p.cardId), 'creature'),
-      );
+      const nonCreatures = playerPermanents.filter((p) => this.inPermanentBand(p));
+      this.syncPearls(player, playerPermanents.filter((p) => isPearl(def(CARD_DB, p.cardId))));
 
       if (this.phone) {
         // Two rows of medallions and the outer strip (src/ui/duelCompact.ts).
         const board = sideBoard(player === AI ? this.phone.oppHalf : this.phone.myHalf,
-          player === AI ? 'opp' : 'mine', creatures.length, nonCreatures.length, this.phone.short);
+          player === AI ? 'opp' : 'mine', creatures.length, nonCreatures.length, this.phone.short,
+          this.phoneStripReserve(player, creatures.length >= RULES.maxCreatures));
         this.syncPermanentRow(creatures, seen, { align: 'spots', spots: board.creatures, round: board.d, depth: 5, liftSelected: true });
         this.syncPermanentRow(nonCreatures, seen, { align: 'spots', spots: board.strip, round: board.stripD, depth: 4, liftSelected: false });
         this.syncBoardFullChip(player, creatures.length >= RULES.maxCreatures, board);
@@ -5419,6 +5450,80 @@ export class DuelScene extends Phaser.Scene {
     if (this.tutorial) this.tutorialTick();
   }
 
+  /** Whether a shown permanent stands in the row of others: not a creature, and not a Pearl, which its own circle holds. */
+  private inPermanentBand(perm: Permanent): boolean {
+    const d = def(CARD_DB, perm.cardId);
+    return !isType(d, 'creature') && !isPearl(d);
+  }
+
+  /** What the phone strip's other permanents leave free for that side's Pearls, its Darling and "Board full". */
+  private phoneStripReserve(player: PlayerId, boardFull: boolean): number {
+    if (!this.pearlsShown[player]) return 0;
+    return DUEL_PHONE.pearlSlot + this.darlingSlot(player) + (boardFull ? DUEL_PHONE.boardFullSlot : 0);
+  }
+
+  private darlingSlot(player: PlayerId): number {
+    return this.duel.state.players[player].darlingZone === undefined ? 0 : DUEL_PHONE.darlingSlot;
+  }
+
+  /** Where that side's Pearls stand on screen. */
+  private pearlSpot(player: PlayerId): { x: number; y: number } {
+    const { x, y } = player === HUMAN ? this.L.pearls.human : this.L.pearls.opponent;
+    return this.phone ? { x: x - this.darlingSlot(player), y } : { x, y: y - 10 };
+  }
+
+  /** A few words beside that side's Pearls: one arrived, or a second of its kind was sold. */
+  private sayAtPearls(player: PlayerId, message: string): void {
+    if (!this.pearlsShown[player]) return;
+    if (!this.phone) {
+      this.pearlPiles[player].say(message);
+      return;
+    }
+    const { x, y } = this.pearlSpot(player);
+    this.float(x - 60, y, message, theme.colors.gold);
+  }
+
+  private pearlWheel(player: PlayerId): PearlWheel | null {
+    return this.phone ? this.phonePearls[player]?.wheel ?? null : this.pearlPiles[player].wheel;
+  }
+
+  /**
+   * One side's Pearls (2.1; the owner's design, 2026-12-25): never tiles on
+   * the board, but a five-colour circle that opens a window, as the graveyard
+   * does. A Pearl still has a place for whatever aims at it: the circle.
+   */
+  private syncPearls(player: PlayerId, held: readonly Permanent[]): void {
+    const spot = this.pearlSpot(player);
+    for (const perm of held) this.boardTargets.set(perm.iid, { ...spot, scale: PERMANENT_BAND_SCALE });
+    const reads = (cardId: string): boolean => cardMechanics(def(CARD_DB, cardId)).includes('pearl');
+    const { hand, deck } = this.duel.state.players[HUMAN];
+    this.pearlsShown[player] ||= held.length > 0 ||
+      (player === HUMAN && this.pearlsHeld[player] === null && [...hand, ...deck].some(reads));
+    const before = this.pearlsHeld[player];
+    this.pearlsHeld[player] = held.map((perm) => perm.cardId);
+    if (!this.pearlsShown[player]) return;
+    if (!this.phone && player === AI) {
+      const { height, biasY } = UNDO_HIT.besidePearls;
+      inflateHitArea(this.undoBtn, UNDO_HIT.width, height, { biasY });
+    }
+    if (this.phone && !this.phonePearls[player]) {
+      const d = DUEL_PHONE.stripD;
+      const wheel = this.add.existing(new PearlWheel(this, spot.x, spot.y, d)).setDepth(4);
+      const zone = this.add.zone(spot.x, spot.y, 44, 44).setDepth(4).setInteractive();
+      bindTapButton(this, zone, () => this.showPearlModal(player));
+      this.phonePearls[player] = { wheel, zone };
+    }
+    const cards = held.map((perm) => def(CARD_DB, perm.cardId));
+    const kinds = new Set(PEARL_KINDS.filter((kind) => cards.some((card) => pearlKindOf(card) === kind)));
+    const wheel = this.pearlWheel(player);
+    wheel?.setHeld(kinds, player === HUMAN && held.some((perm) => this.activateActionsFor(perm.iid).length > 0));
+    if (!this.phone) this.pearlPiles[player].setCount(held.length).setVisible(true);
+    if (!before) return;
+    const came = cards.filter((card) => !before.includes(card.id));
+    if (came.length > 0) this.sayAtPearls(player, came.map((card) => card.name).join(', '));
+    if (came.length > 0 && this.motionLevel() === 'full') wheel?.pop();
+  }
+
   /**
    * Your creature row for `count` tiles: centred, or kept off your Warchest
    * when long, and a little smaller while the row below it is in use.
@@ -5426,7 +5531,7 @@ export class DuelScene extends Phaser.Scene {
   private myCreatureRowLayout(count: number): PermanentRowLayout {
     const bandInUse = !this.phone && this.duel.state.battlefield.some((perm) => {
       const d = def(CARD_DB, perm.cardId);
-      return perm.controller === HUMAN && !isType(d, 'creature') && !isType(d, 'land') &&
+      return perm.controller === HUMAN && this.inPermanentBand(perm) && !isType(d, 'land') &&
         (perm.attachedTo === undefined || d.activated !== undefined);
     });
     const { cy, scale } = bandInUse ? MY_CREATURES_OVER_BAND : { cy: this.L.myCreatures.cy, scale: 1 };
@@ -6041,6 +6146,11 @@ export class DuelScene extends Phaser.Scene {
    * click another meaning, so they stay silent.
    */
   private dutyBlockedReason(iid: number): string | null {
+    return dutyBlockedCopy(this.dutyBlocker(iid));
+  }
+
+  /** The engine's own words for why this Duty can't be used in your decision now, or null. */
+  private dutyBlocker(iid: number): string | null {
     const state = this.duel.state;
     const awaiting = state.awaiting;
     if (!('player' in awaiting) || awaiting.player !== HUMAN) return null;
@@ -6049,7 +6159,7 @@ export class DuelScene extends Phaser.Scene {
     const source = state.battlefield.find((perm) => perm.iid === iid);
     if (!source || source.controller !== HUMAN || !def(CARD_DB, source.cardId).activated) return null;
     const ownMainPhase = state.activePlayer === HUMAN && (state.step === 'main1' || state.step === 'main2');
-    return dutyBlockedCopy(dutyWindowReason(activatedBlockers(state, CARD_DB, HUMAN, source), ownMainPhase));
+    return dutyWindowReason(activatedBlockers(state, CARD_DB, HUMAN, source), ownMainPhase);
   }
 
   private previewDuty(iid: number): void {
@@ -8574,7 +8684,7 @@ export class DuelScene extends Phaser.Scene {
         perm.controller === HUMAN &&
         (perm.attachedTo === undefined || def(CARD_DB, perm.cardId).activated !== undefined) &&
         !isType(def(CARD_DB, perm.cardId), 'land') &&
-        isType(def(CARD_DB, perm.cardId), 'creature') === creature,
+        (creature ? isType(def(CARD_DB, perm.cardId), 'creature') : this.inPermanentBand(perm)),
     );
     const layout: PermanentRowLayout = creature
       ? this.myCreatureRowLayout(row.length + 1)
@@ -9043,7 +9153,7 @@ export class DuelScene extends Phaser.Scene {
     const side = player === HUMAN ? this.duel.viewFor(HUMAN).you : this.duel.viewFor(HUMAN).opp;
     const { hand, deck, graveyard } = this.duel.state.players[player];
     const count = zone === 'hand' ? hand.length : zone === 'deck' ? deck.length : zone === 'graveyard' ? graveyard.length
-      : zone === 'severed' ? side.severed.length : side.landReserve?.length ?? 0;
+      : zone === 'severed' ? side.severed.length : zone === 'pearls' ? this.heldPearls(player).length : side.landReserve?.length ?? 0;
     const opens = count > 0 && this.canOpenZoneModal() && zone !== 'hand' && (zone !== 'deck' || player === HUMAN);
     const click = !opens ? null
       : zone === 'warchest' && player === HUMAN && this.landFanEligible() ? 'Click to play one.' : 'Click to look.';
@@ -9140,6 +9250,58 @@ export class DuelScene extends Phaser.Scene {
     this.zoneGuard.open(this.overlayGuardTargets());
   }
 
+  private heldPearls(player: PlayerId): Permanent[] {
+    return this.duel.state.battlefield.filter((perm) => perm.controller === player && isPearl(def(CARD_DB, perm.cardId)));
+  }
+
+  /** All five kinds in their one order, the ones this side lacks faded; yours can be used from here. */
+  private pearlEntries(player: PlayerId): ZoneContentsEntry[] {
+    const held = this.heldPearls(player);
+    return PEARLS.map((card) => {
+      const perm = held.find((entry) => entry.cardId === card.id);
+      if (!perm) return { card, count: 0, badge: null, absent: true };
+      if (player !== HUMAN) return { card, count: 1, badge: null };
+      const usable = this.activateActionsFor(perm.iid).length > 0;
+      return {
+        card,
+        count: 1,
+        badge: null,
+        action: usable
+          ? { label: 'Use', cost: card.activated.cost.mana, onSelect: () => { this.beginActivate(perm.iid); } }
+          : { label: dutyBlockedLabel(this.dutyBlocker(perm.iid)), enabled: false, onSelect: () => {} },
+      };
+    });
+  }
+
+  private pearlTitle(player: PlayerId): string {
+    return `${player === HUMAN ? 'Your' : "Opponent's"} Pearls · ${this.heldPearls(player).length} of ${PEARLS.length}`;
+  }
+
+  /** The Pearl window: look at a side's Pearls, and use your own. */
+  private showPearlModal(player: PlayerId): void {
+    if (!this.canOpenZoneModal()) return;
+    if (this.phoneChrome) {
+      this.openPhoneZone(player, 'pearls');
+      return;
+    }
+    this.zoneModal = showZoneContents(this, {
+      title: this.pearlTitle(player),
+      entries: this.pearlEntries(player),
+      ...(player === HUMAN ? { subtitle: this.untappedManaSubtitle() } : {}),
+      dimAlpha: 0.62,
+      escToClose: true,
+      tapDimToClose: true,
+      depth: theme.depth.overlay,
+      attachZoom: (tile, entry) => this.zoom.attach(tile, entry.card),
+      onClose: () => this.closeZoneModal(),
+      onInspect: (card) => {
+        this.zoneModalReturn = () => this.showPearlModal(player);
+        this.showInspect(card);
+      },
+    });
+    this.zoneGuard.open(this.overlayGuardTargets());
+  }
+
   private showLandsModal(player: PlayerId): void {
     if (!this.canOpenZoneModal()) return;
     if (this.phoneChrome) {
@@ -9182,7 +9344,11 @@ export class DuelScene extends Phaser.Scene {
   private openPhoneZone(player: PlayerId, tab: PhoneZoneTab): void {
     // In the tutorial a folded hand opens on the card the lesson asks for.
     const lesson = this.tutorial && tab === 'hand' ? this.tutorialHandIndex(tutorialCue(this.buildTutorialInput()).kind) : null;
-    const pick = lesson === null ? 0 : handDisplayOrder(this.duel.state.players[HUMAN].hand, CARD_DB).indexOf(lesson);
+    // The Pearls open on one you can use, or at least hold.
+    const pearls = tab === 'pearls' ? this.pearlEntries(player) : [];
+    const usable = pearls.findIndex((entry) => entry.action !== undefined && entry.action.enabled !== false);
+    const pearl = Math.max(0, usable >= 0 ? usable : pearls.findIndex((entry) => !entry.absent));
+    const pick = lesson === null ? pearl : handDisplayOrder(this.duel.state.players[HUMAN].hand, CARD_DB).indexOf(lesson);
     this.phoneZone = { player, tab, pick };
     this.phoneHistoryOpen = false;
     this.drawPhoneZone();
@@ -9196,6 +9362,7 @@ export class DuelScene extends Phaser.Scene {
     if (tab === 'severed') return this.zoneEntries(side.severed, player === HUMAN);
     if (tab === 'deck') return this.zoneEntries(this.duel.state.players[HUMAN].deck, true);
     if (tab === 'hand') return this.handZoneEntries();
+    if (tab === 'pearls') return this.pearlEntries(player);
     if (tab === 'reserves') return this.reserveZoneEntries(side.landReserve ?? [], player);
     return this.landZoneEntries(this.battlefieldLands(player), player === HUMAN);
   }
@@ -9213,6 +9380,7 @@ export class DuelScene extends Phaser.Scene {
       case 'severed': return `${owner} severed cards · ${count}`;
       case 'deck': return `Your deck · ${cardsLabel(count)} left`;
       case 'hand': return `Your hand · ${count}`;
+      case 'pearls': return this.pearlTitle(zone.player);
       case 'reserves': return `${owner} Warchest Reserves · ${count}`;
       case 'lands': {
         const lands = this.battlefieldLands(zone.player);
@@ -9251,6 +9419,7 @@ export class DuelScene extends Phaser.Scene {
         // A Warchest stack always says how many; elsewhere only a pile of copies does.
         badge: entry.badge !== undefined ? entry.badge : zone.tab === 'reserves' || entry.count > 1 ? `x${entry.count}` : null,
         chip,
+        absent: entry.absent,
         selected: i === zone.pick,
         onTap: () => {
           if (this.phoneZone !== zone) return;
@@ -9287,9 +9456,9 @@ export class DuelScene extends Phaser.Scene {
       this.drawPhoneZone();
     };
     const tab = (label: string, count: number, to: PhoneZoneTab) => ({ label: `${label} · ${count}`, active: zone.tab === to, onTap: swap(to) });
-    // The hand's sheet stands alone; every other zone you may look at is a tab
+    // The hand's sheet and the Pearls' stand alone; every other zone you may look at is a tab
     // of one sheet. Your deck is a sorted list of what is left, never its order.
-    const tabs = zone.tab === 'hand' ? [] : [
+    const tabs = zone.tab === 'hand' || zone.tab === 'pearls' ? [] : [
       tab('Graveyard', this.duel.state.players[zone.player].graveyard.length, 'graveyard'),
       ...(SEVER_ENABLED ? [tab('Severed', side.severed.length, 'severed')] : []),
       tab('Lands', this.battlefieldLands(zone.player).length, 'lands'),
@@ -10247,12 +10416,11 @@ export class DuelScene extends Phaser.Scene {
       source.setCard(def(CARD_DB, (deferred ?? edict)!.sourceCardId), { fx: 'none' });
       c.add(source);
     }
-    // A list from more than one zone says where each card is.
-    const zones = options.map((ref) => this.pickerZoneLabel(ref));
-    const mixed = new Set(zones.filter((zone) => zone !== null)).size > 1;
+    const labels = this.pickerLabels(options);
+    const labelled = labels.some((label) => label !== null);
     const top = heading.bottom + 24;
     this.gravePickerSpots = [];
-    const grid = pickerGrid(options.length, { x: 64, y: top, width: 1152, height: 544 - top }, { below: mixed ? theme.type.label + 14 : 0 });
+    const grid = pickerGrid(options.length, { x: 64, y: top, width: 1152, height: 544 - top }, { below: labelled ? theme.type.label + 14 : 0 });
     options.forEach((ref, i) => {
       const { x, y } = grid.spots[i];
       const pick = (): void => {
@@ -10281,8 +10449,8 @@ export class DuelScene extends Phaser.Scene {
         : this.pickIndices(ref, this.targetPicks);
       if (pickBadgeLabel(picked) !== null) this.addPickBadge(c, x, y, picked);
       v.setData('a11yPickBadge', pickBadgeLabel(picked));
-      if (mixed && zones[i]) {
-        c.add(this.add.text(x, y + (CARD_H * grid.scale) / 2 + 8, zones[i], {
+      if (labels[i]) {
+        c.add(this.add.text(x, y + (CARD_H * grid.scale) / 2 + 8, labels[i], {
           fontFamily: theme.fonts.ui, fontSize: `${theme.type.label}px`, fontStyle: theme.weight.w600, color: theme.colors.heading, resolution: 2,
         }).setOrigin(0.5, 0));
       }
@@ -10342,6 +10510,26 @@ export class DuelScene extends Phaser.Scene {
     return ref.kind === 'grave' ? 'Graveyard' : ref.kind === 'permanent' ? 'In play' : ref.kind === 'stackItem' ? 'On the stack' : null;
   }
 
+  /** Whose card a picker option is, or null for a player or a spell. */
+  private pickerOwnerLabel(ref: TargetRef): string | null {
+    const owner = ref.kind === 'grave' ? ref.player
+      : ref.kind === 'permanent' ? this.duel.state.battlefield.find((perm) => perm.iid === ref.iid)?.controller : undefined;
+    return owner === undefined ? null : owner === HUMAN ? 'Yours' : "Opponent's";
+  }
+
+  /**
+   * What stands under a picker's cards: where each one is when they come from
+   * more than one zone, or else whose it is when both sides have some (two
+   * Ember Pearls look alike).
+   */
+  private pickerLabels(options: readonly TargetRef[]): (string | null)[] {
+    for (const read of [this.pickerZoneLabel, this.pickerOwnerLabel]) {
+      const labels = options.map((ref) => read.call(this, ref));
+      if (new Set(labels.filter((label) => label !== null)).size > 1) return labels;
+    }
+    return options.map(() => null);
+  }
+
   /** The card a picker option shows: the graveyard card, the permanent, or the spell on the stack. */
   private pickerCardId(ref: TargetRef): string | undefined {
     return ref.kind === 'grave'
@@ -10359,7 +10547,8 @@ export class DuelScene extends Phaser.Scene {
    */
   private showPhoneGravePicker(options: TargetRef[], title: string, mandatory: boolean, edict: boolean): void {
     const tiles: SheetArtTile[] = [];
-    for (const ref of options) {
+    const labels = this.pickerLabels(options);
+    for (const [i, ref] of options.entries()) {
       const cardId = ref.kind === 'player'
         ? (ref.player === HUMAN ? this.myFaceCardId : this.oppFaceCardId) ?? undefined
         : this.pickerCardId(ref);
@@ -10375,7 +10564,8 @@ export class DuelScene extends Phaser.Scene {
         badge,
         pick: badge,
         chip: ref.kind === 'player' ? { label: ref.player === HUMAN ? 'You' : this.opponentShortName(), live: true }
-          : ref.kind === 'stackItem' ? { label: 'On the stack', live: true } : null,
+          : ref.kind === 'stackItem' ? { label: 'On the stack', live: true }
+            : labels[i] ? { label: labels[i], live: true } : null,
         selected: badge !== null,
         onTap: () => {
           this.closeGravePicker(false);
@@ -11302,6 +11492,7 @@ export class DuelScene extends Phaser.Scene {
       ...this.darlingZoneViews.map((view) => view.inputZone).filter((zone): zone is Phaser.GameObjects.Zone => !!zone),
       ...this.darlingZoneControls,
       ...this.manaStripZones,
+      ...([HUMAN, AI] as const).flatMap((player) => this.phonePearls[player]?.zone ?? []),
       ...this.handViews,
       ...[
         this.oppReservePile.inputZone,
@@ -11311,6 +11502,8 @@ export class DuelScene extends Phaser.Scene {
         this.mySeveredPile.inputZone,
         this.myDeckPile.inputZone,
         this.myGravePile.inputZone,
+        this.pearlPiles[HUMAN].inputZone,
+        this.pearlPiles[AI].inputZone,
       ].filter((zone): zone is Phaser.GameObjects.Zone => !!zone),
       this.passArc, // the smart button's input carrier (its label Text never is)
       ...this.stackDisplay.interactiveTargets(),

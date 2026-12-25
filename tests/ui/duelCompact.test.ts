@@ -119,6 +119,16 @@ describe('the phone Duel (mocks T-03a, T-03b, T-10, T-13a)', () => {
     }
   });
 
+  it('packs the strip short of the room kept for the Pearls and a Darling', () => {
+    const reserve = DUEL_PHONE.pearlSlot + DUEL_PHONE.darlingSlot;
+    for (const { name, m } of landscape) {
+      const { myHalf } = duelPhoneLayout(m.content);
+      const { strip, stripD } = sideBoard(myHalf, 'mine', 4, 8, false, reserve);
+      const last = strip[strip.length - 1];
+      expect(last.x + stripD / 2, name).toBeLessThanOrEqual(myHalf.x + myHalf.width - reserve);
+    }
+  });
+
   it('puts the front row nearer the turn line on both sides', () => {
     const L = duelPhoneLayout(island);
     const opp = sideBoard(L.oppHalf, 'opp', 8, 2);

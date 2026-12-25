@@ -51,6 +51,11 @@ export const DUEL_PHONE = {
   stripD: 34,
   stripPitch: 44,
   stripInset: 4,
+  /** What the Pearls' circle (2.1) and a Darling's thumbnail each take of the strip's far end. */
+  pearlSlot: 44,
+  darlingSlot: 40,
+  /** What the "Board full" chip takes after the strip's last disc. */
+  boardFullSlot: 100,
   /**
    * The short variant (M21, mock P3): 72 px portraits with only the mana
    * under them (the pile counts move behind the menu), 44 px medallions
@@ -198,9 +203,10 @@ function centredRow(count: number, cx: number, pitch: number): number[] {
 /**
  * Lay one side of the board out in its half. `side` is 'opp' for the half
  * above the line (its strip on top, its front row at the bottom) or 'mine'
- * (front row at the top, strip at the foot).
+ * (front row at the top, strip at the foot). `stripReserve` is the width the
+ * strip leaves free at its far end.
  */
-export function sideBoard(half: Rect, side: 'opp' | 'mine', creatureCount: number, otherCount: number, short = false): SideBoard {
+export function sideBoard(half: Rect, side: 'opp' | 'mine', creatureCount: number, otherCount: number, short = false, stripReserve = 0): SideBoard {
   const P = DUEL_PHONE;
   const pad = P.gap;
   const medallion = short ? P.short.medallion : P.medallion;
@@ -235,7 +241,7 @@ export function sideBoard(half: Rect, side: 'opp' | 'mine', creatureCount: numbe
   const stripY = side === 'opp' ? half.y + stripInset + stripD / 2 : half.y + half.height - stripInset - stripD / 2;
   const others = Math.max(0, Math.floor(otherCount));
   // The strip starts at the left and packs tighter once it would run out of room.
-  const stripPitch = others > 1 ? Math.min(P.stripPitch, (usableW - stripD) / (others - 1)) : P.stripPitch;
+  const stripPitch = others > 1 ? Math.min(P.stripPitch, Math.max(0, usableW - stripReserve - stripD) / (others - 1)) : P.stripPitch;
   const strip = Array.from({ length: others }, (_, i) => ({ x: half.x + pad + stripD / 2 + i * stripPitch, y: stripY }));
   return { d, creatures, rowY, strip, stripD, stripY };
 }
@@ -554,6 +560,11 @@ export function duelPhoneReadback(L: DuelPhoneLayout): DuelLayoutShape {
         taxX: darlingX(L.oppHalf), taxY: oppDarlingY + DUEL_PHONE.stripD / 2 + 2, taxOriginX: 0.5,
         castX: darlingX(L.oppHalf), castY: 0, payDownX: 0, payDownY: 0,
       },
+    },
+    // At the strip's far end; the scene moves them in beside a Darling's card.
+    pearls: {
+      human: { x: L.myHalf.x + L.myHalf.width - DUEL_PHONE.gap - mine.stripD / 2, y: mine.stripY },
+      opponent: { x: L.oppHalf.x + L.oppHalf.width - DUEL_PHONE.gap - opp.stripD / 2, y: opp.stripY },
     },
     turnPill: { x: mainCx, y: L.line.y + L.line.height / 2 },
     phaseTrack: { x: mainCx, firstRowY: L.line.y + L.line.height / 2, rowStep: 0 },
