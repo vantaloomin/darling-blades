@@ -19,6 +19,18 @@ describe('booster pricing by release order', () => {
     }
   });
 
+  it.each([[false, ['drowned-deep', 'first-dawn', 'core-set-2']], [true, ['first-dawn', 'core-set-2', 'pearls-and-plunder']]] as const)(
+    'moves the premium price on when Pearls and Plunder goes live (%s)', (live, expected) => {
+      const previous = FEATURES.pearlsAndPlunderLive;
+      FEATURES.pearlsAndPlunderLive = live;
+      try {
+        expect(BOOSTER_SKUS.filter(({ sku }) => packPriceForSku(sku) === 525).map(({ sku }) => sku)).toEqual(expected);
+      } finally {
+        FEATURES.pearlsAndPlunderLive = previous;
+      }
+    },
+  );
+
   it('demotes the oldest premium expansion when a newer SKU is appended', () => {
     const releaseOrder = ['base', 'older', 'third-newest', 'second-newest', 'newest'].map((sku) => ({ sku }));
     expect(packPriceForSku('third-newest', releaseOrder)).toBe(525);
