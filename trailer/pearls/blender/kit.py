@@ -13,6 +13,7 @@ from mathutils import Euler, Matrix, Vector, noise
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE.parent / 'assets'
 FPS = 24
+DRAWN = False  # True when a drawn style will ink the frame: wooden hulls and crisp markings
 
 GOLD = (1.0, 0.50, 0.09)
 RED = (0.62, 0.035, 0.03)
@@ -245,6 +246,42 @@ def mat(name, color, rough=0.5, metal=0.0, emit=0.0, coat=0.0, noise=0.0, noise_
 
 def gold():
     return mat('gold', GOLD, rough=0.26, metal=0.82, emit=0.10)
+
+
+def strakes(name, color, width=0.27):
+    """Hull boards running bow to stern, each its own tint, with a dark seam."""
+    if name in _MATS:
+        return _MATS[name]
+    m, n, b, _ = nodes(name)
+    L = n.links.new
+    tc, sep = n.nodes.new('ShaderNodeTexCoord'), n.nodes.new('ShaderNodeSeparateXYZ')
+    L(tc.outputs['Object'], sep.inputs[0])
+
+    def math_(op, a, v=None):
+        x = n.nodes.new('ShaderNodeMath')
+        x.operation = op
+        L(a, x.inputs[0])
+        if v is not None:
+            x.inputs[1].default_value = v
+        return x.outputs[0]
+    row = math_('DIVIDE', sep.outputs['Z'], width)
+    seam = math_('LESS_THAN', math_('FRACT', row), 0.10)
+    tint = n.nodes.new('ShaderNodeTexWhiteNoise')
+    tint.noise_dimensions = '1D'
+    L(math_('FLOOR', row), tint.inputs['W'])
+    r = n.nodes.new('ShaderNodeValToRGB')
+    r.color_ramp.elements[0].color = (*[c * 0.72 for c in color], 1)
+    r.color_ramp.elements[1].color = (*[min(1, c * 1.25) for c in color], 1)
+    L(tint.outputs['Value'], r.inputs['Fac'])
+    mx = n.nodes.new('ShaderNodeMix')
+    mx.data_type = 'RGBA'
+    mx.inputs[7].default_value = (*[c * 0.22 for c in color], 1)
+    L(seam, mx.inputs[0])
+    L(r.outputs['Color'], mx.inputs[6])
+    L(mx.outputs[2], b.inputs['Base Color'])
+    b.inputs['Specular IOR Level'].default_value = 0.2
+    _MATS[name] = m
+    return m
 
 
 def planks(name, color, width=0.32, axis='X'):
@@ -768,13 +805,16 @@ def foam_skirt(parent, length=11.0, seed=0, strength=1.0):
 
 
 def ship(art, paint, band, name='ship', loc=(0, 0, 0), heading=0.0, plain=RED, scale=1.0, foremast=True, second_art=None,
-         frames=200, phase=0.0, speed=(0, 0, 0), flag=None):
+         frames=200, phase=0.0, speed=(0, 0, 0), flag=None, eyes=True):
     root = empty(name, loc, (0, 0, heading))
     root.scale = (scale,) * 3
     trim = gold()
     p = mat(f'paint-{paint}', paint, rough=0.35, coat=0.4, noise=0.12)
     bd = mat(f'paint-{band}', band, rough=0.45, coat=0.2, noise=0.10)
-    hull(root, p, bd, trim)
+    if DRAWN and art and art != 'pp-zheng-yi-sao':
+        hull(root, strakes('hull-wood', (0.33, 0.145, 0.055)), p, strakes('rail-wood', (0.50, 0.25, 0.10), 0.5))
+    else:
+        hull(root, p, bd, trim)
     foam_skirt(root)
     spar = planks('spar', WOOD, 0.4)
     # Stern cabin with a tiled roof
@@ -817,8 +857,8 @@ def ship(art, paint, band, name='ship', loc=(0, 0, 0), heading=0.0, plain=RED, s
         for y in (-2.0, -0.8, 0.4, 1.6):
             prim('cyl', iron, root, (s * 1.75, y, 1.15), (0, math.pi / 2, 0), (0.12, 0.12, 0.55), seg=14)
             prim('cube', mat('port', DARK, rough=0.8), root, (s * 1.52, y, 1.15), scale=(0.16, 0.42, 0.40), bevel=0.02)
-    # A pearl eye on the bow, as junks have painted eyes
-    for s in (1, -1):
+    # Junks and old Mediterranean ships had an eye painted on the bow; northern ships did not
+    for s in (1, -1) if eyes else ():
         prim('sphere', mat('pearl-white', (0.95, 0.90, 0.86), rough=0.12, coat=1), root, (s * 0.98, -4.55, 1.55), scale=(0.24, 0.24, 0.24), seg=20)
         prim('sphere', mat('ink', (0.01, 0.01, 0.02), rough=0.1, coat=1), root, (s * 1.12, -4.70, 1.56), scale=(0.12, 0.12, 0.12), seg=16)
     sway(root, 0.035, 0.10, 1.0, phase, frames)
@@ -1092,6 +1132,7 @@ def shell(parent=None, radius=2.6, ribs=13):
     ob = mesh('shell', verts, faces, m, e)
     attr = ob.data.attributes.new('tone', 'FLOAT', 'POINT')
     attr.data.foreach_set('value', [min(1, max(0, x)) for x in tone])
+    ob.data.attributes.new('pleat', 'FLOAT', 'POINT').data.foreach_set('value', pleat)
     ob.modifiers.new('s', 'SOLIDIFY').thickness = 0.10
     tube([p for p in edge[::3]], 0.075, gold(), e)
     return e
@@ -1190,7 +1231,7 @@ def whale(parent=None):
     ns.inputs['Detail'].default_value = 3
     n.links.new(tc.outputs['Object'], ns.inputs['Vector'])
     blue = n.nodes.new('ShaderNodeValToRGB')
-    blue.color_ramp.elements[0].position, blue.color_ramp.elements[1].position = 0.40, 0.66
+    blue.color_ramp.elements[0].position, blue.color_ramp.elements[1].position = (0.565, 0.58) if DRAWN else (0.40, 0.66)
     blue.color_ramp.elements[0].color = (0.035, 0.115, 0.30, 1)
     blue.color_ramp.elements[1].color = (0.12, 0.29, 0.52, 1)
     n.links.new(ns.outputs['Fac'], blue.inputs['Fac'])
@@ -1198,15 +1239,27 @@ def whale(parent=None):
     mx.data_type = 'RGBA'
     mx.inputs[7].default_value = (0.80, 0.86, 0.90, 1)
     r = n.nodes.new('ShaderNodeMapRange')
-    r.inputs['From Min'].default_value, r.inputs['From Max'].default_value = 0.42, 0.58
+    r.inputs['From Min'].default_value, r.inputs['From Max'].default_value = (0.49, 0.51) if DRAWN else (0.42, 0.58)
     n.links.new(at.outputs['Fac'], r.inputs['Value'])
     n.links.new(r.outputs['Result'], mx.inputs[0])
     n.links.new(blue.outputs['Color'], mx.inputs[6])
     n.links.new(mx.outputs[2], b.inputs['Base Color'])
+    if DRAWN:  # throat pleats as pen lines
+        gr = n.nodes.new('ShaderNodeAttribute')
+        gr.attribute_name = 'pleat'
+        cut = n.nodes.new('ShaderNodeMapRange')
+        cut.inputs['From Min'].default_value, cut.inputs['From Max'].default_value = 0.70, 0.80
+        n.links.new(gr.outputs['Fac'], cut.inputs['Value'])
+        pen = n.nodes.new('ShaderNodeMix')
+        pen.data_type = 'RGBA'
+        pen.inputs[7].default_value = (0.10, 0.17, 0.32, 1)
+        n.links.new(cut.outputs['Result'], pen.inputs[0])
+        n.links.new(mx.outputs[2], pen.inputs[6])
+        n.links.new(pen.outputs[2], b.inputs['Base Color'])
     b.inputs['Roughness'].default_value = 0.22
     b.inputs['Coat Weight'].default_value = 0.5
-    N, A = 90, 96
-    verts, faces, tone = [], [], []
+    N, A = (90, 384) if DRAWN else (90, 96)
+    verts, faces, tone, pleat = [], [], [], []
     for i in range(N + 1):
         u = (i / N) ** 1.35
         w, t, d = whale_ring(u)
@@ -1220,6 +1273,8 @@ def whale(parent=None):
             if u < 0.55 and z < 0.08:
                 groove = 0.055 * (0.5 + 0.5 * math.cos(a * 34)) * min(1, u * 9) * min(1, (0.55 - u) * 7)
             verts.append((x * (w - groove), y, zz * (1 - groove / 4)))
+            below = max(0, 0.22 * math.sin(min(1, u / 0.30) * math.pi) - max(0, u - 0.30) * 1.25 - 0.14 - z) * 20  # start under the smile
+            pleat.append((0.5 + 0.5 * math.cos(a * 56)) * min(1, below) * min(1, u * 30) * min(1, max(0, 0.52 - u) * 12))
             # The jaw line climbs from the nose to the eye and drops behind the flipper.
             line = -0.02 + 0.22 * math.sin(min(1, u / 0.30) * math.pi) - max(0, u - 0.30) * 1.25
             tone.append(0.5 + (line - z) * 1.8 - groove * 3.2)

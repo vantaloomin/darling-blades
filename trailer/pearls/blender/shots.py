@@ -54,9 +54,9 @@ CAPTAINS = {
     'grace': dict(art='pp-grace-omalley', paint=(0.03, 0.22, 0.10), band=(0.45, 0.24, 0.10), plain=(0.85, 0.42, 0.05),
                   cam=((-6.2, -12.6, 1.8), (-4.6, -12.8, 3.0)), look=((0.8, 0.1, 5.2), (0.6, 0.1, 5.4)), lens=34, sun=(-0.6, -0.7, 0.6)),
     'sinbad': dict(art='pp-sinbad-of-the-seven-voyages', paint=(0.02, 0.30, 0.34), band=(0.85, 0.75, 0.55), plain=(0.10, 0.45, 0.35),
-                   cam=((5.0, -14.4, 6.8), (3.6, -12.6, 6.0)), look=((-0.6, 0.1, 5.2), (-0.4, 0.1, 5.4)), lens=36, sun=(0.4, -0.8, 0.6)),
+                   eyes=True, cam=((5.0, -14.4, 6.8), (3.6, -12.6, 6.0)), look=((-0.6, 0.1, 5.2), (-0.4, 0.1, 5.4)), lens=36, sun=(0.4, -0.8, 0.6)),
     'teuta': dict(art='pp-teuta', paint=(0.78, 0.70, 0.56), band=(0.50, 0.05, 0.04), plain=(0.60, 0.05, 0.05),
-                  cam=((-5.6, -16.6, 2.4), (-4.4, -12.6, 4.4)), look=((0.5, 0.1, 5.0), (0.4, 0.1, 5.4)), lens=36, sun=(-0.3, -0.9, 0.55)),
+                  eyes=True, cam=((-5.6, -16.6, 2.4), (-4.4, -12.6, 4.4)), look=((0.5, 0.1, 5.0), (0.4, 0.1, 5.4)), lens=36, sun=(-0.3, -0.9, 0.55)),
 }
 
 
@@ -65,10 +65,10 @@ def captain(who):
         c = CAPTAINS[who]
         day_sea(n, sun_dir=c['sun'], seed=list(CAPTAINS).index(who) + 11)
         side = 1 if c['cam'][0][0] < 0 else -1
-        ship(c['art'], c['paint'], c['band'], who, (0, 0, 0), side * -0.10, plain=c['plain'], foremast=False, frames=n, phase=len(who))
+        ship(c['art'], c['paint'], c['band'], who, (0, 0, 0), side * -0.10, plain=c['plain'], foremast=False, frames=n, phase=len(who), eyes=c.get('eyes', False))
         for i, (x, y) in enumerate([(side * 13, 26), (-side * 17, 34), (side * 30, 52)]):
             other = list(CAPTAINS.values())[(list(CAPTAINS).index(who) + i + 1) % 5]
-            ship(None, other['paint'], other['band'], 'far', (x, y, 0), 0.1, plain=other['plain'], frames=n, phase=i * 2)
+            ship(None, other['paint'], other['band'], 'far', (x, y, 0), 0.1, plain=other['plain'], frames=n, phase=i * 2, eyes=other.get('eyes', False))
         (a, b), (p, q) = c['cam'], [(x - 2.3, y, z) for x, y, z in c['look']]  # room for the caption on the left
         camera({0: a, n: b}, {0: p, n: q}, lens=c['lens'] * 0.9, interp='LINEAR')
     return build

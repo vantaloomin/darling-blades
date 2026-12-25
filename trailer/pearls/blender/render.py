@@ -22,6 +22,7 @@ import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kit  # noqa: E402
+import passes  # noqa: E402
 import shots  # noqa: E402
 
 ap = argparse.ArgumentParser()
@@ -34,6 +35,8 @@ ap.add_argument('--out', default=str(kit.HERE.parent / 'renders' / 'frames'))
 ap.add_argument('--gpu', default='')
 ap.add_argument('--redo', action='store_true')
 ap.add_argument('--no-blur', action='store_true')
+ap.add_argument('--passes', default='', help='write flat passes for the drawn styles here instead of finished frames')
+ap.add_argument('--sky', default='', help='painted sky for --passes')
 a = ap.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else [])
 
 
@@ -47,6 +50,7 @@ def use_gpu():
             print('GPU', d.name)
 
 
+kit.DRAWN = bool(a.passes)
 wanted = a.shots.split(',') if a.shots else [s[0] for s in shots.SHOTS]
 for name, length, build in shots.SHOTS:
     if name not in wanted:
@@ -63,16 +67,25 @@ for name, length, build in shots.SHOTS:
     s.render.use_motion_blur = not a.no_blur
     s.render.motion_blur_shutter = 0.4
     s.render.use_persistent_data = True
+    if a.passes:
+        passes.prepare(a.sky, middle=length // 2)
+        s.render.use_motion_blur = False
     print(f'BUILT {name} {len(bpy.data.objects)} objects {time.time() - t:.1f}s', flush=True)
     frames = [int(x) for x in a.frames.split(',')] if a.frames else range(0, length, a.step)
     for f in frames:
         if f >= length:
             continue
         out = Path(a.out).resolve() / name / f'{f:04d}.png'
+        if a.passes:
+            folder = Path(a.passes).resolve() / name
+            s.node_tree.nodes['passes'].base_path = str(folder)
+            out = folder / f'raw_{f:04d}.png'
         if out.exists() and not a.redo:
             continue
         t = time.time()
         s.frame_set(f)
         s.render.filepath = str(out)
         bpy.ops.render.render(write_still=True)
+        if a.passes:
+            passes.write_view(folder, f)
         print(f'FRAME {name} {f} {time.time() - t:.1f}s', flush=True)
