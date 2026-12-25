@@ -680,8 +680,8 @@ recomputed from the save.
    `token: true` (a catalog test enforces this).
 5. **Holo/frame** — nothing to author: variants are rolled per pulled copy,
    never defined on the card.
-6. **Expansion achievements** — if this is a new set/expansion, add a scaled
-   achievement pass for its card count, headline cast, and major sub-archetypes.
+6. **A whole new set** — follow [expansion-checklist.md](expansion-checklist.md), which
+   covers everything besides the cards, achievements included.
 7. **Run `npm test`** — the catalog integrity tests check duplicate ids, prefix
    conventions, mana-value bounds (1–8), P/T bounds (0–10), token references,
    the rarity mix, and the multicolor-legendary rule.
