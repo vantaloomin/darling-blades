@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       # The metagame sweep needs up to eight of the account's twenty runners.
-      max-parallel: 9
+      max-parallel: 10
       matrix:
         start: [pp, old]
         shell: [weenie, draw-go, attrition, reanimator, blue-green, black-green, stompy, blue-red, midrange, warband, burn]
@@ -30,7 +30,7 @@ jobs:
       - run: npm ci
       - run: npx tsx scripts/personas/lab/pilot.ts polish ${{ matrix.shell }} ${{ matrix.start }} decks
         env:
-          ITERATIONS: 90
+          ITERATIONS: 120
       - uses: actions/upload-artifact@v4
         with:
           name: deck-${{ matrix.shell }}-${{ matrix.start }}
