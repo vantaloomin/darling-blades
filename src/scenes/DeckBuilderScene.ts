@@ -28,9 +28,8 @@ import {
   type CollectionFilterState,
   type SortMode,
 } from '../meta/collectionFilter';
-import { anthemAbilities } from '../meta/deckTutor/partners';
 import {
-  anthemChoices, DECK_STYLES, deckFacts, deckStyle, suggestDeck, type DeckSuggestion, type SuggestRequest, type SuggestResult,
+  creatureTypeChoices, DECK_STYLES, deckFacts, deckStyle, suggestDeck, type DeckSuggestion, type SuggestRequest, type SuggestResult,
 } from '../meta/deckTutor/suggest';
 import { decodeDeck, deckCodeErrorMessage, encodeDeck } from '../meta/DeckCode';
 import { darlingFaceCardFor, faceCardFor } from '../meta/deckFace';
@@ -153,7 +152,7 @@ import {
 import { themedButtonColors, type ThemedButtonVariant } from '../ui/controlStyle';
 import { ellipsizeText } from '../ui/textFit';
 import { ensureNumeralPip, pipsFor } from '../ui/ManaSymbols';
-import { abilityText, cardGlossaryEntries, rulesText, typeLine } from '../ui/rulesText';
+import { cardGlossaryEntries, rulesText, typeLine } from '../ui/rulesText';
 import { rarityLine } from '../ui/CardZoomPreview';
 import { addPortraitArt } from '../ui/portraitArt';
 import type { Rect } from '../ui/layout';
@@ -256,7 +255,7 @@ export interface DeckBuilderSceneData {
   a11yFixture?: { save: SaveData; mode?: DeckPaneMode; page?: number; touch?: boolean; focusCardId?: string; pickerRow?: number;
     modal?: 'decks' | 'darling' | 'reserve' | 'landStyles' | 'repair' | 'rename' | 'format' | 'export' | 'import' | 'unsaved' | 'filters' | 'suggest';
     /** What the Suggest a deck sheet opens on. */
-    suggest?: Partial<Omit<CompactSuggest, 'result' | 'anthems'>>;
+    suggest?: Partial<Omit<CompactSuggest, 'result' | 'types'>>;
     filter?: CompactFacetName };
 }
 
@@ -306,10 +305,10 @@ type CompactTakeover =
 interface CompactSuggest extends SuggestRequest {
   format: 'warchest' | 'darlings';
   colors: Color[];
-  /** `choose` asks for the Darling or the colors first; `style` and `anthem` are lists over the deck's settings. */
-  view: 'choose' | 'deck' | 'style' | 'anthem';
-  /** The owned anthems this deck's colors could use; the setting shows only when there is one. */
-  anthems: CardDef[];
+  /** `choose` asks for the Darling or the colors first; `style` and `type` are lists over the deck's settings. */
+  view: 'choose' | 'deck' | 'style' | 'type';
+  /** The creature types the player owns enough of; the setting shows only when there is one. */
+  types: ReturnType<typeof creatureTypeChoices>;
   result: SuggestResult | null;
 }
 
@@ -5970,20 +5969,14 @@ export class DeckBuilderScene extends Phaser.Scene {
     const target = !onCancel && open && this.deck.length === 0 ? open : null;
     const state: CompactSuggest = {
       format: target?.format === 'darlings' ? 'darlings' : 'warchest',
-      style: 'balanced', colors: [], darlingId: target?.darlingId ?? null, anthemId: null, attempt: 0, view: 'choose', result: null, anthems: [], ...start,
+      style: 'balanced', colors: [], darlingId: target?.darlingId ?? null, creatureType: null, attempt: 0, view: 'choose', result: null, types: [], ...start,
     };
     const suggest = (): void => {
       const owned = (cardId: string): number => ownedCount(save, cardId);
       state.result = suggestDeck(CARD_DB, owned, state);
-      if (!state.result.ok) {
-        state.anthems = [];
-        return;
-      }
-      // New colors may leave the anthem behind.
-      const { colors, darlingId, anthemId } = state.result.deck;
-      state.anthemId = anthemId;
-      state.anthems = anthemChoices(CARD_DB, owned, { format: state.format, darlingId },
-        darlingId ? def(CARD_DB, darlingId).colors : state.colors.length > 0 ? state.colors : colors);
+      // New colors may leave the creature type behind.
+      state.creatureType = state.result.ok ? state.result.deck.creatureType : null;
+      state.types = state.result.ok ? creatureTypeChoices(CARD_DB, owned, state) : [];
     };
     if (state.view !== 'choose') suggest();
     let body: Phaser.GameObjects.Container | null = null;
@@ -6013,7 +6006,7 @@ export class DeckBuilderScene extends Phaser.Scene {
       saveDeck(save, {
         id,
         name: target?.name ?? suggestedDeckName(
-          deck.darlingId ? def(CARD_DB, deck.darlingId).name : deckStyle(state.style).label, save.decks.map((other) => other.name), DECK_NAME_MAX_LENGTH),
+          deck.darlingId ? def(CARD_DB, deck.darlingId).name : [deck.creatureType, deckStyle(state.style).label].filter(Boolean).join(' '), save.decks.map((other) => other.name), DECK_NAME_MAX_LENGTH),
         cards: deck.cards, format: state.format, darlingId: deck.darlingId, landReserve: deck.landReserve,
       });
       this.closeCompactSheet(false);
@@ -6032,7 +6025,7 @@ export class DeckBuilderScene extends Phaser.Scene {
       };
       draw();
     }, (layer, col) => {
-      if (state.view === 'style' || state.view === 'anthem') this.drawCompactSuggestList(layer, col, state, change, () => show('deck'));
+      if (state.view === 'style' || state.view === 'type') this.drawCompactSuggestList(layer, col, state, change, () => show('deck'));
       else if (state.view === 'choose') this.drawCompactSuggestChoiceColumn(layer, col, state, show);
       else this.drawCompactSuggestColumn(layer, col, state, change, show, keep);
     }, () => {
@@ -6151,9 +6144,12 @@ export class DeckBuilderScene extends Phaser.Scene {
     const pad = BUILDER_COMPACT.sheetPad;
     const result = state.result;
     const facts = result?.ok ? deckFacts(CARD_DB, result.deck.cards) : null;
+    const ofType = result?.ok ? result.deck.creatureType : null;
     const bodyY = this.compactSheetHead(c, frame, 'Suggest a deck', result?.ok && facts ? [
       ...(result.deck.darlingId ? [def(CARD_DB, result.deck.darlingId).name] : []),
-      `${facts.creatures} creatures`, `${facts.removal} removal`, `${facts.draw} card draw`,
+      `${facts.creatures} creatures`,
+      ...(ofType ? [`${result.deck.cards.filter((id) => def(CARD_DB, id).subtypes.includes(ofType)).length} ${ofType}`] : []),
+      `${facts.removal} removal`, `${facts.draw} card draw`,
     ].join(' · ') : undefined);
     const view = { x: frame.x + pad, y: bodyY, width: frame.width - pad * 2, height: frame.y + frame.height - pad - bodyY };
     if (!result?.ok) {
@@ -6169,7 +6165,7 @@ export class DeckBuilderScene extends Phaser.Scene {
     this.drawDeckContents(c, view, result.deck.cards, result.deck.landReserve);
   }
 
-  /** What to build: the theme, a Standard deck's colors or the Darling, and an anthem when one fits, over Try another and the foot. */
+  /** What to build: the theme, a Standard deck's colors or the Darling, and a creature type when they own enough of one, over Try another and the foot. */
   private drawCompactSuggestColumn(
     layer: Phaser.GameObjects.Container, col: Rect, state: CompactSuggest,
     change: (attempt?: number) => void, show: (view: CompactSuggest['view']) => void, keep: (deck: DeckSuggestion) => void,
@@ -6214,7 +6210,7 @@ export class DeckBuilderScene extends Phaser.Scene {
     } else {
       plate('Darling', state.darlingId ? def(CARD_DB, state.darlingId).name : 'Any', [], () => show('choose'));
     }
-    if (state.anthems.length > 0) plate('Anthem', state.anthemId ? def(CARD_DB, state.anthemId).name : 'None', [], () => show('anthem'));
+    if (state.types.length > 0) plate('Creature type', state.creatureType ?? 'Any', [], () => show('type'));
     const deck = state.result?.ok ? state.result.deck : null;
     const another = compactButton(this, { x: col.x, y, width: col.width, height: touch }, 'Try another', { onTap: () => change(state.attempt + 1) });
     another.setEnabled(deck !== null);
@@ -6231,7 +6227,7 @@ export class DeckBuilderScene extends Phaser.Scene {
     });
   }
 
-  /** The themes or the anthems, in the column over the other settings. A choice rebuilds the deck beside it. */
+  /** The themes or the creature types, in the column over the other settings. A choice rebuilds the deck beside it. */
   private drawCompactSuggestList(
     layer: Phaser.GameObjects.Container, col: Rect, state: CompactSuggest, change: () => void, onDone: () => void,
   ): void {
@@ -6240,14 +6236,14 @@ export class DeckBuilderScene extends Phaser.Scene {
     const model = onePicker(state.view === 'style'
       ? DECK_STYLES.map((style) => ({ label: style.label, selected: style.id === state.style, apply: () => { state.style = style.id; } }))
       : [
-        { label: 'None', selected: state.anthemId === null, apply: () => { state.anthemId = null; } },
-        ...state.anthems.map((card) => ({
-          label: card.name, detail: anthemAbilities(card).map((ability) => abilityText(ability, card)).join(' '),
-          selected: card.id === state.anthemId, apply: () => { state.anthemId = card.id; },
+        { label: 'Any', selected: state.creatureType === null, apply: () => { state.creatureType = null; } },
+        ...state.types.map(({ creatureType, cards }) => ({
+          label: creatureType, detail: `${cards} cards`,
+          selected: creatureType === state.creatureType, apply: () => { state.creatureType = creatureType; },
         })),
       ]);
     const back = compactIconButton(this, { x: col.x, y: col.y, width: touch, height: touch }, 'back', onDone);
-    const title = this.add.text(col.x + touch + 12, 0, state.view === 'style' ? 'Theme' : 'Anthem', {
+    const title = this.add.text(col.x + touch + 12, 0, state.view === 'style' ? 'Theme' : 'Creature type', {
       fontFamily: theme.fonts.display, fontSize: `${theme.compactType.h2}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
     });
     title.setY(col.y + (touch - title.height) / 2);

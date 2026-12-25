@@ -7,9 +7,9 @@ import { isType, manaValue, type Color } from '../../src/engine/types';
 import { addCards } from '../../src/meta/Collection';
 import { validateDarlingsDeck, validateWarchestDeck } from '../../src/meta/darlings';
 import {
-  anthemChoices, DECK_STYLES, deckFacts, suggestDeck, type DeckStyleId, type DeckSuggestion, type SuggestRequest,
+  creatureTypeChoices, DECK_STYLES, deckFacts, suggestDeck, type DeckStyleId, type DeckSuggestion, type SuggestRequest,
 } from '../../src/meta/deckTutor/suggest';
-import { anthemBoosts } from '../../src/meta/deckTutor/partners';
+import { isOfType } from '../../src/meta/deckTutor/partners';
 import { openPacks } from '../../src/meta/PackOpener';
 import { freshSave, type SaveData } from '../../src/meta/SaveManager';
 
@@ -31,7 +31,7 @@ function everything(): SaveData {
 
 const ask = (save: SaveData, over: Partial<SuggestRequest> = {}) =>
   suggestDeck(CARD_DB, (id) => save.collection[id] ?? 0, {
-    format: 'warchest', style: 'balanced', colors: [], darlingId: null, anthemId: null, attempt: 0, ...over,
+    format: 'warchest', style: 'balanced', colors: [], darlingId: null, creatureType: null, attempt: 0, ...over,
   });
 
 function deckOf(save: SaveData, over: Partial<SuggestRequest> = {}): DeckSuggestion {
@@ -95,41 +95,44 @@ describe('suggested Standard decks', () => {
   });
 });
 
-describe('an anthem', () => {
-  const offered = (save: SaveData, format: 'warchest' | 'darlings', colors: readonly Color[], darlingId: string | null = null): string[] =>
-    anthemChoices(CARD_DB, (id) => save.collection[id] ?? 0, { format, darlingId }, colors).map((card) => card.id);
+describe('a creature type', () => {
+  const offered = (save: SaveData, over: Partial<SuggestRequest> = {}): string[] =>
+    creatureTypeChoices(CARD_DB, (id) => save.collection[id] ?? 0, { format: 'warchest', darlingId: null, colors: [], ...over }).map(({ creatureType }) => creatureType);
+  const share = (cards: readonly string[], creatureType: string): number =>
+    cards.filter((id) => isOfType(CARD_DB, CARD_DB[id], creatureType)).length / cards.length;
 
-  it('is on offer only with enough owned cards that would use it', () => {
-    const lion = ALL_CARDS.find((card) => card.name === 'Lion Standard')!; // Knights get +1/+1
+  it('is on offer only with enough owned cards of it in the colors', () => {
     const save = saveWith(0, 1);
-    save.collection[lion.id] = 4;
-    expect(offered(save, 'warchest', ['W', 'G'])).not.toContain(lion.id);
-    const knights = ALL_CARDS.filter((card) => isLiveCollectible(card) && card.subtypes.includes('Knight') && card.colors.join() === 'W');
-    for (const card of knights) save.collection[card.id] = 4;
-    expect(offered(save, 'warchest', ['W', 'G'])).toContain(lion.id);
-    expect(offered(save, 'warchest', ['U', 'G'])).not.toContain(lion.id);
+    expect(offered(save)).not.toContain('Knight');
+    for (const card of ALL_CARDS) {
+      if (isLiveCollectible(card) && card.subtypes.includes('Knight') && card.colors.join() === 'W') save.collection[card.id] = 4;
+    }
+    expect(offered(save)).toContain('Knight');
+    expect(offered(save, { colors: ['W', 'G'] })).toContain('Knight');
+    expect(offered(save, { colors: ['U', 'G'] })).not.toContain('Knight');
   });
 
-  it('is in the deck with cards it boosts, and the deck stays playable', () => {
+  it('fills the deck around it and keeps it playable, for every type on offer', () => {
     const save = everything();
-    for (const anthemId of offered(save, 'warchest', ['W', 'R'])) {
-      const deck = deckOf(save, { style: 'swarm', colors: ['W', 'R'], anthemId });
-      const boosted = (list: string[]): number => list.filter((id) => anthemBoosts(CARD_DB, CARD_DB[anthemId], CARD_DB[id])).length;
-      expect(deck.anthemId).toBe(anthemId);
-      expect(deck.cards).toContain(anthemId);
-      expect(boosted(deck.cards), CARD_DB[anthemId].name).toBeGreaterThanOrEqual(10);
+    const types = offered(save);
+    expect(types).toEqual(expect.arrayContaining(['Beastkin', 'Olympian']));
+    for (const creatureType of types) {
+      const deck = deckOf(save, { creatureType });
+      expect(deck.creatureType).toBe(creatureType);
+      expect(share(deck.cards, creatureType), creatureType).toBeGreaterThanOrEqual(0.4);
       expect(validateWarchestDeck(CARD_DB, save, deck.cards, deck.landReserve)).toEqual([]);
     }
   });
 
-  it('works in a Darlings deck, and is left out when the colors cannot use it', () => {
+  it('picks a Darling of that type when the player has not chosen one', () => {
     const save = everything();
-    const [anthemId] = offered(save, 'darlings', CARD_DB['tk-wu-zhouyu'].colors, 'tk-wu-zhouyu');
-    const deck = deckOf(save, { format: 'darlings', darlingId: 'tk-wu-zhouyu', anthemId });
-    expect(deck.cards.filter((id) => id === anthemId)).toHaveLength(1);
+    const deck = deckOf(save, { format: 'darlings', creatureType: 'Olympian' });
+    expect(CARD_DB[deck.darlingId!].subtypes).toContain('Olympian');
     expect(validateDarlingsDeck(CARD_DB, save, deck.cards, deck.darlingId, deck.landReserve)).toEqual([]);
-    const white = ALL_CARDS.find((card) => card.name === 'Lion Standard')!.id;
-    expect(deckOf(save, { colors: ['U', 'R'], anthemId: white }).anthemId).toBeNull();
+  });
+
+  it('is dropped when the colors do not hold enough of it', () => {
+    expect(deckOf(everything(), { colors: ['U', 'B'], creatureType: 'Knight' }).creatureType).toBeNull();
   });
 });
 
