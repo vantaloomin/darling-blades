@@ -1,3 +1,4 @@
+import type { DailyStreakStatus } from '../meta/Quests';
 import { HEADER_CURRENCY_ANCHOR, modalShellLayout, type Rect } from './layout';
 import { theme } from './theme';
 
@@ -92,6 +93,14 @@ export function menuNoticeLayout(width: number, titleHeight: number, bodyHeight:
 
 /** The Daily panel starts on the band's top line and reaches at least its bottom line. */
 export const MAIN_MENU_DAILY = { x: 656, y: MAIN_MENU_CONTENT.top, width: theme.design.safeRight - 656 } as const;
+
+/** The streak counts days in a row with a win; a panel too narrow for the one line takes the stacked form. */
+export function dailyStreakCopy(streak: DailyStreakStatus): { line: string; stacked: string } {
+  const count = `Win streak: ${streak.count} ${streak.count === 1 ? 'day' : 'days'}`;
+  return streak.wonToday
+    ? { line: `${count} · won today`, stacked: `${count}\nWon today` }
+    : { line: `${count} · next win pays ${streak.nextGold} gold`, stacked: `${count}\nNext win pays ${streak.nextGold} gold` };
+}
 
 export interface DailyRowMeasure {
   title: number;

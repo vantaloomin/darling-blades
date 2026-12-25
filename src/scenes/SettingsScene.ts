@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import type { SoundBus } from '../audio/AudioManager';
 import { Music } from '../audio/music';
 import { Sfx } from '../audio/sfx';
 import { normalizeTextScale } from '../meta/accessibilitySettings';
@@ -74,6 +75,7 @@ import {
   settingsTabCenters,
   settingsTabColumns,
   settingsTextSizeCaption,
+  volumeAtBar,
   volumeSegmentXs,
   volumeStepperXs,
   type AccessibilityControlsShown,
@@ -100,6 +102,11 @@ import { backButton, panel, registerSceneBackNavigation, themedButton, type Moda
 import { VERSION_LABEL, checkForUpdate, type UpdateStatus } from '../version';
 
 const STEP = 0.1;
+const VOLUME_ROWS: Readonly<Record<SoundBus, string>> = { sfx: 'Sound effects volume', music: 'Music volume' };
+/** The compact volume bar's segments: wider apart than the desktop tab's, for a finger. */
+const COMPACT_VOLUME = { segmentWidth: 12, segmentGap: 4, height: 22 } as const;
+const COMPACT_VOLUME_WIDTH =
+  VOLUME_BAR.segments * COMPACT_VOLUME.segmentWidth + (VOLUME_BAR.segments - 1) * COMPACT_VOLUME.segmentGap;
 /** A compact jump label starts 12 px into its button (the mock's 13) and keeps 4 px clear at its end. */
 const NAV_LABEL_INSET = 12;
 const NAV_LABEL_END = 4;
@@ -158,7 +165,7 @@ export class SettingsScene extends Phaser.Scene {
   private fullScreen = false;
   private toggles: { button: ThemedButton; on: () => boolean; label?: (on: boolean) => string }[] = [];
   private chipGroups: ChipGroup[] = [];
-  private volumeBar: Phaser.GameObjects.Graphics | null = null;
+  private volumeBars: { bus: SoundBus; bar: Phaser.GameObjects.Graphics }[] = [];
   /** Every control the "What is sent" and Legal panels deaden while open. */
   private guardTargets: Phaser.GameObjects.GameObject[] = [];
   private guard = new ModalGuard();
@@ -166,7 +173,9 @@ export class SettingsScene extends Phaser.Scene {
   private legalPanel: ModalShell | null = null;
   /** The compact (phone) list's switches, refreshed with the desktop toggles. */
   private compactSwitches: { sw: CompactSwitch; on: () => boolean }[] = [];
-  private compactVolume: { bar: Phaser.GameObjects.Graphics; segW: number; segGap: number } | null = null;
+  private compactVolumes: { bus: SoundBus; bar: Phaser.GameObjects.Graphics }[] = [];
+  /** A finger or the mouse is dragging a compact volume bar, so the list holds still. */
+  private draggingVolume = false;
 
   constructor() {
     super('Settings');
@@ -186,13 +195,14 @@ export class SettingsScene extends Phaser.Scene {
   create(): void {
     this.toggles = [];
     this.chipGroups = [];
-    this.volumeBar = null;
+    this.volumeBars = [];
     this.guardTargets = [];
     this.guard = new ModalGuard();
     this.statsPanel = null;
     this.legalPanel = null;
     this.compactSwitches = [];
-    this.compactVolume = null;
+    this.compactVolumes = [];
+    this.draggingVolume = false;
     this.shown = accessibilityControlsShown(IS_DEV);
     this.fullScreen = fullScreenOffered();
     if (this.fullScreen) {
@@ -327,6 +337,11 @@ export class SettingsScene extends Phaser.Scene {
         }
         y += this.buildCompactRow(key, list, { x, y, width: layout.rowW, height: 0 }, adapters);
       });
+      if (section.note) {
+        const note = this.compactCaption(x, y + SETTINGS_COMPACT.captionGap, section.note, layout.rowW);
+        list.add(note);
+        y = note.y + note.height + SETTINGS_COMPACT.rowPad;
+      }
     });
     const contentHeight = y;
 
@@ -334,7 +349,7 @@ export class SettingsScene extends Phaser.Scene {
     const navButtons = this.buildCompactNav(layout.nav, sections, nav.fontSize, (i) => jump(i));
     const opening = settingsCompactSectionForTab(this.tab, sections);
     const openAt = opening ? tops[sections.findIndex((s) => s.key === opening)] ?? 0 : 0;
-    const scroll = bindMenuScroll(this, list, layout.list, contentHeight, undefined, adapters, 0, undefined, openAt);
+    const scroll = bindMenuScroll(this, list, layout.list, contentHeight, () => this.draggingVolume, adapters, 0, undefined, openAt);
     if (layout.listPanel) {
       // The list fades out into its panel instead of cutting a line in half at the edge.
       const fadeH = 22;
@@ -492,7 +507,9 @@ export class SettingsScene extends Phaser.Scene {
           if (settings().sfxOn) Sfx.play('click');
         });
       case 'volume':
-        return this.compactVolumeRow(list, at, adapters);
+        return this.compactVolumeRow(list, at, adapters, 'sfx');
+      case 'musicVolume':
+        return this.compactVolumeRow(list, at, adapters, 'music');
       case 'music':
         return sw('Music', () => settings().musicOn, () => Music.setEnabled(!Music.enabled));
       case 'soundStyle':
@@ -507,7 +524,7 @@ export class SettingsScene extends Phaser.Scene {
           Services.save.touch();
         }, `Casts spells on a single ${isTouchDevice() ? 'tap' : 'click'} instead of picking the card up.`);
       case 'landDrop':
-        return sw('Confirm land drop', () => settings().confirmLandDrop, () => {
+        return sw('Warn about unplayed land', () => settings().confirmLandDrop, () => {
           settings().confirmLandDrop = !settings().confirmLandDrop;
           Services.save.touch();
         }, 'Ending your turn with a land still unplayed takes a second press.');
@@ -515,9 +532,9 @@ export class SettingsScene extends Phaser.Scene {
         return sw('Auto-skip forced turns', () => settings().autoSkip, () => {
           settings().autoSkip = !settings().autoSkip;
           Services.save.touch();
-        });
+        }, 'Skips steps where you have nothing to do.');
       case 'confirmDestructive':
-        return sw('Confirm destructive actions', () => settings().confirmDestructive, () => {
+        return sw('Ask before deleting or conceding', () => settings().confirmDestructive, () => {
           settings().confirmDestructive = !settings().confirmDestructive;
           Services.save.touch();
         });
@@ -525,9 +542,9 @@ export class SettingsScene extends Phaser.Scene {
         return sw('Keyword reminders', () => settings().keywordReminders, () => {
           settings().keywordReminders = !settings().keywordReminders;
           Services.save.touch();
-        });
+        }, "Explains a card's keywords beside it in the Collection, Deck Builder, Shop, Story, draft, and duel.");
       case 'noBlock':
-        return seg('Confirm no-block', NO_BLOCK_CHIPS, () => settings().confirmNoBlock, (value: ConfirmNoBlockSetting) => {
+        return seg('Ask before you skip blocking', NO_BLOCK_CHIPS, () => settings().confirmNoBlock, (value: ConfirmNoBlockSetting) => {
           settings().confirmNoBlock = value;
           Services.save.touch();
         });
@@ -546,7 +563,7 @@ export class SettingsScene extends Phaser.Scene {
         return seg('Animations', ANIM_CHIPS, () => settings().animations, (value) => {
           settings().animations = value;
           Services.save.touch();
-        }, 'Effect changes apply when you next change screens.');
+        }, 'Fewer effects stops screen shake and softens flashes. Changes apply on the next screen.');
       case 'renderSize': {
         const lite = qualityTier() === 'lite';
         return seg(
@@ -623,27 +640,55 @@ export class SettingsScene extends Phaser.Scene {
     return bottom + C.rowPad - at.y;
   }
 
-  /** Master volume: the label, then "−", the bar and "+" beside it or, when narrow, under it. */
-  private compactVolumeRow(list: Phaser.GameObjects.Container, at: Rect, adapters: ThemedButton[]): number {
+  /** One bus's volume: the label, then "−", the bar and "+" beside it or, when narrow, under it. */
+  private compactVolumeRow(list: Phaser.GameObjects.Container, at: Rect, adapters: ThemedButton[], bus: SoundBus): number {
     const C = SETTINGS_COMPACT;
     const touch = COMPACT.touch;
-    const segGap = 4;
-    const segW = 12;
-    const barW = VOLUME_BAR.segments * segW + (VOLUME_BAR.segments - 1) * segGap;
-    const controlsW = touch * 2 + barW + COMPACT.gap * 2;
-    const label = this.compactLabel(at.x, 0, 'Master volume', at.width);
+    const controlsW = touch * 2 + COMPACT_VOLUME_WIDTH + COMPACT.gap * 2;
+    const label = this.compactLabel(at.x, 0, VOLUME_ROWS[bus], at.width);
     const beside = label.width + C.controlGap + controlsW <= at.width;
     const controlsY = beside ? at.y + C.rowPad / 2 : at.y + C.rowPad + label.height + C.captionGap;
     label.setY(beside ? controlsY + (touch - label.height) / 2 : at.y + C.rowPad);
     const left = at.x + at.width - controlsW;
-    const minus = compactButton(this, { x: left, y: controlsY, width: touch, height: touch }, '−', { onTap: () => this.stepVolume(-STEP) });
-    const plus = compactButton(this, { x: at.x + at.width - touch, y: controlsY, width: touch, height: touch }, '+', { onTap: () => this.stepVolume(STEP) });
-    const bar = this.add.graphics({ x: left + touch + COMPACT.gap, y: controlsY + touch / 2 });
-    this.compactVolume = { bar, segW, segGap };
-    const caption = this.compactCaption(at.x, controlsY + touch + C.captionGap, 'Volume is the master level; music follows it too.', at.width);
-    list.add([label, minus.container, bar, plus.container, caption]);
+    const barLeft = left + touch + COMPACT.gap;
+    const minus = compactButton(this, { x: left, y: controlsY, width: touch, height: touch }, '−', { onTap: () => this.stepVolume(bus, -STEP) });
+    const plus = compactButton(this, { x: at.x + at.width - touch, y: controlsY, width: touch, height: touch }, '+', { onTap: () => this.stepVolume(bus, STEP) });
+    const bar = this.add.graphics({ x: barLeft, y: controlsY + touch / 2 });
+    this.compactVolumes.push({ bus, bar });
+    const zone = this.add.zone(barLeft + COMPACT_VOLUME_WIDTH / 2, controlsY + touch / 2, COMPACT_VOLUME_WIDTH, touch);
+    this.bindVolumeBar(zone, bus, barLeft);
+    list.add([label, minus.container, bar, zone, plus.container]);
     for (const b of [minus, plus]) this.compactAdapter(adapters, b.container, b.inputZone, { x: 0, y: 0, width: touch, height: touch });
-    return caption.y + caption.height + C.rowPad - at.y;
+    this.compactAdapter(adapters, list, zone, { x: barLeft, y: controlsY, width: COMPACT_VOLUME_WIDTH, height: touch });
+    return controlsY + touch + C.rowPad / 2 - at.y;
+  }
+
+  /** A press on the bar sets the level there, and a sideways drag carries it along; an upright drag still scrolls the list. */
+  private bindVolumeBar(zone: Phaser.GameObjects.Zone, bus: SoundBus, barLeft: number): void {
+    const set = (pointer: Phaser.Input.Pointer): void => {
+      const level = volumeAtBar(pointer.worldX - barLeft, COMPACT_VOLUME_WIDTH);
+      if (level === Sfx.volume(bus)) return;
+      Sfx.setVolume(bus, level);
+      this.refreshVolume();
+    };
+    let pressed: number | null = null;
+    this.bindCompactTap(zone, set);
+    zone.on('pointerdown', (pointer: Phaser.Input.Pointer) => { pressed = pointer.id; });
+    const move = (pointer: Phaser.Input.Pointer): void => {
+      if (pressed !== pointer.id) return;
+      const dx = Math.abs(pointer.x - pointer.downX);
+      if (!this.draggingVolume && dx > COMPACT_DRAG_SLOP && dx > Math.abs(pointer.y - pointer.downY)) this.draggingVolume = true;
+      if (this.draggingVolume) set(pointer);
+    };
+    const release = (pointer: Phaser.Input.Pointer): void => {
+      if (pressed !== pointer.id) return;
+      pressed = null;
+      if (this.draggingVolume) Sfx.play('click');
+      this.draggingVolume = false;
+    };
+    this.input.on('pointermove', move);
+    this.input.on('pointerup', release);
+    this.input.on('pointerupoutside', release);
   }
 
   /** Privacy: the sharing switch, then why (or whether) anything is sent beside "What is sent". */
@@ -736,7 +781,9 @@ export class SettingsScene extends Phaser.Scene {
           if (settings().sfxOn) Sfx.play('click');
         });
       case 'volume':
-        return this.volumeRow(frame);
+        return this.volumeRow(frame, 'sfx');
+      case 'musicVolume':
+        return this.volumeRow(frame, 'music');
       // M8: the switch follows the browser's state, so Escape or a swipe out
       // of full screen turns it off too (the listener in create()).
       case 'fullScreen':
@@ -1015,20 +1062,20 @@ export class SettingsScene extends Phaser.Scene {
     return this.rowParts(frame, label, built, caption);
   }
 
-  /** Master volume: "−", the drawn bar, "+", right-aligned to the control edge. */
-  private volumeRow(frame: SettingsColumnFrame): BuiltRow {
+  /** One bus's volume: "−", the drawn bar, "+", right-aligned to the control edge. */
+  private volumeRow(frame: SettingsColumnFrame, bus: SoundBus): BuiltRow {
     const minus = this.track(
-      themedButton(this, 0, 0, '−', { variant: 'ghost', size: 'sm', minWidth: 44, onTap: () => this.stepVolume(-STEP) }),
+      themedButton(this, 0, 0, '−', { variant: 'ghost', size: 'sm', minWidth: 44, onTap: () => this.stepVolume(bus, -STEP) }),
     );
     const plus = this.track(
-      themedButton(this, 0, 0, '+', { variant: 'ghost', size: 'sm', minWidth: 44, onTap: () => this.stepVolume(STEP) }),
+      themedButton(this, 0, 0, '+', { variant: 'ghost', size: 'sm', minWidth: 44, onTap: () => this.stepVolume(bus, STEP) }),
     );
     const xs = volumeStepperXs(VOLUME_BAR_WIDTH, minus.getMeasuredSize().visual.width, frame);
     minus.container.setX(xs.minusX);
     plus.container.setX(xs.plusX);
     const bar = this.add.graphics({ x: xs.barLeft });
-    this.volumeBar = bar;
-    return this.rowParts(frame, 'Master volume', [minus, plus], 'Volume is the master level; music follows it too.', [bar]);
+    this.volumeBars.push({ bus, bar });
+    return this.rowParts(frame, VOLUME_ROWS[bus], [minus, plus], undefined, [bar]);
   }
 
   /**
@@ -1217,37 +1264,36 @@ export class SettingsScene extends Phaser.Scene {
         ? theme.colors.danger
         : theme.colors.success;
   }
-  private stepVolume(delta: number): void {
-    Sfx.setVolume(Sfx.volume + delta);
+  private stepVolume(bus: SoundBus, delta: number): void {
+    Sfx.setVolume(bus, Sfx.volume(bus) + delta);
     this.refreshVolume();
+    // Always an effect, so it is heard at the effects level.
     Sfx.play('click');
   }
   private refreshVolume(): void {
-    if (this.compactVolume) {
-      const { bar, segW, segGap } = this.compactVolume;
-      const filled = Math.round(Sfx.volume * VOLUME_BAR.segments);
-      const h = 22;
+    for (const { bus, bar } of this.compactVolumes) {
+      const { segmentWidth, segmentGap, height } = COMPACT_VOLUME;
+      const filled = Math.round(Sfx.volume(bus) * VOLUME_BAR.segments);
       bar.clear();
       for (let i = 0; i < VOLUME_BAR.segments; i++) {
         bar.fillStyle(i < filled ? colorInt(theme.colors.body) : theme.graphics.panelStroke, i < filled ? 1 : theme.alpha.chrome)
-          .fillRoundedRect(i * (segW + segGap), -h / 2, segW, h, 4);
+          .fillRoundedRect(i * (segmentWidth + segmentGap), -height / 2, segmentWidth, height, 4);
       }
-      return;
     }
-    const bar = this.volumeBar;
-    if (!bar) return;
-    const filled = Math.round(Sfx.volume * VOLUME_BAR.segments);
-    const top = -VOLUME_BAR.height / 2;
-    bar.clear();
-    volumeSegmentXs().forEach((x, i) => {
-      if (i < filled) {
-        bar.fillStyle(colorInt(theme.colors.gold), 1)
-          .fillRoundedRect(x, top, VOLUME_BAR.segmentWidth, VOLUME_BAR.height, 3);
-      } else {
-        bar.lineStyle(1, colorInt(theme.colors.muted), 0.9)
-          .strokeRoundedRect(x + 0.5, top + 0.5, VOLUME_BAR.segmentWidth - 1, VOLUME_BAR.height - 1, 3);
-      }
-    });
+    for (const { bus, bar } of this.volumeBars) {
+      const filled = Math.round(Sfx.volume(bus) * VOLUME_BAR.segments);
+      const top = -VOLUME_BAR.height / 2;
+      bar.clear();
+      volumeSegmentXs().forEach((x, i) => {
+        if (i < filled) {
+          bar.fillStyle(colorInt(theme.colors.gold), 1)
+            .fillRoundedRect(x, top, VOLUME_BAR.segmentWidth, VOLUME_BAR.height, 3);
+        } else {
+          bar.lineStyle(1, colorInt(theme.colors.muted), 0.9)
+            .strokeRoundedRect(x + 0.5, top + 0.5, VOLUME_BAR.segmentWidth - 1, VOLUME_BAR.height - 1, 3);
+        }
+      });
+    }
   }
   private refreshToggles(): void {
     for (const { sw, on } of this.compactSwitches) sw.set(on());

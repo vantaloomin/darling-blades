@@ -275,7 +275,7 @@ export const DAILY_QUESTS: readonly DailyQuestDef[] = [
   {
     id: 'enemy-dies-3',
     title: 'Cut Down the Line',
-    description: 'Destroy 3 enemy creatures.',
+    description: 'Destroy 3 opposing creatures.',
     target: 3,
     rewardGold: ECONOMY.dailyQuestGold,
     count: (events, db) => countDeaths(events, db, AI),
@@ -315,7 +315,7 @@ export const DAILY_QUESTS: readonly DailyQuestDef[] = [
   {
     id: 'cast-rare-2',
     title: 'Rare Momentum',
-    description: 'Cast 2 SR-or-better cards.',
+    description: 'Cast 2 cards of SR rarity or higher.',
     target: 2,
     rewardGold: ECONOMY.dailyQuestGold,
     count: (events, db) => countSpellCasts(events, db, hasRarityAtLeast('sr', 'ssr', 'ur')),
@@ -485,6 +485,20 @@ export function dailyQuestStatuses(save: SaveData, today: string): DailyQuestSta
       description: def.description,
       complete: q.progress >= q.target,
     };
+  });
+}
+
+/** Today's quests that moved since `before` (quest id to progress), with where each one stood then. */
+export function dailyQuestsMovedSince(
+  save: SaveData,
+  before: ReadonlyMap<string, number>,
+  today: string,
+): (DailyQuestStatus & { before: number })[] {
+  return dailyQuestStatuses(save, today).flatMap((quest) => {
+    // A new day deals the quests afresh, so an earlier count can be the larger one.
+    const counted = before.get(quest.id) ?? 0;
+    const then = counted <= quest.progress ? counted : 0;
+    return quest.progress === then ? [] : [{ ...quest, before: then }];
   });
 }
 

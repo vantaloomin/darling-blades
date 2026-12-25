@@ -85,11 +85,11 @@ describe('limited deck validation and auto-build', () => {
     expect(validateLimitedDeck(TEST_DB, bigPool, legal).filter((i) => i.kind === 'error')).toHaveLength(0);
     expect(
       validateLimitedDeck(TEST_DB, bigPool, legal.slice(1)).some((i) =>
-        i.message.includes(`${LIMITED_DECK_SIZE - 1}/${LIMITED_DECK_SIZE}`)),
+        i.message.includes(`${LIMITED_DECK_SIZE - 1} of ${LIMITED_DECK_SIZE}`)),
     ).toBe(true);
     expect(
       validateLimitedDeck(TEST_DB, bigPool, [...legal, 'bear']).some((i) =>
-        i.message.includes(`${LIMITED_DECK_SIZE + 1}/${LIMITED_DECK_SIZE}`)),
+        i.message.includes(`${LIMITED_DECK_SIZE + 1} of ${LIMITED_DECK_SIZE}`)),
     ).toBe(true);
     expect(
       validateLimitedDeck(TEST_DB, bigPool, [...legal.slice(0, LIMITED_DECK_SIZE - 1), 'elf'])

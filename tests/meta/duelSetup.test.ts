@@ -101,7 +101,7 @@ describe('duel setup', () => {
     expect(firstDuelLaunchIssue(db, save, deck({ landReserve: [] }))).toContain('exactly 10 lands');
     expect(
       firstDuelLaunchIssue(db, save, deck({ cards: [...cards.slice(0, WARCHEST_DECK_SIZE - 1), basic] })),
-    ).toContain('hold no lands');
+    ).toContain('Lands go in your Warchest');
     expect(firstDuelLaunchIssue(db, save, deck())).toBeNull();
   });
 

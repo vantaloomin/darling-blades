@@ -5,11 +5,14 @@
  */
 
 import { activatedBlockers, reasonUncastable, type Action } from '../engine/actions';
+import { previewCombat } from '../engine/combat/damage';
 import { compelledAttackers } from '../engine/combat/legality';
 import type { GameEvent } from '../engine/events';
+import type { Game } from '../engine/Game';
 import type { ActivatedDef, CardDb, CardDef, GameState, PlayerId, TargetRef } from '../engine/types';
-import { activatedAbilitiesOf, def, markCostOf } from '../engine/types';
+import { activatedAbilitiesOf, def, markCostOf, opponentOf } from '../engine/types';
 import { BOOST_CHIP_LABEL, cueIn, tileChipLabel, type BoardCueState, type CueContext, type TileChipInput } from './boardCuePresentation';
+import { foreseeRank } from './duelCompact';
 import { manaActivatedEffectText } from './manaPumpPresentation';
 import { activatedText, rulesText } from './rulesText';
 import { sameTargetRef } from './targetSelection';
@@ -22,6 +25,8 @@ export function duelTilePresentation(input: TileChipInput & {
   context: CueContext; opponent: boolean; legal: boolean; picked: boolean;
   sacrifice: boolean; selectedAttacker: boolean; attacking: boolean; pendingBlocker: boolean;
   actionFlash: boolean;
+  /** An attacker the picked blocker can block (absent reads as false). */
+  blockable?: boolean;
 }): { state: BoardCueState | null; lifted: boolean; chip: ReturnType<typeof tileChipLabel> } {
   const targeting = input.context === 'targeting';
   const state: BoardCueState | null = input.sacrifice ? 'selectedSacrifice'
@@ -29,16 +34,34 @@ export function duelTilePresentation(input: TileChipInput & {
       : input.legal ? (input.opponent ? 'legalTargetOpponent' : 'legalTarget')
         : targeting ? (input.attacking ? 'attacking' : null)
           : input.selectedAttacker ? 'selectedAttacker'
-            : input.attacking ? 'attacking'
+            : input.attacking ? (input.blockable && input.context === 'assignBlock' ? 'blockableAttacker' : 'attacking')
               : input.assignedBlocker ? 'assignedBlocker'
                 : input.pendingBlocker ? 'pendingBlocker'
                   : input.canAttack ? 'eligibleAttacker'
-                    : input.actionFlash || input.link || input.dutyUsable || input.boostUsable ? 'actionReady' : null;
+                    : input.canBlock ? 'eligibleBlocker'
+                      : input.actionFlash || input.link || input.dutyUsable || input.boostUsable ? 'actionReady' : null;
   // Lift is orthogonal to the ring: picking a declared attacker cannot lower it.
   const lifted = Boolean((input.attacking && cueIn('attacking', input.context)?.lift) ||
     (input.selectedAttacker && cueIn('selectedAttacker', input.context)?.lift) ||
     (input.pendingBlocker && cueIn('pendingBlocker', input.context)?.lift));
   return { state, lifted, chip: targeting ? null : tileChipLabel(input) };
+}
+
+/**
+ * The target the first press of Space or Enter marks: one on the foe's side
+ * (the player, or a card of theirs) when the list holds one, else the first
+ * listed. A press never picks a target that was not marked before it.
+ */
+export function firstMarkedTarget(
+  targets: readonly TargetRef[],
+  controllerOf: (ref: TargetRef) => PlayerId | undefined,
+  you: PlayerId,
+): TargetRef | null {
+  const foes = targets.find((ref) => {
+    const controller = controllerOf(ref);
+    return controller !== undefined && controller !== you;
+  });
+  return foes ?? targets[0] ?? null;
 }
 
 /** Small, non-interactive center prompt used while a mandatory arrival target is chosen. */
@@ -217,7 +240,7 @@ export function dutyEffectText(card: CardDef, abilityIndex = 0): string {
 }
 
 /**
- * History line, in the Your/Enemy family of the other permanent lines. The
+ * History line, in the Your/Opponent's family of the other permanent lines. The
  * effect is quoted because it is card text: its "you" is the Duty's
  * controller, which for the foe's Duty is not the reader.
  */
@@ -226,7 +249,7 @@ export function dutyNarration(cardName: string, controller: DuelSide, effect = '
   const act = marksSpent > 0
     ? `removes ${marksSpent === 1 ? 'a mark' : `${marksSpent} marks`}`
     : 'performs its Duty';
-  const line = `${controller === 'you' ? 'Your' : 'Enemy'} ${cardName} ${act}`;
+  const line = `${controller === 'you' ? 'Your' : "Opponent's"} ${cardName} ${act}`;
   return effect ? `${line}: “${effect}”` : line;
 }
 
@@ -341,13 +364,29 @@ export const CARD_TRAVEL_MOTION = {
   drawToHand: { duration: 280, ease: 'Quad.easeOut', destinationPreviewAlpha: 0.42 },
   playToStation: { duration: 420, ease: 'Cubic.easeOut' },
   playerStationHold: 300,
-  opponentStationHold: 500,
   stationToBattlefield: { duration: 420, ease: 'Cubic.easeInOut' },
   arrivalFade: { duration: 120, ease: 'Quad.easeIn' },
   skimToGraveyard: { duration: 540, ease: 'Cubic.easeInOut' },
   severToPile: { duration: 540, ease: 'Cubic.easeInOut' },
   batch: { maxAnimatedCards: 3, staggerMs: 70 },
 } as const;
+
+/** The opponent's turn never leaves the screen still for longer than this unless the player asks (M14). */
+export const OPPONENT_STILL_MAX_MS = 1500;
+
+/** A card with no rules text stays up for `baseMs`, and each letter of rules text adds reading time. */
+const OPPONENT_CARD_HOLD = { baseMs: 500, msPerLetter: 20, maxMs: OPPONENT_STILL_MAX_MS - 100 } as const;
+
+/**
+ * How long a card the opponent plays stays up by itself. One that travels was
+ * already in sight on the way; one that appears in place (reduced or no
+ * motion) stays up that much longer.
+ */
+export function opponentCardHoldMs(rules: string, travels: boolean): number {
+  const { baseMs, msPerLetter, maxMs } = OPPONENT_CARD_HOLD;
+  const inPlace = travels ? 0 : CARD_TRAVEL_MOTION.playToStation.duration;
+  return Math.min(maxMs, baseMs + inPlace + rules.length * msPerLetter);
+}
 
 /** Hold-to-confirm progress stays inside the action that owns the choice. */
 export const SHARD_HOLD_BUTTON_PROGRESS = {
@@ -392,7 +431,7 @@ export function orderedGraveyardSlots(cardIds: readonly string[]): GraveyardSlot
 export interface LandDropGuardInput {
   /** A `playLand` action is legal for the human right now. */
   landDropAvailable: boolean;
-  /** This press ends the turn: a main2 pass, or the End Turn fast-forward. */
+  /** This press ends the turn: a main2 pass, or the End turn fast-forward. */
   turnEnds: boolean;
   /** `settings.confirmLandDrop`. */
   confirmEnabled: boolean;
@@ -492,7 +531,7 @@ export function sacrificeCastChoices(input: SacrificeCastInput): SacrificeCastCh
  * The attack declaration the smart button submits: your picks plus every
  * creature Rage compels (`compelledAttackers`, the engine's own list).
  * "Attacks each turn if able" is a requirement, so the engine rejects any
- * declaration that leaves one out; the empty "Skip Combat" declaration first
+ * declaration that leaves one out; the empty "Skip combat" declaration first
  * of all. Your picks keep their order; compelled creatures you did not pick
  * follow them.
  */
@@ -502,9 +541,25 @@ export function attackDeclaration(selected: Iterable<number>, compelled: readonl
   return declared;
 }
 
-/** Smart-button label at the attack declaration. Skip Combat only when nobody attacks. */
+/** Smart-button label at the attack declaration. Skip combat only when nobody attacks. */
 export function attackButtonLabel(declared: readonly number[]): string {
-  return declared.length > 0 ? `Attack (${declared.length})` : 'Skip Combat';
+  return declared.length > 0 ? `Attack (${declared.length})` : 'Skip combat';
+}
+
+/**
+ * The life the defender loses if these attack and nothing blocks. The attack is
+ * declared on a copy of the duel, so what triggers on it ("Whenever this
+ * attacks") counts, and the strikes are the engine's own preview.
+ */
+export function unblockedDamage(game: Game, db: CardDb, attackers: readonly number[]): number {
+  const trial = game.clone();
+  const attacker = trial.state.activePlayer;
+  const defender = opponentOf(attacker);
+  const before = trial.state.players[defender].life;
+  trial.submit(attacker, { type: 'declareAttackers', attackers: [...attackers] });
+  const after = trial.state;
+  const strikes = after.combat && after.winner === null ? previewCombat(after, db, []).lifeDelta[defender] : 0;
+  return Math.max(0, before - after.players[defender].life - strikes);
 }
 
 /**
@@ -587,8 +642,40 @@ function refusalReason(state: GameState, db: CardDb, player: PlayerId, action: A
 
 /** Armed smart-button label, in the terse family of "Confirm: no blocks". */
 export const LAND_DROP_CONFIRM_LABEL = 'Confirm: skip land';
-/** Toast for the End Turn path, which has no label of its own to change. */
-export const LAND_DROP_NOTICE = 'You still have a land drop this turn.';
+/** Toast for the End turn path, which has no label of its own to change. */
+export const LAND_DROP_NOTICE = 'You can still play a land this turn.';
+
+/** Smart-button label when the game stops for your answer. `stack` counts the spells waiting. */
+export function responseButtonLabel(stack: number): string {
+  if (stack === 0) return 'Pass';
+  return stack === 1 ? 'Let it resolve' : `Let all ${stack} resolve`;
+}
+
+/** A spell's place in the order the stack resolves, counted from the top. A lone spell needs none. */
+export function stackOrderLabel(fromTop: number, count: number): string {
+  if (count <= 1) return '';
+  return fromTop === 0 ? 'Resolves first' : foreseeRank(fromTop);
+}
+
+/** The two block prompts: pick one of your creatures, then its attacker. `verb` is `pressVerb()`. */
+export function blockPrompt(verb: string, blockerPicked: boolean): string {
+  return blockerPicked ? `Now ${verb.toLowerCase()} the attacker.` : `${verb} a creature to block with.`;
+}
+
+/** Auto-skip line for a main phase with nothing to play in it. */
+export function phaseSkippedNotice(step: 'main1' | 'main2'): string {
+  return `${step === 'main1' ? 'Morning' : 'Afternoon'} skipped: nothing to play`;
+}
+
+/** The keys a Duel answers to, for its menu. */
+export const DUEL_KEYS: readonly { readonly keys: string; readonly does: string }[] = [
+  { keys: 'Space or Enter', does: 'Press the main button, or pick the marked target' },
+  { keys: 'Space', does: "Keep the opponent's card open, while nothing is asked of you" },
+  { keys: 'Arrows', does: 'Mark a target or a choice' },
+  { keys: 'Backspace', does: 'Undo a target' },
+  { keys: 'Esc', does: 'Cancel, close or open this menu' },
+  { keys: 'Hold Z', does: 'Read the card you point at' },
+];
 
 /**
  * An armed Concede stands down after this long unanswered: the window
@@ -687,15 +774,15 @@ export function departedInBatch(batch: readonly GameEvent[], iid: number): { car
 
 function whose(side: DuelSide, leading: boolean): string {
   if (side === 'you') return leading ? 'Your' : 'your';
-  return leading ? 'Enemy' : 'enemy';
+  return leading ? "Opponent's" : "the opponent's";
 }
 
 /**
  * The history line for a 1.9 event (player copy for approval, except the
  * Overcharge line, APPROVED 2026-09-29), or null when the event is not one of
  * these or says nothing:
- * - `hunted`: "Your [Raptor] hunts enemy [Goblin]: deals 3, takes 1". Both
- *   numbers always print, so a 0-Attack exchange reads as one.
+ * - `hunted`: "Your [Raptor] hunts the opponent's [Goblin]: deals 3,
+ *   takes 1". Both numbers always print, so a 0-Attack exchange reads as one.
  * - `triggerFired` for a Provoked ability: "Your [Thornback] is provoked".
  *   Every other trigger stays silent here, as before.
  * - `manaActivated`: "Your [Vyra] uses its ability 3 times: “This gets +1/+0

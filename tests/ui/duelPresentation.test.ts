@@ -3,12 +3,13 @@ import type { Action } from '../../src/engine/actions';
 import type { GameEvent } from '../../src/engine/events';
 import { compelledAttackers, validateAttackers } from '../../src/engine/combat/legality';
 import { Game } from '../../src/engine/Game';
-import type { CardDb, CardDef, EffectOp } from '../../src/engine/types';
+import type { CardDb, CardDef, EffectOp, Permanent, TargetRef } from '../../src/engine/types';
 import {
   OPPONENT_RESERVE_CLEARANCE,
   TARGET_ARROW_HEAD_LENGTH,
   attackButtonLabel,
   duelTilePresentation,
+  firstMarkedTarget,
   attackDeclaration,
   forcedAttackNotice,
   hauntlinkActionLabel,
@@ -31,10 +32,15 @@ import {
   SACRIFICE_CHOOSER_CENTER_X,
   sacrificeCastChoices,
   type SacrificeCastInput,
+  opponentCardHoldMs,
+  OPPONENT_STILL_MAX_MS,
+  unblockedDamage,
   targetArrowShaftEnd,
   targetRingTone,
 } from '../../src/ui/duelPresentation';
 import { packRow } from '../../src/ui/rowPacking';
+import { rulesText } from '../../src/ui/rulesText';
+import { CARD_DB } from '../../src/data/catalog';
 import { makeTestState, TEST_DB } from '../helpers';
 
 describe('duel presentation rules', () => {
@@ -359,7 +365,7 @@ describe('Rage at the attack declaration', () => {
 
   it('never submits a declaration the engine refuses, with nothing picked or with picks', () => {
     // The old button sent exactly your picks: nothing picked meant the empty
-    // "Skip Combat" declaration, which Rage makes illegal.
+    // "Skip combat" declaration, which Rage makes illegal.
     expect(validateAttackers(board, db, 0, [])).not.toBeNull();
     for (const picked of [[], [8]]) {
       const declared = attackDeclaration(picked, compelled);
@@ -382,15 +388,66 @@ describe('Rage at the attack declaration', () => {
     expect(notice).not.toMatch(/attacker \d|\u2014/);
   });
 
-  it('is unchanged without Rage: your picks exactly, and Skip Combat when there are none', () => {
+  it('is unchanged without Rage: your picks exactly, and Skip combat when there are none', () => {
     expect(attackDeclaration([8, 3], [])).toEqual([8, 3]);
-    expect(attackButtonLabel(attackDeclaration([], []))).toBe('Skip Combat');
+    expect(attackButtonLabel(attackDeclaration([], []))).toBe('Skip combat');
     expect(toggleAttacker(new Set([8]), 8, []).selected.has(8)).toBe(false);
   });
 
   it('does not call an all-Rage forced attack a skipped combat', () => {
     expect(forcedAttackNotice(0)).toMatch(/skipped/i);
     for (const count of [1, 2]) expect(forcedAttackNotice(count)).not.toMatch(/skip/i);
+  });
+});
+
+describe('the damage an attack would deal', () => {
+  const db: CardDb = {
+    ...TEST_DB,
+    rallier: { ...TEST_DB.bear, id: 'rallier', abilities: [{ when: 'attacks', ops: [{ op: 'boost', p: 1, t: 0, scope: 'allYours' }] }] },
+    lightning: { ...TEST_DB.bear, id: 'lightning', abilities: [{ when: 'attacks', ops: [{ op: 'damage', n: 1, to: 'opponent' }] }] },
+  };
+  const attackWith = (cards: Partial<Permanent>[], fogThisTurn = false): Game => Game.restore({
+    ...makeTestState({ battlefield: [...cards.map((card, i) => ({ iid: i + 1, controller: 0 as const, ...card })), { iid: 9, cardId: 'bear', controller: 1 }] }),
+    step: 'combat',
+    awaiting: { player: 0, kind: 'declareAttackers' },
+    fogThisTurn,
+  }, db);
+
+  it('is what the engine takes from the opponent when nothing blocks', () => {
+    const game = attackWith([{ cardId: 'bear', plusOneCounters: 2 }, { cardId: 'ds_bear' }]);
+    // Marks count, and Twin Blades hits in both steps.
+    expect(unblockedDamage(game, db, [1])).toBe(4);
+    expect(unblockedDamage(game, db, [2])).toBe(4);
+    expect(unblockedDamage(game, db, [1, 2])).toBe(8);
+    expect(game.state.combat, 'the forecast leaves the duel alone').toBeNull();
+  });
+
+  it('counts what the attack itself sets off', () => {
+    const game = attackWith([{ cardId: 'rallier' }, { cardId: 'bear' }, { cardId: 'lightning' }]);
+    expect(unblockedDamage(game, db, [2])).toBe(2);
+    expect(unblockedDamage(game, db, [1, 2])).toBe(6);
+    expect(unblockedDamage(game, db, [2, 3])).toBe(5);
+  });
+
+  it('is 0 on a turn when combat damage is prevented', () => {
+    expect(unblockedDamage(attackWith([{ cardId: 'bear' }], true), db, [1])).toBe(0);
+  });
+});
+
+describe("how long the opponent's card stays up", () => {
+  const texts = Object.values(CARD_DB).map((card) => rulesText(card)).sort((a, b) => a.length - b.length);
+
+  it('is longer for more rules text and never leaves the board still past the limit', () => {
+    for (const travels of [true, false]) {
+      const holds = texts.map((text) => opponentCardHoldMs(text, travels));
+      expect(holds).toEqual([...holds].sort((a, b) => a - b));
+      expect(holds[0]).toBeLessThan(holds[holds.length - 1]);
+      expect(Math.max(...holds)).toBeLessThan(OPPONENT_STILL_MAX_MS);
+    }
+  });
+
+  it('gives a card that appears in place the time a travelling one is seen on its way', () => {
+    expect(opponentCardHoldMs('', false)).toBeGreaterThan(opponentCardHoldMs('', true));
   });
 });
 
@@ -476,6 +533,39 @@ describe('orthogonal live tile presentation', () => {
       .toMatchObject({ chip: 'Blocks', lifted: false });
     expect(duelTilePresentation({ ...base, context: 'declareBlockers', pendingBlocker: true }))
       .toMatchObject({ state: 'pendingBlocker', lifted: true });
+  });
+  it('offers your blockers, then points at the attackers the picked one can block', () => {
+    expect(duelTilePresentation({ ...base, context: 'declareBlockers', canBlock: true }))
+      .toMatchObject({ state: 'eligibleBlocker', chip: 'Block', lifted: false });
+    const attacker = { ...base, opponent: true, attacking: true };
+    // Until a blocker is picked no attacker is singled out.
+    expect(duelTilePresentation({ ...attacker, context: 'declareBlockers', blockable: true })).toMatchObject({ state: 'attacking' });
+    expect(duelTilePresentation({ ...attacker, context: 'assignBlock', blockable: true }))
+      .toMatchObject({ state: 'blockableAttacker', lifted: true, chip: null });
+    expect(duelTilePresentation({ ...attacker, context: 'assignBlock', blockable: false }))
+      .toMatchObject({ state: 'attacking', lifted: true });
+  });
+});
+
+describe('the first target Space or Enter marks', () => {
+  const YOU = 0 as const;
+  const FOE = 1 as const;
+  const mine = { kind: 'permanent', iid: 1 } as const;
+  const theirs = { kind: 'permanent', iid: 2 } as const;
+  const controllerOf = (ref: TargetRef) => ref.kind === 'player' ? ref.player
+    : ref.kind === 'permanent' && ref.iid !== 99 ? (ref.iid === 1 ? YOU : FOE) : undefined;
+
+  it("marks one on the foe's side wherever it is listed, and never leaves you marked ahead of them", () => {
+    expect(firstMarkedTarget([mine, theirs], controllerOf, YOU)).toEqual(theirs);
+    expect(firstMarkedTarget([{ kind: 'player', player: YOU }, { kind: 'player', player: FOE }], controllerOf, YOU))
+      .toEqual({ kind: 'player', player: FOE });
+    // A target nobody controls is not the foe's.
+    expect(firstMarkedTarget([{ kind: 'permanent', iid: 99 }, theirs], controllerOf, YOU)).toEqual(theirs);
+  });
+
+  it('falls back to the first listed, and to nothing when there is no target', () => {
+    expect(firstMarkedTarget([mine, { kind: 'player', player: YOU }], controllerOf, YOU)).toEqual(mine);
+    expect(firstMarkedTarget([], controllerOf, YOU)).toBeNull();
   });
 });
 

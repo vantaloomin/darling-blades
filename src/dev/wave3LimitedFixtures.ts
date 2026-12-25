@@ -92,6 +92,14 @@ function fullHistory(): LimitedHistoryEntry[] {
   }));
 }
 
+/** The Draft page before the first run is finished. */
+function firstDraftSave(): SaveData {
+  const save = hubSave(null, 1_420);
+  save.limited.history = [];
+  save.limited.bestDraftWins = 0;
+  return save;
+}
+
 function hubSave(run: LimitedRun | null, gold = 9_999_999): SaveData {
   const save = freshSave(0);
   save.tutorialDone = true;
@@ -162,8 +170,12 @@ const midDraft = (): SaveData => hubSave(draftAfter(3, false));
 /** Accessibility wave 3 probe scenes: Limited: the hub, the draft and the drafted-pool builder. */
 export const WAVE_3A_SCENES: readonly ProbeScene[] = [
   hub('no run', { save: hubSave(null) }),
+  hub('no run / first visit', { save: firstDraftSave() }),
   hub('no run / not enough gold', { save: hubSave(null, 0) }),
   hub('no run / weekly limit', { save: weeklyLimitSave() }),
+  hub('no run / premium', { save: firstDraftSave(), premium: true }),
+  hub('no run / premium / not enough gold', { save: hubSave(null, 0), premium: true }),
+  hub('no run / premium / weekly limit', { save: weeklyLimitSave(), premium: true }),
   hub('drafting', { save: hubSave(draftAfter(7, false)) }),
   hub('premium drafting / retire armed', { save: hubSave(draftAfter(20, true)), armRetire: true }),
   hub('free build / retire armed', { save: hubSave(buildRun(false)), armRetire: true }),

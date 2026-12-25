@@ -5,9 +5,11 @@ import { checkStateBased } from '../../src/engine/sba';
 import {
   combatForecastCopy,
   concedeConfirmLabel,
+  concededCopy,
   defeatReasonCopy,
   duelOutcome,
   practiceResultHeadline,
+  resultMatchupCopy,
   resultReasonCopy,
   rewardBreakdown,
   storyResultCopy,
@@ -53,6 +55,20 @@ describe('Duel player-facing copy', () => {
     expect(resultReasonCopy(true, 'life')).toBe('');
     expect(resultReasonCopy(true, 'deck')).toBe('Your opponent ran out of cards.');
     expect(resultReasonCopy(true, 'concede')).toBe('');
+  });
+
+  it.each([
+    ['a win', { won: true, drawn: false }, 'You beat Hestia on turn 9.', 'You won on turn 9.'],
+    ['a loss', { won: false, drawn: false }, 'Hestia beat you on turn 9.', 'You lost on turn 9.'],
+    ['a draw', { won: false, drawn: true }, 'You and Hestia drew on turn 9.', 'The match was drawn on turn 9.'],
+  ])('says who won %s and when, with a named rival and without one', (_name, outcome, named, unnamed) => {
+    expect(resultMatchupCopy(outcome, 'Hestia', 9)).toBe(named);
+    expect(resultMatchupCopy(outcome, null, 9)).toBe(unnamed);
+  });
+
+  it('leaves the turn out when you concede before the first one', () => {
+    expect(concededCopy(4)).toContain('turn 4');
+    expect(concededCopy(0)).not.toContain('turn');
   });
 
   it('names a mutual-lethal draw instead of telling the player only their life reached 0', () => {

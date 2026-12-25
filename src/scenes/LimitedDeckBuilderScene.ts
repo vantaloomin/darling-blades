@@ -18,7 +18,7 @@ import {
 import { isDualLand, LAND_RESERVE_SIZE, MAX_DUAL_LANDS } from '../meta/warchest';
 import { storedPremiumGrant } from '../meta/SaveManager';
 import { Services } from '../meta/services';
-import { bindTapButton, inflateHitArea, isTouchDevice } from '../platform/gestures';
+import { bindTapButton, inflateHitArea, isTouchDevice, pressVerb } from '../platform/gestures';
 import { IS_DEV } from '../platform/env';
 import type { SaveData } from '../meta/SaveManager';
 import { CardView } from '../ui/CardView';
@@ -46,7 +46,7 @@ import { drawPipBeadRow } from '../ui/pipBeadRow';
 import { applyBackdrop, sceneStage } from '../ui/SceneBackdrop';
 import { CARD_H, CARD_W } from '../ui/CardView';
 import { COMPACT } from '../ui/compactLayout';
-import { COMPACT_DRAG_SLOP, compactButton, compactDialog, compactHeader, compactSegments } from '../ui/compactWidgets';
+import { COMPACT_DRAG_SLOP, compactButton, compactDialog, compactHeader, compactSegments, type CompactButton } from '../ui/compactWidgets';
 import { curveLayout } from '../ui/deckBuilderCompact';
 import { deckPipCounts } from '../ui/deckStats';
 import { limitedBuilderLayout, limitedTileGrid, type LimitedBuilderLayout } from '../ui/limitedBuilderCompact';
@@ -59,6 +59,8 @@ import { ellipsizeText } from '../ui/textFit';
 import { colorInt, theme } from '../ui/theme';
 import { backButton, modalShell, pager, panel, registerSceneBackNavigation, themedButton, type ModalShell } from '../ui/themeWidgets';
 
+/** How long an armed Clear deck or Auto build waits for its second press, as Retire does. */
+const ARM_MS = 4000;
 /** Half the caption line's rendered height: the shape line's centre, below its top. */
 const SHAPE_LINE_HALF_HEIGHT = 8;
 /**
@@ -114,6 +116,8 @@ export class LimitedDeckBuilderScene extends Phaser.Scene {
   private compactTab: 'pool' | 'deck' = 'pool';
   private compactScroll = { pool: 0, deck: 0 };
   private compactScrollOffset: (() => number) | null = null;
+  /** The button waiting for its second press, and what puts it back. */
+  private armed: { button: CompactButton; disarm: () => void } | null = null;
   private get saveData(): SaveData {
     return this.fixtureSave ?? Services.save.data;
   }
@@ -136,6 +140,7 @@ export class LimitedDeckBuilderScene extends Phaser.Scene {
   private build(): void {
     this.cardInspect = null;
     this.leavePrompt = null;
+    this.armed = null;
     applyBackdrop(this, 'deckbuilder', {
       dim: theme.graphics.dim,
       dimAlpha: 0.6,
@@ -196,6 +201,7 @@ export class LimitedDeckBuilderScene extends Phaser.Scene {
     // Any open modal went with the frame; forget it so it can open again.
     this.cardInspect = null;
     this.leavePrompt = null;
+    this.armed?.disarm();
     applyBackdrop(this, 'deckbuilder', {
       dim: theme.graphics.dim,
       dimAlpha: 0.6,
@@ -218,7 +224,7 @@ export class LimitedDeckBuilderScene extends Phaser.Scene {
     // Part of every frame: a back control built once in build() was the first
     // thing the first redraw destroyed.
     backButton(this, 'Draft', () => this.leaveDraft());
-    sceneTitle(this, 'Limited Deck Builder');
+    sceneTitle(this, 'Draft deck builder');
     sceneSubtitle(
       this,
       `Exactly ${LIMITED_DECK_SIZE} spells, no lands · Warchest provided · pool ${run.pool.length} · record ${run.wins}-${run.losses}`,
@@ -481,7 +487,7 @@ export class LimitedDeckBuilderScene extends Phaser.Scene {
           this.persistAndRedraw(run);
         },
       }),
-      themedButton(this, 0, footerY, 'Clear Warchest', {
+      themedButton(this, 0, footerY, 'Remove dual lands', {
         variant: 'ghost',
         minWidth: 120,
         onTap: () => {
@@ -661,7 +667,7 @@ export class LimitedDeckBuilderScene extends Phaser.Scene {
     const layout = limitedBuilderLayout(stage.content);
     const type = theme.compactType;
     const header = compactHeader(this, layout.shell, {
-      title: 'Limited Deck Builder',
+      title: 'Draft deck builder',
       subtitle: `Exactly ${LIMITED_DECK_SIZE} spells, no lands · Warchest provided · pool ${run.pool.length} · record ${run.wins}-${run.losses}`,
       onBack: () => this.leaveDraft(),
     });
@@ -669,14 +675,17 @@ export class LimitedDeckBuilderScene extends Phaser.Scene {
     const titleRight = layout.clearDeck.x - COMPACT.gap;
     ellipsizeText(header.title, titleRight - header.title.x);
     if (header.subtitle) ellipsizeText(header.subtitle, titleRight - header.subtitle.x);
-    compactButton(this, layout.clearDeck, 'Clear deck', { fontSize: type.label, onTap: () => {
-      this.deck = [];
-      this.persistAndRedraw(run);
+    const clear = compactButton(this, layout.clearDeck, 'Clear deck', { fontSize: type.label, onTap: (pointer) => {
+      this.pressTwice(clear, 'Clear deck', 'again to clear', pointer, () => {
+        this.deck = [];
+        this.persistAndRedraw(run);
+      });
     } });
-    compactButton(this, layout.clearWarchest, 'Clear Warchest', { fontSize: type.label, onTap: () => {
+    clear.setEnabled(this.deck.length > 0);
+    compactButton(this, layout.removeDuals, 'Remove dual lands', { fontSize: type.label, onTap: () => {
       this.selectedDuals = [];
       this.persistAndRedraw(run);
-    } });
+    } }).setEnabled(this.selectedDuals.length > 0);
     compactSegments(this, layout.tabs, ['Pool', `Deck ${this.deck.length}/${LIMITED_DECK_SIZE}`], this.compactTab === 'pool' ? 0 : 1, (i) => {
       this.rememberCompactScroll();
       this.compactTab = i === 0 ? 'pool' : 'deck';
@@ -684,14 +693,48 @@ export class LimitedDeckBuilderScene extends Phaser.Scene {
     });
     this.drawCompactGrid(run, layout);
     this.drawCompactDetails(run, layout);
-    compactButton(this, layout.auto, 'Auto build', { onTap: () => {
-      this.deck = buildLimitedDeck(CARD_DB, run.pool);
-      this.selectedDuals = limitedDraftDuals(CARD_DB, run.pool).slice(0, MAX_DUAL_LANDS);
-      this.selectedId = this.deck[0] ?? null;
-      this.persistAndRedraw(run);
+    const auto = compactButton(this, layout.auto, 'Auto build', { onTap: (pointer) => {
+      this.pressTwice(auto, 'Auto build', 'again\nto replace', pointer, () => {
+        this.deck = buildLimitedDeck(CARD_DB, run.pool);
+        this.selectedDuals = limitedDraftDuals(CARD_DB, run.pool).slice(0, MAX_DUAL_LANDS);
+        this.selectedId = this.deck[0] ?? null;
+        this.persistAndRedraw(run);
+      });
     } });
+    auto.label.setAlign('center');
     const start = compactButton(this, layout.start, 'Start match', { variant: 'primary', onTap: () => this.startMatch(run) });
     start.setEnabled(!validateLimitedDeck(CARD_DB, run.pool, this.deck).some((issue) => issue.kind === 'error'));
+  }
+
+  /**
+   * Replacing or emptying a deck asks for a second press, as Retire does: the
+   * first one turns the button red and says what the next one does. An empty
+   * deck has nothing to lose, and the setting turns the question off.
+   */
+  private pressTwice(button: CompactButton, label: string, ask: string, pointer: Phaser.Input.Pointer, act: () => void): void {
+    const confirmed = this.armed?.button === button;
+    this.armed?.disarm();
+    if (confirmed || this.deck.length === 0 || !this.saveData.settings.confirmDestructive) {
+      act();
+      return;
+    }
+    // The question runs longer than the label it replaces, so it takes the smaller size.
+    const size = button.label.style.fontSize;
+    button.label.setFontSize(theme.compactType.label);
+    button.setLabel(`${pressVerb(pointer.wasTouch)} ${ask}`);
+    button.setVariant('danger');
+    const timer = this.time.delayedCall(ARM_MS, () => this.armed?.disarm());
+    this.armed = {
+      button,
+      disarm: () => {
+        timer.remove(false);
+        this.armed = null;
+        if (!button.container.active) return;
+        button.label.setFontSize(size);
+        button.setLabel(label);
+        button.setVariant('ghost');
+      },
+    };
   }
 
   private rememberCompactScroll(): void {
@@ -716,7 +759,7 @@ export class LimitedDeckBuilderScene extends Phaser.Scene {
     const area = layout.grid;
     this.compactScrollOffset = null;
     if (ids.length === 0) {
-      this.add.text(area.x + area.width / 2, area.y + area.height / 3, pool ? 'Your pool is empty.' : 'No cards in the deck yet: tap cards in the Pool to add them, or Auto build.', {
+      this.add.text(area.x + area.width / 2, area.y + area.height / 3, pool ? 'Your pool is empty.' : `Your deck is empty. ${pressVerb()} cards in the Pool to add them, or use Auto build.`, {
         fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.muted, align: 'center',
         wordWrap: { width: area.width * 0.8, useAdvancedWrap: true },
       }).setOrigin(0.5);

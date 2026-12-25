@@ -7,7 +7,8 @@
  * direction in the right slot. The main pane: the table's eight seats in a
  * row of round portraits with arrows between them, then the current pack as a
  * scrolling grid of art tiles. The command column: Your Picks (colours, the
- * mana curve, the drafted cards most recent first) over Pick selected. A
+ * mana curve, the drafted cards most recent first) and the card being read,
+ * over Pick selected. A
  * drafter's profile and a card's pick impact open as a sheet over the main
  * pane, the column still in view. One composition serves the phone and the
  * desktop: sizes are compact design px, times `k` (the content box over the
@@ -16,7 +17,7 @@
 
 import { COMPACT, compactShell, type CompactShell } from './compactLayout';
 import type { Rect } from './layout';
-import { limitedBuilderScale } from './limitedBuilderCompact';
+import { limitedBuilderScale, limitedTileGrid, type LimitedTileGrid } from './limitedBuilderCompact';
 
 export const LIMITED_DRAFT_COMPACT = {
   /** A seat's portrait (the mock's 36 px circle). */
@@ -24,6 +25,8 @@ export const LIMITED_DRAFT_COMPACT = {
   /** A pack tile's floor and shape (the mock's 72 x 102, six across). */
   tileMinW: 72,
   tileAspect: 102 / 72,
+  /** The shortest tile, when it brings the pack's last row onto the screen. */
+  tileAspectShort: 93 / 72,
   /** The drafted cards: six square thumbs a row, this far apart. */
   pickColumns: 6,
   pickGap: 6,
@@ -70,32 +73,49 @@ export function limitedDraftLayout(content: Rect, nameH: number, headingH: numbe
   return { shell, k, seats, seatXs, seatY: seats.y + seatD / 2, seatD, packHeading, grid, picks, foot, sheet };
 }
 
-export interface DraftPicksGrid {
-  /** Each thumb's rect, the last one the "+N" cell when `more` is above 0. */
-  cells: Rect[];
-  /** How many drafted cards draw as thumbs. */
-  shown: number;
-  /** The cards that do not fit, counted in the last cell. */
-  more: number;
+/**
+ * The pack's tiles. The whole pack shows at once where it can: a column more
+ * while the last row would be cut and the tiles stay at the phone's floor, then
+ * slightly shorter tiles. A phone's full pack fits neither way and scrolls.
+ */
+export function draftPackGrid(area: Rect, count: number, k: number): LimitedTileGrid {
+  const D = LIMITED_DRAFT_COMPACT;
+  const roomy = limitedTileGrid(area, count, k, { minW: D.tileMinW, aspect: D.tileAspect });
+  for (const aspect of [D.tileAspect, D.tileAspectShort]) {
+    for (let columns = roomy.columns; columns <= Math.max(count, roomy.columns); columns++) {
+      const grid = limitedTileGrid(area, count, k, { minW: D.tileMinW, aspect }, columns);
+      if (columns > roomy.columns && (grid.cells[0]?.width ?? 0) < D.tileMinW) break;
+      if (grid.contentH <= area.height) return grid;
+    }
+  }
+  return roomy;
+}
+
+/** The drafted cards: six square thumbs a row, scrolling once they outgrow `area`. */
+export function draftPicksGrid(area: Rect, count: number): LimitedTileGrid {
+  return limitedTileGrid(area, count, 1, { minW: Infinity, aspect: 1 }, LIMITED_DRAFT_COMPACT.pickColumns);
+}
+
+export interface DraftColumn {
+  /** The drafted cards, in whole rows. */
+  list: Rect;
+  /** Under the list, where the card being read is written; null when the column is too short to hold both. */
+  reader: Rect | null;
 }
 
 /**
- * The drafted cards in `area`: six square thumbs a row, as many rows as fit.
- * When they do not all fit, the last cell counts the rest ("+13").
+ * The column under the curve, shared by the drafted cards and the card being
+ * read. The list takes the rows it needs while the reader keeps `readerMin`;
+ * with room for fewer than two rows beside it, the list takes the lot and the
+ * reader has to cover it.
  */
-export function draftPicksGrid(area: Rect, count: number): DraftPicksGrid {
+export function draftColumn(area: Rect, count: number, readerMin: number): DraftColumn {
   const D = LIMITED_DRAFT_COMPACT;
-  const size = Math.floor((area.width - D.pickGap * (D.pickColumns - 1)) / D.pickColumns);
-  const rows = size > 0 ? Math.max(0, Math.floor((area.height + D.pickGap) / (size + D.pickGap))) : 0;
-  const capacity = rows * D.pickColumns;
-  const overflow = count > capacity;
-  const cellsUsed = overflow ? capacity : count;
-  const shown = overflow ? Math.max(0, capacity - 1) : count;
-  const cells = Array.from({ length: cellsUsed }, (_, i) => ({
-    x: area.x + (i % D.pickColumns) * (size + D.pickGap),
-    y: area.y + Math.floor(i / D.pickColumns) * (size + D.pickGap),
-    width: size,
-    height: size,
-  }));
-  return { cells, shown, more: overflow ? count - shown : 0 };
+  const pitch = (draftPicksGrid(area, 1).cells[0]?.height ?? 0) + D.pickGap;
+  const rowsIn = (height: number): number => Math.max(0, Math.floor((height + D.pickGap) / pitch));
+  const shared = rowsIn(area.height - readerMin - COMPACT.gap);
+  const rows = Math.min(Math.max(1, Math.ceil(count / D.pickColumns)), shared >= 2 ? shared : rowsIn(area.height));
+  const list = { ...area, height: Math.max(0, rows * pitch - D.pickGap) };
+  const top = list.y + list.height + COMPACT.gap;
+  return { list, reader: shared >= 2 ? { ...area, y: top, height: area.y + area.height - top } : null };
 }

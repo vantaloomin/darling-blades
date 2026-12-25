@@ -154,9 +154,9 @@ describe('the rhythm follows the text size', () => {
   });
 });
 
-// The Audio tab with and without its Screen section (M8: touch devices whose browser allows full screen).
+// The Audio tab with and without its Full screen row (M8: touch devices whose browser allows full screen).
 const TAB_CASES: readonly [string, SettingsTab, boolean][] = TABS.flatMap((tab): [string, SettingsTab, boolean][] =>
-  tab === 'audio' ? [[tab, tab, false], ['audio with Screen', tab, true]] : [[tab, tab, false]]);
+  tab === 'audio' ? [[tab, tab, false], ['audio with Full screen', tab, true]] : [[tab, tab, false]]);
 
 describe.each(TAB_CASES)('the %s tab', (_name, tab, fullScreen) => {
   for (const [shownName, shown] of SHOWN) {

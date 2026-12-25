@@ -34,6 +34,7 @@ import { storyAvatarById } from '../../data/story/opponents';
 import type { Avatar } from '../../data/opponents';
 import type { StoryAct, StoryBoonId, StoryCharacter } from '../../data/story/types';
 import { addCards, type AddResult } from '../Collection';
+import { recordWin } from '../firstWinPack';
 import { clampSeed, daySeed, localDateKey, rungSeed } from '../gauntletSeed';
 import type { SaveData } from '../SaveManager';
 import { WARCHEST_HAND_SIZE } from '../warchest';
@@ -633,8 +634,7 @@ export function applyStoryDuelResult(
   let gold = 0;
   let firstWinBonus = false;
   if (won) {
-    save.stats.wins++;
-    save.stats.byDifficulty[difficulty].w++;
+    recordWin(save, difficulty);
     if (save.stats.lastWinDay !== today) {
       save.stats.lastWinDay = today;
       gold = ECONOMY.firstWinOfDayBonus;

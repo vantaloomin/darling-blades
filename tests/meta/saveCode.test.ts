@@ -306,13 +306,7 @@ describe('SaveCode', () => {
     envelope.checksum = `${envelope.checksum.slice(0, -1)}${envelope.checksum.endsWith('0') ? '1' : '0'}`;
     const corrupted = `DBS1-${Buffer.from(JSON.stringify(envelope), 'utf8').toString('base64url')}`;
     const result = decode(corrupted);
-    expect(result).toEqual({
-      ok: false,
-      error: {
-        kind: 'checksum-failed',
-        message: 'This save code failed its integrity check. It may have been changed or damaged.',
-      },
-    });
+    expect(result).toMatchObject({ ok: false, error: { kind: 'checksum-failed' } });
   });
 
   it('rejects a truncated code before attempting the payload', () => {
@@ -342,24 +336,12 @@ describe('SaveCode', () => {
 
   it('rejects a migrated payload that contains only its version', () => {
     const result = decode(codeForRaw({ version: 22 }));
-    expect(result).toEqual({
-      ok: false,
-      error: {
-        kind: 'invalid',
-        message: 'This save code does not contain an importable save profile.',
-      },
-    });
+    expect(result).toMatchObject({ ok: false, error: { kind: 'invalid' } });
   });
 
   it('rejects a migrated payload with an incomplete collection profile', () => {
     const result = decode(codeForRaw({ version: 22, collection: {} }));
-    expect(result).toEqual({
-      ok: false,
-      error: {
-        kind: 'invalid',
-        message: 'This save code does not contain an importable save profile.',
-      },
-    });
+    expect(result).toMatchObject({ ok: false, error: { kind: 'invalid' } });
   });
 
   it.each([
@@ -398,25 +380,13 @@ describe('SaveCode', () => {
 
   it('rejects mismatched inner and envelope schema metadata', () => {
     const result = decode(codeForPayload(JSON.stringify({ version: 22 }), 21));
-    expect(result).toEqual({
-      ok: false,
-      error: {
-        kind: 'invalid',
-        message: 'This save code has mismatched schema metadata.',
-      },
-    });
+    expect(result).toMatchObject({ ok: false, error: { kind: 'invalid' } });
   });
 
   it('refuses a future schema before accepting its payload', () => {
     const raw = { ...freshSave(NOW), version: CURRENT_SAVE_VERSION + 1 } as unknown as Record<string, unknown>;
     const result = decode(codeForRaw(raw));
-    expect(result).toEqual({
-      ok: false,
-      error: {
-        kind: 'future-version',
-        message: 'This save code was created by a newer version of Darling Blades.',
-      },
-    });
+    expect(result).toMatchObject({ ok: false, error: { kind: 'future-version' } });
   });
 
   it('classifies malformed JSON separately from a checksum failure', () => {

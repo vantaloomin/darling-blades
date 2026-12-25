@@ -3,13 +3,16 @@
  * M-Practice; docs/plan-mobile-overhaul.md, mobile wave 2).
  *
  * Left: the picked rival, large, with her name and title under her. Centre:
- * every rival in a grid that scrolls vertically (summit first). The command
+ * every rival in a grid that scrolls vertically (easiest first). The command
  * column: her blurb, the difficulty segments, and "Face <rival>" at the foot.
  * On a phone the difficulty is chosen first and the primary launches, so a
  * mis-tap on a small button never starts a duel. Coordinates are compact
  * design px inside the content box.
  */
 
+import type { Avatar } from '../data/opponents';
+import type { PracticeLevel } from '../meta/duelSetup';
+import type { ReplayLog } from '../meta/Replay';
 import { COMPACT, compactShell, type CompactShell } from './compactLayout';
 import type { Rect } from './layout';
 
@@ -171,4 +174,44 @@ export function practiceGridHeight(count: number, columns: number, tileH: number
  */
 export function rivalShortName(name: string): string {
   return name.split(',')[0].trim();
+}
+
+/** The rivals in the order the picker lists them: the easiest deck first. */
+export function practiceRoster<T extends Pick<Avatar, 'tier'>>(rivals: readonly T[]): T[] {
+  return [...rivals].sort((a, b) => a.tier - b.tier);
+}
+
+/** The rival and level the picker opens on. */
+export interface PracticePick {
+  rivalId: string;
+  difficulty: PracticeLevel;
+}
+
+/**
+ * Where the picker opens when neither the caller nor this session's last pick
+ * says: the last Practice duel's rival and level, once the kept replays hold a
+ * Practice win. Otherwise the roster's easiest rival, on the hardest of the
+ * Gauntlet's three levels the player has beaten in any mode (Easy for a new
+ * player), so a first duel is not the last rival at Medium.
+ */
+export function practiceStartPick(
+  replays: readonly { context: Pick<ReplayLog['context'], 'mode' | 'opponentId' | 'difficulty'>; result: ReplayLog['result'] }[],
+  roster: readonly Pick<Avatar, 'id' | 'tier'>[],
+  record: Readonly<Record<'easy' | 'medium' | 'hard', { w: number }>>,
+): PracticePick {
+  const practice = replays.filter((r) => r.context.mode === 'practice' && roster.some((av) => av.id === r.context.opponentId));
+  const last = practice[0]?.context;
+  if (last?.opponentId && practice.some((r) => r.result === 'win')) return { rivalId: last.opponentId, difficulty: last.difficulty };
+  const easiest = roster.reduce((low, av) => (av.tier < low.tier ? av : low), roster[0]);
+  const beaten = (['hard', 'medium'] as const).find((level) => record[level].w > 0);
+  return { rivalId: easiest?.id ?? '', difficulty: beaten ?? 'easy' };
+}
+
+/**
+ * How strong a rival's deck is, one to three stars, from the tier band she was
+ * built for. Not a rung number: the Gauntlet deals its rungs in a new order
+ * every day, so a fixed number here would disagree with it.
+ */
+export function rivalStars(av: Pick<Avatar, 'difficulty'>): string {
+  return '★'.repeat({ easy: 1, medium: 2, hard: 3 }[av.difficulty]);
 }

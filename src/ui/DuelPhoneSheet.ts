@@ -168,24 +168,21 @@ function drawTiles(scene: Phaser.Scene, c: Phaser.GameObjects.Container, body: R
     }
     list.add(compactScrim(scene, art, 0.5));
     // Cost at the top left, generic first; the type's glyph at the top right.
+    // A land shows the mana it makes there instead (W-Reserves): a dual's two colours side by side.
     const pip = Math.round(type.label * 1.3);
     const costs = tile.costs !== false;
     let px = art.x + 3;
-    for (const spec of costs && tile.card.cost ? pipsFor(tile.card.cost) : []) {
-      const key = spec.number !== undefined ? ensureNumeralPip(scene, spec.number) : spec.texture;
+    const pips = [
+      ...(costs && tile.card.cost ? pipsFor(tile.card.cost).map((spec) => spec.number !== undefined ? ensureNumeralPip(scene, spec.number) : spec.texture) : []),
+      ...(tile.card.types.includes('land') ? (tile.card.manaAbility ?? []).map((color) => `pip-${color}`) : []),
+    ];
+    for (const key of pips) {
       if (!scene.textures.exists(key) || px + pip > art.x + art.width - pip - 4) break;
       list.add(scene.add.image(px + pip / 2, art.y + 3 + pip / 2, key).setDisplaySize(pip, pip));
       px += pip + 1;
     }
-    // A land shows the mana it makes there instead (W-Reserves): a dual's two colours side by side.
-    if (tile.card.types.includes('land')) {
-      for (const color of tile.card.manaAbility ?? []) {
-        const key = `pip-${color}`;
-        if (!scene.textures.exists(key) || px + pip > art.x + art.width - pip - 4) break;
-        list.add(scene.add.image(px + pip / 2, art.y + 3 + pip / 2, key).setDisplaySize(pip, pip));
-        px += pip + 1;
-      }
-    }
+    // What the corners hold: the name, the check and a badge that is too wide keep under it.
+    let topRow = px > art.x + 3 ? art.y + 3 + pip : art.y;
     const glyph = !costs ? null : tile.card.types.includes('charm') ? 'bolt' : tile.card.types.includes('ritual') ? 'scroll' : null;
     if (glyph) {
       const gx = art.x + art.width - 3 - pip / 2;
@@ -193,11 +190,23 @@ function drawTiles(scene: Phaser.Scene, c: Phaser.GameObjects.Container, body: R
       list.add(scene.add.graphics().fillStyle(theme.graphics.panelFill, 0.9).fillCircle(gx, gy, pip / 2 + 1)
         .lineStyle(1, colorInt(theme.colors.gold), 0.9).strokeCircle(gx, gy, pip / 2 + 1));
       list.add(scene.add.image(gx, gy, bakeUiIcon(scene, glyph)).setDisplaySize(pip * 0.7, pip * 0.7).setTint(colorInt(theme.colors.gold)));
+      topRow = art.y + 3 + pip;
     }
-    const name = tileName(scene, art, tile.card.name);
+    if (tile.badge) {
+      const badge = cornerBadge(scene, art.x + art.width - 3, art.y + 3, tile.badge);
+      if (badge.x - badge.width / 2 < px) badge.setY(topRow + 2 + badge.height / 2);
+      topRow = badge.y + badge.height / 2;
+      list.add(badge);
+    }
+    // The picked tile leaves a line's room for its check.
+    const name = tileName(scene, art, tile.card.name, topRow + (tile.selected ? 14 : 0));
     list.add(name);
-    if (tile.chip) list.add(actionChip(scene, art.x + 5, name.y - name.height - 4, tile.chip.label, tile.chip.live, art.width - 10));
-    if (tile.badge) list.add(cornerBadge(scene, art.x + art.width - 3, art.y + 3, tile.badge));
+    let nameTop = name.y - name.height;
+    if (tile.chip) {
+      const chip = actionChip(scene, art.x + 5, nameTop - 4, tile.chip.label, tile.chip.live, art.width - 10);
+      nameTop = chip.y - chip.height / 2;
+      list.add(chip);
+    }
     if (picked) {
       list.add(scene.add.graphics().fillStyle(theme.graphics.dim, 0.62).fillRect(art.x, art.y, art.width, art.height));
       list.add(pill(scene, cell.x + cell.width / 2, cell.y + cell.height * 0.42, tile.pill!, cell.width - 8));
@@ -207,9 +216,10 @@ function drawTiles(scene: Phaser.Scene, c: Phaser.GameObjects.Container, body: R
     list.add(scene.add.graphics().lineStyle(selected ? 3.5 : 2.5, stroke, picked ? 0.7 : 1)
       .strokeRoundedRect(cell.x + 1, cell.y + 1, cell.width - 2, cell.height - 2, r));
     if (selected) {
-      const d = Math.round(Math.min(type.label * 1.9, art.width * 0.3));
+      // Between the corners and the name, so it covers neither the cost nor the badge.
+      const d = Math.round(Math.min(type.label * 1.9, art.width * 0.3, Math.max(12, nameTop - topRow)));
       const cx = art.x + 4 + d / 2;
-      const cy = art.y + 4 + d / 2;
+      const cy = Math.min(topRow + 4 + d / 2, (topRow + nameTop) / 2);
       list.add(scene.add.graphics().fillStyle(colorInt(theme.colors.gold), 1).fillCircle(cx, cy, d / 2));
       list.add(scene.add.image(cx, cy, bakeUiIcon(scene, 'check')).setDisplaySize(d * 0.6, d * 0.6).setTint(colorInt(theme.colors.onGold)));
     }
@@ -357,9 +367,10 @@ function drawMandate(scene: Phaser.Scene, c: Phaser.GameObjects.Container, body:
 
 /**
  * A tile's name over the scrim, broken only between words: the type steps
- * down until the longest word fits, and a third line is cut to two.
+ * down until the longest word fits, and a third line is cut to two. When two
+ * lines would rise over `top` (a corner badge on a small tile) it takes one.
  */
-export function tileName(scene: Phaser.Scene, art: Rect, text: string): Phaser.GameObjects.Text {
+export function tileName(scene: Phaser.Scene, art: Rect, text: string, top = -Infinity): Phaser.GameObjects.Text {
   const base = theme.compactType.label;
   const room = art.width - 8;
   const name = scene.add.text(art.x + 5, art.y + art.height - 4, text, {
@@ -380,6 +391,10 @@ export function tileName(scene: Phaser.Scene, art: Rect, text: string): Phaser.G
       ellipsizeLast(name, room);
     }
   }
+  if (name.y - name.height < top) {
+    name.setWordWrapWidth(null).setText(text);
+    ellipsizeText(name, room);
+  }
   return name;
 }
 
@@ -399,7 +414,7 @@ function actionChip(scene: Phaser.Scene, x: number, bottom: number, text: string
     plate.fillStyle(theme.graphics.panelFill, 0.9).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2)
       .lineStyle(1.5, colorInt(theme.colors.muted), 0.8).strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
   }
-  return scene.add.container(x + w / 2, bottom - h / 2, [plate, label]);
+  return scene.add.container(x + w / 2, bottom - h / 2, [plate, label]).setSize(w, h);
 }
 
 /** The corner chip: a graveyard's "Top", a Warchest stack's "x2". */
@@ -412,7 +427,7 @@ function cornerBadge(scene: Phaser.Scene, right: number, top: number, text: stri
   const plate = scene.add.graphics()
     .fillStyle(theme.graphics.panelFill, 0.92).fillRoundedRect(-w / 2, -h / 2, w, h, 6)
     .lineStyle(1.5, colorInt(theme.colors.gold), 0.9).strokeRoundedRect(-w / 2, -h / 2, w, h, 6);
-  return scene.add.container(right - w / 2, top + h / 2, [plate, label]);
+  return scene.add.container(right - w / 2, top + h / 2, [plate, label]).setSize(w, h);
 }
 
 function ellipsizeLast(text: Phaser.GameObjects.Text, room: number): void {

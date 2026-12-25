@@ -16,9 +16,9 @@ import {
 } from '../../src/ui/limitedDraftPresentation';
 
 /**
- * The Premium draft inspector says whether the copy on offer melts to gold.
+ * The Premium draft inspector says whether the copy on offer is sold for gold.
  * The grant at the draft's end follows the collection's add rule: a PLAIN copy
- * past four plain copies melts, a special print is always kept. So the line
+ * past four plain copies is sold, a special print is always kept. So the line
  * must count plain copies only, owned plus already drafted.
  */
 const CARD = 'test-card';
@@ -38,14 +38,14 @@ describe('premiumOwnershipLine', () => {
     const save = saveOwning({ [variantKey(FOIL)]: 4 });
     const line = premiumOwnershipLine(save, CARD, PLAIN_VARIANT, NO_PICKS);
     expect(line).toContain('0/4 plain');
-    expect(line).not.toMatch(/melt/);
+    expect(line).not.toMatch(/sold/);
   });
 
-  it('says a plain copy melts once four plain copies are owned', () => {
+  it('says a plain copy is sold once four plain copies are owned', () => {
     const save = saveOwning({ [PLAIN]: 4, [variantKey(FOIL)]: 2 });
-    expect(premiumOwnershipLine(save, CARD, PLAIN_VARIANT, NO_PICKS)).toMatch(/This plain copy melts to gold/);
+    expect(premiumOwnershipLine(save, CARD, PLAIN_VARIANT, NO_PICKS)).toMatch(/This plain copy is sold/);
     // No variant on offer is a plain print.
-    expect(premiumOwnershipLine(save, CARD, undefined, NO_PICKS)).toMatch(/This plain copy melts to gold/);
+    expect(premiumOwnershipLine(save, CARD, undefined, NO_PICKS)).toMatch(/This plain copy is sold/);
   });
 
   it('counts plain copies already drafted this run, which join the collection first', () => {
@@ -53,27 +53,27 @@ describe('premiumOwnershipLine', () => {
     const drafted = { picks: ['other', CARD], pickVariants: [PLAIN_VARIANT, PLAIN_VARIANT] };
     const line = premiumOwnershipLine(save, CARD, PLAIN_VARIANT, drafted);
     expect(line).toContain('3/4 plain, 1 more drafted');
-    expect(line).toMatch(/This plain copy melts to gold/);
+    expect(line).toMatch(/This plain copy is sold/);
   });
 
-  it('never says a special print melts', () => {
+  it('never says a special print is sold', () => {
     const save = saveOwning({ [PLAIN]: 4 });
     const line = premiumOwnershipLine(save, CARD, FOIL, NO_PICKS);
-    expect(line).not.toMatch(/This plain copy melts/);
-    expect(line).toMatch(/Special prints never melt/);
+    expect(line).not.toMatch(/This plain copy is sold/);
+    expect(line).toMatch(/Special prints are never sold/);
   });
 
   it('warns one copy ahead and stays quiet before that', () => {
     expect(premiumOwnershipLine(saveOwning({ [PLAIN]: 3 }), CARD, PLAIN_VARIANT, NO_PICKS)).toMatch(
-      /past 4 melt to gold/,
+      /past 4 are sold/,
     );
-    expect(premiumOwnershipLine(saveOwning({ [PLAIN]: 2 }), CARD, PLAIN_VARIANT, NO_PICKS)).not.toMatch(/melt/);
+    expect(premiumOwnershipLine(saveOwning({ [PLAIN]: 2 }), CARD, PLAIN_VARIANT, NO_PICKS)).not.toMatch(/sold/);
   });
 
   it('reads copies from before variant tracking as plain', () => {
     const save = freshSave(0);
     save.collection = { [CARD]: 4 };
-    expect(premiumOwnershipLine(save, CARD, PLAIN_VARIANT, NO_PICKS)).toMatch(/This plain copy melts to gold/);
+    expect(premiumOwnershipLine(save, CARD, PLAIN_VARIANT, NO_PICKS)).toMatch(/This plain copy is sold/);
   });
 
   it('keeps the line free of em-dashes', () => {

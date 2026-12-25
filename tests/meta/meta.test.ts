@@ -84,6 +84,17 @@ describe('SaveManager', () => {
     });
   });
 
+  it('knows a first launch from a returning or damaged save', () => {
+    const storage = fakeStorage();
+    const first = new SaveManager(storage);
+    expect(first.firstLaunch).toBe(true);
+    first.flush();
+    expect(new SaveManager(storage).firstLaunch).toBe(false);
+    const damaged = fakeStorage();
+    damaged.raw.set('darlingblades.save.v1', '{not json');
+    expect(new SaveManager(damaged).firstLaunch).toBe(false);
+  });
+
   it('recovers from corrupt data, keeping a copy of the unreadable blob', () => {
     const storage = fakeStorage();
     storage.raw.set('darlingblades.save.v1', '{not json');
@@ -744,6 +755,7 @@ describe('save migration old blobs ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã�
       textScale: 1, // v36 default
       highContrast: false, // v36 default
       soundStyle: 'classic', // v38 default
+      musicVolume: 0.5, // v40: where the shared level was
     });
     expect('animSpeed' in m.data.settings).toBe(false);
   });
@@ -837,6 +849,7 @@ describe('save migration old blobs ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã�
       textScale: 1, // v36 default
       highContrast: false, // v36 default
       soundStyle: 'classic', // v38 default
+      musicVolume: 0.6, // v40: where the shared level was
     });
     expect('animSpeed' in m.data.settings).toBe(false);
     expect(m.data.gauntlet.bestRung).toBe(2);

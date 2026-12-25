@@ -20,6 +20,7 @@ import { checkpointAchievements } from '../meta/achievementCheckpoint';
 import { CARD_BACKS, cardBackTextureKey, resolveDeckCardBackId } from '../meta/cosmetics';
 import { isPlainVariant, TIER_LABEL, TIER_RANK, type CardVariant } from '../meta/variants';
 import { animTimeScale } from '../platform/animPolicy';
+import { pressVerb } from '../platform/gestures';
 import { currentSceneZoom } from '../platform/renderScale';
 import { CARD_H, CARD_W, CardView, type CardFxLevel } from '../ui/CardView';
 import { fxPolicy } from '../ui/fx/FXSupport';
@@ -64,7 +65,7 @@ import { gateOnArt } from '../ui/artGate';
 import { applyBackdrop, sceneStage } from '../ui/SceneBackdrop';
 import { addLoop, cameraFlash, cameraShake, cameraZoomIn, pulseCueAlpha } from '../ui/motion';
 import { COMPACT } from '../ui/compactLayout';
-import { COMPACT_DRAG_SLOP, compactButton, compactIconButton, type CompactButton } from '../ui/compactWidgets';
+import { COMPACT_DRAG_SLOP, compactButton, compactGoldPill, compactIconButton, type CompactButton } from '../ui/compactWidgets';
 import { bindMenuScroll } from '../ui/menuScroll';
 import { ellipsizeText } from '../ui/textFit';
 import type { Rect } from '../ui/layout';
@@ -366,8 +367,6 @@ export class PackOpeningScene extends Phaser.Scene {
     }
     Music.setMood('shop'); // continuous with the shop — no-op when arriving from it
 
-    this.toasts = new Toast(this, { held: true, isBlocked: () => this.inspectShell !== null });
-
     // Design-space constants, NOT this.scale (= game size = 1280k×720k under
     // render scale; the camera shows the 1280×720 design window — see
     // src/platform/renderScale.ts). Identical at k=1.
@@ -385,6 +384,8 @@ export class PackOpeningScene extends Phaser.Scene {
         bg.fillRect(0, 0, width, height);
       },
     });
+    // After the backdrop, which sets the stage its rail hangs from.
+    this.toasts = new Toast(this, { held: true, isBlocked: () => this.inspectShell !== null });
     if (sceneStage(this).compact) {
       registerSceneBackNavigation(this, () => this.returnToShop());
       if ('batch' in data) {
@@ -1131,7 +1132,7 @@ export class PackOpeningScene extends Phaser.Scene {
     burst.setDepth(60);
     burst.explode(Math.max(1, Math.round(esc.particles * fxPolicy(this).particleScale)), 0, 0);
     const hint = this.add
-      .text(width / 2, compact ? spot.hintY : this.spotlightHintY(esc.zoom), 'tap to continue', {
+      .text(width / 2, compact ? spot.hintY : this.spotlightHintY(esc.zoom), `${pressVerb()} to continue`, {
         fontFamily: theme.fonts.ui,
         fontSize: `${compact ? theme.compactType.label : theme.type.label}px`,
         color: theme.colors.muted,
@@ -1990,7 +1991,7 @@ export class PackOpeningScene extends Phaser.Scene {
     addLoop(this, { targets: pack, y: pack.y - 8 * frame.k, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     if (fxPolicy(this).shine && pack.preFX) pack.preFX.addShine(0.6, 0.4, 4);
     const prompt = this.add
-      .text(pack.x, tear.promptY, 'Tap to tear it open', {
+      .text(pack.x, tear.promptY, `${pressVerb()} to open the pack`, {
         fontFamily: theme.fonts.display,
         fontSize: `${Math.round(theme.compactType.h2 * frame.k)}px`,
         color: theme.colors.body,
@@ -2093,7 +2094,7 @@ export class PackOpeningScene extends Phaser.Scene {
    * A multi-pack open's summary, compact (S-Pack-Batch): "Opened 10 packs"
    * beside the back chevron, every Super Rare and up best first in a
    * scrolling grid of tiles (tier, New star), the batch's stats down the
-   * column, and Menu beside the re-buy in its foot.
+   * column under the gold left, and Shop beside the re-buy in its foot.
    */
   private drawCompactBatch(batch: PackResult[]): void {
     const ui = this.compactUi!;
@@ -2183,13 +2184,8 @@ export class PackOpeningScene extends Phaser.Scene {
         .lineBetween(st.x, y + rowH - 0.5, st.x + st.width, y + rowH - 0.5);
     });
 
-    const foot = layout.foot;
-    const menuW = Math.round(foot.width * 0.34);
-    const menu = compactButton(this, { ...foot, width: menuW }, 'Menu', { onTap: () => this.scene.start('MainMenu') });
     const rebuy = this.batchRebuy(batch.length);
-    const open = this.priceButton({ ...foot, x: foot.x + menuW + COMPACT.gap, width: foot.width - menuW - COMPACT.gap }, rebuy.label, rebuy.price, rebuy.onOpen);
-    open.setEnabled(rebuy.enabled);
-    ui.foot.push(menu, open);
+    this.finishCompactFoot(layout.column, layout.foot, rebuy.label, rebuy.price, rebuy.onOpen);
     ui.done = true;
     this.markFixtureReady();
   }
@@ -2242,14 +2238,22 @@ export class PackOpeningScene extends Phaser.Scene {
       }
       const variant: CardVariant = { frame: card.frame, holo: card.holo, fullArt: card.fullArt };
       if (!isPlainVariant(variant)) {
-        this.add.text(cell.x + cell.width / 2, y, this.variantLabel(variant), {
+        const size = theme.compactType.label;
+        const finish = this.add.text(cell.x + cell.width / 2, y, this.variantLabel(variant), {
           fontFamily: theme.fonts.ui,
-          fontSize: `${theme.compactType.label}px`,
+          fontSize: `${size}px`,
           fontStyle: theme.weight.w600,
           color: theme.colors.heading,
           align: 'center',
           wordWrap: { width: room, useAdvancedWrap: true },
         }).setOrigin(0.5, 0);
+        // At the largest text a long finish steps down, then loses its last line (the inspect has it in full),
+        // rather than run into the next row's tabs or the foot.
+        const below = ui.specials.filter((other) => other.cell.y > cell.y).map((other) => other.cell.y - ui.tabH);
+        const bottom = Math.min(ui.frame.foot.y, ...below) - 4;
+        for (let fit = size; y + finish.height > bottom && fit > size * 0.75;) finish.setFontSize(--fit);
+        const lines = finish.getWrappedText().length;
+        if (y + finish.height > bottom && lines > 1) finish.setMaxLines(lines - 1);
       }
     }
     if (tile.getData('packInspectBound')) return;
@@ -2293,7 +2297,7 @@ export class PackOpeningScene extends Phaser.Scene {
   /**
    * Beat 5, compact. A special flips in its slot; the best card in the pack
    * first takes the spotlight (S-Pack-Spotlight): the full card centred over
-   * a dim, its tier and finish beside it, "tap to skip" under it.
+   * a dim, its tier and finish beside it, "Tap to skip" under it.
    */
   private revealCompactSpecial(entry: CompactSpecial, escalate: boolean, fast = false): void {
     if (entry.done) return;
@@ -2393,7 +2397,7 @@ export class PackOpeningScene extends Phaser.Scene {
             parts.push(finish);
           }
           const hint = this.add
-            .text(spot.card.x + spot.card.width / 2, spot.hintY, 'tap to skip', {
+            .text(spot.card.x + spot.card.width / 2, spot.hintY, `${pressVerb()} to skip`, {
               fontFamily: theme.fonts.ui,
               fontSize: `${theme.compactType.label}px`,
               color: theme.colors.muted,
@@ -2456,7 +2460,7 @@ export class PackOpeningScene extends Phaser.Scene {
     });
   }
 
-  /** Every special face up: Skip gives way to Menu and Open another (S-Pack-Results). */
+  /** Every special face up: Skip gives way to Shop and Open another (S-Pack-Results). */
   private checkCompactRevealed(): void {
     const ui = this.compactUi!;
     if (!ui.specials.every((s) => s.done)) return;
@@ -2466,12 +2470,8 @@ export class PackOpeningScene extends Phaser.Scene {
     ui.done = true;
     for (const button of ui.foot) button.container.destroy();
     ui.foot = [];
-    const { foot } = ui.frame;
     const price = packPriceForSku(this.sku);
-    const menuW = Math.round(foot.width * 0.34);
-    const menu = compactButton(this, { ...foot, width: menuW }, 'Menu', { onTap: () => this.scene.start('MainMenu') });
-    const openRect = { ...foot, x: foot.x + menuW + COMPACT.gap, width: foot.width - menuW - COMPACT.gap };
-    const open = this.priceButton(openRect, 'Open another', price, () => {
+    this.finishCompactFoot(ui.frame.column, ui.frame.foot, 'Open another', price, () => {
       if (this.fixture) return;
       const save = Services.save.data;
       if (this.buying || !spendGold(save, price)) return;
@@ -2482,31 +2482,58 @@ export class PackOpeningScene extends Phaser.Scene {
       this.tweens.timeScale = 1;
       this.scene.restart({ ...result, sku: this.sku, shopBoosterIndex: this.shopBoosterIndex });
     });
-    // Short of the price: disabled with the price still readable.
-    open.setEnabled(this.saveData.gold >= price);
-    ui.foot.push(menu, open);
   }
 
-  /** The gold action (S-Pack-Results): its label over the price, the coin before the amount. */
+  /**
+   * An opened pack's way on: the gold left at the column's top, and in its
+   * foot the way back (the Shop, where the player bought it) beside the re-buy.
+   */
+  private finishCompactFoot(column: Rect, foot: Rect, label: string, price: number, onOpen: () => void): void {
+    compactGoldPill(this, column.x + column.width, column.y + COMPACT.topBarH / 2, PACK_COMPACT.purseH, this.saveData.gold);
+    const backW = Math.round(foot.width * 0.28);
+    const fromShop = this.shopBoosterIndex !== undefined;
+    const back = compactButton(this, { ...foot, width: backW }, fromShop ? 'Shop' : 'Menu', {
+      onTap: () => (fromShop ? this.returnToShop() : this.scene.start('MainMenu')),
+    });
+    const open = this.priceButton({ ...foot, x: foot.x + backW + COMPACT.gap, width: foot.width - backW - COMPACT.gap }, label, price, onOpen);
+    this.compactUi!.foot.push(back, open);
+  }
+
+  /**
+   * The gold action (S-Pack-Results): its label over the price, the coin
+   * before the amount, or over what is missing when the player is short of it.
+   */
   private priceButton(rect: Rect, text: string, price: number, onTap: () => void): CompactButton {
     const type = theme.compactType;
+    const missing = price - this.saveData.gold;
     const button = compactButton(this, rect, '', { variant: 'primary', onTap });
+    button.setEnabled(missing <= 0);
     const ink = button.label.style.color as string;
     const label = this.add.text(rect.width / 2, rect.height / 2 + 1, text, {
       fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, fontStyle: theme.weight.w600, color: ink,
     }).setOrigin(0.5, 1);
     for (let size = type.body; label.width > rect.width - 12 && size > type.body * 0.75;) label.setFontSize(--size);
-    const amount = this.add.text(0, rect.height / 2 + 1, formatCount(price), {
+    const amount = this.add.text(0, rect.height / 2 + 1, missing > 0 ? `You need ${formatCount(missing)} more gold` : formatCount(price), {
       fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, fontStyle: theme.weight.w600, color: ink,
     }).setOrigin(0, 0);
-    const icon = Math.round(type.label * 1.1);
-    const left = (rect.width - icon - 4 - amount.width) / 2;
-    const coin = this.add.image(left + icon / 2, amount.y + amount.height / 2, bakeUiIcon(this, 'gold')).setDisplaySize(icon, icon);
-    amount.setX(left + icon + 4);
+    for (let size = type.label; amount.width > rect.width - 12 && size > type.label * 0.75;) amount.setFontSize(--size);
+    // Large text on a desktop-height button: both lines shrink together until they clear its edges.
+    for (let cut = 1; label.height + amount.height > rect.height - 6 && cut < 8; cut++) {
+      label.setFontSize(Math.max(type.body * 0.7, parseFloat(String(label.style.fontSize)) - 1));
+      amount.setFontSize(Math.max(type.label * 0.7, parseFloat(String(amount.style.fontSize)) - 1));
+    }
+    const parts: (Phaser.GameObjects.Text | Phaser.GameObjects.Image)[] = [label, amount];
+    if (missing > 0) amount.setX((rect.width - amount.width) / 2);
+    else {
+      const icon = Math.round(parseFloat(String(amount.style.fontSize)) * 1.1);
+      const left = (rect.width - icon - 4 - amount.width) / 2;
+      parts.push(this.add.image(left + icon / 2, amount.y + amount.height / 2, bakeUiIcon(this, 'gold')).setDisplaySize(icon, icon));
+      amount.setX(left + icon + 4);
+    }
     // Room for two lines: the pair sits centred on the plate.
     const shift = (label.height - amount.height) / 2;
-    for (const part of [label, amount, coin]) part.y += shift;
-    button.container.add([label, coin, amount]);
+    for (const part of parts) part.y += shift;
+    button.container.add(parts);
     return button;
   }
 

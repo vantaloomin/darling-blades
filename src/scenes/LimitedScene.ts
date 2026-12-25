@@ -1,31 +1,35 @@
 import Phaser from 'phaser';
-import { formatGold } from '../ui/goldFormat';
+import { formatCount, formatGold, goldPrice } from '../ui/goldFormat';
 import { Music } from '../audio/music';
 import { Sfx } from '../audio/sfx';
 import { ECONOMY } from '../config/rules';
 import { CARD_DB } from '../data/catalog';
 import { draftPersonaById } from '../data/draftPersonas';
+import { PLAYSET } from '../meta/Collection';
 import { LIMITED_DECK_SIZE } from '../meta/DeckStorage';
 import {
   clampLimitedSeed,
   completeDraftRun,
+  DRAFT_PACKS,
   grantPremiumDraftPool,
   limitedDuelData,
   recordDraftEncounters,
   startDraftRun,
+  type LimitedHistoryEntry,
   type LimitedRun,
 } from '../meta/Limited';
 import { payPremiumDraftEntry, premiumEntryStatus, todayString } from '../meta/Economy';
 import { Services } from '../meta/services';
-import { isTouchDevice } from '../platform/gestures';
+import { bindTapButton, isTouchDevice, pressVerb } from '../platform/gestures';
 import { IS_DEV } from '../platform/env';
 import type { SaveData } from '../meta/SaveManager';
 import { DECK_STYLE_LABEL } from '../meta/profileStats';
+import { gateOnArt } from '../ui/artGate';
 import { applyBackdrop, sceneStage } from '../ui/SceneBackdrop';
 import { COMPACT } from '../ui/compactLayout';
-import { compactButton, compactHeader, coverFitImage } from '../ui/compactWidgets';
+import { bindPointerState, clipToRoundedRect, compactButton, compactChip, compactDialog, compactHeader, compactScrim, coverFitImage, drawChosenTile } from '../ui/compactWidgets';
 import type { ThemedButtonVariant } from '../ui/controlStyle';
-import { LIMITED_COMPACT, limitedHubLayout } from '../ui/limitedCompact';
+import { draftHubLayout, draftRecordColumns, LIMITED_COMPACT, type DraftHubLayout } from '../ui/limitedCompact';
 import { bindMenuScroll } from '../ui/menuScroll';
 import { addPortraitArt } from '../ui/portraitArt';
 import { ellipsizeText } from '../ui/textFit';
@@ -37,9 +41,10 @@ import {
   type PremiumGrantSummary,
 } from '../ui/limitedDraftPresentation';
 import { sceneSubtitle, sceneTitle } from '../ui/sceneTitle';
+import { bakeUiIcon, uiIconSize, type UiIconName } from '../ui/uiIcons';
 import { colorInt, theme } from '../ui/theme';
 import { Toast } from '../ui/Toast';
-import { backButton, goldBadge, panel, registerSceneBackNavigation, themedButton, type ThemedButton } from '../ui/themeWidgets';
+import { backButton, goldBadge, panel, registerSceneBackNavigation, themedButton, type ModalShell, type ThemedButton } from '../ui/themeWidgets';
 
 /**
  * Two equal columns on the title-safe frame's edges (64 and 1216) with the
@@ -74,6 +79,38 @@ const HISTORY_ROW_H = 36;
 /** Eight rows plus the bottom inset: the records panel's floor, which the left column's bottom matches. */
 const HISTORY_PANEL_MIN_H = HISTORY_TOP + (HISTORY_ROWS - 1) * HISTORY_PITCH + HISTORY_ROW_H + 18;
 
+/** Every card picked in one draft: three packs of fifteen. */
+const DRAFT_PICKS = ECONOMY.limitedPackSize * DRAFT_PACKS;
+type DraftMode = 'free' | 'premium';
+const DRAFT_MODES: readonly DraftMode[] = ['free', 'premium'];
+const DRAFT_NAME: Record<DraftMode, string> = { free: 'Free Draft', premium: 'Premium Draft' };
+/** Each tile's painting: a dealer holding out a hand of cards, and a hoarder who keeps every one. */
+const DRAFT_TILE_ART: Record<DraftMode, string> = { free: 'yn-black-market-oni', premium: 'bk-squirrelkin-hoarder' };
+/** Which of the three steps a run stands on. */
+const RUN_STEP: Record<LimitedRun['status'], number> = { draft: 0, build: 1, matches: 2 };
+
+/** The three steps by name: a run's checklist, and a short column's terms. */
+const DRAFT_STEPS = [`Pick ${DRAFT_PICKS} cards`, `Build a deck of ${LIMITED_DECK_SIZE} cards`, 'Play 3 matches'];
+
+/** The column's terms, from the roomiest: a phone's short column takes smaller words, then the steps by name, then only what the tile leaves out. */
+const COLUMN_FITS = ['full', 'small', 'brief', 'terms'] as const;
+type ColumnFit = (typeof COLUMN_FITS)[number];
+
+/** `short` stands in where the tile is too narrow for `value`. */
+type DraftFact = readonly [label: string, value: string, short?: string];
+/** A tile's corner tag: gold for what is live, plain for what is not. */
+interface DraftTileTag { text: string; on: boolean }
+interface DraftTile { mode: DraftMode; rect: Rect; art: Phaser.GameObjects.Image | null; outline: Phaser.GameObjects.Graphics }
+/** The column's plate while it is being filled. */
+interface DraftColumn {
+  row(mark: { number: number } | { icon: UiIconName }, text: string, color: string): void;
+  rule(): void;
+  /** `build` draws from `y` and returns its bottom edge. */
+  add(build: (layer: Phaser.GameObjects.Container, x: number, y: number, width: number) => number): void;
+  close(): BuiltColumn;
+}
+interface BuiltColumn { layer: Phaser.GameObjects.Container; bottom: number }
+
 /** Retire run as both layouts draw it: the desktop's themed button or the compact foot's. */
 interface RetireControl {
   container: Phaser.GameObjects.Container;
@@ -84,12 +121,16 @@ interface RetireControl {
 export class LimitedScene extends Phaser.Scene {
   private retireArmed = false;
   private retireBtn: RetireControl | null = null;
-  /** The compact composition draws its labels in sentence case and arms Retire on two lines. */
+  /** The compact composition draws its labels in sentence case. */
   private compact = false;
-  /** The run's pool line, and the consequence line that replaces it while armed. */
-  private runPoolLine: Phaser.GameObjects.Text | null = null;
-  private retireWarning: Phaser.GameObjects.Text | null = null;
+  /** What the armed Retire's warning takes the place of: the column's steps, or the old layout's pool line. */
+  private retireHides: Phaser.GameObjects.Container | Phaser.GameObjects.Text | null = null;
+  private retireWarning: Phaser.GameObjects.Container | Phaser.GameObjects.Text | null = null;
   private retireDisarm: Phaser.Time.TimerEvent | null = null;
+  private premiumPrompt: ModalShell | null = null;
+  /** The page with no run: the chosen draft, its tiles and the column that follows it. */
+  private mode: DraftMode = 'free';
+  private choice: { layout: DraftHubLayout; tiles: DraftTile[]; fit: ColumnFit; column: Phaser.GameObjects.Container | null } | null = null;
   /**
    * A Premium grant this visit completed (the interrupted-save path below),
    * handed to the deck builder on Resume so its note names real numbers.
@@ -112,10 +153,13 @@ export class LimitedScene extends Phaser.Scene {
     if (this.fixture) this.sys.settings.data = {};
     this.retireArmed = false;
     this.retireBtn = null;
-    this.runPoolLine = null;
+    this.retireHides = null;
     this.retireWarning = null;
     this.retireDisarm = null;
+    this.premiumPrompt = null;
     this.premiumGrant = null;
+    this.mode = this.fixture?.premium ? 'premium' : 'free';
+    this.choice = null;
     this.compact = false;
     applyBackdrop(this, 'gauntlet', {
       dim: theme.graphics.dim,
@@ -144,8 +188,12 @@ export class LimitedScene extends Phaser.Scene {
       this.persist();
     }
     if (this.compact) {
-      this.buildCompact(stage.content);
-      if (this.fixture?.armRetire && this.retireBtn) this.armRetire(false);
+      const run = save.limited.activeRun;
+      const rival = run ? nextRival(run) : null;
+      gateOnArt(this, [...Object.values(DRAFT_TILE_ART), ...(rival ? [rival.portraitCardId] : [])], () => {
+        this.buildCompact(stage.content, run);
+        if (this.fixture?.armRetire && this.retireBtn) this.armRetire(false);
+      });
       return;
     }
     sceneTitle(this, 'Draft');
@@ -176,7 +224,7 @@ export class LimitedScene extends Phaser.Scene {
     panel(this, x, y, PANEL_W, RUN_PANEL_H);
     this.title(x + 24, y + 28, 'Active Run');
     if (!run) {
-      this.text(x + 24, y + 76, 'No Limited run is active.', theme.type.body, theme.colors.muted);
+      this.text(x + 24, y + 76, 'No draft is active.', theme.type.body, theme.colors.muted);
       this.text(
         x + 24,
         y + 112,
@@ -187,8 +235,7 @@ export class LimitedScene extends Phaser.Scene {
       return;
     }
     // Draft matches are played against a seated persona — name the next one.
-    const nextPersona =
-      run.status === 'matches' ? draftPersonaById(run.draft?.personaIds[run.matchIndex + 1] ?? '') : null;
+    const nextPersona = nextRival(run);
     const status =
       run.status === 'draft'
         ? `Drafting pack ${run.draft ? run.draft.packIndex + 1 : 1}, pick ${run.draft ? run.draft.pickIndex + 1 : 1}`
@@ -204,7 +251,7 @@ export class LimitedScene extends Phaser.Scene {
       theme.weight.w700,
     );
     this.text(x + 24, y + 106, `Record ${run.wins}-${run.losses}`, theme.type.label, theme.colors.body);
-    this.runPoolLine = this.text(
+    this.retireHides = this.text(
       x + 24,
       y + 134,
       `Pool ${run.pool.length} cards   Deck ${run.deck.length}/${LIMITED_DECK_SIZE}`,
@@ -252,7 +299,7 @@ export class LimitedScene extends Phaser.Scene {
       y + 84,
       `Premium Draft · ${formatGold(ECONOMY.premiumDraftEntry)}`,
       'ghost',
-      () => this.startPremium(),
+      () => this.askPremium(),
       premiumDisabled,
     );
     // Each entry's terms sit under its own column so neither can read as
@@ -365,6 +412,19 @@ export class LimitedScene extends Phaser.Scene {
     this.persist();
     this.scene.start('LimitedDraft');
   }
+  /** The entry fee is not refunded, so it is named and asked for before it is taken. */
+  private askPremium(): void {
+    if (this.premiumPrompt) return;
+    const price = formatGold(ECONOMY.premiumDraftEntry);
+    this.premiumPrompt = compactDialog(this, {
+      title: 'Start a Premium Draft?',
+      message: `It costs ${price}. When the draft ends, you keep the cards you picked. Plain copies past ${PLAYSET} are sold for gold. Winning pays no gold.`,
+      secondary: { label: 'Cancel', onTap: (close) => close() },
+      primary: { label: `Pay ${price}`, onTap: (close) => { close(); this.startPremium(); } },
+      dismissal: 'dismissible',
+      onClose: () => { this.premiumPrompt = null; },
+    });
+  }
   private startPremium(): void {
     const save = this.saveData;
     if (save.limited.activeRun || this.fixture) return;
@@ -376,224 +436,332 @@ export class LimitedScene extends Phaser.Scene {
 
   // ------------------------------------------------------------------ compact (phone and desktop)
 
-  /** The hub's compact composition (S-Limited-Hub, S-Limited-Run, S-Limited-Retire). */
-  private buildCompact(content: Rect): void {
-    const type = theme.compactType;
-    const save = this.saveData;
-    const run = save.limited.activeRun;
+  /** The page: the two drafts, the finished ones, and the column for the chosen or running one. */
+  private buildCompact(content: Rect, run: LimitedRun | null): void {
     const leave = (): void => { this.scene.start('Play'); };
     registerSceneBackNavigation(this, leave);
-    // The rules paragraph and the run's text are measured before the panels are placed.
-    const probe = limitedHubLayout(content, 0, 0, false);
-    const intro = this.add.text(probe.intro.x, probe.intro.y,
-      `Draft from packs against seven rivals, build exactly ${LIMITED_DECK_SIZE} spells, then play three matches. Your Warchest of 10 lands is provided.`,
-      { fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.muted, wordWrap: { width: probe.intro.width, useAdvancedWrap: true } });
-    const nextPersona = run?.status === 'matches' ? draftPersonaById(run.draft?.personaIds[run.matchIndex + 1] ?? '') : null;
-    const lines = this.compactRunLines(run);
-    const runTextH = lines.reduce((h, l) => h + this.lineHeight(l.size) + 4, 0);
-    const layout = limitedHubLayout(content, Math.ceil(intro.height), runTextH, !!nextPersona);
-    compactHeader(this, layout.shell, { title: 'Draft', gold: save.gold, onBack: leave });
-    new Toast(this, { rail: { right: layout.column.x + layout.column.width, top: layout.column.y, width: layout.column.width } });
-
-    // The active run.
-    this.compactPanel(layout.run);
-    if (layout.portrait && nextPersona) {
-      const pic = layout.portrait;
-      this.add.graphics().fillStyle(theme.graphics.panelFill, 1).fillRoundedRect(pic.x, pic.y, pic.width, pic.height, theme.radius.panel);
-      try {
-        const inset = { x: pic.x + 2, y: pic.y + 2, width: pic.width - 4, height: pic.height - 4 };
-        addPortraitArt(this, inset.x + inset.width / 2, inset.y + inset.height / 2, nextPersona.portraitCardId, (img) => coverFitImage(img, inset, 0.1), 'half');
-      } catch {
-        // the frame stands in for missing art
-      }
-      this.add.graphics().lineStyle(theme.control.borderWidth, theme.graphics.panelStroke, 1)
-        .strokeRoundedRect(pic.x, pic.y, pic.width, pic.height, theme.radius.panel);
-    }
-    let y = layout.runText.y;
-    for (const line of lines) {
-      const text = this.add.text(layout.runText.x, y, line.text, {
-        fontFamily: line.display ? theme.fonts.display : theme.fonts.ui, fontSize: `${line.size}px`,
-        fontStyle: line.bold ? theme.weight.w700 : undefined, color: line.color,
-      });
-      ellipsizeText(text, layout.runText.width);
-      if (line.role === 'pool') this.runPoolLine = text;
-      if (line.role === 'warning') {
-        // The armed Retire's consequence, in the pool line's place.
-        text.setY(this.runPoolLine?.y ?? y).setWordWrapWidth(layout.runText.width, true).setVisible(false);
-        this.retireWarning = text;
-        continue;
-      }
-      y += this.lineHeight(line.size) + 4;
-    }
-
-    this.buildCompactRecords(layout.records);
-    this.buildCompactColumn(layout, run);
-  }
-
-  /** The run panel's lines: its title, the run's status, record and pool (and the armed Retire's warning). */
-  private compactRunLines(run: LimitedRun | null): { text: string; size: number; color: string; bold?: boolean; display?: boolean; role?: 'pool' | 'warning' }[] {
-    const type = theme.compactType;
-    const title = { text: 'Active Run', size: type.h2, color: theme.colors.heading, bold: true, display: true };
-    if (!run) {
-      return [title,
-        { text: 'No Limited run is active.', size: type.body, color: theme.colors.muted },
-        { text: 'Start a Free or Premium Draft to build a card pool.', size: type.label, color: theme.colors.muted }];
-    }
-    const nextPersona = run.status === 'matches' ? draftPersonaById(run.draft?.personaIds[run.matchIndex + 1] ?? '') : null;
-    const status = run.status === 'draft'
-      ? `Pack ${run.draft ? run.draft.packIndex + 1 : 1} · Pick ${run.draft ? run.draft.pickIndex + 1 : 1}`
-      : run.status === 'build'
-        ? `Building ${run.deck.length}/${LIMITED_DECK_SIZE}`
-        : `Match ${run.matchIndex + 1}/3${nextPersona ? ` · vs ${nextPersona.name}` : ''}`;
-    return [title,
-      { text: `${draftModeLabel(run)} · ${status}`, size: type.body, color: theme.colors.gold, bold: true },
-      { text: `Record ${run.wins}-${run.losses}`, size: type.label, color: theme.colors.body },
-      { text: `Pool ${run.pool.length} cards · Deck ${run.deck.length}/${LIMITED_DECK_SIZE}`, size: type.label, color: theme.colors.muted, role: 'pool' },
-      { text: retireConsequence(run), size: type.label, color: theme.colors.danger, role: 'warning' }];
-  }
-
-  /** Draft Records: the best run over the finished runs, newest first, scrolling. */
-  private buildCompactRecords(box: Rect): void {
     const type = theme.compactType;
     const L = LIMITED_COMPACT;
-    const save = this.saveData;
-    this.compactPanel(box);
-    const title = this.add.text(box.x + L.pad, box.y + L.pad, 'Draft Records', {
-      fontFamily: theme.fonts.display, fontSize: `${type.h2}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
+    const lineH = this.lineHeight(type.label);
+    const history = this.saveData.limited.history.filter((entry) => entry.mode === 'draft');
+    // A tile's tag, then its name over three facts.
+    const wordsH = 2 * L.tilePad + lineH + 6 + COMPACT.gap + this.lineHeight(type.h1, theme.fonts.display) + 4 + 3 * (this.lineHeight(type.body) + 4);
+    const bare = Math.max(COMPACT.touch, 2 * lineH + 8);
+    const titled = 2 * L.pad + this.lineHeight(type.h2, theme.fonts.display) + COMPACT.gap + bare;
+    const layout = draftHubLayout(content, wordsH, history.length ? { titled, bare } : null);
+    compactHeader(this, layout.shell, { title: 'Draft', gold: this.saveData.gold, onBack: leave });
+    new Toast(this, { rail: { right: layout.column.x + layout.column.width, top: layout.column.y, width: layout.column.width } });
+    if (layout.records) this.buildRecordStrip(layout, bare, history);
+    if (run) this.buildRunning(layout, run);
+    else this.buildChoice(layout);
+  }
+
+  /** No run: a tile to choose each draft by. */
+  private buildChoice(layout: DraftHubLayout): void {
+    const premium = premiumEntryStatus(this.saveData, todayString());
+    const tile = (i: number, mode: DraftMode, tag?: DraftTileTag): DraftTile =>
+      this.draftTile(mode, layout.tiles[i], DRAFT_TILE_ART[mode], draftFacts(mode), tag, () => this.pickMode(mode));
+    const tiles = [
+      tile(0, 'free'),
+      tile(1, 'premium', { text: premium.allowed ? `${premium.remaining} left this week` : 'None left this week', on: premium.allowed }),
+    ];
+    // One size for both drafts, so choosing the other never resizes the words.
+    const limit = layout.foot.y - COMPACT.gap;
+    const fit = COLUMN_FITS.find((candidate) => DRAFT_MODES.every((mode) => {
+      const terms = this.buildTerms(layout, mode, candidate);
+      terms.layer.destroy();
+      return terms.bottom <= limit;
+    })) ?? 'terms';
+    this.choice = { layout, tiles, fit, column: null };
+    this.pickMode(this.mode);
+  }
+
+  /** A run in progress: its own tile says where it stands, and the other waits. */
+  private buildRunning(layout: DraftHubLayout, run: LimitedRun): void {
+    const mode: DraftMode = run.premium ? 'premium' : 'free';
+    const rival = nextRival(run);
+    DRAFT_MODES.forEach((each, i) => {
+      const own = each === mode;
+      const tile = this.draftTile(each, layout.tiles[i], own && rival ? rival.portraitCardId : DRAFT_TILE_ART[each],
+        own ? runFacts(run) : draftFacts(each), own ? { text: 'In progress', on: true } : { text: 'Finish your draft first', on: false });
+      this.paintTile(tile, own);
     });
-    const best = this.add.text(box.x + box.width - L.pad, title.y + title.height / 2, `Best Draft ${save.limited.bestDraftWins}/3`, {
-      fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, fontStyle: theme.weight.w700, color: theme.colors.gold,
-    }).setOrigin(1, 0.5);
-    ellipsizeText(title, Math.max(0, best.x - best.width - COMPACT.gap - title.x));
-    const list = { x: box.x + L.pad, y: title.y + title.height + COMPACT.gap, width: box.width - 2 * L.pad, height: 0 };
-    list.height = Math.max(0, box.y + box.height - L.pad - list.y);
-    const history = save.limited.history.filter((entry) => entry.mode === 'draft');
-    if (!history.length) {
-      this.add.text(list.x, list.y + 4, 'Completed draft runs will appear here.', {
-        fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.muted, wordWrap: { width: list.width, useAdvancedWrap: true },
-      });
-      return;
+    const limit = layout.retire.y - COMPACT.gap;
+    const steps = this.buildRunSteps(layout, mode, RUN_STEP[run.status], limit);
+    this.retireHides = steps.visible ? steps : null;
+    this.retireWarning = this.buildRetireWarning(layout, retireConsequence(run), limit);
+    this.retireBtn = compactButton(this, layout.retire, 'Retire run', { variant: 'danger', onTap: (pointer) => this.retireRun(pointer) });
+    compactButton(this, layout.foot, sentenceCase(primaryActionLabel(run)), { variant: 'primary', onTap: () => this.continueRun(run) });
+  }
+
+  /** One draft as a tile: its painting, its name and three facts, and a tag in its corner. `onPick` makes it a choice. */
+  private draftTile(mode: DraftMode, rect: Rect, artCardId: string, facts: readonly DraftFact[], tag?: DraftTileTag, onPick?: () => void): DraftTile {
+    const type = theme.compactType;
+    const pad = LIMITED_COMPACT.tilePad;
+    this.add.graphics().fillStyle(theme.graphics.panelFill, 1).fillRoundedRect(rect.x, rect.y, rect.width, rect.height, theme.radius.panel);
+    let art: Phaser.GameObjects.Image | null = null;
+    try {
+      // On a phone's short tile the words reach higher, so the crop drops and the face sits above them.
+      art = addPortraitArt(this, 0, 0, artCardId, (image) => coverFitImage(image, rect, rect.width > rect.height ? -0.3 : 0));
+      if (art) clipToRoundedRect(this, rect, theme.radius.panel, [art]);
+    } catch {
+      // the plate stands in for missing art
     }
-    const rows = this.add.container(0, list.y);
-    // Rows sit inside the scroll thumb's lane.
-    const rowW = list.width - 6;
-    history.forEach((entry, i) => {
-      const top = i * (L.rowH + L.rowGap);
-      const cy = top + L.rowH / 2;
-      const plate = this.add.graphics().fillStyle(theme.graphics.rowFill, theme.alpha.chrome).fillRoundedRect(list.x, top, rowW, L.rowH, theme.radius.panel)
-        .lineStyle(1, theme.graphics.panelStroke, theme.alpha.subtle).strokeRoundedRect(list.x, top, rowW, L.rowH, theme.radius.panel);
-      const name = this.add.text(list.x + 12, cy, `${draftModeLabel({})} ${entry.wins}-${entry.losses}`, {
-        fontFamily: theme.fonts.display, fontSize: `${type.body}px`, fontStyle: theme.weight.w700,
-        color: entry.wins === 3 ? theme.colors.gold : theme.colors.heading,
-      }).setOrigin(0, 0.5);
-      const reward = entry.premium ? null : this.add.text(list.x + rowW - 12, cy, `+${formatGold(entry.rewardGold)}`, {
+    const words: Phaser.GameObjects.Text[] = [];
+    const labels = facts.map(([label]) => this.add.text(rect.x + pad, 0, label, {
+      fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.body,
+    }).setOrigin(0, 1));
+    const valueX = rect.x + pad + Math.max(...labels.map((label) => label.width)) + pad;
+    let y = rect.y + rect.height - pad;
+    for (let i = facts.length - 1; i >= 0; i--) {
+      labels[i].setY(y);
+      const value = this.add.text(valueX, y, facts[i][1], {
+        fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
+      }).setOrigin(0, 1);
+      const room = rect.x + rect.width - pad - valueX;
+      const short = facts[i][2];
+      if (short && value.width > room) value.setText(short);
+      if (value.width > room) value.setFontSize(type.label);
+      ellipsizeText(value, room);
+      words.push(labels[i], value);
+      y -= value.height + 4;
+    }
+    const title = this.add.text(rect.x + pad, y - 4, DRAFT_NAME[mode], {
+      fontFamily: theme.fonts.display, fontSize: `${type.h1}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
+    }).setOrigin(0, 1);
+    ellipsizeText(title, rect.width - 2 * pad);
+    words.push(title);
+    // The fade starts well over the name, so it is dark enough behind it on any art.
+    const from = Math.max(0, Math.min(0.5, (title.y - title.height - 88 - rect.y) / rect.height));
+    const scrim = compactScrim(this, rect, from);
+    clipToRoundedRect(this, rect, theme.radius.panel, [scrim]);
+    for (const word of words) this.children.bringToTop(word);
+    if (tag) compactChip(this, rect.x + pad, rect.y + pad, tag.text, tag.on ? theme.colors.gold : theme.colors.body);
+    const wash = this.add.graphics();
+    const tile: DraftTile = { mode, rect, art, outline: this.add.graphics() };
+    if (!onPick) return tile;
+    const zone = this.add.zone(rect.x + rect.width / 2, rect.y + rect.height / 2, rect.width, rect.height).setInteractive({ useHandCursor: true });
+    bindPointerState(zone, (state) => {
+      wash.clear();
+      if (state !== 'idle' && this.mode !== mode) wash.fillStyle(0xffffff, 0.06).fillRoundedRect(rect.x, rect.y, rect.width, rect.height, theme.radius.panel);
+    });
+    bindTapButton(this, zone, () => { if (this.mode !== mode) onPick(); });
+    return tile;
+  }
+
+  /** The chosen or running draft in gold, the other set back. */
+  private paintTile({ art, outline, rect }: DraftTile, chosen: boolean): void {
+    art?.setAlpha(chosen ? 1 : 0.7);
+    outline.clear();
+    if (chosen) drawChosenTile(outline, rect);
+    else outline.lineStyle(theme.control.borderWidth, theme.graphics.panelStroke, 1).strokeRoundedRect(rect.x, rect.y, rect.width, rect.height, theme.radius.panel);
+  }
+
+  /** Choose a draft: its tile takes the gold outline and the column its terms and button. */
+  private pickMode(mode: DraftMode): void {
+    const choice = this.choice;
+    if (!choice) return;
+    this.mode = mode;
+    for (const tile of choice.tiles) this.paintTile(tile, tile.mode === mode);
+    choice.column?.destroy();
+    const { layer } = this.buildTerms(choice.layout, mode, choice.fit);
+    const start = compactButton(this, choice.layout.foot, mode === 'free' ? 'Start Free Draft' : `Start Premium · ${goldPrice(ECONOMY.premiumDraftEntry)}`, {
+      variant: 'primary', onTap: () => (mode === 'free' ? this.startFree() : this.askPremium()),
+    });
+    if (mode === 'premium' && (!premiumEntryStatus(this.saveData, todayString()).allowed || this.saveData.gold < ECONOMY.premiumDraftEntry)) start.setEnabled(false);
+    layer.add(start.container);
+    choice.column = layer;
+  }
+
+  /** How a draft goes, step by step, and what it adds, on the column's plate. Returns the plate's foot. */
+  private buildTerms(layout: DraftHubLayout, mode: DraftMode, fit: ColumnFit): BuiltColumn {
+    const size = fit === 'full' ? theme.compactType.body : theme.compactType.label;
+    const gap = fit === 'full' ? COMPACT.gap : 6;
+    const column = this.openColumn(layout.column, DRAFT_NAME[mode], size, gap);
+    if (fit !== 'terms') {
+      const steps = fit === 'brief' ? DRAFT_STEPS : [
+        `${DRAFT_STEPS[0]} from packs. Seven rivals pick too.`,
+        `${DRAFT_STEPS[1]}. You get 10 lands for it.`,
+        `${DRAFT_STEPS[2]}, even if you lose one.`,
+      ];
+      steps.forEach((step, i) => column.row({ number: i + 1 }, step, theme.colors.body));
+      column.rule();
+    }
+    if (mode === 'free') column.add((layer, x, y, width) => this.payLadder(layer, x, y, width));
+    else {
+      const { allowed, remaining, resetsInDays } = premiumEntryStatus(this.saveData, todayString());
+      const short = ECONOMY.premiumDraftEntry - this.saveData.gold;
+      const reset = `New entries in ${resetsInDays} ${resetsInDays === 1 ? 'day' : 'days'}.`;
+      if (allowed) column.row({ icon: 'cards' }, 'The cards are yours once the last pick is made.', theme.colors.body);
+      if (!allowed) column.row({ icon: 'hourglass' }, reset, theme.colors.danger);
+      else if (short > 0) column.row({ icon: 'info' }, `You need ${formatGold(short)} more.`, theme.colors.danger);
+      else if (remaining < ECONOMY.premiumWeeklyCap) column.row({ icon: 'hourglass' }, reset, theme.colors.body);
+    }
+    return column.close();
+  }
+
+  /** Build `forms` in turn, the roomiest first, until one ends by `limit`. The last one stands whether it does or not. */
+  private firstFitting<T>(forms: readonly [T, ...T[]], limit: number, build: (form: T) => BuiltColumn): BuiltColumn {
+    let built = build(forms[0]);
+    for (const form of forms.slice(1)) {
+      if (built.bottom <= limit) break;
+      built.layer.destroy();
+      built = build(form);
+    }
+    return built;
+  }
+
+  /** The three steps, the done ones checked and the current one in gold. */
+  private buildRunSteps(layout: DraftHubLayout, mode: DraftMode, current: number, limit: number): Phaser.GameObjects.Container {
+    const { body, label } = theme.compactType;
+    const { layer, bottom } = this.firstFitting([body, label], limit, (size) => {
+      const column = this.openColumn(layout.column, DRAFT_NAME[mode], size, 6);
+      DRAFT_STEPS.forEach((step, i) => {
+        if (i < current) column.row({ icon: 'check' }, step, theme.colors.success);
+        else column.row({ number: i + 1 }, step, i === current ? theme.colors.gold : theme.colors.muted);
+      });
+      return column.close();
+    });
+    // The shortest phone at the largest text has no room for them; the tile says where the run stands.
+    return layer.setVisible(bottom <= limit);
+  }
+
+  /** What the second Retire press loses, in the steps' place. */
+  private buildRetireWarning(layout: DraftHubLayout, text: string, limit: number): Phaser.GameObjects.Container {
+    const { body, label } = theme.compactType;
+    return this.firstFitting<{ title: string | null; size: number }>([{ title: 'Retire run?', size: body }, { title: null, size: body }, { title: null, size: label }], limit, ({ title, size }) => {
+      const column = this.openColumn(layout.column, title, size, 6);
+      column.row({ icon: 'warning' }, text, theme.colors.danger);
+      return column.close();
+    }).layer.setVisible(false);
+  }
+
+  /** The column's plate, filled from the top down: a gold heading, rows behind a numbered ring or an icon, a rule. */
+  private openColumn(col: Rect, heading: string | null, size: number, gap: number): DraftColumn {
+    const type = theme.compactType;
+    const pad = LIMITED_COMPACT.pad;
+    const x = col.x + pad;
+    const width = col.width - 2 * pad;
+    const badge = Math.round(size * 1.35);
+    const layer = this.add.container(0, 0);
+    let y = col.y + pad;
+    if (heading) {
+      const name = this.add.text(x, y, heading, {
+        fontFamily: theme.fonts.display, fontSize: `${type.h2}px`, fontStyle: theme.weight.w700, color: theme.colors.gold,
+      });
+      layer.add(name);
+      y += name.height + COMPACT.gap;
+    }
+    return {
+      row: (mark, text, color) => {
+        const words = this.add.text(x + badge + 8, y, text, {
+          fontFamily: theme.fonts.ui, fontSize: `${size}px`, color, wordWrap: { width: width - badge - 8 }, lineSpacing: 2,
+        });
+        const cx = x + badge / 2;
+        const cy = y + this.lineHeight(size) / 2;
+        if ('icon' in mark) {
+          const side = uiIconSize(size);
+          layer.add(this.add.image(cx, cy, bakeUiIcon(this, mark.icon)).setDisplaySize(side, side).setTint(colorInt(color)));
+        } else {
+          const ring = color === theme.colors.muted ? color : theme.colors.gold;
+          layer.add([
+            this.add.graphics().lineStyle(1.5, colorInt(ring), 0.9).strokeCircle(cx, cy, badge / 2 - 1),
+            this.add.text(cx, cy, `${mark.number}`, {
+              fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, fontStyle: theme.weight.w700, color: ring,
+            }).setOrigin(0.5),
+          ]);
+        }
+        layer.add(words);
+        y += Math.max(badge, words.height) + gap;
+      },
+      rule: () => {
+        layer.add(this.add.graphics().lineStyle(1, theme.graphics.panelStroke, 1).lineBetween(x, y, x + width, y));
+        y += gap + 2;
+      },
+      add: (build) => { y = build(layer, x, y, width) + gap; },
+      close: () => {
+        const bottom = y - gap + pad;
+        const plate = this.add.graphics();
+        drawPanel(plate, { x: col.x, y: col.y, width: col.width, height: bottom - col.y });
+        layer.addAt(plate, 0);
+        return { layer, bottom };
+      },
+    };
+  }
+
+  /** The Free Draft's gold by matches won, straight from the pay table. Returns its bottom edge. */
+  private payLadder(layer: Phaser.GameObjects.Container, x: number, y: number, width: number): number {
+    const type = theme.compactType;
+    const head = this.add.text(x, y, 'Gold for matches won', { fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.muted });
+    layer.add(head);
+    const top = y + head.height + 4;
+    const table = ECONOMY.limitedRunGold;
+    const w = width / table.length;
+    let bottom = top;
+    table.forEach((gold, wins) => {
+      const cx = x + w * (wins + 0.5);
+      const count = this.add.text(cx, top, `${wins}`, { fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.body }).setOrigin(0.5, 0);
+      const pays = this.add.text(cx, top + count.height + 1, formatCount(gold), {
+        fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, fontStyle: theme.weight.w700, color: theme.colors.gold,
+      }).setOrigin(0.5, 0);
+      layer.add([count, pays]);
+      if (wins) layer.add(this.add.graphics().lineStyle(1, theme.graphics.panelStroke, 1).lineBetween(x + w * wins, top + 2, x + w * wins, pays.y + pays.height - 2));
+      bottom = pays.y + pays.height;
+    });
+    return bottom;
+  }
+
+  /** Finished drafts, newest first, up to four to a row; more than one row scrolls. */
+  private buildRecordStrip(layout: DraftHubLayout, rowH: number, history: readonly LimitedHistoryEntry[]): void {
+    const box = layout.records;
+    if (!box) return;
+    const type = theme.compactType;
+    const L = LIMITED_COMPACT;
+    let list = box;
+    if (layout.recordsTitled) {
+      drawPanel(this.add.graphics(), box);
+      const title = this.add.text(box.x + L.pad, box.y + L.pad, 'Finished Drafts', {
+        fontFamily: theme.fonts.display, fontSize: `${type.h2}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
+      });
+      this.add.text(box.x + box.width - L.pad, title.y + title.height / 2, `Best: ${this.saveData.limited.bestDraftWins} of 3 wins`, {
         fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, fontStyle: theme.weight.w700, color: theme.colors.gold,
       }).setOrigin(1, 0.5);
-      let x = name.x + name.width + 10;
-      const parts: Phaser.GameObjects.GameObject[] = [plate, name];
-      if (entry.premium) {
-        const pill = this.compactPill(x, cy, 'Premium');
-        parts.push(pill);
-        x += pill.width + 8;
-      }
-      const style = this.add.text(x, cy, DECK_STYLE_LABEL[entry.deckStyle].toLowerCase(), {
+      list = { x: box.x + L.pad, y: title.y + title.height + COMPACT.gap, width: box.width - 2 * L.pad, height: rowH };
+    }
+    const entries = history.map((entry) => ({
+      score: this.add.text(0, 0, `${entry.wins}-${entry.losses}`, {
+        fontFamily: theme.fonts.display, fontSize: `${type.h2}px`, fontStyle: theme.weight.w700, color: entry.wins === 3 ? theme.colors.gold : theme.colors.heading,
+      }).setOrigin(0, 0.5),
+      paid: this.add.text(0, 0, entry.premium ? 'Premium' : `+${formatGold(entry.rewardGold)}`, {
+        fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, fontStyle: theme.weight.w700, color: theme.colors.body,
+      }).setOrigin(0, 1),
+      colors: this.add.text(0, 0, DRAFT_COLORS_LABEL[entry.deckStyle], {
         fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.muted,
-      }).setOrigin(0, 0.5);
-      ellipsizeText(style, Math.max(0, (reward ? reward.x - reward.width - 8 : list.x + rowW - 12) - x));
-      parts.push(style);
-      if (reward) parts.push(reward);
-      rows.add(parts);
+      }).setOrigin(0, 0),
+    }));
+    const textX = L.pad + Math.max(...entries.map((e) => e.score.width)) + 10;
+    const minW = textX + Math.max(...entries.map((e) => Math.max(e.paid.width, e.colors.width))) + COMPACT.gap;
+    const many = history.length > draftRecordColumns(list.width, minW).columns;
+    // More than one row: the plates sit clear of the scroll thumb.
+    const { columns, w } = draftRecordColumns(list.width - (many ? 10 : 0), minW);
+    const rows = this.add.container(0, list.y);
+    entries.forEach(({ score, paid, colors }, i) => {
+      const x = list.x + (i % columns) * (w + COMPACT.gap);
+      const top = Math.floor(i / columns) * (rowH + L.rowGap);
+      const cy = top + rowH / 2;
+      score.setPosition(x + L.pad, cy);
+      paid.setPosition(x + textX, cy);
+      colors.setPosition(x + textX, cy);
+      rows.add([this.add.graphics().fillStyle(theme.graphics.rowFill, theme.alpha.chrome).fillRoundedRect(x, top, w, rowH, theme.radius.panel)
+        .lineStyle(1, theme.graphics.panelStroke, theme.alpha.subtle).strokeRoundedRect(x, top, w, rowH, theme.radius.panel), score, paid, colors]);
     });
-    const total = history.length * (L.rowH + L.rowGap) - L.rowGap;
-    bindMenuScroll(this, rows, list, total);
-  }
-
-  /** "Premium": an outlined gold pill, its left edge at `x`. */
-  private compactPill(x: number, cy: number, text: string): Phaser.GameObjects.Container {
-    const label = this.add.text(0, 0, text, {
-      fontFamily: theme.fonts.ui, fontSize: `${theme.compactType.caption}px`, fontStyle: theme.weight.w600, color: theme.colors.gold,
-    }).setOrigin(0.5);
-    const w = label.width + 16;
-    const h = label.height + 6;
-    const plate = this.add.graphics().lineStyle(1.5, colorInt(theme.colors.gold), 1).strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
-    return this.add.container(x + w / 2, cy, [plate, label]).setSize(w, h);
-  }
-
-  /** New Run: the Premium card and Free Draft, or both off with Retire and Continue in the foot. */
-  private buildCompactColumn(layout: ReturnType<typeof limitedHubLayout>, run: LimitedRun | null): void {
-    const type = theme.compactType;
-    const L = LIMITED_COMPACT;
-    const save = this.saveData;
-    const col = layout.column;
-    const heading = this.add.text(col.x, col.y, 'New Run', {
-      fontFamily: theme.fonts.display, fontSize: `${type.h2}px`, fontStyle: theme.weight.w700,
-      color: run ? theme.colors.muted : theme.colors.heading,
-    });
-    let y = heading.y + heading.height + COMPACT.gap;
-    const premium = premiumEntryStatus(save, todayString());
-    const unaffordable = save.gold < ECONOMY.premiumDraftEntry;
-    const premiumLabel = `Premium Draft · ${formatGold(ECONOMY.premiumDraftEntry)}`;
-    if (run) {
-      const free = compactButton(this, { x: col.x, y, width: col.width, height: COMPACT.touch }, 'Free Draft', { onTap: () => undefined });
-      free.setEnabled(false);
-      y += COMPACT.touch + COMPACT.gap;
-      const prem = compactButton(this, { x: col.x, y, width: col.width, height: COMPACT.touch }, premiumLabel, { onTap: () => undefined });
-      prem.setEnabled(false);
-      y += COMPACT.touch + COMPACT.gap;
-      this.add.text(col.x + col.width / 2, y, 'Finish active run first', {
-        fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.muted, align: 'center', wordWrap: { width: col.width },
-      }).setOrigin(0.5, 0);
-      const retire = compactButton(this, layout.retire, 'Retire run', { variant: 'danger', onTap: (pointer) => this.retireRun(pointer) });
-      retire.label.setAlign('center');
-      this.retireBtn = retire;
-      compactButton(this, layout.next, sentenceCase(primaryActionLabel(run)), { variant: 'primary', onTap: () => this.continueRun(run) });
-      return;
-    }
-    // The Premium entry as a card: its price, this week's allowance and what it keeps.
-    const off = !premium.allowed || unaffordable;
-    const card = { x: col.x, y, width: col.width, height: 0 };
-    const lines = [
-      this.add.text(0, 0, premiumLabel, { fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, fontStyle: theme.weight.w700, color: off ? theme.colors.muted : theme.colors.heading }),
-      this.add.text(0, 0, premiumAllowanceCopy(premium, false, unaffordable), { fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.muted }),
-      this.add.text(0, 0, 'Every pick is yours to keep.', { fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: off ? theme.colors.muted : theme.colors.body }),
-    ];
-    for (const line of lines) line.setOrigin(0.5, 0).setAlign('center').setWordWrapWidth(col.width - 2 * L.pad, true);
-    const linesH = lines.reduce((h, l) => h + l.height, 0) + 4 * (lines.length - 1);
-    // The Free Draft's payout line sits over the foot; the card keeps clear of it.
-    const payout = this.add.text(col.x + col.width / 2, 0, freeDraftPayoutCopy(), {
-      fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.body, align: 'center', wordWrap: { width: col.width, useAdvancedWrap: true },
-    }).setOrigin(0.5, 1);
-    payout.setY(layout.foot.y - COMPACT.gap);
-    card.height = Math.max(L.premiumMinH, linesH + 2 * L.pad);
-    card.height = Math.min(card.height, Math.max(COMPACT.touch, payout.y - payout.height - COMPACT.gap - card.y));
-    const plate = this.add.graphics();
-    const draw = (hover: boolean): void => {
-      plate.clear().fillStyle(theme.graphics.panelFill, off ? theme.alpha.panel : 1).fillRoundedRect(card.x, card.y, card.width, card.height, theme.radius.panel)
-        .lineStyle(theme.control.borderWidth, hover && !off ? colorInt(theme.colors.goldHover) : theme.graphics.panelStroke, 1)
-        .strokeRoundedRect(card.x, card.y, card.width, card.height, theme.radius.panel);
-    };
-    draw(false);
-    let ly = card.y + Math.max(L.pad, (card.height - linesH) / 2);
-    for (const line of lines) {
-      line.setPosition(card.x + card.width / 2, ly).setDepth(1);
-      ly += line.height + 4;
-    }
-    if (!off) {
-      const zone = this.add.zone(card.x + card.width / 2, card.y + card.height / 2, card.width, card.height).setInteractive({ useHandCursor: true });
-      zone.on('pointerover', () => draw(true)).on('pointerout', () => draw(false));
-      zone.on('pointerup', () => this.startPremium());
-    }
-    compactButton(this, layout.foot, 'Free Draft', { variant: 'primary', onTap: () => this.startFree() });
-  }
-
-  private compactPanel(r: Rect): void {
-    this.add.graphics().fillStyle(theme.graphics.panelFill, theme.alpha.panel).fillRoundedRect(r.x, r.y, r.width, r.height, theme.radius.panel)
-      .lineStyle(theme.control.borderWidth, theme.graphics.panelStroke, theme.alpha.chrome).strokeRoundedRect(r.x, r.y, r.width, r.height, theme.radius.panel);
+    const pitch = rowH + L.rowGap;
+    bindMenuScroll(this, rows, list, Math.ceil(history.length / columns) * pitch - L.rowGap, () => false, [], pitch);
   }
 
   /** One line's height at a compact size (measured once per size). */
-  private lineHeight(size: number): number {
-    const probe = this.add.text(0, 0, 'Ag', { fontFamily: theme.fonts.ui, fontSize: `${size}px` });
+  private lineHeight(size: number, fontFamily: string = theme.fonts.ui): number {
+    const probe = this.add.text(0, 0, 'Ag', { fontFamily, fontSize: `${size}px` });
     const h = probe.height;
     probe.destroy();
     return h;
@@ -627,10 +795,9 @@ export class LimitedScene extends Phaser.Scene {
   /** First press: name the loss, then stand down after a few seconds unanswered. */
   private armRetire(touch: boolean): void {
     this.retireArmed = true;
-    // The compact foot's Retire is narrow, so its armed label takes two lines (S-Limited-Retire).
-    this.retireBtn?.setLabel(`${touch ? 'Tap' : 'Click'} again${this.compact ? '\n' : ' '}to retire`);
+    this.retireBtn?.setLabel(`${pressVerb(touch)} again to retire`);
     this.retireBtn?.setVariant('danger');
-    this.runPoolLine?.setVisible(false);
+    this.retireHides?.setVisible(false);
     this.retireWarning?.setVisible(true);
     this.retireDisarm?.remove(false);
     this.retireDisarm = this.time.delayedCall(RETIRE_ARM_MS, () => this.disarmRetire());
@@ -639,7 +806,7 @@ export class LimitedScene extends Phaser.Scene {
     this.retireDisarm = null;
     this.retireArmed = false;
     if (this.retireBtn?.container.active) this.retireBtn.setLabel(this.compact ? 'Retire run' : 'Retire Run');
-    if (this.runPoolLine?.active) this.runPoolLine.setVisible(true);
+    if (this.retireHides?.active) this.retireHides.setVisible(true);
     if (this.retireWarning?.active) this.retireWarning.setVisible(false);
   }
   private button(
@@ -682,11 +849,11 @@ export class LimitedScene extends Phaser.Scene {
  * collection yet (grantPremiumDraftPool runs at completion), so they go too.
  */
 function retireConsequence(run: LimitedRun): string {
-  if (!run.premium) return 'Retiring discards this run (pool, deck, record) and its gold payout.';
+  if (!run.premium) return 'You lose this pool, deck and gold payout.';
   const fee = formatGold(ECONOMY.premiumDraftEntry);
   return run.status === 'draft'
-    ? `Retiring forfeits the ${fee} entry fee and your picks so far.`
-    : `Retiring forfeits the ${fee} entry fee; your drafted cards are kept.`;
+    ? `You lose the ${fee} fee and your picks so far.`
+    : `You lose the ${fee} fee. You keep your drafted cards.`;
 }
 /** Draft runs roll a hidden seed at start — the run stays reproducible internally, but seed sharing is a gauntlet-only affordance. */
 function freshRunSeed(): number {
@@ -699,8 +866,7 @@ function freshRunSeed(): number {
  * pays none of it; its entry fee buys the picks instead.
  */
 function freeDraftPayoutCopy(): string {
-  const table = ECONOMY.limitedRunGold;
-  return `Pays ${formatGold(table[0])} to ${formatGold(table[table.length - 1])} after three matches, by wins.`;
+  return `Pays ${freeDraftPayRange()} after three matches. More wins pay more.`;
 }
 
 function draftModeLabel(run: { premium?: boolean }): string {
@@ -716,6 +882,48 @@ function premiumAllowanceCopy(
   if (runActive) return 'Finish active run first';
   if (unaffordable) return `Not enough gold · ${status.remaining} left this week`;
   return `${status.remaining} left this week`;
+}
+
+/** A finished draft's colours, short enough for its plate. */
+const DRAFT_COLORS_LABEL: Record<LimitedHistoryEntry['deckStyle'], string> = { mono: '1 color', dual: '2 colors', other: '3+ colors' };
+
+/** What a draft costs, pays and lets the player keep: the three facts the two are compared on. */
+function draftFacts(mode: DraftMode): readonly DraftFact[] {
+  return mode === 'free'
+    ? [['Costs', 'Nothing'], ['Pays', freeDraftPayRange(), freeDraftPayRange('–')], ['You keep', 'No cards']]
+    : [['Costs', formatGold(ECONOMY.premiumDraftEntry)], ['Pays', 'No gold'], ['You keep', `All ${DRAFT_PICKS} cards`]];
+}
+
+/** Where a run stands. */
+function runFacts(run: LimitedRun): readonly DraftFact[] {
+  if (run.status === 'draft') {
+    return [['Pack', `${(run.draft?.packIndex ?? 0) + 1} of ${DRAFT_PACKS}`], ['Pick', `${(run.draft?.pickIndex ?? 0) + 1} of ${ECONOMY.limitedPackSize}`],
+      ['You have', cardCount(run.draft?.picks[0]?.length ?? 0)]];
+  }
+  if (run.status === 'build') {
+    return [['Next', 'Build deck'], ['Deck', `${run.deck.length} of ${LIMITED_DECK_SIZE} cards`], ['You have', cardCount(run.pool.length)]];
+  }
+  return [['Next', `Match ${run.matchIndex + 1} of 3`], ['Rival', nextRival(run)?.name ?? 'Unknown'], ['So far', `${run.wins} won, ${run.losses} lost`]];
+}
+
+function cardCount(count: number): string {
+  return `${count} ${count === 1 ? 'card' : 'cards'}`;
+}
+
+/** The seated persona the next match is against, while matches are being played. */
+function nextRival(run: LimitedRun): ReturnType<typeof draftPersonaById> {
+  return run.status === 'matches' ? draftPersonaById(run.draft?.personaIds[run.matchIndex + 1] ?? '') : null;
+}
+
+function drawPanel(g: Phaser.GameObjects.Graphics, r: Rect): void {
+  g.fillStyle(theme.graphics.panelFill, theme.alpha.panel).fillRoundedRect(r.x, r.y, r.width, r.height, theme.radius.panel)
+    .lineStyle(theme.control.borderWidth, theme.graphics.panelStroke, theme.alpha.chrome).strokeRoundedRect(r.x, r.y, r.width, r.height, theme.radius.panel);
+}
+
+/** "40 to 300 gold", from the pay table; a dash for `to` where that is too long. */
+function freeDraftPayRange(to = ' to '): string {
+  const table = ECONOMY.limitedRunGold;
+  return `${formatCount(table[0])}${to}${formatGold(table[table.length - 1])}`;
 }
 
 /** "Continue Match" as the compact layout writes it: "Continue match". */

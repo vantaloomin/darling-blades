@@ -2297,7 +2297,7 @@ async function runBrowserQa(): Promise<void> {
 
     // Print Sheet: every set card twice, without the print window. The editor's card must come back as it was.
     const cardBeforeSheet = cardScene()?.renderedArtTexture ?? null;
-    const sheet = await printSheet.make(linesFromSet(forgeSet, 2), 'a4', '3x3');
+    const sheet = await printSheet.make(linesFromSet(forgeSet, 2), () => ({ paper: 'a4', layout: '3x3', spaced: false }));
     const sheetFaces = [...document.querySelectorAll<HTMLImageElement>('#print-root .print-face')];
     await Promise.all(sheetFaces.map((face) => face.decode()));
     const sheetCards = forgeSet.cards.length;

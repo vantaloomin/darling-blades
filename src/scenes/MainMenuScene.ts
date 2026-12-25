@@ -27,7 +27,7 @@ import {
 import { Services } from '../meta/services';
 import { bindTapButton } from '../platform/gestures';
 import { fullScreenOffered, isFullScreen, onFullScreenChange, toggleFullScreen } from '../platform/fullscreen';
-import { markSaveOverNoticeShown, readSaveOverNoticeOwed } from '../platform/homeScreen';
+import { homeScreenOffered, markSaveOverNoticeShown, readSaveOverNoticeOwed } from '../platform/homeScreen';
 import { normalizeStatsNoticeVersion, STATS_NOTICE_VERSION } from '../meta/statsNotice';
 import { signals } from '../net/signals';
 import { readSignalsGateInput, signalsAllowed } from '../net/signalsGate';
@@ -35,7 +35,7 @@ import { ModalGuard } from '../ui/Modal';
 import { applyBackdrop, sceneStage } from '../ui/SceneBackdrop';
 import { COMPACT, isDesktopStage } from '../ui/compactLayout';
 import { createStatsNoticeDialog } from '../ui/StatsNoticeDialog';
-import { mainMenuDailyLayout, mainMenuHeaderRow, MAIN_MENU_HEADER_GAP, mainMenuNavRows, menuNoticeLayout, MAIN_MENU_DAILY, MAIN_MENU_ITEMS, MAIN_MENU_VERSION } from '../ui/mainMenuPresentation';
+import { dailyStreakCopy, mainMenuDailyLayout, mainMenuHeaderRow, MAIN_MENU_HEADER_GAP, mainMenuNavRows, menuNoticeLayout, MAIN_MENU_DAILY, MAIN_MENU_ITEMS, MAIN_MENU_VERSION } from '../ui/mainMenuPresentation';
 import { menuNavButton } from '../ui/MenuNavButton';
 import { clipToRoundedRect, compactButton, compactDialog, compactGoldPill, compactIconButton, compactScrim, coverFitImage, type CompactButton, type CompactDialogAction } from '../ui/compactWidgets';
 import { COMMUNITY_LINK, communityLinkLabel } from '../ui/communityLink';
@@ -60,7 +60,7 @@ import {
 } from '../ui/statsPrivacyPresentation';
 import { colorInt, theme } from '../ui/theme';
 import { Toast } from '../ui/Toast';
-import { goldBadge, modalShell, panel, themedButton, type ThemedButton } from '../ui/themeWidgets';
+import { CLOSE_LABEL, goldBadge, modalShell, panel, placeCloseButton, themedButton, type ThemedButton } from '../ui/themeWidgets';
 import { unreadableSaveCopy } from '../ui/saveNoticeCopy';
 import { VERSION_LABEL } from '../version';
 
@@ -78,15 +78,19 @@ const DAILY_ACTION_WIDTH = 120;
 const TUTORIAL_PROMPT_MESSAGE =
   'A quick match teaches the basics: mana, creatures, and combat.\n' +
   'You get the same starting bonus either way, so skipping costs you nothing.\n' +
-  'You can replay it anytime from "How to Play".';
+  'You can replay it anytime from "How to play".';
 const SAVE_OVER_MESSAGE =
   'Your home-screen game starts fresh: it keeps its own save, apart from Safari\'s. ' +
   'To carry on where you were, open Darling Blades in Safari, go to Profile and Export save, then Import that code here.';
+const HOME_SCREEN_MESSAGE = [
+  'Tap Share in Safari, then Add to Home Screen, and open the game from its new icon. Share may be in the More (…) menu.',
+  'The home screen copy starts with an empty save. Export your save here first, then import it there.',
+] as const;
 const deckRepairMessage = (count: number): string =>
   (count === 1
     ? 'The rules changed with this update. One of your decks no longer fits the current format. '
     : `The rules changed with this update. ${count} of your decks no longer fit the current format. `) +
-  'Nothing was deleted; every card is still in your collection. Open the Deck Builder to bring them up to date.';
+  `Nothing was deleted; every card is still in your collection. Open the Deck Builder to bring ${count === 1 ? 'it' : 'them'} up to date.`;
 /** The Profile tile's art when the player has no deck to take a face from. */
 const PROFILE_FALLBACK_ART = 'scene-card-back';
 
@@ -106,7 +110,7 @@ export class MainMenuScene extends Phaser.Scene {
   }
 
   create(data: {
-    a11yFixture?: boolean; tutorial?: boolean; repair?: FlaggedDeckSummary[];
+    a11yFixture?: boolean; tutorial?: boolean; repair?: FlaggedDeckSummary[]; homeScreen?: boolean;
     /** Dev probe only (src/dev/wave3DialogFixtures.ts): open one shared dialog over the fixture menu. */
     a11yOpen?: (scene: Phaser.Scene) => void;
     /** The phone's Daily Blades page, kept across the panel's own restarts. */
@@ -139,8 +143,9 @@ export class MainMenuScene extends Phaser.Scene {
     // On a phone the menu draws its own compact composition (mock M-MainMenu)
     // in the phone's design space; everywhere else the 1280×720 menu.
     const stage = sceneStage(this);
+    const homeScreen = homeScreenOffered() || (fixture && data.homeScreen === true);
     const compact = stage.compact
-      ? compactMainMenuLayout(stage.content, { fullScreen: fullScreenOffered(), navCount: COMPACT_NAV.length })
+      ? compactMainMenuLayout(stage.content, { fullScreen: homeScreen || fullScreenOffered(), navCount: COMPACT_NAV.length })
       : null;
     // Toasts stack at the top of the command column on a phone (mock M-Toasts).
     this.toasts = new Toast(this, {
@@ -169,7 +174,7 @@ export class MainMenuScene extends Phaser.Scene {
     const claimableAchievements = achievements.filter((status) => status.unlocked && !status.claimed).length;
 
     if (compact) {
-      this.buildCompact(compact, today, fixture, claimableAchievements);
+      this.buildCompact(compact, today, fixture, claimableAchievements, homeScreen);
       this.finishCreate(data, fixture);
       return;
     }
@@ -257,12 +262,13 @@ export class MainMenuScene extends Phaser.Scene {
 
   /** The arrival notices (or the probe fixture's own dialog), on either composition. */
   private finishCreate(
-    data: { tutorial?: boolean; repair?: FlaggedDeckSummary[]; a11yOpen?: (scene: Phaser.Scene) => void },
+    data: { tutorial?: boolean; repair?: FlaggedDeckSummary[]; homeScreen?: boolean; a11yOpen?: (scene: Phaser.Scene) => void },
     fixture: boolean,
   ): void {
     if (fixture) {
-      if (data.tutorial) this.promptTutorial();
+      if (data.tutorial) this.promptTutorial(() => undefined);
       else if (data.repair?.length) this.showDeckRepairNotice(data.repair);
+      else if (data.homeScreen) this.showHomeScreenHelp();
       else data.a11yOpen?.(this);
     } else this.runArrival();
   }
@@ -276,17 +282,19 @@ export class MainMenuScene extends Phaser.Scene {
    * Glossary on the left; Daily Blades in the centre; the destinations and
    * Play in the command column. Same actions as the desktop menu.
    */
-  private buildCompact(layout: CompactMainMenuLayout, today: string, fixture: boolean, claimable: number): void {
+  private buildCompact(layout: CompactMainMenuLayout, today: string, fixture: boolean, claimable: number, homeScreen: boolean): void {
     const type = theme.compactType;
 
-    // Top bar: the title, then the gold, the full-screen icon (M8) and Settings.
+    // Top bar: the title, then the gold, the full-screen icon (M8; on an iPhone it explains the home screen) and Settings.
     const title = this.add.text(layout.title.x, layout.title.centerY, 'Darling Blades', {
       fontFamily: theme.fonts.display, fontSize: `${type.h1}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
     }).setOrigin(0, 0.5);
     if (title.width > layout.title.maxWidth) title.setScale(layout.title.maxWidth / title.width);
     const goldLeft = this.compactGold(layout.gold.right, layout.gold.centerY, layout.gold.height);
     this.compactCommunityLink(title.x + title.displayWidth + COMPACT.gap, goldLeft - COMPACT.gap, layout.gear.y, layout.gear.height);
-    if (layout.fullScreen) {
+    if (layout.fullScreen && homeScreen) {
+      this.menuItems.push(compactIconButton(this, layout.fullScreen, 'expand', () => this.showHomeScreenHelp()).inputZone);
+    } else if (layout.fullScreen) {
       const expand = compactIconButton(this, layout.fullScreen, isFullScreen() ? 'shrink' : 'expand', () => { void toggleFullScreen(); });
       this.menuItems.push(expand.inputZone);
       const unsubscribe = onFullScreenChange(() => expand.setIcon(isFullScreen() ? 'shrink' : 'expand'));
@@ -315,9 +323,10 @@ export class MainMenuScene extends Phaser.Scene {
         icon: entry.icon, align: 'left', radius: theme.radius.panel, onTap: () => this.scene.start(entry.scene),
       });
       this.menuItems.push(row.inputZone);
-      if (entry.scene === 'Achievements' && claimable > 0) {
-        this.addClaimBadge(rect.x + rect.width - 16 - 13, rect.y + rect.height / 2, claimable);
-      }
+      // Something to claim behind a row: unclaimed achievements, or the first win's free pack.
+      const waiting = entry.scene === 'Achievements' ? claimable
+        : entry.scene === 'Shop' && Services.save.data.firstWinPack === 'ready' ? 1 : 0;
+      if (waiting > 0) this.addClaimBadge(rect.x + rect.width - 16 - 13, rect.y + rect.height / 2, waiting);
     });
     const play = compactButton(this, layout.play, 'Play', {
       variant: 'primary', icon: 'sword', fontSize: type.h2, onTap: () => this.scene.start('Play'),
@@ -440,11 +449,12 @@ export class MainMenuScene extends Phaser.Scene {
     const rerolls = this.add.text(inner.x + inner.width, heading.y + heading.height / 2, `Rerolls ${rerollsLeft}/${ECONOMY.dailyRerollsPerDay}`, {
       fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.muted,
     }).setOrigin(1, 0.5);
-    const streakText = this.add.text(inner.x, heading.y + heading.height + 2, streak.wonToday
-      ? `Streak ${streak.count} · win locked in` : `Streak ${streak.count} · next win +${streak.nextGold}`, {
+    const streakCopy = dailyStreakCopy(streak);
+    const streakText = this.add.text(inner.x, heading.y + heading.height + 2, streakCopy.line, {
       fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, fontStyle: theme.weight.w600,
       color: streak.wonToday ? theme.colors.success : theme.colors.gold,
     });
+    if (streakText.width > inner.width) streakText.setText(streakCopy.stacked);
     // Largest text on a narrow phone: the reroll count drops to the streak
     // line's right end, or under it, rather than shrinking the heading.
     let listTop = streakText.y + streakText.height + 8;
@@ -571,8 +581,7 @@ export class MainMenuScene extends Phaser.Scene {
 
   /**
    * Everything the menu shows on arrival, in the order `menuArrivalSteps`
-   * gives: the first-run stats notice first whenever it is owed, then the
-   * deck-repair notice, else the tutorial prompt (owner ruling 2026-09-19).
+   * gives.
    *
    * The deck-repair decision is taken here, before anything opens, because it
    * also syncs `deckRepairNoticeAck` and that sync has always run on every
@@ -596,9 +605,9 @@ export class MainMenuScene extends Phaser.Scene {
   }
 
   /**
-   * Run one step and hand the rest on. Only the stats notice continues the
-   * chain (from its own close callback); the deck-repair modal and the tutorial
-   * prompt are terminal, exactly as they were before.
+   * Run one step and hand the rest on from its close callback. The deck-repair
+   * modal ends the chain. So does the tutorial prompt, except that a skipper
+   * still owed the stats notice sees it on the way to the Shop.
    */
   private runArrivalStep(
     steps: readonly MenuArrivalStep[],
@@ -623,14 +632,27 @@ export class MainMenuScene extends Phaser.Scene {
       if (flagged) this.showDeckRepairNotice(flagged);
       return;
     }
-    this.promptTutorial();
+    // Skipping leaves for the Shop's Decks tab, where the free starter is
+    // claimed (parity with completing the tutorial).
+    const claimDeck = (): void => { this.scene.start('Shop', { tab: 'decks' }); };
+    this.promptTutorial(() => {
+      this.skipTutorial();
+      if (steps[index + 1] !== 'statsNotice') {
+        claimDeck();
+        return;
+      }
+      this.showStatsNotice(() => {
+        // The notice's own write waits a moment; the answer is saved before the menu goes.
+        Services.save.flush();
+        claimDeck();
+      });
+    });
   }
 
   /**
    * The first-run anonymous-stats notice (privacy policy section 8: a player is
-   * told before anything new is sent). It blocks the menu and comes before the
-   * tutorial prompt, so a new player is told first and can switch sharing off
-   * in the same breath.
+   * told before anything new is sent). It blocks the menu, and the player can
+   * switch sharing off in the same breath.
    *
    * Nothing is stamped while it is open: the gate re-reads the save at every
    * send and refuses while the saved notice version is below the current one,
@@ -692,7 +714,7 @@ export class MainMenuScene extends Phaser.Scene {
    */
   private compactNotice(
     titleText: string,
-    messageText: string,
+    messageText: string | readonly string[],
     secondary: CompactDialogAction,
     primary: CompactDialogAction,
     onClose: () => void,
@@ -769,7 +791,7 @@ export class MainMenuScene extends Phaser.Scene {
     });
     // Corner dismiss: an explicit tap, so it acknowledges exactly like Later.
     // Pinned to the shell's top-right corner (shell is centered at 640x360).
-    const corner = themedButton(this, shell.tracks.closeTrack.x + shell.tracks.closeTrack.width / 2, shell.tracks.closeTrack.y + shell.tracks.closeTrack.height / 2, '×', {
+    const corner = themedButton(this, 0, 0, CLOSE_LABEL, {
       variant: 'ghost',
       size: 'sm',
       minWidth: 30,
@@ -778,11 +800,12 @@ export class MainMenuScene extends Phaser.Scene {
         shell.close();
       },
     });
+    placeCloseButton(corner, shell.tracks.closeTrack);
     content.add([fix.container, later.container, corner.container]);
   }
 
   /**
-   * Small gold circle badge with the unlocked-but-unclaimed achievement count.
+   * Small gold circle badge with the count of what waits to be claimed.
    * Non-interactive (the row button is the tap target). At animations 'full'
    * it breathes with a soft, slow scale/alpha pulse — subtle over flashy;
    * 'reduced'/'off' render it static, no tween at all.
@@ -923,15 +946,15 @@ export class MainMenuScene extends Phaser.Scene {
    * First-run opt-in tutorial prompt (shown once, gated on !tutorialDone). Both
    * choices grant the same onboarding bonus and mark the tutorial seen, so a
    * skipper is never punished; the free starter deck is then claimed in the Shop.
-   * Replayable anytime via "How to Play". (The old deck-selection popup is gone —
-   * players claim their free starter in the Shop's Decks tab.)
+   * Replayable anytime via "How to Play". Taking it leaves the menu; `onSkip`
+   * runs once the prompt has closed.
    */
-  private promptTutorial(): void {
+  private promptTutorial(onSkip: () => void): void {
     if (sceneStage(this).compact) {
       this.compactNotice('New to card games?', TUTORIAL_PROMPT_MESSAGE,
-        { label: 'Skip', onTap: () => this.skipTutorial() },
+        { label: 'Skip', onTap: (close) => close() },
         { label: 'Start tutorial', onTap: () => this.startTutorial() },
-        () => {});
+        onSkip);
       return;
     }
     const title = this.add.text(0, 0, 'New to card games?', {
@@ -943,14 +966,14 @@ export class MainMenuScene extends Phaser.Scene {
       });
     const layout = menuNoticeLayout(840, title.height, message.height);
     const shell = modalShell(this, { width: layout.width, height: layout.height,
-      titleTrackHeight: layout.titleTrackHeight, dismissal: 'mandatory', onClose: () => this.guard.close() });
+      titleTrackHeight: layout.titleTrackHeight, dismissal: 'mandatory', onClose: () => { this.guard.close(); onSkip(); } });
     this.guard.open(this.menuItems);
     title.setPosition(shell.tracks.titleTrack.x, shell.tracks.titleTrack.y);
     message.setPosition(shell.tracks.contentBounds.x, shell.tracks.contentBounds.y);
     shell.container.add([title, message]);
     const y = shell.tracks.footerTrack.y + shell.tracks.footerTrack.height / 2;
     const start = themedButton(this, 510, y, 'Start Tutorial', { variant: 'primary', minWidth: 180, onTap: () => this.startTutorial() });
-    const skip = themedButton(this, 770, y, 'Skip', { variant: 'ghost', minWidth: 180, onTap: () => this.skipTutorial() });
+    const skip = themedButton(this, 770, y, 'Skip', { variant: 'ghost', minWidth: 180, onTap: () => shell.close() });
     shell.container.add([start.container, skip.container]);
   }
 
@@ -1047,24 +1070,28 @@ export class MainMenuScene extends Phaser.Scene {
     shell.container.add([importButton.container, notNow.container]);
   }
 
+  /** How an iPhone loses Safari's bars: the home screen, and the save to take along. */
+  private showHomeScreenHelp(): void {
+    let exporting = false;
+    this.compactNotice('Play full screen', HOME_SCREEN_MESSAGE,
+      { label: 'Close', onTap: (close) => close() },
+      { label: 'Export save', onTap: (close) => { exporting = true; close(); } },
+      () => { if (exporting) this.scene.start('Profile', { openExport: true }); });
+  }
+
   /** Launch the scripted tutorial duel. */
   private startTutorial(): void {
     if (this.fixture) return;
     this.scene.start('Duel', tutorialLaunchData(new ScriptAI(CARD_DB)));
   }
 
-  /**
-   * Skip: grant the same onboarding bonus + mark it seen, then head to the Shop's
-   * Decks tab to claim the free starter deck (parity with completing the tutorial).
-   */
+  /** Skip: grant the same onboarding bonus and mark the tutorial seen. */
   private skipTutorial(): void {
-    if (this.fixture) return;
     const save = Services.save.data;
     if (!save.tutorialDone) {
       save.tutorialDone = true;
       save.gold += ECONOMY.startingGold;
     }
     Services.save.flush();
-    this.scene.start('Shop', { tab: 'decks' });
   }
 }

@@ -20,7 +20,7 @@ import {
   type ResolvedGauntletRoster,
 } from '../meta/gauntletSeed';
 import { Services } from '../meta/services';
-import { bindTapButton, inflateHitArea, isTouchDevice } from '../platform/gestures';
+import { bindTapButton, inflateHitArea, isTouchDevice, pressVerb } from '../platform/gestures';
 import {
   GAUNTLET_TOWER_SCROLLBAR,
   gauntletScrollToRung,
@@ -178,7 +178,7 @@ export class GauntletScene extends Phaser.Scene {
     sceneTitle(this, 'Avatar Gauntlet');
     sceneSubtitle(
       this,
-      `Climb ${ECONOMY.gauntletRungGold.length} rungs. A loss ends the run: the tower resets, your collection does not.`,
+      `Climb ${ECONOMY.gauntletRungGold.length} rungs. A loss ends the run. Your collection never resets.`,
       { fontSize: theme.type.label },
     );
 
@@ -411,7 +411,7 @@ export class GauntletScene extends Phaser.Scene {
   private avatarForFloor(floor: number): Avatar {
     const index = this.roster.order[floor - 1];
     const avatar = index === undefined ? undefined : AVATARS[index];
-    if (!avatar) throw new Error(`No avatar assigned to Tower floor ${floor}`);
+    if (!avatar) throw new Error(`No avatar assigned to Gauntlet rung ${floor}`);
     return avatar;
   }
 
@@ -562,7 +562,7 @@ export class GauntletScene extends Phaser.Scene {
     this.compactLayout = layout;
     compactHeader(this, layout.shell, {
       title: 'Avatar Gauntlet',
-      subtitle: `Climb ${ECONOMY.gauntletRungGold.length} rungs. A loss ends the run: the tower resets, your collection does not.`,
+      subtitle: `Climb ${ECONOMY.gauntletRungGold.length} rungs. A loss ends the run. Your collection never resets.`,
       onBack: () => this.scene.start('Play'),
     });
     registerSceneBackNavigation(this, () => this.scene.start('Play'));
@@ -799,7 +799,7 @@ export class GauntletScene extends Phaser.Scene {
       c.addAt(backing, 0);
     }
     if (active) {
-      const armedText = 'Tap again to abandon';
+      const armedText = `${pressVerb()} again to abandon`;
       const measure = this.add.text(0, 0, armedText, { fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, fontStyle: theme.weight.w600 });
       const abandonW = Math.min(actions.width, Math.max(150, Math.ceil(measure.width) + 40));
       measure.destroy();
@@ -859,7 +859,7 @@ export class GauntletScene extends Phaser.Scene {
     if (!state) return;
     if (Services.save.data.settings.confirmDestructive && !state.armed) {
       state.armed = true;
-      state.button.setLabel('Tap again to abandon');
+      state.button.setLabel(`${pressVerb()} again to abandon`);
       for (const o of state.hide) o.setVisible(false);
       state.warning.setVisible(true);
       this.time.delayedCall(ABANDON_ARM_MS, () => {

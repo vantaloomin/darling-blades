@@ -55,5 +55,5 @@ export function sacrificeSelection(state: GameState, db: CardDb, player: PlayerI
 
 export function whispersDeadline(activePlayer: PlayerId, owner: PlayerId, viewer: PlayerId): string {
   if (activePlayer === owner) return 'Whispers: next Dawn';
-  return owner === viewer ? 'Whispers: after your turn' : "Whispers: after foe's turn";
+  return owner === viewer ? 'Whispers: after your turn' : "Whispers: after opponent's turn";
 }

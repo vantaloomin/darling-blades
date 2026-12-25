@@ -11,6 +11,7 @@ import {
   PORTRAIT_NAME_PLATE_H,
   passButtonBounds,
   pileBounds,
+  pickerGrid,
   pileHitBounds,
   severedPileHitBounds,
 } from '../../src/ui/duelLayout';
@@ -180,5 +181,27 @@ describe('Duel board: your creature row', () => {
     // A narrowed band keeps the shared right edge.
     const long = myCreatureBand(8, TILE.w, TILE.maxSpacing, TILE.gutter);
     expect(long.x + long.usable / 2).toBe(L.myCreatures.x + L.myCreatures.usable / 2);
+  });
+});
+
+describe('Duel pickers: cards whole and apart', () => {
+  it('fits any number of cards in the area with none overlapping, and never shrinks a small hand', () => {
+    const area: Rect = { x: 64, y: 200, width: 1000, height: 330 };
+    const below = 24, gap = 12;
+    for (let count = 1; count <= 24; count++) {
+      const { scale, spots } = pickerGrid(count, area, { below, gap });
+      expect(spots).toHaveLength(count);
+      const rects = spots.map(({ x, y }) => ({
+        x: x - (300 * scale) / 2, y: y - (420 * scale) / 2, width: 300 * scale, height: 420 * scale + below,
+      }));
+      rects.forEach((rect, i) => {
+        expect(rect.x, `${count} cards`).toBeGreaterThanOrEqual(area.x - 0.01);
+        expect(rect.x + rect.width, `${count} cards`).toBeLessThanOrEqual(area.x + area.width + 0.01);
+        expect(rect.y, `${count} cards`).toBeGreaterThanOrEqual(area.y - 0.01);
+        expect(rect.y + rect.height, `${count} cards`).toBeLessThanOrEqual(area.y + area.height + 0.01);
+        for (const other of rects.slice(i + 1)) expect(gapBetween(rect, other), `${count} cards`).toBeGreaterThanOrEqual(gap - 0.01);
+      });
+      if (count > 1) expect(scale).toBeLessThanOrEqual(pickerGrid(count - 1, area, { below, gap }).scale);
+    }
   });
 });

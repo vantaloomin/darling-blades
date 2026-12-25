@@ -438,7 +438,7 @@ in the UI-refresh Wave 1.5a (plan-ui-ux-refresh.md). Layout regions (the
   top of the name plate; `DUEL_LAYOUT.myLife` / `oppLife`); both portraits **react** to
   their owner's plays (cast glow) and pain (damage flinch), pure decoration.
   Center: the **arced hand fan** (pure math in `src/ui/handFan.ts`). Right:
-  the **circular smart button** above the **⏭ End Turn** chip (the 1a "PASS"
+  the **circular smart button** above the **⏭ End turn** chip (the 1a "PASS"
   circle — an `Arc` carries the input so relabeling the separate label Text
   can never hit the Text hit-area trap), your deck/grave piles, and the Menu
   button whose pause panel houses Resume, quick toggles, the matchup subtitle,
@@ -606,10 +606,14 @@ anywhere:
   v31 -> v32 adds account cosmetics. Steps v32 through v37 move styles to
   individual decks, add land confirmation, stats and accessibility settings,
   and update the Premium Draft note and Hooves and Fire grant. Step v37 to
-  v38 adds open duels, Story Mode and sound style, and v38 -> v39 counts
-  Practice's Expert and Master wins and losses apart from Hard. Decks with rules or
+  v38 adds open duels, Story Mode and sound style, v38 -> v39 counts
+  Practice's Expert and Master wins and losses apart from Hard, and v39 -> v40
+  gives the music its own level and adds `firstWinPack`. Decks with rules or
   ownership problems and their `activeDeckId` stay available for the Deck
   Builder repair flow. Tests inject a plain storage object.
+- **First-win pack** (`firstWinPack.ts`): `recordWin` is the one place a win is
+  counted, so the first one in any mode unlocks a free Base Set pack that the Shop
+  opens once.
 - **Economy functions** (`Economy.ts`) — `applyMatchResult`, `spendGold`,
   `todayString`; all constants come from `ECONOMY` in `src/config/rules.ts`.
   Gauntlet completions can optionally record the completed deck's color style
@@ -745,18 +749,20 @@ own sound system is switched off entirely (`audio: { noAudio: true }` in
   (pointerdown/keydown, capture phase), so browsers never log an autoplay
   warning; until then `play()` silently no-ops, and in headless/test
   environments with no `AudioContext` everything no-ops. Identical SFX within
-  45 ms collapse to one play (event batches thump once, not clip). A `bus`
-  getter exposes the shared context + master gain to the music layer (null
-  until the gesture unlock), so master volume, mute, the unlock, and headless
-  no-op behavior apply to SFX and music alike.
+  45 ms collapse to one play (event batches thump once, not clip). Effects and
+  music each run through a bus of their own at its own saved level, and both
+  buses run through one master gain, which only the session mute shuts. The
+  `musicBus` getter hands the music layer the shared context and its bus (null
+  until the gesture unlock), so the music level, mute, the unlock, and headless
+  no-op behavior apply to it without any code of its own.
 - **`sfx.ts`** — the `Sfx` singleton, mirroring how `Services` exposes the meta
-  layer. Volume reads/writes route through the `SaveManager`
-  (`SaveData.settings.volume`), so the setting persists, and playback is gated
-  on the persisted `settings.sfxOn` toggle; both are driven from the
-  `SettingsScene` (gear button on the MainMenu).
+  layer. Both levels read and write through the `SaveManager`
+  (`settings.volume` for the effects, `settings.musicVolume` for the music), so
+  they persist, and effects are gated on the persisted `settings.sfxOn` toggle;
+  all of them are driven from the `SettingsScene` (gear button on the MainMenu).
 
-On top of the SFX sits **generative ambient music** — same context, same
-master gain, no assets:
+Beside the SFX sits **generative ambient music** — same context, its own bus,
+no assets:
 
 - **`musicPatterns.ts`** — the pure pattern core (no browser APIs; unit-tested
   headless in `tests/audio/musicPatterns.test.ts`): a seeded Markov chord walk
@@ -773,6 +779,7 @@ master gain, no assets:
   swells in). `setMood` is a no-op when the mood is unchanged — gauntlet
   rung-to-rung `DuelScene` restarts never stack oscillators — and
   `Music.duck()` briefly dips the bed under the win/loss stings. The music
-  routes through a ~0.3 sub-gain hung off `AudioManager.bus`. Scenes call
+  routes through a ~0.3 gain of its own (the toggle and the ducking) into
+  `AudioManager.musicBus`, which carries the player's level. Scenes call
   `Music.setMood(...)` from `create()`; the Music toggle in `SettingsScene`
   drives it, persisted as `SaveData.settings.musicOn`.
