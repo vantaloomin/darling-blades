@@ -1,4 +1,4 @@
-<!-- source-of-truth: docs/plan-expansion-slate.md, docs/roadmap.md, docs/plan-1.6.md, docs/plan-mobile-overhaul.md, docs/plan-accessibility-i18n.md, docs/plan-story-mode.md, docs/plan-save-cards.md, docs/plan-1.9.md, docs/plan-1.8.5.md, src/engine/types.ts · last-verified: 2026-09-28 · program doc — the release spine from 1.7 to 2.0; re-verify when a release closes or the slate moves -->
+<!-- source-of-truth: docs/plan-expansion-slate.md, docs/roadmap.md, docs/plan-1.6.md, docs/plan-mobile-overhaul.md, docs/plan-accessibility-i18n.md, docs/plan-story-mode.md, docs/plan-save-cards.md, docs/plan-1.9.md, docs/plan-1.8.5.md, src/engine/types.ts · last-verified: 2026-12-24 · program doc — the release spine from 1.7 to 2.5; re-verify when a release closes or the slate moves -->
 
 # Road to 2.0
 
@@ -14,12 +14,12 @@ scope per release is not locked until that release opens.
 
 Expansions alternate **Large / Small / Large**, with **Large on even patches**:
 
-- **Large (1.8, 2.0):** 250+ cards, plus **one new technical feature** at the
+- **Large (1.8, 2.0, 2.2, 2.4):** 250+ cards, plus **one new technical feature** at the
   level of "creatures can tap for something other than attacking". A Large set
   is roughly a whole release on its own; Duat was 245 cards and consumed the
   entire 1.6 train including its art run. Large releases carry the set, the
   engine feature, and little else.
-- **Small (1.7, 1.9):** ~150 cards with new card mechanics but no engine
+- **Small (1.7, 1.9, 2.1, 2.3):** ~150 cards with new card mechanics but no engine
   feature. Small releases are where the non-card headline features fit.
 
 ## The spine
@@ -29,8 +29,14 @@ Expansions alternate **Large / Small / Large**, with **Large on even patches**:
 | **1.7** | **Starborne** (sci-fi) · Small ~150 | Propagate | none | Debt and measurement |
 | **1.8** | **Drowned Deep** (cosmic horror) · Large 250+ | Whispers | **Activated abilities with tap costs** | Land economy treatment |
 | **1.9** | **First Dawn** (prehistoric) · Small ~150 | Provoked, Hunt | none | Accessibility (Mobile moved to 2.0, ruled 2026-09-25) |
-| **2.0** | **Core Set II** (RoTK / Greek / Beastkin) · Large 250+ | The Mandate | Shared game state | Story Mode + Mobile; the itch.io launch (ruled 2026-09-25; moved to 2.0.x 2026-10-08, see [plan-2.0.md](plan-2.0.md)) |
-| **2.1+** | **Brass Court** (steampunk) · Large | Salvage, Contraption thresholds, Union rigs | — | UGC, replay coaching (cloud saves dropped 2026-12-24) |
+| **2.0** | **Core Set II** (RoTK / Greek / Beastkin) · Large 250+ | The Mandate | Shared game state | Story Mode + Mobile (both shipped); the itch.io launch, once a 2.0.x, was dropped 2026-12-24 |
+| **2.1** | **Pearls and Plunder** (pirates of the Eastern Sea) · Small 150 | Plunder, Hoard | none | Resume a duel, Suggest a deck |
+| **2.2** | *Proposed:* **Brass Court** (steampunk) · Large | Salvage, Contraption thresholds, Union rigs | not chosen | Story Mode Act 2 |
+| **2.3** | Theme open · Small | — | none | Replay coaching |
+| **2.4** | Theme open · Large | — | not chosen | Story Mode Act 3, perhaps the first animated cards |
+| **2.5** | Open | — | — | Open |
+
+What is ruled and what is only proposed for 2.1 to 2.5 is [below](#after-20-21-to-25).
 
 **Patches between 1.8 and 1.9 (no set, no new mechanic):**
 - **1.8.1** (2026-09-25) closed the 1.8 review findings and opened the Forge
@@ -61,6 +67,28 @@ specs. A Small set is a cut-down from ~200 to ~150, not a blank page.
 ruling: a fresh set, drafted by an Opus 5.5 agent; see
 [plan-1.9.md](plan-1.9.md)), which leaves the Brass Court and Core Set II
 pools as the two from that commit still ahead of their sets.
+
+## After 2.0: 2.1 to 2.5
+
+**The owner grouped these releases on 2026-12-24.** In the owner's words: "2.1 - Resume a Duel, Suggest a Deck, Small Expansion / 2.2 - Act 2 + Large Expansion + QOL? / 2.3 - Replay Coaching, Small Expansion / 2.4 - Act 3 + Large Expansion + First Animated Cards? / 2.5 - ?" No release has a date. The question marks are the owner's: those items are not settled.
+
+**Ruled, 2026-12-24:**
+
+- **2.1's set is Pearls and Plunder**, 150 cards with the mechanics Plunder and Hoard. The tone is "Fun Fantasy Adventure" in daylight. It ships before Story Mode's Act 2 on purpose. Its rules and cards are already on `release/2.1`, hidden behind `FEATURES.pearlsAndPlunderLive`.
+- **2.1 can resume a duel.** This lifts the "no mid-duel saves" non-goal in [plan-story-mode.md](plan-story-mode.md). Nothing is built.
+- **Act 2 (2.2) is a sea voyage** whose boss is Ao Guang, the Dragon Queen. **The Jin court moves to Act 3 (2.4).**
+- **Replay coaching comes after Suggest a deck**, because it reuses that feature's scoring ([plan-suggested-decks.md](plan-suggested-decks.md)). Neither has been started.
+- **The itch.io launch is dropped.** The owner does not think it is worth the effort under itch's new AI policies. No itch build was ever made. The card art packs that were sized for itch's file limit stay, because the website uses them.
+- **Cloud saves and accounts are dropped** ([below](#feature-placement)).
+
+**Proposed, waiting on the owner:**
+
+- The Brass Court is 2.2's Large set. It has a drafted pool of 200 cards; its mechanics are not built.
+- The QOL work moves from 2.2 to 2.3, because 2.2 already carries a Large set and an act. It would be the condition chips, playing with a keyboard, and choosing your own lands in Draft. Share codes for replays and a trial of about five animated cards would sit beside it.
+- Act 2 ships with still scenes, as Act 1 did. Animated scenes arrive for every act with Act 3, when the story is complete.
+- 2.3's small set is themed on the broken sky.
+- 2.5 is a release with no set: a console-style look on every screen, and a new trailer.
+- Player-made card packs (UGC) are parked until players ask for them.
 
 ## Why this order
 
@@ -95,7 +123,7 @@ passes cluster on 1.9.
 ## The 1.8 fork, closed
 
 **Owner decision 2026-08-24: Drowned Deep (cosmic horror) is the 1.8 Large**,
-and Brass Court stays at 2.1. The reasoning that carried it: Whispers closes an
+and Brass Court stays at 2.1 (proposed for 2.2 since 2026-12-24). The reasoning that carried it: Whispers closes an
 existing loop, because Dark Tales shipped a discard engine with no discard
 payoff and Whispers retro-synergises with Skim across the shared pool.
 
@@ -108,6 +136,8 @@ Art lead time for Drowned Deep starts from this decision.
 
 ## Load risk
 
+> **Revised 2026-12-24:** the itch.io launch is dropped (owner). The two notes below are the record of when it was planned.
+>
 > **Revised 2026-10-08 ([plan-2.0.md](plan-2.0.md), P2):** 2.0 ships on bladedarlings.com and the desktop build first; the itch.io launch is a 2.0.x once 2.0 is stable on the site. The itch build target lands in 2.0 behind a flag.
 >
 > **Superseded in part 2026-09-25.** The owner ruled 1.9's scope
@@ -262,24 +292,25 @@ Every Road-to-2.0 feature, and where it lands.
 
 | Feature | Status | Placement |
 | --- | --- | --- |
-| Expansions | 4 of 7 shipped (Yokai Nights, Sands of the Duat, Starborne 1.7, Drowned Deep 1.8) | 1.9, 2.0, 2.1 |
+| Expansions | Every set through Core Set II (2.0) is shipped; Pearls and Plunder is in the code, not live | 2.1 to 2.4, one each |
 | Darling Mode | **Shipped 1.5.5** | — |
 | Variant decks | **Shipped** (`SavedDeck.variantPins`) | — |
 | Save codes | **Shipped** (`src/meta/SaveCode.ts`) | — |
 | Save cards (PNG) | **Shipped 1.7** (codec `src/meta/SaveImage.ts` plus the Profile export/import UI) | — |
-| Share replay codes | Spec'd, no code | 1.7 |
+| Share replay codes | Spec'd, no code (once placed at 1.7) | 2.3, proposed |
 | Accessibility / i18n | Partial (settings ship); approved 2026-09-25; localization RULED English only 2026-09-25 | 1.9 |
-| Mobile rebuild | Spec'd; competitive research and mockups done 2026-09-23 | 2.0 (ruled and confirmed 2026-09-25) |
-| itch.io launch and advertising | Owner ruling 2026-09-25; moved after 2.0 on 2026-10-08 (P2); the build target lands in 2.0 behind a flag | 2.0.x |
-| AI suggested decks | Spec'd, no code | After 2.0 (ruled 2026-09-25) |
-| Story Mode | Direction ruled 2026-09-29: a roguelite with a story spine ([plan](plan-story-mode.md)); no code | 2.0 |
-| AI replay coaching | Spec'd, no code | 2.1 |
+| Mobile rebuild | **Shipped 2.0** | — |
+| itch.io launch | **DROPPED 2026-12-24** (owner); the build target was never made | — |
+| Resume a duel | Approved 2026-12-24; no code | 2.1 |
+| AI suggested decks | Spec'd, no code | 2.1 (owner, 2026-12-24) |
+| Story Mode | **Act 1 and endless shipped 2.0** ([plan](plan-story-mode.md)) | Act 2 in 2.2, Act 3 in 2.4 (owner, 2026-12-24) |
+| AI replay coaching | Spec'd, no code; needs suggested decks first | 2.3 (owner, 2026-12-24) |
 | Cloud saves / accounts | **DROPPED 2026-12-24** (owner); no code was written. The [spec](plan-telemetry-and-accounts.md) stays as a record | — |
 | Anonymous telemetry | **Shipped 1.8** (save v35, `playSignals`, the Worker, the first-run notice) | — |
-| UGC / mods | Spec'd, no code | 2.1 |
-| Async PvP (challenge codes, Hard AI pilot) | Proposal 2026-09-29, no code ([plan](plan-async-pvp.md)) | 2.1+ (not scheduled) |
-| Animated art (a printing above Full Art) | Proposal 2026-10-02, no code ([plan](plan-animated-art.md)) | After 2.0 (not scheduled) |
-| Starting life above 20 (5 to 10 more) | Owner direction 2026-09-29; the size waits on a measurement; no code ([below](#starting-life-a-20-direction)) | 2.0, with Core Set II |
+| UGC / mods | Spec'd, no code | Not scheduled; parking it is proposed |
+| Async PvP (challenge codes, AI pilot) | **First slice shipped 2.0** as Duel any Deck ([plan](plan-async-pvp.md)) | — |
+| Animated art (a printing above Full Art) | Proposal 2026-10-02, no code ([plan](plan-animated-art.md)) | 2.4, not settled (owner: "First Animated Cards?") |
+| Starting life above 20 | **Shipped 2.0** at 25 ([background below](#starting-life-a-20-direction)) | — |
 | Multiplayer | **CANCELLED** | — |
 
 **Cloud saves and accounts were dropped on 2026-12-24 (owner ruling).** They had been specced on 2026-08-28 and placed at 2.1, and no code was written. Nothing should be planned against them and no release slot is held. Players move a save between devices with the save code or the save card, both shipped. Anonymous play stats came out of the same investigation, shipped in 1.8 and are unaffected. The accounts half of [plan-telemetry-and-accounts.md](plan-telemetry-and-accounts.md) and [rollout-telemetry-and-accounts.md](rollout-telemetry-and-accounts.md) is kept as a design record only.

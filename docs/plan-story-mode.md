@@ -6,6 +6,8 @@
 
 How to read this doc: the two **Owner rulings** sections are the only ruled parts. Items marked **Recommended (the planning session's proposal)** came from the 2026-09-29 Story Mode planning session and wait on the owner. The engineering sections are this plan's own and may change until the waves start.
 
+> **Acts 2 and 3 (owner, 2026-12-24).** Act 2 ships in 2.2: a sea voyage with Ao Guang, the Dragon Queen, as its boss. The Jin court moves to Act 3, in 2.4. The itch.io launch this doc mentions is dropped. Resuming a duel is approved for 2.1, which lifts the "no mid-duel saves" non-goal below. See [plan-road-to-2.0.md](plan-road-to-2.0.md#after-20-21-to-25).
+
 ## Goal
 
 2.0 ships a replayable Story Mode: pick a character, fight through a seeded run of duels, keep a few cards from it, with short authored scenes carrying a story through the run. It is 2.0's headline feature and the mode the itch.io launch advertises (the itch launch moved to a 2.0.x on 2026-10-08, [plan-2.0.md](plan-2.0.md) P2; 2.0 itself ships Act 1 plus an endless run, the owner's 2026-10-08 order). Content (acts, maps, events, scenes, rewards) is data, so it can be added or reordered without narrative branches in `DuelScene` and without weakening replay, save, AI or economy invariants.

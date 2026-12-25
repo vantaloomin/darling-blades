@@ -9,6 +9,8 @@ investigation first. **Direction ruled the same day: (A) procedural living
 art to start, (B) generated video long term if a good solution is found**
 (open question 1 below).
 
+> **2026-12-24:** the owner pencilled the first animated cards into 2.4, with a question mark. The itch.io launch is dropped, so the 500 MB and 1,000-file limits below no longer bind. The website and the repository's size still do.
+
 ## Goal
 
 The owner's words (2026-10-02): "A new tier of rarity for images: Animated.

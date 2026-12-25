@@ -2,7 +2,8 @@
 
 # Suggested decks and replay coach arc
 
-> **Slot: after 2.0** (owner ruling 2026-09-25, [plan-1.9.md](plan-1.9.md)).
+> **Slot: Suggest a deck in 2.1, replay coaching in 2.3** (owner, 2026-12-24, [plan-road-to-2.0.md](plan-road-to-2.0.md#after-20-21-to-25)). The coach reuses the scoring that Suggest a deck builds, so it comes second.
+> Before that the slot was "after 2.0" (owner ruling 2026-09-25, [plan-1.9.md](plan-1.9.md)).
 > The spine had placed Tutor v1 at 1.9. The release numbers in the goal below
 > are the plan's original 2026-07 slots, kept as written.
 
