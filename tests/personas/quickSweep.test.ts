@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CARD_DB } from '../../src/data/catalog';
 import { createRngState } from '../../src/engine/rng';
 import { assertCraftedDeckLegal, type GameSliceRequest, type GreedyBuild } from '../../scripts/personas/craft';
+import { cardRoles } from '../../scripts/personas/score';
 import { replacementsFor, roundRobin, standings } from '../../scripts/quick-sweep/check';
 import { cardCost, copiesOf, opponentsOf, readField, spellsFor, type FieldFile, type QuickField } from '../../scripts/quick-sweep/field';
 import { polishDeck, proposeQuickSwap } from '../../scripts/quick-sweep/polish';
@@ -131,14 +132,16 @@ describe('quick sweep checks', () => {
     expect(table[0].worst).toEqual({ name: 'z', rate: 0.4 });
   });
 
-  it('only suggests replacements the deck can hold, best reading first', () => {
-    const deck = field.decks[0];
-    const card = [...copiesOf(deck.cards)].find(([, count]) => count === 4)![0];
+  it('compares a removal spell with other removal as well as with the best readings', () => {
+    const deck = field.decks.find(({ name }) => name === 'blue-black')!;
     const pool = spellsFor(deck.colors);
-    const [low, high] = pool.filter((entry) => !deck.cards.includes(entry.id) && cardCost(entry.id) === cardCost(card));
-    const picked = replacementsFor(deck, card, pool, { [low.id]: 50, [high.id]: 60 }, 5);
-    expect(picked.slice(0, 2)).toEqual([high.id, low.id]);
-    for (const id of picked) assertCraftedDeckLegal(deck.cards.map((entry) => (entry === card ? id : entry)), deck.landReserve);
+    const isRemoval = (id: string): boolean => cardRoles(CARD_DB[id])[0] === 'removal';
+    expect(isRemoval('cs2-purge-of-jin')).toBe(true);
+    // Every creature reads better than every removal spell here.
+    const readings = Object.fromEntries(pool.map((card) => [card.id, isRemoval(card.id) ? 0 : 10]));
+    const picked = replacementsFor(deck, 'cs2-purge-of-jin', pool, readings, 6);
+    expect(picked.map(isRemoval)).toEqual([true, true, true, false, false, false]);
+    for (const id of picked) assertCraftedDeckLegal(deck.cards.map((entry) => (entry === 'cs2-purge-of-jin' ? id : entry)), deck.landReserve);
   });
 
   it('flags a runaway deck and the card that carries it, and nothing in a level field', () => {

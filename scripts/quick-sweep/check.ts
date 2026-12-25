@@ -1,6 +1,8 @@
+import { CARD_DB } from '../../src/data/catalog';
 import type { CardDef } from '../../src/engine/types';
 import { measureGamesAgainstField, recordFromOutcomes, type MeasureOptions } from '../personas/craft';
 import { runParallelGames, type MeasureGameJob } from '../personas/measure-worker';
+import { cardRoles } from '../personas/score';
 import { cardCost, copiesOf, deckNamed, opponentsOf, spellsFor, type QuickDeck, type QuickField } from './field';
 import type { Readings } from './polish';
 
@@ -77,15 +79,21 @@ export function keyCards(deck: QuickDeck): string[] {
   return [...copiesOf(deck.cards)].filter(([, count]) => count >= 3).map(([id]) => id).sort();
 }
 
-/** The best-reading cards that could take every copy of `cardId`'s place, near its cost. */
+/**
+ * Cards that could take every copy of `cardId`'s place, near its cost: half of
+ * them the best readings that do the same job, the rest the best readings of
+ * any kind. Without the first half a removal spell is only ever compared with
+ * creatures, and looks far better than it is.
+ */
 export function replacementsFor(deck: QuickDeck, cardId: string, pool: readonly CardDef[], readings: Readings, limit: number): string[] {
   const counts = copiesOf(deck.cards);
   const copies = counts.get(cardId) ?? 0;
-  return pool
+  const [job] = cardRoles(CARD_DB[cardId]);
+  const ranked = pool
     .filter((card) => card.id !== cardId && (counts.get(card.id) ?? 0) + copies <= 4 && Math.abs(cardCost(card.id) - cardCost(cardId)) <= 1)
-    .sort((x, y) => (readings[y.id] ?? 0) - (readings[x.id] ?? 0) || x.id.localeCompare(y.id))
-    .slice(0, limit)
-    .map((card) => card.id);
+    .sort((x, y) => (readings[y.id] ?? 0) - (readings[x.id] ?? 0) || x.id.localeCompare(y.id));
+  const sameJob = ranked.filter((card) => cardRoles(card)[0] === job).slice(0, Math.ceil(limit / 2));
+  return [...sameJob, ...ranked.filter((card) => !sameJob.includes(card))].slice(0, limit).map((card) => card.id);
 }
 
 export interface CardCheck {
@@ -100,7 +108,7 @@ export interface CardCheck {
 
 /**
  * Stage 4: how much of a deck's strength one card carries. Every copy gives
- * way to the best-reading alternatives on a few games; the best three of those
+ * way to likely alternatives on a few games; the best three of those
  * and the untouched deck then play fresh games, so the winner of the first
  * round is not also graded on it.
  */

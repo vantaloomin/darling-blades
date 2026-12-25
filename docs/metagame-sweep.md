@@ -23,7 +23,7 @@ worst case, per round-0 craft, and 40 crafts in a four-round sweep.
 1. **Read.** 80,000 Medium games between random two-color decks. A regression turns them into one number per card: the points it adds when it is in reach (`readings.ts`). This is a hint about which cards to try, not a verdict.
 2. **Polish.** Each deck in `decks.json` tries 120 swaps against all the others. A swap moves one, two or four copies at once, and cards with a better reading are offered more often. Medium plays the search. After every 15 tries, Hard compares the new list with the last one it confirmed, on the same games, and a block Hard dislikes is undone (`polish.ts`). Do not skip that step: Medium alone overrates cheap team pump.
 3. **Round robin.** Every polished deck and every control plays every other, 40 Hard games a pair.
-4. **Card check.** For the five best decks, every card they run three or more of gives way to the best replacement found, on fresh Hard games. The difference is what that card carries (`check.ts`).
+4. **Card check.** For the five best decks, every card they run three or more of gives way to likely replacements, half of them cards that do the same job. The best of those plays fresh Hard games against the untouched deck, and the difference is what the card carries (`check.ts`).
 5. **Report.** Standings, the card checks, the most used cards and the highest readings.
 
 **Before a run**, update `scripts/quick-sweep/decks.json`. This is where the judgement goes, and it takes a session, not a script:
