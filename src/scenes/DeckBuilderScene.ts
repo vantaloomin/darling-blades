@@ -28,8 +28,9 @@ import {
   type CollectionFilterState,
   type SortMode,
 } from '../meta/collectionFilter';
+import { anthemAbilities } from '../meta/deckTutor/partners';
 import {
-  DECK_STYLES, deckFacts, deckStyle, suggestDeck, type DeckSuggestion, type SuggestRequest, type SuggestResult,
+  anthemChoices, DECK_STYLES, deckFacts, deckStyle, suggestDeck, type DeckSuggestion, type SuggestRequest, type SuggestResult,
 } from '../meta/deckTutor/suggest';
 import { decodeDeck, deckCodeErrorMessage, encodeDeck } from '../meta/DeckCode';
 import { darlingFaceCardFor, faceCardFor } from '../meta/deckFace';
@@ -152,7 +153,7 @@ import {
 import { themedButtonColors, type ThemedButtonVariant } from '../ui/controlStyle';
 import { ellipsizeText } from '../ui/textFit';
 import { ensureNumeralPip, pipsFor } from '../ui/ManaSymbols';
-import { cardGlossaryEntries, rulesText, typeLine } from '../ui/rulesText';
+import { abilityText, cardGlossaryEntries, rulesText, typeLine } from '../ui/rulesText';
 import { rarityLine } from '../ui/CardZoomPreview';
 import { addPortraitArt } from '../ui/portraitArt';
 import type { Rect } from '../ui/layout';
@@ -255,7 +256,7 @@ export interface DeckBuilderSceneData {
   a11yFixture?: { save: SaveData; mode?: DeckPaneMode; page?: number; touch?: boolean; focusCardId?: string; pickerRow?: number;
     modal?: 'decks' | 'darling' | 'reserve' | 'landStyles' | 'repair' | 'rename' | 'format' | 'export' | 'import' | 'unsaved' | 'filters' | 'suggest';
     /** What the Suggest a deck sheet opens on. */
-    suggest?: Partial<Omit<CompactSuggest, 'result'>>;
+    suggest?: Partial<Omit<CompactSuggest, 'result' | 'anthems'>>;
     filter?: CompactFacetName };
 }
 
@@ -305,8 +306,10 @@ type CompactTakeover =
 interface CompactSuggest extends SuggestRequest {
   format: 'warchest' | 'darlings';
   colors: Color[];
-  /** `choose` asks for the Darling or the colors first; `style` is the style list, over the deck's settings. */
-  view: 'choose' | 'deck' | 'style';
+  /** `choose` asks for the Darling or the colors first; `style` and `anthem` are lists over the deck's settings. */
+  view: 'choose' | 'deck' | 'style' | 'anthem';
+  /** The owned anthems this deck's colors could use; the setting shows only when there is one. */
+  anthems: CardDef[];
   result: SuggestResult | null;
 }
 
@@ -5967,10 +5970,20 @@ export class DeckBuilderScene extends Phaser.Scene {
     const target = !onCancel && open && this.deck.length === 0 ? open : null;
     const state: CompactSuggest = {
       format: target?.format === 'darlings' ? 'darlings' : 'warchest',
-      style: 'balanced', colors: [], darlingId: target?.darlingId ?? null, attempt: 0, view: 'choose', result: null, ...start,
+      style: 'balanced', colors: [], darlingId: target?.darlingId ?? null, anthemId: null, attempt: 0, view: 'choose', result: null, anthems: [], ...start,
     };
     const suggest = (): void => {
-      state.result = suggestDeck(CARD_DB, (cardId) => ownedCount(save, cardId), state);
+      const owned = (cardId: string): number => ownedCount(save, cardId);
+      state.result = suggestDeck(CARD_DB, owned, state);
+      if (!state.result.ok) {
+        state.anthems = [];
+        return;
+      }
+      // New colors may leave the anthem behind.
+      const { colors, darlingId, anthemId } = state.result.deck;
+      state.anthemId = anthemId;
+      state.anthems = anthemChoices(CARD_DB, owned, { format: state.format, darlingId },
+        darlingId ? def(CARD_DB, darlingId).colors : state.colors.length > 0 ? state.colors : colors);
     };
     if (state.view !== 'choose') suggest();
     let body: Phaser.GameObjects.Container | null = null;
@@ -6019,7 +6032,7 @@ export class DeckBuilderScene extends Phaser.Scene {
       };
       draw();
     }, (layer, col) => {
-      if (state.view === 'style') this.drawCompactSuggestStyles(layer, col, state, change, () => show('deck'));
+      if (state.view === 'style' || state.view === 'anthem') this.drawCompactSuggestList(layer, col, state, change, () => show('deck'));
       else if (state.view === 'choose') this.drawCompactSuggestChoiceColumn(layer, col, state, show);
       else this.drawCompactSuggestColumn(layer, col, state, change, show, keep);
     }, () => {
@@ -6156,16 +6169,14 @@ export class DeckBuilderScene extends Phaser.Scene {
     this.drawDeckContents(c, view, result.deck.cards, result.deck.landReserve);
   }
 
-  /** What to build: the format, the style, and a Standard deck's colours or the Darling, over Try another and the foot. */
+  /** What to build: the theme, a Standard deck's colors or the Darling, and an anthem when one fits, over Try another and the foot. */
   private drawCompactSuggestColumn(
     layer: Phaser.GameObjects.Container, col: Rect, state: CompactSuggest,
     change: (attempt?: number) => void, show: (view: CompactSuggest['view']) => void, keep: (deck: DeckSuggestion) => void,
   ): void {
     const type = theme.compactType;
     const { touch, gap } = COMPACT;
-    // The other format asks for its own Darling or colors first.
-    layer.add(this.compactSuggestFormats(col, state, () => show('choose')));
-    let y = col.y + touch + gap;
+    let y = col.y;
     const plate = (caption: string, value: string, pips: readonly Color[], onTap: () => void): void => {
       const chevron = Math.round(type.body * 0.9);
       const label = this.add.text(col.x + 10, 0, caption, { fontFamily: theme.fonts.ui, fontSize: `${type.caption}px`, color: theme.colors.muted });
@@ -6197,12 +6208,13 @@ export class DeckBuilderScene extends Phaser.Scene {
       }
       y += height + gap;
     };
-    plate('Style', deckStyle(state.style).label, [], () => show('style'));
+    plate('Theme', deckStyle(state.style).label, [], () => show('style'));
     if (state.format === 'warchest') {
       plate('Colors', state.colors.length > 0 ? state.colors.map((color) => COLOR_CHOICE_LABEL[color]).join(', ') : 'Any', state.colors, () => show('choose'));
     } else {
       plate('Darling', state.darlingId ? def(CARD_DB, state.darlingId).name : 'Any', [], () => show('choose'));
     }
+    if (state.anthems.length > 0) plate('Anthem', state.anthemId ? def(CARD_DB, state.anthemId).name : 'None', [], () => show('anthem'));
     const deck = state.result?.ok ? state.result.deck : null;
     const another = compactButton(this, { x: col.x, y, width: col.width, height: touch }, 'Try another', { onTap: () => change(state.attempt + 1) });
     another.setEnabled(deck !== null);
@@ -6219,17 +6231,23 @@ export class DeckBuilderScene extends Phaser.Scene {
     });
   }
 
-  /** The styles, in the column over the other settings. A choice rebuilds the deck beside it. */
-  private drawCompactSuggestStyles(
+  /** The themes or the anthems, in the column over the other settings. A choice rebuilds the deck beside it. */
+  private drawCompactSuggestList(
     layer: Phaser.GameObjects.Container, col: Rect, state: CompactSuggest, change: () => void, onDone: () => void,
   ): void {
     const ui = this.compactUi!;
     const { touch, gap } = COMPACT;
-    const model = onePicker(DECK_STYLES.map((style) => ({
-      label: style.label, selected: style.id === state.style, apply: () => { state.style = style.id; },
-    })));
+    const model = onePicker(state.view === 'style'
+      ? DECK_STYLES.map((style) => ({ label: style.label, selected: style.id === state.style, apply: () => { state.style = style.id; } }))
+      : [
+        { label: 'None', selected: state.anthemId === null, apply: () => { state.anthemId = null; } },
+        ...state.anthems.map((card) => ({
+          label: card.name, detail: anthemAbilities(card).map((ability) => abilityText(ability, card)).join(' '),
+          selected: card.id === state.anthemId, apply: () => { state.anthemId = card.id; },
+        })),
+      ]);
     const back = compactIconButton(this, { x: col.x, y: col.y, width: touch, height: touch }, 'back', onDone);
-    const title = this.add.text(col.x + touch + 12, 0, 'Style', {
+    const title = this.add.text(col.x + touch + 12, 0, state.view === 'style' ? 'Theme' : 'Anthem', {
       fontFamily: theme.fonts.display, fontSize: `${theme.compactType.h2}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
     });
     title.setY(col.y + (touch - title.height) / 2);

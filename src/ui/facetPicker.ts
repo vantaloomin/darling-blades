@@ -70,14 +70,15 @@ export function drawFacetPicker(
     });
 
   /** A single choice: its words, and a check on the right while it is the chosen one. */
-  const radioRow = (choice: FacetChoice, r: Rect, label: Phaser.GameObjects.Text): void => {
+  const radioRow = (choice: FacetChoice, r: Rect, label: Phaser.GameObjects.Text, detail: Phaser.GameObjects.Text | null): void => {
     list.add(scene.add.graphics()
       .fillStyle(choice.selected ? theme.graphics.rowFillActive : theme.graphics.rowFill, theme.alpha.panel)
       .fillRoundedRect(r.x, r.y, r.width, r.height, theme.radius.control)
       .lineStyle(theme.control.borderWidth, choice.selected ? colorInt(theme.colors.gold) : theme.graphics.panelStroke, choice.selected ? 1 : theme.alpha.chrome)
       .strokeRoundedRect(r.x, r.y, r.width, r.height, theme.radius.control));
-    label.setPosition(r.x + pad, r.y + (r.height - label.height) / 2);
+    label.setPosition(r.x + pad, r.y + (r.height - label.height - (detail ? detail.height + 2 : 0)) / 2);
     list.add(label);
+    if (detail) list.add(detail.setPosition(label.x, label.y + label.height + 2));
     if (choice.selected) {
       list.add(scene.add.image(r.x + r.width - pad - icon / 2, r.y + r.height / 2, bakeUiIcon(scene, 'check'))
         .setDisplaySize(icon, icon).setTint(colorInt(theme.colors.gold)));
@@ -125,6 +126,9 @@ export function drawFacetPicker(
   const cellW = (width - gap * (per - 1)) / per;
   const labelRoom = many ? cellW - 12 : cellW - pad * 2 - icon - gap;
   const labels = model.choices.map((choice) => text(choice.label, choice.selected, labelRoom));
+  const details = model.choices.map((choice) => (choice.detail && !many ? scene.add.text(0, 0, choice.detail, {
+    fontFamily: theme.fonts.ui, fontSize: `${type.caption}px`, color: theme.colors.muted, wordWrap: { width: Math.max(1, labelRoom) },
+  }) : null));
   // Chips share one size: the label size when any single word would not fit at body.
   const piped = model.choices.some((choice) => choice.pip && pipTexture(scene, choice.pip));
   const pipSize = Math.round(type.body * 1.15);
@@ -132,13 +136,16 @@ export function drawFacetPicker(
   if (many && (piped || labels.some((label) => label.width > labelRoom))) labels.forEach((label) => label.setFontSize(type.label));
   for (let from = 0; from < model.choices.length; from += per) {
     const rowLabels = labels.slice(from, from + per);
-    const h = Math.max(touch, ...rowLabels.map((label) => label.height + (piped ? pipSize + 2 + 8 : 12)));
+    const h = Math.max(touch, ...rowLabels.map((label, k) => {
+      const detail = details[from + k];
+      return label.height + (detail ? detail.height + 2 : 0) + (piped ? pipSize + 2 + 8 : 12);
+    }));
     // Cells keep their share of the row even when the last row is short.
     const cells = facetGridCells(per, per, x, y, width, h, gap);
     rowLabels.forEach((label, k) => {
       const choice = model.choices[from + k];
       if (many) chip(choice, cells[k], label);
-      else radioRow(choice, cells[k], label);
+      else radioRow(choice, cells[k], label, details[from + k]);
     });
     y += h + gap;
   }

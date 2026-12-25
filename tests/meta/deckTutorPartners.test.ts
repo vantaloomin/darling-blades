@@ -30,7 +30,7 @@ describe('what a card needs from its deck', () => {
     const kin = Array.from({ length: 11 }, (_, i) => creature(`kin-${i}`, { subtypes: ['Dinokin'] }));
     const list = (others: CardDef[]): string[] => {
       const db: CardDb = Object.fromEntries([lord, ...others].map((card) => [card.id, card]));
-      const result = suggestDeck(db, () => 4, { format: 'warchest', style: 'fast', colors: ['G'], darlingId: null, attempt: 0 });
+      const result = suggestDeck(db, () => 4, { format: 'warchest', style: 'fast', colors: ['G'], darlingId: null, anthemId: null, attempt: 0 });
       return result.ok ? result.deck.cards : [];
     };
     const lords = (cards: string[]): number => cards.filter((id) => id === 'lord').length;

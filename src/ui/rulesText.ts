@@ -540,7 +540,8 @@ function conditionPhrase(ab: AbilityDef, additionalDawn = false): string | undef
   return `If you ${also}control ${countWord(condition.n)} or more Marked creatures`;
 }
 
-function abilityText(ab: AbilityDef, d: CardDef, additionalDawn = false): string {
+/** One ability's line; a card's whole text is `rulesText`. */
+export function abilityText(ab: AbilityDef, d: CardDef, additionalDawn = false): string {
   // Sworn and Hoard are condition words, not clauses: "Sworn: this gets +1/+1."
   const word = CONDITION_WORDS[String(ab.condition ?? ab.static?.condition)];
   if (word) {

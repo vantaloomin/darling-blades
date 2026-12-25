@@ -101,6 +101,28 @@ export function partnerSupport(db: CardDb, card: CardDef, list: readonly CardDef
   }));
 }
 
+/** The abilities by which a card makes its owner's other creatures hit harder: an anthem. */
+export function anthemAbilities(card: CardDef): AbilityDef[] {
+  return (card.abilities ?? []).filter(({ static: st }) => st?.scope === 'filter' && st.filter?.who !== 'opponent' && (st.p ?? 0) > 0);
+}
+
+/** Does an anthem give `card`, or a token it makes, its bonus? */
+export function anthemBoosts(db: CardDb, anthem: CardDef, card: CardDef): boolean {
+  return anthemAbilities(anthem).some(({ static: st }) => {
+    const { subtype, marked, token } = st!.filter ?? {};
+    if (marked) return supplies(db, card, 'mark');
+    if (token) return effects(card).some(({ ops }) => ops.some((op) =>
+      op.op === 'createToken' && op.for === undefined && (subtype === undefined || db[op.token]?.subtypes.includes(subtype))));
+    if (subtype) return supplies(db, card, `tribe:${subtype}`) && (isType(card, 'creature') || effects(card).some(({ ops }) => ops.some((op) => op.op === 'createToken')));
+    return isType(card, 'creature') || effects(card).some(({ ops }) => ops.some((op) => op.op === 'createToken' && op.for === undefined));
+  });
+}
+
+/** What an anthem waits for before it gives anything: the Mandate, a Pearl, a legendary creature. */
+export function anthemConditions(anthem: CardDef): Tag[] {
+  return anthemAbilities(anthem).flatMap((ability) => [...conditionTags(ability.condition), ...conditionTags(ability.static?.condition)]);
+}
+
 /** True when a card can take a creature off the other side of the table. */
 export function removesCreatures(card: CardDef): boolean {
   const theirs = (spec: TargetSpec | undefined): boolean =>
@@ -134,5 +156,5 @@ export function goesWide(card: CardDef): boolean {
   return effects(card).some(({ ops }) => ops.some((op) =>
     (op.op === 'createToken' && op.for === undefined && op.count >= (isType(card, 'creature') ? 1 : 2)) ||
     (op.op === 'boost' && op.scope === 'allYours' && op.p > 0) || op.op === 'markAll')) ||
-    (card.abilities ?? []).some(({ static: st }) => st?.scope === 'filter' && st.filter?.who !== 'opponent' && (st.p ?? 0) > 0);
+    anthemAbilities(card).length > 0;
 }

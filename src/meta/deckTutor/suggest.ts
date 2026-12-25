@@ -2,7 +2,9 @@ import { isType, manaValue, type CardDb, type CardDef, type Color } from '../../
 import { RULES } from '../../config/rules';
 import { CARD_FLOOR, MANA_STEP, scoreCard as scorePower } from '../../power/scoreCore';
 import { LAND_RESERVE_SIZE, DARLINGS_DECK_SIZE, WARCHEST_DECK_SIZE, isDualLand } from '../warchest';
-import { drawsCards, goesWide, partnerSupport, removesCreatures, returnsCreatures, wants } from './partners';
+import {
+  anthemAbilities, anthemBoosts, anthemConditions, drawsCards, goesWide, partnerSupport, removesCreatures, returnsCreatures, supplies, wants,
+} from './partners';
 
 /**
  * Suggest a deck (2.1): a legal deck built only from cards the player owns.
@@ -25,7 +27,7 @@ type Job = 'removal' | 'draw' | 'returns' | 'wide' | 'big' | 'body' | 'any';
 
 export interface DeckStyle {
   id: DeckStyleId;
-  /** What the player picks; the Shop's words for its decks where it has them. */
+  /** What the player picks, as a Theme (the owner's words: "Aggro", "Weenie"). */
   label: string;
   /** Slots of a 40-card list by job, filled in this order. A longer list scales them. */
   slots: readonly (readonly [Job, number])[];
@@ -38,15 +40,15 @@ export interface DeckStyle {
 export const DECK_STYLES: readonly DeckStyle[] = [
   { id: 'balanced', label: 'Balanced', duals: 4, curve: { early: 13, mid: 20, late: 7 },
     slots: [['removal', 9], ['draw', 4], ['body', 21], ['any', 6]] },
-  { id: 'fast', label: 'Fast attacks', duals: 0, curve: { early: 23, mid: 15, late: 2 },
+  { id: 'fast', label: 'Aggro', duals: 0, curve: { early: 23, mid: 15, late: 2 },
     slots: [['removal', 9], ['body', 25], ['any', 6]] },
-  { id: 'swarm', label: 'Many small attackers', duals: 0, curve: { early: 23, mid: 15, late: 2 },
+  { id: 'swarm', label: 'Weenie', duals: 0, curve: { early: 23, mid: 15, late: 2 },
     slots: [['wide', 10], ['removal', 5], ['body', 21], ['any', 4]] },
   { id: 'big', label: 'Big creatures', duals: 4, curve: { early: 11, mid: 17, late: 12 },
     slots: [['big', 13], ['removal', 7], ['body', 14], ['any', 6]] },
-  { id: 'control', label: 'Removal and card draw', duals: 4, curve: { early: 13, mid: 20, late: 7 },
+  { id: 'control', label: 'Control', duals: 4, curve: { early: 13, mid: 20, late: 7 },
     slots: [['removal', 13], ['draw', 8], ['body', 14], ['any', 5]] },
-  { id: 'graveyard', label: 'Creatures that return', duals: 4, curve: { early: 13, mid: 18, late: 9 },
+  { id: 'graveyard', label: 'Graveyard', duals: 4, curve: { early: 13, mid: 18, late: 9 },
     slots: [['returns', 13], ['removal', 7], ['body', 15], ['any', 5]] },
 ];
 
@@ -61,6 +63,8 @@ export interface SuggestRequest {
   colors: readonly Color[];
   /** The Darling a Darlings deck is built around, whose colours are the deck's; null lets the suggester pick. */
   darlingId: string | null;
+  /** A card the player wants the deck built around, from `anthemChoices`; null for none. */
+  anthemId: string | null;
   /** 0 is the best list; each step after it is another take on the same request. */
   attempt: number;
 }
@@ -70,6 +74,8 @@ export interface DeckSuggestion {
   landReserve: string[];
   colors: Color[];
   darlingId: string | null;
+  /** The anthem the deck is built around, when one was asked for and its colours can use it. */
+  anthemId: string | null;
 }
 
 export type SuggestResult =
@@ -106,6 +112,14 @@ const VALUE = {
 const WRONG_JOB = 10;
 /** Added to a card its curve band still has room for, and taken from one it does not. At 1 every style of a full collection came out as the same expensive deck. */
 const CURVE_FIT = 4;
+/** Added to a card the chosen anthem boosts, until half the deck does; and to one that turns it on, until enough do. */
+const ANTHEM_FIT = 9;
+const ANTHEM_AIM = 0.5;
+/** An anthem is on offer when this share of a deck, in the player's own cards, would get its bonus, */
+const ANTHEM_SHARE = 0.3;
+/** and this share could turn it on, when it waits for something. */
+const ANTHEM_CONDITION_SHARE = 0.15;
+
 /** How far another take's noise moves a card. */
 const RETAKE_NOISE = 3;
 
@@ -159,6 +173,14 @@ function jitter(cardId: string, round: number): number {
 
 interface Pool { card: CardDef; copies: number }
 
+/** The chosen anthem and its copies, the cards it boosts, and the ones it waits for. */
+interface AnthemPlan { card: CardDef; copies: number; boosted: ReadonlySet<string>; enablers: ReadonlySet<string> }
+
+/** Copies of an anthem a deck runs: a second legend replaces the first, and a costly one clogs a hand. */
+function anthemCopies(card: CardDef, copies: number): number {
+  return Math.min(copies, card.supertypes?.includes('legendary') || manaValue(card.cost) >= 5 ? 2 : RULES.maxCopies);
+}
+
 interface Built { list: CardDef[]; total: number }
 
 /** Shares of a 40-card style spread over `size` cards, to the card. */
@@ -172,25 +194,41 @@ function scaled(counts: readonly number[], size: number): number[] {
   });
 }
 
-function fill(pool: readonly Pool[], style: DeckStyle, size: number, round: number, markdown: ReadonlyMap<string, number>): Built | null {
+function fill(pool: readonly Pool[], style: DeckStyle, size: number, round: number, markdown: ReadonlyMap<string, number>, anthem: AnthemPlan | null): Built | null {
   const slots = scaled(style.slots.map(([, n]) => n), size);
   const curve = scaled(BANDS.map((band) => style.curve[band]), size);
   const candidates = pool.map(({ card, copies }) => {
     const known = read(card);
     return {
-      ...known, left: copies, at: BANDS.indexOf(known.band),
+      ...known, left: card.id === anthem?.card.id ? 0 : copies, at: BANDS.indexOf(known.band),
+      boosted: anthem?.boosted.has(card.id) ?? false, enables: anthem?.enablers.has(card.id) ?? false,
       base: known.value - (markdown.get(card.id) ?? 0) + (round > 0 ? jitter(card.id, round) * RETAKE_NOISE : 0),
     };
   });
   const list: CardDef[] = [];
   let total = 0;
+  let boosts = size * ANTHEM_AIM;
+  let enablers = size * ANTHEM_CONDITION_SHARE;
+  if (anthem) {
+    // It takes the last slots, the ones for any card.
+    const known = read(anthem.card);
+    for (let n = 0; n < anthem.copies; n++) {
+      let last = slots.length - 1;
+      while (slots[last] === 0) last--;
+      slots[last]--;
+      curve[BANDS.indexOf(known.band)]--;
+      list.push(anthem.card);
+      total += known.value;
+    }
+  }
   for (const [i, [job]] of style.slots.entries()) {
     for (let slot = 0; slot < slots[i]; slot++) {
       let best: (typeof candidates)[number] | null = null;
       let bestScore = -Infinity;
       for (const c of candidates) {
         if (c.left <= 0) continue;
-        const score = c.base + (curve[c.at] > 0 ? CURVE_FIT : -CURVE_FIT) - (c.jobs.has(job) ? 0 : WRONG_JOB);
+        const score = c.base + (curve[c.at] > 0 ? CURVE_FIT : -CURVE_FIT) - (c.jobs.has(job) ? 0 : WRONG_JOB)
+          + (c.boosted && boosts > 0 ? ANTHEM_FIT : 0) + (c.enables && enablers > 0 ? ANTHEM_FIT : 0);
         if (score > bestScore) {
           best = c;
           bestScore = score;
@@ -199,6 +237,8 @@ function fill(pool: readonly Pool[], style: DeckStyle, size: number, round: numb
       if (!best) return null;
       best.left--;
       curve[best.at]--;
+      if (best.boosted) boosts--;
+      if (best.enables) enablers--;
       list.push(best.card);
       total += bestScore;
     }
@@ -206,9 +246,9 @@ function fill(pool: readonly Pool[], style: DeckStyle, size: number, round: numb
   return { list, total };
 }
 
-function build(db: CardDb, pool: readonly Pool[], style: DeckStyle, size: number, round: number): Built | null {
+function build(db: CardDb, pool: readonly Pool[], style: DeckStyle, size: number, round: number, anthem: AnthemPlan | null): Built | null {
   const markdown = new Map<string, number>();
-  let built = fill(pool, style, size, round, markdown);
+  let built = fill(pool, style, size, round, markdown, anthem);
   for (let pass = 0; pass < 4 && built; pass++) {
     let changed = false;
     for (const card of new Set(built.list)) {
@@ -221,7 +261,7 @@ function build(db: CardDb, pool: readonly Pool[], style: DeckStyle, size: number
       }
     }
     if (!changed) break;
-    built = fill(pool, style, size, round, markdown);
+    built = fill(pool, style, size, round, markdown, anthem);
   }
   return built;
 }
@@ -283,6 +323,49 @@ function darlingChoices(db: CardDb, owned: (cardId: string) => number, darlingId
   return [...best.values()].map((darling) => ({ colors: darling.colors, darling }));
 }
 
+function ownedPool(db: CardDb, owned: (cardId: string) => number, cap: number): Pool[] {
+  return Object.values(db)
+    .filter((card) => !card.token && !isType(card, 'land'))
+    .map((card) => ({ card, copies: Math.min(cap, owned(card.id)) }))
+    .filter(({ copies }) => copies > 0);
+}
+
+function inColors(pool: readonly Pool[], colors: readonly Color[], darling: CardDef | null): Pool[] {
+  return pool.filter(({ card }) => card.id !== darling?.id && card.colors.every((color) => colors.includes(color)));
+}
+
+/** How the anthem would sit in a deck from `pool`, or null when too few cards there would use it. */
+function planAnthem(db: CardDb, pool: readonly Pool[], anthemId: string, size: number): AnthemPlan | null {
+  const own = pool.find(({ card }) => card.id === anthemId);
+  if (!own) return null;
+  const others = pool.filter((entry) => entry !== own);
+  const count = (test: (card: CardDef) => boolean): number => others.reduce((sum, { card, copies }) => sum + (test(card) ? copies : 0), 0);
+  const boosted = (card: CardDef): boolean => anthemBoosts(db, own.card, card);
+  const conditions = anthemConditions(own.card);
+  if (count(boosted) < size * ANTHEM_SHARE) return null;
+  if (conditions.some((tag) => count((card) => supplies(db, card, tag)) < size * ANTHEM_CONDITION_SHARE)) return null;
+  const ids = (test: (card: CardDef) => boolean): Set<string> => new Set(others.filter(({ card }) => test(card)).map(({ card }) => card.id));
+  return {
+    card: own.card, copies: anthemCopies(own.card, own.copies), boosted: ids(boosted),
+    enablers: ids((card) => conditions.some((tag) => supplies(db, card, tag))),
+  };
+}
+
+/** The owned anthems a deck in these colors could use, the ones that boost the most owned cards first. */
+export function anthemChoices(
+  db: CardDb, owned: (cardId: string) => number, request: Pick<SuggestRequest, 'format' | 'darlingId'>, colors: readonly Color[],
+): CardDef[] {
+  const darlings = request.format === 'darlings';
+  const size = darlings ? DARLINGS_DECK_SIZE : WARCHEST_DECK_SIZE;
+  const darling = darlings && request.darlingId !== null ? db[request.darlingId] ?? null : null;
+  const pool = inColors(ownedPool(db, owned, darlings ? 1 : RULES.maxCopies), colors, darling);
+  return pool.filter(({ card }) => anthemAbilities(card).length > 0)
+    .map(({ card }) => ({ card, plan: planAnthem(db, pool, card.id, size) }))
+    .filter(({ plan }) => plan !== null)
+    .sort((a, b) => b.plan!.boosted.size - a.plan!.boosted.size || a.card.name.localeCompare(b.card.name))
+    .map(({ card }) => card);
+}
+
 export function suggestDeck(db: CardDb, owned: (cardId: string) => number, request: SuggestRequest): SuggestResult {
   const style = deckStyle(request.style);
   const darlings = request.format === 'darlings';
@@ -292,26 +375,27 @@ export function suggestDeck(db: CardDb, owned: (cardId: string) => number, reque
     ? darlingChoices(db, owned, request.darlingId)
     : (request.colors.length > 0 ? [request.colors] : PAIRS).map((colors) => ({ colors, darling: null }));
   if (choices.length === 0) return { ok: false, reason: 'noDarling' };
-  const all: Pool[] = Object.values(db)
-    .filter((card) => !card.token && !isType(card, 'land'))
-    .map((card) => ({ card, copies: Math.min(cap, owned(card.id)) }))
-    .filter(({ copies }) => copies > 0);
+  const all = ownedPool(db, owned, cap);
   let most = 0;
   const buildAll = (from: readonly Choice[]) => from.flatMap(({ colors, darling }) => {
-    const pool = all.filter(({ card }) => card.id !== darling?.id && card.colors.every((color) => colors.includes(color)));
+    const pool = inColors(all, colors, darling);
     const count = pool.reduce((sum, { copies }) => sum + copies, 0);
     most = Math.max(most, count);
-    const first = count >= size ? build(db, pool, style, size, 0) : null;
-    return first ? [{ pool, darling, ...first }] : [];
+    const anthem = request.anthemId === null ? null : planAnthem(db, pool, request.anthemId, size);
+    const first = count >= size ? build(db, pool, style, size, 0, anthem) : null;
+    return first ? [{ pool, darling, anthem, ...first }] : [];
   }).sort((a, b) => b.total - a.total);
   // More colours always hold better cards, but ten lands pay for two; a wider Darling leads only when no narrower one can fill a deck.
   const narrow = buildAll(choices.filter(({ colors }) => colors.length <= 2));
-  const built = narrow.length > 0 ? narrow : buildAll(choices.filter(({ colors }) => colors.length > 2));
+  const every = narrow.length > 0 ? narrow : buildAll(choices.filter(({ colors }) => colors.length > 2));
+  // Colours that can use the anthem come first; when none can, the deck is built without it.
+  const backed = every.filter(({ anthem }) => anthem !== null);
+  const built = backed.length > 0 ? backed : every;
   if (built.length === 0) return { ok: false, reason: 'short', by: size - most };
   const fair = built.filter((entry) => entry.total >= built[0].total - FAIR_SPREAD * size).slice(0, FAIR_CHOICES);
   const pick = fair[request.attempt % fair.length];
   const round = Math.floor(request.attempt / fair.length);
-  const { list } = round === 0 ? pick : build(db, pick.pool, style, size, round)!;
+  const { list } = round === 0 ? pick : build(db, pick.pool, style, size, round, pick.anthem)!;
   const cards = [...list].sort((a, b) => manaValue(a.cost) - manaValue(b.cost) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
   // Her own cost is paid from the same ten lands.
   const costed = pick.darling ? [...list, pick.darling] : list;
@@ -322,6 +406,7 @@ export function suggestDeck(db: CardDb, owned: (cardId: string) => number, reque
       landReserve: suggestReserve(db, costed, owned, style.duals),
       colors: COLORS.filter((color) => costed.some((card) => (card.cost?.pips[color] ?? 0) > 0)),
       darlingId: pick.darling?.id ?? null,
+      anthemId: pick.anthem?.card.id ?? null,
     },
   };
 }

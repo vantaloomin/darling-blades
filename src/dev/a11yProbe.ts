@@ -283,7 +283,7 @@ export const WAVE_2B_SCENES: readonly ProbeScene[] = [
     .map((modal) => ({ label: `Deck Builder / ${modal}`, key: 'DeckBuilder', data: builderFixture({ modal }, modal === 'repair' ? WAVE_2B_FIXTURE_IDS.fullCatalog : WAVE_2B_FIXTURE_IDS.darlings) })),
   ...([
     ['choose colors', { colors: ['W', 'B'] }], ['choose a Darling', { format: 'darlings' }], ['deck', { view: 'deck' }],
-    ['Darlings deck', { format: 'darlings', view: 'deck' }], ['styles', { view: 'style' }],
+    ['Darlings deck', { format: 'darlings', view: 'deck' }], ['themes', { view: 'style' }], ['anthems', { view: 'anthem' }],
   ] as const).map(([name, suggest]) => ({
     label: `Deck Builder / suggest / ${name}`, key: 'DeckBuilder',
     data: builderFixture({ modal: 'suggest', suggest: { ...suggest, colors: 'colors' in suggest ? [...suggest.colors] : [] } }),
