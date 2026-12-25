@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { FEATURES } from '../../src/config/features';
 import { ALL_CARDS, CARD_DB } from '../../src/data/catalog';
 import { PEARLS } from '../../src/data/cards/pearls';
@@ -30,6 +30,26 @@ describe('Pearls and Plunder', () => {
       expect(live()).toBe(150);
     } finally {
       FEATURES.pearlsAndPlunderLive = was;
+    }
+  });
+
+  it('its rungs, their gold and its theme deck join the game with the switch', async () => {
+    const load = async (live: boolean) => {
+      vi.resetModules();
+      (await import('../../src/config/features')).FEATURES.pearlsAndPlunderLive = live;
+      const { AVATARS } = await import('../../src/data/opponents');
+      const { THEME_DECKS } = await import('../../src/data/starterDecks');
+      const { ECONOMY } = await import('../../src/config/rules');
+      return {
+        rungs: Math.max(...AVATARS.map((a) => a.tier)), gold: ECONOMY.gauntletRungGold.length,
+        deck: THEME_DECKS.some((d) => d.id === 'theme-pearls-and-plunder'),
+      };
+    };
+    try {
+      expect(await load(false)).toEqual({ rungs: 28, gold: 28, deck: false });
+      expect(await load(true)).toEqual({ rungs: 30, gold: 30, deck: true });
+    } finally {
+      vi.resetModules();
     }
   });
 

@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { CARD_DB } from '../../src/data/catalog';
 import { DECK_INFO } from '../../src/data/deckInfo';
 import { DUAT_SET, isLiveCollectible } from '../../src/data/liveness';
-import { STARTER_DECKS, THEME_DECKS } from '../../src/data/starterDecks';
+import { ALL_THEME_DECKS, STARTER_DECKS } from '../../src/data/starterDecks';
 import { grantedDeckBuild } from '../../src/meta/Economy';
 
 const SHOP_DECKS = [
   ...STARTER_DECKS,
-  ...THEME_DECKS.filter((deck) => deck.cards.every((id) => {
+  ...ALL_THEME_DECKS.filter((deck) => deck.cards.every((id) => {
     const card = CARD_DB[id];
     return Boolean(card && (card.set !== DUAT_SET || isLiveCollectible(card)));
   })),

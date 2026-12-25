@@ -99,7 +99,7 @@ import { buildDialAI, buildTierAI, floorTier, TIER_DEFS, type TowerTier } from '
 import { CARD_DB } from '../src/data/catalog';
 import { DARLINGS_PRECON_MATRIX_FLEET } from '../src/data/darlingsPrecons';
 import { DUAT_ARCHETYPE_DECKS } from '../src/data/duatArchetypeDecks';
-import { AVATARS, type Avatar } from '../src/data/opponents';
+import { ALL_AVATARS, AVATARS, type Avatar } from '../src/data/opponents';
 import { STARTER_DECKS, THEME_DECKS } from '../src/data/starterDecks';
 import type { GameFormat } from '../src/config/rules';
 import { WARCHEST_HAND_SIZE } from '../src/meta/warchest';
@@ -672,7 +672,8 @@ export function runAvatarMatrix(
     }
     return { id: starter.id, name: starter.name, cards: starter.reserveCards, landReserve: starter.landReserve };
   });
-  const roster = [...AVATARS]
+  // Named rungs may still be behind their set's switch.
+  const roster = [...(onlyIds ? ALL_AVATARS : AVATARS)]
     .sort((a, b) => a.tier - b.tier)
     .filter((a) => !onlyIds || onlyIds.includes(a.id));
   const rows: AvatarRow[] = roster.map((av) => {
@@ -791,7 +792,8 @@ export function runAvatarReserveMatrix(
         })
       : DARLINGS_PRECON_MATRIX_FLEET;
   const losslessness = newLosslessnessCounters();
-  const roster = [...AVATARS]
+  // Named rungs may still be behind their set's switch.
+  const roster = [...(onlyIds ? ALL_AVATARS : AVATARS)]
     .sort((a, b) => a.tier - b.tier)
     .filter((a) => !onlyIds || onlyIds.includes(a.id));
   const rows: AvatarRow[] = roster.map((av) => {

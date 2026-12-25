@@ -728,6 +728,8 @@ per-avatar floors plus a termination check (five complete 40-seed cells, zero
 draws).
 First Dawn rungs 27-28 have their own complete-matrix and termination gate;
 their tier-6 mapping is provisional until wave 4 sets the measured band.
+Rungs 29-30 (Pearls and Plunder, not live yet) hold floors in both formats and
+allow no draws in Warchest.
 Every rung from 14 to 26 has carried a real floor since the 2026-09-17
 re-baseline described under Tower rungs below.
 
@@ -788,8 +790,8 @@ be judged on the same 200-game gate.
 
 An **avatar/personality system** (shipped 2026-07-02) layers tunable knobs over these
 three brains — themed opponents with their own aggression/greed dials, without
-rewriting the cores. The knobs live in `src/ai/personality.ts` (frozen `DEFAULT_PERSONALITY` reproduces the base brains bit-for-bit — enforced by lockstep tests in `tests/ai/personality.test.ts`); the 28 avatars with decks and tunings live in `src/data/opponents.ts` (the base
-8 plus twenty expansion gauntlet bosses through the First Dawn summit pair at rungs 27-28).
+rewriting the cores. The knobs live in `src/ai/personality.ts` (frozen `DEFAULT_PERSONALITY` reproduces the base brains bit-for-bit — enforced by lockstep tests in `tests/ai/personality.test.ts`); the avatars with decks and tunings live in `src/data/opponents.ts` (the base
+8, twenty expansion gauntlet bosses through the First Dawn summit pair at rungs 27-28, and the Pearls and Plunder pair at 29-30, which joins the climb when that set goes live).
 
 Balance is measured, not guessed: `scripts/balance-matrix.ts`
 (`npm run balance-matrix`) runs deterministic avatar-vs-starter, starter-mirror,

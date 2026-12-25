@@ -152,4 +152,11 @@ export const DECK_INFO: Record<string, DeckInfo> = {
       'Cheap Amazons that get better once a legend is on the battlefield, and six legends to turn Sworn on, from Antiope at two mana to Hephaestus at five. Hippolyta gives your other creatures +1/+0.',
     featured: ['cs2-hippolyta', 'cs2-hebe', 'cs2-girdle-of-hippolyta'],
   },
+  'theme-pearls-and-plunder': {
+    colors: 'B/R',
+    archetype: 'Pearls and Plunder pirate raid',
+    plays:
+      'Cheap pirates attack from the second turn, and the ones that Plunder make a Pearl when they get through. Spend a Pearl to hit a creature or drain 3 life, or hold one to turn on Hoard. Red burn and Walk the Plank keep the way clear, and Zheng Yi Sao makes the whole crew bigger.',
+    featured: ['pp-zheng-yi-sao', 'pp-anne-bonny', 'pp-first-over-the-rail'],
+  },
 };
