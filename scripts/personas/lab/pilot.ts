@@ -13,7 +13,8 @@ import { personaTemplate } from '../templates';
 import { judge } from './climb';
 const C: any = C0, L: any = L0;
 const read = (f: string): any => JSON.parse(readFileSync(new URL(f, import.meta.url), 'utf8'));
-const shells = read('./shells.json'), ratings = read('./ratings.json'), prefabs = read('./prefabs.json');
+const pass = process.env.PASS ?? '';
+const shells = read(`./shells${pass}.json`), ratings = read('./ratings.json'), prefabs = read(`./prefabs${pass}.json`);
 const list = (d: Record<string, number>) => Object.entries(d).flatMap(([id, n]) => Array<string>(n).fill(id));
 const reserveOf = (s: string): string[] => shells[s].reserve ?? buildLandReserve(shells[s].colors);
 const mv = (id: string): number => C.manaValue ? C.manaValue(CARD_DB[id].cost) : (() => { const c: any = CARD_DB[id].cost; return c.generic + Object.values(c.pips).reduce((a: any, b: any) => a + b, 0) + (c.x ? 2 : 0); })();
@@ -68,7 +69,8 @@ if (stage === 'polish') {
   mkdirSync(dir, { recursive: true }); writeFileSync(`${dir}/${shell}-${start}.json`, JSON.stringify(out)); console.log(`PILOT ${JSON.stringify(out)}`);
 } else if (stage === 'rr') {
   const decks = [...readdirSync(dir).filter((f) => f.endsWith('.json')).sort().map((f) => JSON.parse(readFileSync(`${dir}/${f}`, 'utf8'))).map((d) => ({ name: `${d.shell}/${d.start}`, deck: d.deck, reserve: d.reserve })),
-    ...Object.keys(shells).map((s) => ({ name: `${s}/base`, deck: list(shells[s].old), reserve: reserveOf(s) }))];
+    ...(process.env.NO_BASE ? [] : Object.keys(shells)).map((s) => ({ name: `${s}/base`, deck: list(shells[s].old), reserve: reserveOf(s) })),
+    ...(pass ? prefabs.map((d: any) => ({ name: `${d.personaId}/control`, deck: d.deck, reserve: d.landReserve })) : [])];
   const seeds = Number(process.env.RR_SEEDS ?? 40), jobs: any[] = [], pairs: number[][] = [];
   for (let i = 0, n = 0; i < decks.length; i++) for (let j = i + 1; j < decks.length; j++, n++) if (n % Number(b) === Number(a)) { const matchupIndex = pairs.push([i, j]) - 1;
     for (let gameIndex = 0; gameIndex < seeds; gameIndex++) jobs.push({ resultIndex: jobs.length, matchupIndex, gameIndex, gameSeed: 88_000_000 + n * 1000 + gameIndex, rowIsP0: gameIndex % 2 === 0, rowDeck: decks[i].deck, colDeck: decks[j].deck, rowReserve: decks[i].reserve, colReserve: decks[j].reserve, difficulty: 'hard' }); }

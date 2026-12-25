@@ -11,6 +11,6 @@ for (const d of JSON.parse(readFileSync(file, 'utf8')) as any[]) {
   if (!names.includes(`${d.shell}/${d.start}`)) continue;
   const F = [...prefabs, ...Object.keys(shells).filter((s) => s !== d.shell).map((s) => ({ kind: 'persona', id: `persona-${s}`, name: s, personaId: s, deck: list(shells[s].old), landReserve: reserveOf(s) }))];
   const n = d.deck.filter((x: string) => x === card).length, decks: any = { [`with-${n}`]: { deck: d.deck, reserve: d.reserve } };
-  for (const alt of alts.split(',')) if (d.deck.filter((x: string) => x === alt).length + n <= 4) decks[alt] = { deck: d.deck.map((x: string) => x === card ? alt : x), reserve: d.reserve };
+  for (const alt of alts.split(',').filter(Boolean)) if (d.deck.filter((x: string) => x === alt).length + n <= 4) decks[alt] = { deck: d.deck.map((x: string) => x === card ? alt : x), reserve: d.reserve };
   judge(decks, `${d.shell}/${d.start}`, F, Number(seeds), 779);
 }
