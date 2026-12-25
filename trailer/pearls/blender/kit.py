@@ -811,8 +811,9 @@ def ship(art, paint, band, name='ship', loc=(0, 0, 0), heading=0.0, plain=RED, s
     trim = gold()
     p = mat(f'paint-{paint}', paint, rough=0.35, coat=0.4, noise=0.12)
     bd = mat(f'paint-{band}', band, rough=0.45, coat=0.2, noise=0.10)
-    if DRAWN and art and art != 'pp-zheng-yi-sao':
-        hull(root, strakes('hull-wood', (0.33, 0.145, 0.055)), p, strakes('rail-wood', (0.50, 0.25, 0.10), 0.5))
+    if DRAWN:
+        wood = strakes('hull-red', (0.42, 0.035, 0.03)) if art == 'pp-zheng-yi-sao' else strakes('hull-wood', (0.33, 0.145, 0.055))
+        hull(root, wood, bd if art == 'pp-zheng-yi-sao' else p, strakes('rail-wood', (0.50, 0.25, 0.10), 0.5))
     else:
         hull(root, p, bd, trim)
     foam_skirt(root)
@@ -858,7 +859,12 @@ def ship(art, paint, band, name='ship', loc=(0, 0, 0), heading=0.0, plain=RED, s
             prim('cyl', iron, root, (s * 1.75, y, 1.15), (0, math.pi / 2, 0), (0.12, 0.12, 0.55), seg=14)
             prim('cube', mat('port', DARK, rough=0.8), root, (s * 1.52, y, 1.15), scale=(0.16, 0.42, 0.40), bevel=0.02)
     # Junks and old Mediterranean ships had an eye painted on the bow; northern ships did not
-    for s in (1, -1) if eyes else ():
+    for s in (1, -1) if eyes and DRAWN else ():  # flat, as paint
+        e = empty('oculus', (s * 1.00, -4.55, 1.55), (0, s * 0.12, -s * 0.42), root)
+        prim('sphere', trim, e, scale=(0.13, 0.40, 0.25), seg=28)
+        prim('sphere', mat('pearl-white', (0.95, 0.90, 0.86), rough=0.12, coat=1), e, scale=(0.155, 0.31, 0.18), seg=28)
+        prim('sphere', mat('ink', (0.01, 0.01, 0.02), rough=0.1, coat=1), e, scale=(0.19, 0.13, 0.13), seg=24)
+    for s in (1, -1) if eyes and not DRAWN else ():
         prim('sphere', mat('pearl-white', (0.95, 0.90, 0.86), rough=0.12, coat=1), root, (s * 0.98, -4.55, 1.55), scale=(0.24, 0.24, 0.24), seg=20)
         prim('sphere', mat('ink', (0.01, 0.01, 0.02), rough=0.1, coat=1), root, (s * 1.12, -4.70, 1.56), scale=(0.12, 0.12, 0.12), seg=16)
     sway(root, 0.035, 0.10, 1.0, phase, frames)
@@ -1132,7 +1138,6 @@ def shell(parent=None, radius=2.6, ribs=13):
     ob = mesh('shell', verts, faces, m, e)
     attr = ob.data.attributes.new('tone', 'FLOAT', 'POINT')
     attr.data.foreach_set('value', [min(1, max(0, x)) for x in tone])
-    ob.data.attributes.new('pleat', 'FLOAT', 'POINT').data.foreach_set('value', pleat)
     ob.modifiers.new('s', 'SOLIDIFY').thickness = 0.10
     tube([p for p in edge[::3]], 0.075, gold(), e)
     return e
@@ -1258,7 +1263,7 @@ def whale(parent=None):
         n.links.new(pen.outputs[2], b.inputs['Base Color'])
     b.inputs['Roughness'].default_value = 0.22
     b.inputs['Coat Weight'].default_value = 0.5
-    N, A = (90, 384) if DRAWN else (90, 96)
+    N, A = (240, 384) if DRAWN else (90, 96)
     verts, faces, tone, pleat = [], [], [], []
     for i in range(N + 1):
         u = (i / N) ** 1.35
@@ -1286,28 +1291,51 @@ def whale(parent=None):
     ob = mesh('whale', verts, faces, m, e)
     attr = ob.data.attributes.new('belly', 'FLOAT', 'POINT')
     attr.data.foreach_set('value', [min(1, max(0, x)) for x in tone])
-    # Eyes that open by unfolding from a line
+    ob.data.attributes.new('pleat', 'FLOAT', 'POINT').data.foreach_set('value', pleat)
+    # Her eyes are drawn, and laid on her skin: one pair shut, one pair open
     lids = []
-    u = 0.215
-    w, t, _ = whale_ring(u)
+    u = 0.232
+    _, t, _ = whale_ring(u)
     for s in (1, -1):
-        g = empty('eye', (s * w * 0.905, (u - 0.5) * WHALE_L, t * 0.36), (0, -s * 0.30, -s * 0.12), e)
-        prim('sphere', mat('lash', (0.015, 0.05, 0.14), rough=0.4), g, scale=(0.30, 0.90, 0.72), seg=40)
-        prim('sphere', mat('eye-white', (0.96, 0.95, 0.90), rough=0.1, coat=1), g, (s * 0.10, 0, -0.03), scale=(0.27, 0.80, 0.60), seg=40)
-        prim('sphere', mat('iris', (0.42, 0.17, 0.03), rough=0.1, coat=1), g, (s * 0.20, -0.14, 0.02), scale=(0.24, 0.52, 0.52), seg=40)
-        prim('sphere', mat('ink', (0.01, 0.01, 0.02), rough=0.1, coat=1), g, (s * 0.27, -0.18, 0.03), scale=(0.20, 0.34, 0.35), seg=40)
-        prim('sphere', mat('glint', (1, 1, 1), emit=3), g, (s * 0.45, -0.32, 0.20), scale=(0.05, 0.12, 0.12), seg=20)
-        lids.append(g)
+        pair = []
+        for name in ('whale-eye', 'whale-eye-shut'):
+            m2 = bpy.data.materials.new(name)
+            m2.use_nodes = True
+            n2 = m2.node_tree
+            n2.nodes.clear()
+            tx = n2.nodes.new('ShaderNodeTexImage')
+            tx.image = bpy.data.images.load(str(ASSETS / f'{name}.png'), check_existing=True)
+            tx.extension = 'CLIP'
+            em, tr, mx, out = (n2.nodes.new(x) for x in ('ShaderNodeEmission', 'ShaderNodeBsdfTransparent', 'ShaderNodeMixShader', 'ShaderNodeOutputMaterial'))
+            n2.links.new(tx.outputs['Color'], em.inputs['Color'])
+            n2.links.new(tx.outputs['Alpha'], mx.inputs[0])
+            n2.links.new(tr.outputs[0], mx.inputs[1])
+            n2.links.new(em.outputs[0], mx.inputs[2])
+            n2.links.new(mx.outputs[0], out.inputs['Surface'])
+            K = 24
+            W2, H2 = 3.1, 1.9
+            gv = [(0, (i / K - 0.5) * W2, (j / K - 0.5) * H2) for j in range(K + 1) for i in range(K + 1)]
+            gf = [(j * (K + 1) + i, j * (K + 1) + i + 1, (j + 1) * (K + 1) + i + 1, (j + 1) * (K + 1) + i) for j in range(K) for i in range(K)]
+            patch = mesh(name, gv, gf, m2, e, uvs=[(i / K, j / K) for j in range(K + 1) for i in range(K + 1)])
+            patch.location = (s * 9, (u - 0.5) * WHALE_L, t * 0.40)
+            patch.visible_shadow = False
+            sw = patch.modifiers.new('skin', 'SHRINKWRAP')
+            sw.target, sw.wrap_method, sw.offset = ob, 'PROJECT', 0.05
+            sw.use_project_x = sw.use_negative_direction = sw.use_positive_direction = True
+            pair.append(patch)
+        lids.append(pair)
     # Smile
     ink = mat('smile', (0.02, 0.06, 0.16), rough=0.5)
-    for s in (1, -1):
-        pts = []
-        for i in range(14):
-            q = 0.012 + 0.205 * i / 13
-            w, t, d = whale_ring(q)
-            zf = -0.02 + 0.22 * math.sin(min(1, q / 0.30) * math.pi) - 0.10 + (0.34 * (i / 13) ** 5)
-            pts.append((s * w * math.sqrt(max(0, 1 - zf * zf)) * 1.0, (q - 0.5) * WHALE_L, zf * (t if zf > 0 else d)))
-        tube(pts, 0.055, ink, e)
+    half = []
+    for i in range(-3, 14):
+        q = 0.012 + 0.170 * i / 13 if i >= 0 else (0.0004, 0.003, 0.007)[i + 3]
+        w, t, d = whale_ring(q)
+        rise = max(0, i) / 13
+        zf = -0.02 + 0.22 * math.sin(min(1, q / 0.30) * math.pi) - 0.10 + 0.20 * rise ** 5
+        half.append((w * math.sqrt(max(0, 1 - zf * zf)), (q - 0.5) * WHALE_L, zf * (t if zf > 0 else d)))
+    pts = [(-x, y, z) for x, y, z in half[::-1]] + half
+    end = [min(1, 0.25 + i / 4) for i in range(len(half))]
+    tube(pts, 0.045, ink, e, radii=end + end[::-1])
     # Flippers and flukes
     body = mat('fin', (0.05, 0.15, 0.36), rough=0.25, coat=0.4, noise=0.3, noise_scale=0.9)
     fins = []

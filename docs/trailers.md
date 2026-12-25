@@ -67,17 +67,22 @@ Rendering needs Chrome and FFmpeg (with ffprobe, which joining clips uses). `npx
 
 ## 4. The Blender teaser
 
-`trailer/pearls` is the 31-second teaser for Pearls and Plunder. It has no gameplay footage: the sea, ships, whale, chest and Dragon Court are modelled in Python and rendered in Blender 4.5 with Cycles. Card art is used for the captains' sails and a captured card face for Ao Guang. The jig is synthesized in `music.py` and mixed with the game's own sound effects.
+`trailer/pearls` is the 31-second teaser for Pearls and Plunder. It has no gameplay footage: the sea, ships, whale, chest and Dragon Court are modelled in Python and rendered in Blender 4.5 with Cycles, then inked and shaded to match the cel look of the card art. Card art is used for the captains' sails and a captured card face for Ao Guang. The jig is synthesized in `music.py` and mixed with the game's own sound effects.
 
 ```
 npx vite --config vite.cardproof.config.ts --port 5198      # leave running for the next line
 node trailer/pearls/faces.mjs                               # card faces, needs Playwright
 python trailer/pearls/prepare.py --originals <folder of the set's original art>
-blender -b --factory-startup --python-exit-code 1 -P trailer/pearls/blender/render.py
+python trailer/pearls/skies.py --originals <folder of the paintings, enlarged if you have them>
+python trailer/pearls/drawn.py --follow passes renders/frames   # leave running, draws frames as Blender finishes them
+blender -b --factory-startup --python-exit-code 1 -P trailer/pearls/blender/render.py -- --passes passes --out renders/frames --scale 200 --samples 8
+touch passes/done                                           # tells drawn.py that was the last frame
 python trailer/pearls/music.py
 python trailer/pearls/assemble.py                           # writes renders/teaser.mp4
 ```
 
+- With `--passes`, Blender writes flat colour, light, shadow, depth and outlines instead of a finished picture. `drawn.py` turns those into two-tone shading with ink lines at 1080p. The skies are cut from the set's own card paintings.
+- Without `--passes`, `render.py` gives the earlier 3D look, which the owner turned down on 2026-12-25 as too cartoony.
 - `render.py` skips frames that already exist, so a stopped render picks up where it left off. Use `--redo` after changing a shot.
 - `--shots island --step 10 --scale 50 --samples 16` draws a quick look at one shot. `--gpu 4090` picks a card by name, which keeps the work off the one driving the screen.
 - Shots are cut to the music: 24 fps, and one bar is 30 frames. If a shot's length changes in `shots.py`, change its start bar in `music.py` too.

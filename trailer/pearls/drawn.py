@@ -1,29 +1,37 @@
 """Draw a frame from the flat passes blender/passes.py writes.
 
-  python trailer/pearls/drawn.py cel   <passes folder> <frame> <out.png>
-  python trailer/pearls/drawn.py print <passes folder> <frame> <out.png>
+  python trailer/pearls/drawn.py <passes folder> <frame> <out.png>
+  python trailer/pearls/drawn.py --follow <passes root> <frames root>
 
-cel matches the card art: two-tone shade, dark ink lines, clean highlights.
-print is a Japanese woodblock: few inks, a heavy key line, paper grain.
+--follow draws every frame as Blender finishes its passes, then deletes the
+passes (about 20 MB a frame). It stops when a file called done appears.
+
+The look matches the card art: two-tone shade, dark ink lines, clean highlights.
 Passes are rendered at twice the final size and shrunk at the end.
 """
 import json
 import os
 import sys
+import time
+from multiprocessing import Pool
 from pathlib import Path
 
 os.environ['OPENCV_IO_ENABLE_OPENEXR'] = '1'
 import cv2  # noqa: E402
 import numpy as np  # noqa: E402
 
-WATER, FOAM, SKY, SPRAY = 1, 2, 3, 4
+WATER, FOAM, SKY, SPRAY, BUBBLE = 1, 2, 3, 4, 5
+PASSES = ('DiffCol', 'DiffDir', 'Emit', 'GlossCol', 'Normal', 'Depth', 'IndexOB')
+# Colour of the lit and the shaded side in each kind of light
+MOODS = {'fleet': ((1.06, 0.93, 0.80), (0.50, 0.36, 0.56)), 'court': ((0.96, 1.0, 1.0), (0.40, 0.55, 0.70)), 'title': ((1.0, 1.0, 1.0), (0.45, 0.55, 0.70))}
+DAY = ((1.0, 1.0, 1.0), (0.40, 0.42, 0.62))
 
 
 def load(folder, frame):
     def rd(p):
         im = cv2.imread(str(Path(folder) / f'{p}_{frame:04d}.exr'), cv2.IMREAD_UNCHANGED).astype(np.float32)
         return im[..., :3][..., ::-1] if im.ndim == 3 else im
-    P = {p: rd(p) for p in ('DiffCol', 'DiffDir', 'Emit', 'GlossCol', 'Normal', 'Depth', 'IndexOB')}
+    P = {p: rd(p) for p in PASSES}
     for p in ('Depth', 'IndexOB'):
         if P[p].ndim == 3:
             P[p] = P[p][..., 0]
@@ -32,7 +40,7 @@ def load(folder, frame):
     for _ in range(12):
         if not hole.any():
             break
-        for p in ('DiffCol', 'DiffDir', 'Emit', 'GlossCol', 'Normal', 'Depth', 'IndexOB'):
+        for p in PASSES:
             P[p][1:][hole[1:]] = P[p][:-1][hole[1:]]
         hole = (P['IndexOB'] == 0) & (P['Emit'].max(-1) < 0.01)
     P['view'] = json.loads((Path(folder) / f'view_{frame:04d}.json').read_text())
@@ -60,11 +68,12 @@ def ink(P, width):
     dy = np.abs(cv2.Sobel(n, cv2.CV_32F, 0, 1, ksize=3)).max(-1)
     crease = step(np.maximum(dx, dy), 1.4, 2.6)
     i = P['IndexOB']
-    wet = i <= SPRAY
+    wet = i <= BUBBLE
     k3 = np.ones((3, 3), np.uint8)
     idx = (cv2.dilate(i, k3) != cv2.erode(i, k3)).astype(np.float32)
     near = cv2.erode(wet.astype(np.uint8), k3) == 0  # not water against water
     line = np.maximum(np.maximum(depth, idx), crease * 0.75) * near
+    line *= cv2.dilate(((i == BUBBLE) | (i == SPRAY)).astype(np.uint8), np.ones((9, 9), np.uint8)) == 0
     far = np.clip(46 / cv2.erode(z, np.ones((5, 5), np.uint8)), 0, 1)
     k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (width, width))
     thick = cv2.dilate(line * step(far, 0.35, 0.95), k)
@@ -90,7 +99,7 @@ def spray(out, i, white, blue):
     big = cv2.GaussianBlur(m, (0, 0), 9)
     body = np.maximum(step(big, 0.42, 0.50), step(cv2.GaussianBlur(m, (0, 0), 3), 0.42, 0.55))
     lift = cv2.warpAffine(big, np.float32([[1, 0, 10], [0, 1, 14]]), (m.shape[1], m.shape[0]))
-    top = step(big - lift * 0.97, 0.02, 0.05)[..., None]
+    top = np.maximum(step(big - lift * 0.97, 0.02, 0.05), 1 - step(cv2.GaussianBlur(m, (0, 0), 20), 0.35, 0.45))[..., None]  # single drops stay white
     tone = blue * (1 - top) + white * top
     return out * (1 - body[..., None]) + tone * body[..., None]
 
@@ -100,11 +109,13 @@ def cel(P):
     i = P['IndexOB']
     light = P['DiffDir'].mean(-1)
     light = cv2.bilateralFilter(light, 9, 0.35, 5)
-    obj = i > SPRAY
+    obj = i > BUBBLE
     lit = step(cv2.GaussianBlur(step(light, 0.20, 0.34), (0, 0), 3.5), 0.44, 0.56)  # smooth the shadow's edge into a drawn line
     soft = 0.90 + 0.14 * np.clip(light, 0, 1.2)  # the gentle fall-off painters leave inside the lit side
-    shade = np.array([0.40, 0.42, 0.62], np.float32)
-    col = flat * (shade + (1 - shade) * lit[..., None]) * soft[..., None]
+    sun, shade = (np.array(c, np.float32) for c in MOODS.get(P['view'].get('shot'), DAY))
+    gilt = step(metal, 0.12, 0.3)[..., None]  # gold stays warm in the shade
+    dark = shade * (1 - gilt) + np.array([0.86, 0.79, 0.74], np.float32) * gilt
+    col = flat * (dark * (1 - lit[..., None]) + sun * lit[..., None]) * soft[..., None]
     # Water takes shadows, not shading
     wl = step(light, 0.02, 0.10)[..., None]
     wet = ((i == WATER) | (i == FOAM))[..., None]
@@ -114,7 +125,7 @@ def cel(P):
     h = np.array(v['sun'], np.float32) + np.array(v['back'], np.float32)
     h /= np.linalg.norm(h)
     spec = np.clip((n * h).sum(-1), 0, 1)
-    shine = step(spec, 0.93, 0.95) * lit * step(metal, 0.12, 0.3)
+    shine = step(spec, 0.93, 0.95) * lit * step(metal, 0.12, 0.3) * 0.7
     warm = step(spec, 0.70, 0.72) * lit * step(metal, 0.12, 0.3)
     out = srgb(col + emit)
     out += warm[..., None] * np.array([0.10, 0.09, 0.02], np.float32)
@@ -139,59 +150,44 @@ def cel(P):
 PALETTE = ['f2e6cb', '1b2238', '1f4e79', '4f86a6', 'a9c9c6', 'c8452f', 'd9a441', '8a5a3b', '5e7f5a', '9db08a', 'd99a86', 'b4b3a8', '2b3a5e', 'e9c9a0', 'e8d9a8', '5b3a2c']
 
 
-def woodblock(P):
-    """A few flat inks on cream paper under a heavy blue-black key block."""
-    flat, emit, _ = base(P)
-    i = P['IndexOB']
-    H, W = i.shape
-    light = cv2.GaussianBlur(step(P['DiffDir'].mean(-1), 0.20, 0.34), (0, 0), 3.5)
-    lit = step(light, 0.44, 0.56)[..., None]
-    img = srgb(flat * (0.42 + 0.58 * lit) + emit)
-    img = spray(img, i, np.array([0.95, 0.90, 0.80], np.float32), np.array([0.62, 0.78, 0.80], np.float32))
-    small = cv2.resize((img * 255).astype(np.uint8), (W // 2, H // 2), interpolation=cv2.INTER_AREA)
-    for _ in range(3):
-        small = cv2.bilateralFilter(small, 9, 38, 7)
-    pal = np.array([[int(c[k:k + 2], 16) for k in (0, 2, 4)] for c in PALETTE], np.uint8)
-    lab = cv2.cvtColor(small.astype(np.float32) / 255, cv2.COLOR_RGB2LAB)
-    plab = cv2.cvtColor(pal[None].astype(np.float32) / 255, cv2.COLOR_RGB2LAB)[0]
-    d = np.stack([((lab - q) ** 2 * np.array([0.8, 1, 1], np.float32)).sum(-1) for q in plab])
-    pick = d.argmin(0).astype(np.uint8)
-    pick = cv2.medianBlur(pick, 5)
-    ink_col = pal[pick].astype(np.float32) / 255
-    # Contours cut round the wave shapes
-    wet = cv2.resize((i == WATER).astype(np.uint8), (W // 2, H // 2), interpolation=cv2.INTER_NEAREST)
-    k3 = np.ones((3, 3), np.uint8)
-    cut = ((cv2.dilate(pick, k3) != cv2.erode(pick, k3)) & (cv2.erode(wet, k3) > 0)).astype(np.float32)
-    z = cv2.resize(P['Depth'], (W // 2, H // 2), interpolation=cv2.INTER_NEAREST)
-    cut = cv2.GaussianBlur(cut, (0, 0), 0.7) * step(30 / np.maximum(z, 1), 0.5, 1.4)
-    # Bokashi: the sky wiped from paper at the horizon to deep blue at the top edge
-    y = np.linspace(0, 1, H // 2, dtype=np.float32)[:, None]
-    sky = (cv2.resize(i, (W // 2, H // 2), interpolation=cv2.INTER_NEAREST) == SKY).astype(np.float32)
-    stops = [0.0, 0.10, 0.30, 0.48, 0.60, 1.0]
-    wipe = np.stack([np.interp(y[:, 0], stops, c) for c in zip((0.12, 0.29, 0.48), (0.22, 0.44, 0.60), (0.50, 0.71, 0.76), (0.80, 0.84, 0.76), (0.94, 0.80, 0.66), (0.94, 0.80, 0.66))], -1).astype(np.float32)[:, None]
-    blue = ((pick == 3) | (pick == 2) | (pick == 12)).astype(np.float32) * sky
-    blue = step(cv2.GaussianBlur(blue, (0, 0), 1.2), 0.3, 0.7)[..., None]
-    ink_col = ink_col * (1 - blue) + wipe * blue
-    # Colour blocks printed a hair out of register, on fibrous paper
-    ink_col = cv2.warpAffine(ink_col, np.float32([[1, 0, -3], [0, 1, 2]]), (W // 2, H // 2), borderMode=cv2.BORDER_REPLICATE)
-    out = cv2.resize(ink_col, (W, H), interpolation=cv2.INTER_LINEAR)
-    line = np.maximum(ink(P, 9), cv2.resize(cut, (W, H)) * 0.8)[..., None]
-    rng = np.random.default_rng(3)
-    grain = cv2.resize(rng.normal(0, 1, (H // 2, W // 16)).astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC)
-    mottle = cv2.resize(rng.normal(0, 1, (H // 24, W // 24)).astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC)
-    speck = cv2.GaussianBlur(rng.normal(0, 1, (H, W)).astype(np.float32), (0, 0), 1.4)
-    wear = (0.018 * grain + 0.022 * mottle + 0.075 * speck)[..., None]
-    paper = np.array([0.949, 0.902, 0.796], np.float32)
-    out = out + (paper - out) * np.clip(0.07 + wear * 1.6, 0, 0.5)
-    line = np.clip(line * (0.97 - np.clip(wear * 2, 0, 0.5)), 0, 1)
-    return np.clip(out * (1 - line) + np.array([0.09, 0.12, 0.21], np.float32) * line, 0, 1)
+def draw(folder, frame, dst):
+    im = cel(load(folder, frame))
+    im = cv2.resize(im, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
+    Path(dst).parent.mkdir(parents=True, exist_ok=True)
+    part = Path(dst).with_suffix('.part.png')
+    cv2.imwrite(str(part), (im[..., ::-1] * 255 + 0.5).astype(np.uint8))
+    part.replace(dst)
 
 
-STYLES = {'cel': cel, 'print': woodblock}
+def finish(job):
+    view, frames = job
+    cv2.setNumThreads(2)
+    frame = int(view.stem.split('_')[1])
+    draw(view.parent, frame, Path(frames) / view.parent.name / f'{frame:04d}.png')
+    for p in PASSES:
+        (view.parent / f'{p}_{frame:04d}.exr').unlink()
+    view.unlink()
+
+
+def follow(root, frames):
+    seen, jobs = set(), []
+    with Pool(4) as pool:
+        while True:
+            over = (Path(root) / 'done').exists()
+            for v in sorted(Path(root).glob('*/view_*.json')):
+                if v not in seen:
+                    seen.add(v)
+                    jobs.append(pool.apply_async(finish, ((v, frames),)))
+            if over:
+                break
+            time.sleep(1)
+        for j in jobs:
+            j.get()
+    print(len(jobs), 'frames drawn')
+
 
 if __name__ == '__main__':
-    style, folder, frame, dst = sys.argv[1:5]
-    P = load(folder, int(frame))
-    im = STYLES[style](P)
-    im = cv2.resize(im, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
-    cv2.imwrite(dst, (im[..., ::-1] * 255 + 0.5).astype(np.uint8))
+    if sys.argv[1] == '--follow':
+        follow(*sys.argv[2:4])
+    else:
+        draw(sys.argv[1], int(sys.argv[2]), sys.argv[3])

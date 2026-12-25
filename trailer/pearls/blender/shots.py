@@ -99,10 +99,10 @@ def island(n):
     # Sunk to the sand at first; then up she comes.
     key(rise, 'location', {0: (0, 0, -3.46), 58: (0, 0, -3.40), 92: (0, 0, 1.25), 112: (0, 0, 0.72), n + 10: (0, 0, 0.90)})
     key(rise, 'rotation_euler', {0: (0, 0, 0), 58: (0, 0, 0), 88: (-0.11, 0, 0), 116: (-0.045, 0, 0), n + 10: (-0.055, 0, 0)})
-    for eye in lids:
-        k_ = eye.scale.copy()
-        shut = (k_.x * 0.75, k_.y, 0.07)
-        key(eye, 'scale', {0: shut, 96: shut, 103: (1.05, 1.05, 1.08), 107: (1, 1, 1), 126: (1, 1, 1), 129: shut, 133: (1, 1, 1)})
+    for eye, shut in lids:  # she wakes, looks, and blinks once
+        key(eye, 'scale', {0: (1, 1, 0.35), 99: (1, 1, 0.35), 105: (1, 1, 1), 125: (1, 1, 1), 126: (1, 1, 0.35), 130: (1, 1, 0.35), 134: (1, 1, 1)})
+        key(eye, 'hide_render', {0: True, 99: False, 127: True, 130: False}, 'CONSTANT')
+        key(shut, 'hide_render', {0: False, 99: True, 127: False, 130: True}, 'CONSTANT')
     for f, s in zip(fins, (1, -1)):
         key(f, 'rotation_euler', {0: (0, s * 0.35, 0), 70: (0, s * 0.35, 0), 100: (0, s * -0.10, 0), 130: (0, s * 0.18, 0), n + 10: (0, s * -0.05, 0)})
     key(tail, 'rotation_euler', {0: (0.2, 0, 0), 80: (0.2, 0, 0), 112: (-0.55, 0, 0), n + 10: (0.1, 0, 0)})

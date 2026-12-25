@@ -47,7 +47,7 @@ def text_layer(lines, w, h):
     for x, y, anchor, name, size, text in lines:
         d.text((x * k, y * k), text, 255, font(name, round(size * k)), anchor=anchor)
     wide = img.filter(ImageFilter.GaussianBlur(30 * k)).point(lambda v: min(170, int(v * 2.4)))
-    close = img.filter(ImageFilter.GaussianBlur(5 * k)).point(lambda v: min(215, int(v * 1.8)))
+    close = img.filter(ImageFilter.GaussianBlur(5 * k)).point(lambda v: min(240, int(v * 3.2)))
     shadow = ImageChops.lighter(wide, close)
     return img, shadow
 
