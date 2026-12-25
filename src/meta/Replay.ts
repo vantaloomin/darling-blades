@@ -48,6 +48,8 @@ import { RULES, type GameFormat, type ReserveFormat } from '../config/rules';
 // which has not shipped) may start with extra life (`lifeBonus`) or holding
 // the Mandate (`mandateHolder`); both are game setup the replayer passes back
 // to `new Game`, and a log without them is an ordinary game.
+// Pearls (2.1) need no bump either: only cards that make or read a Pearl play
+// differently, and the db stamp already refuses a log from before those cards.
 export const REPLAY_LOG_VERSION = 17 as const;
 /** Every log before v17 was recorded at this starting life. */
 const LEGACY_REPLAY_STARTING_LIFE = 20;

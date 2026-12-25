@@ -178,7 +178,7 @@ losing a keyword fails the test. A small set may fill
 its gaps with a card or two; a Large set is also expected to carry every named
 mechanic in section 5, which nothing checks yet.
 
-## 5. The fifteen mechanics
+## 5. The mechanics
 
 | Mechanic | Cards | Sets | Status | Watch for |
 | --- | --- | --- | --- | --- |
@@ -197,6 +197,8 @@ mechanic in section 5, which nothing checks yet.
 | **Duty** | 0 | 0 | New (1.8) | A repeatable tap ability on a creature, artifact or enchantment. **Costed like a Dawn trigger the player chooses to fire** (2.0x the per-trigger rate on a creature, 3.0x on a non-creature, minus 0.4 per activation mana), so it is never a free sprinkle. **On a body it is priced against the attack it forgoes**: a tapped creature neither attacks nor blocks, and Attack 2 or more carriers pay about 1.0 less in precedent. Repeatable removal on a tap never appears below six mana or below rare in twenty years of Magic; see [plan-tap-abilities.md](plan-tap-abilities.md) section 5 for the anchors and the `NEEDS MATH` bands. No shipping cards yet; Drowned Deep prints the first. |
 | **Whispers** | 0 | 0 | New (1.8) | A fresh-graveyard alternative cost. **Costed as a Charm option at half the mana gap** (section 4r of the formula): the Whispers cost sits one below printed and keeps the card's own pips, so a one-drop's Whispers may equal its printed cost. Needs outlets shipped alongside it: at least one and a half self-mill, Skim or discard effects per Whispers card in each colour that prints it. |
 | **Tithe** | 0 | 0 | New (1.8) | An any-number sacrifice discount, one generic per two combined Defense. **A flat +0.5 option** (section 4s): it never changes what the card does, only what it costs on a wide board. Drowned Deep prints it on Horrors only; the fodder is the set's token package. |
+| **Pearls and Plunder** | 52 | 1 | New (2.1) | Making a Pearl on arrival is worth about 1.4 for Ember, 1.3 for Night, 1.2 for Jade, 1.0 for Tide and 0.7 for Mist (`PEARL_VALUE` in `src/power/scoreCore.ts`). **One of each kind**: a spare is sold for 1 life, so a deck that makes one kind over and over wastes about half of them. Plunder needs a hit, so it helps whoever is already ahead: no common has it with Skyborne, and no card has it with Twin Blades. |
+| **Hoard** | 33 | 1 | New (2.1) | A bonus while you control any Pearl, priced at 0.65 of the always-on effect. **Needs Pearl makers alongside it**, and every common and rare Hoard card must be worth playing with the bonus off. Never count Pearls. |
 
 ### Nine Lives against marks: INTENDED FRICTION, ruled 2026-08-26
 

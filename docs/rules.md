@@ -1091,8 +1091,20 @@ above. When an effect would create a Pearl you already control, it does not
 enter: it is **sold**, and you gain `RULES.pearlSaleLife` (1) life, an ordinary
 life gain that fires whatever watches for one. The Duel shows a side's Pearls as
 a five-color circle beside its piles (`src/ui/PearlWheel.ts`), which opens a
-window to look at them and use your own. No card in the live pool makes
-Pearls yet; they arrive with the Pearls and Plunder set.
+window to look at them and use your own.
+
+- **Using one** is an ordinary [Duty](#duty-tap-ability): {2}, tap, and the Pearl severs
+  itself. **Tide** draws a card, **Ember** deals 2 damage to target creature,
+  **Jade** Marks target creature you control twice, **Mist** taps target
+  creature an opponent controls, and **Night** makes your opponent lose 3 life.
+- **Plunder** means "whenever this deals combat damage to a player, create the
+  named Pearl". One hit makes one Pearl, however much damage it deals.
+- **Hoard** marks an ability that works only while you control a Pearl of any
+  kind. One is enough; nothing counts them. A Hoard line on a Charm or Ritual
+  is checked as the spell resolves.
+
+No live card uses any of the three until the Pearls and Plunder set is switched
+on (`FEATURES.pearlsAndPlunderLive`).
 
 Creating a creature token also respects the creature cap: `createToken` in
 `src/engine/effects/EffectInterpreter.ts` re-checks `RULES.maxCreatures` before

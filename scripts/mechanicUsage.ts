@@ -21,10 +21,12 @@
  * board (Provoked, below: `provokedFired` and `ownDamageReach`).
  */
 import type { Action } from '../src/engine/actions';
+import { controlsPearl, isPearl } from '../src/engine/pearls';
 import { getEffectiveStats } from '../src/engine/statics';
 import type { AbilityDef, CardDb, CardDef, EffectOp, HuntPrey, Permanent, TargetRef } from '../src/engine/types';
 import { activatedAbilitiesOf, flatOps, isArrivalHunt, isType, manaValue } from '../src/engine/types';
 import type { PlayerView } from '../src/engine/view';
+import { cardMechanics } from '../src/data/glossary';
 import { hauntlinkHostFit } from '../src/ai/hauntlinkPolicy';
 import { boundCastEffects, expectsTargetSurvives } from '../src/ai/value';
 
@@ -358,6 +360,13 @@ export function ownDamageReach(action: Action, ctx: UsageContext): DamageReach |
   return { iids, all, ...(arrivingCardId === undefined ? {} : { arrivingCardId }) };
 }
 
+/** The Pearl this action spends, or undefined. */
+function pearlSpent(action: Action, ctx: UsageContext): Permanent | undefined {
+  const source = action.type === 'activate' ? permanent(ctx.view, action.iid) : undefined;
+  const d = source && ctx.db[source.cardId];
+  return d && isPearl(d) ? source : undefined;
+}
+
 /** Section 3 of the plan, one entry per mechanic where the brain CHOOSES. */
 export const MECHANIC_RULES: readonly MechanicRule[] = [
   {
@@ -435,8 +444,19 @@ export const MECHANIC_RULES: readonly MechanicRule[] = [
     label: 'Duty',
     carries: (d, zone) => zone === 'deck' && activatedAbilitiesOf(d).length > 0,
     actionTypes: new Set<ActionType>(['activate']),
-    match: (action, ctx) => (action.type === 'activate' ? namedCardId(action, ctx.view) : undefined),
+    match: (action, ctx) =>
+      (action.type === 'activate' && !pearlSpent(action, ctx) ? namedCardId(action, ctx.view) : undefined),
     repeats: true,
+  },
+  {
+    // A Pearl's one use is a Duty by rule, counted apart from printed Duties.
+    id: 'pearl',
+    label: 'Pearl spent',
+    carries: (d) => cardMechanics(d).includes('pearl'),
+    actionTypes: new Set<ActionType>(['activate']),
+    match: (action, ctx) => pearlSpent(action, ctx)?.cardId,
+    note: 'cards in list = every card that makes or reads a Pearl; a chance is a turn she could spend one, ' +
+      'and holding one for a Hoard card is a sound reason not to',
   },
   {
     id: 'preserve',
@@ -722,6 +742,28 @@ export const SENSE_CHECKS: readonly SenseCheck[] = [
         perm.controller === ctx.view.myId && perm.iid !== carrier.attachedTo &&
         ctx.db[perm.cardId] !== undefined && isType(ctx.db[perm.cardId], 'creature'));
       return others.every((host) => hauntlinkHostFit(board, ctx.db, action.iid, host.iid) <= current);
+    },
+  },
+  {
+    id: 'hoardCastEmpty',
+    label: 'Hoard card cast',
+    flagMeans: 'no Pearl of hers on the board, so the bonus starts off',
+    applies: (action, ctx) => {
+      const cast = castCard(action, ctx);
+      return cast && cardMechanics(cast.d).includes('hoard') ? cast.id : undefined;
+    },
+    flagged: (_action, ctx) => !controlsPearl(ctx.view.battlefield, ctx.db, ctx.view.myId),
+  },
+  {
+    id: 'pearlSpentHoardOff',
+    label: 'Pearl spent',
+    flagMeans: 'it was her last Pearl and a Hoard permanent of hers was on the board',
+    applies: (action, ctx) => pearlSpent(action, ctx)?.cardId,
+    flagged: (action, ctx) => {
+      const spent = pearlSpent(action, ctx);
+      const mine = ctx.view.battlefield.filter((perm) => perm.controller === ctx.view.myId && perm.iid !== spent?.iid);
+      return !controlsPearl(mine, ctx.db, ctx.view.myId) &&
+        mine.some((perm) => ctx.db[perm.cardId] !== undefined && cardMechanics(ctx.db[perm.cardId]).includes('hoard'));
     },
   },
   {

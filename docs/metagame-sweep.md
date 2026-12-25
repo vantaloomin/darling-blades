@@ -119,9 +119,10 @@ seeds per matchup, 80 hill-climb iterations, all eight personas. For a dry run,
 set seeds 10, iterations 5, rounds 1.
 
 **Which cards.** The workflow crafts from `--pool dev`: every live card plus
-Core Set II, the pool the dev build boots with. That lets a sweep on
-`release/2.0` measure the set before the 2.0 cut flips `coreSet2Live`; once it
-flips, `dev` and `all` are the same pool. The pool id is part of the run
+every set whose switch in `src/config/features.ts` is still off. That lets a
+sweep on a release branch measure a set before its cut; with no such set, `dev`
+and `all` are the same pool. The field (starters and theme decks) holds live
+decks only, so a new set's own theme deck joins it at the cut. The pool id is part of the run
 configuration, so a `dev` sweep never resumes or merges with an `all` one,
 which includes every sweep before 2026-10-16.
 
