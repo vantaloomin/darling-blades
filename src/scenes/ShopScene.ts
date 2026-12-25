@@ -237,6 +237,17 @@ const CORE_SET_2_PACK_TINT: PackTint = {
   mist: '#3f9a78',
 };
 
+// Pearls and Plunder: a daylight sea with coral, gold and pearl.
+// Procedural until the set's pack art lands.
+const PEARLS_AND_PLUNDER_PACK_TINT: PackTint = {
+  start: '#a9e3ea',
+  middle: '#1f7fa6',
+  end: '#123a5c',
+  trim: '#f2cf7a',
+  foil: '#fff6ea',
+  mist: '#f7b7a3',
+};
+
 const packRR = (
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -433,6 +444,14 @@ export const CORE_SET_2_PACK_ART: PackArtOpts = {
   realArtTrim: CORE_SET_2_PACK_TINT.trim,
 };
 
+export const PEARLS_AND_PLUNDER_PACK_ART: PackArtOpts = {
+  key: 'packart-pearls-and-plunder',
+  sceneArtKey: 'scene-pack-art-pearls-and-plunder',
+  tint: PEARLS_AND_PLUNDER_PACK_TINT,
+  trimY: 63,
+  realArtTrim: PEARLS_AND_PLUNDER_PACK_TINT.trim,
+};
+
 export function packTextureForSku(sku: BoosterSku): string {
   if (sku === 'ragnarok') return 'packart-ragnarok';
   if (sku === 'celtic-fae') return 'packart-celtic-fae';
@@ -445,6 +464,7 @@ export function packTextureForSku(sku: BoosterSku): string {
   if (sku === 'drowned-deep') return 'packart-drowned-deep';
   if (sku === 'first-dawn') return 'packart-first-dawn';
   if (sku === 'core-set-2') return 'packart-core-set-2';
+  if (sku === 'pearls-and-plunder') return 'packart-pearls-and-plunder';
   return 'packart';
 }
 
@@ -471,8 +491,10 @@ export function visibleBoosterSkus(): ReadonlyArray<{ label: string; textureKey:
   return BOOSTER_SKUS.filter((entry) => isLiveSet(entry.sku)).reverse();
 }
 
-/** Only the newest SKU gets launch emphasis. */
-export const NEWEST_SKU: BoosterSku = 'core-set-2';
+/** Only the newest released SKU gets launch emphasis. */
+export function newestSku(): BoosterSku {
+  return visibleBoosterSkus()[0].sku;
+}
 
 /**
  * Bake a booster-pack texture once (shared with PackOpeningScene). Real front
@@ -983,6 +1005,7 @@ export class ShopScene extends Phaser.Scene {
     bakePackArt(this, DROWNED_DEEP_PACK_ART);
     bakePackArt(this, FIRST_DAWN_PACK_ART);
     bakePackArt(this, CORE_SET_2_PACK_ART);
+    if (isLiveSet('pearls-and-plunder')) bakePackArt(this, PEARLS_AND_PLUNDER_PACK_ART);
     this.input.on('gameobjectup', () => Sfx.play('click'));
     Music.setMood('shop');
   }
@@ -1275,7 +1298,7 @@ export class ShopScene extends Phaser.Scene {
         if (!this.boosterStripDragging) onBuy();
       },
     });
-    if (sku === NEWEST_SKU) {
+    if (sku === newestSku()) {
       // Left of the caption: the info bubble rides its right edge, and the
       // two collided when both sat on the same side.
       group.add(this.shopBadge(x - 84, poolCaption.y, 'New'));
@@ -2907,7 +2930,7 @@ export class ShopScene extends Phaser.Scene {
         ellipsizeText(name, item.label.width, sku.label);
         content.add(name);
       }
-      const tag = sku.sku === FIRST_WIN_PACK_SKU && this.freePackWaiting() ? 'Free' : sku.sku === NEWEST_SKU ? 'New' : null;
+      const tag = sku.sku === FIRST_WIN_PACK_SKU && this.freePackWaiting() ? 'Free' : sku.sku === newestSku() ? 'New' : null;
       if (tag) content.add(compactChip(this, item.art.x + 10, item.art.y + 10, tag));
     });
     ui.stripContent = content;

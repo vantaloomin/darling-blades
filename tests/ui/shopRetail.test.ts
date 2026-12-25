@@ -74,7 +74,7 @@ interface RetailDeclarations {
     tint: Record<string, string>;
     trimY: number;
   };
-  NEWEST_SKU: Sku;
+  newestSku: () => Sku;
   packTextureForSku: (sku: Sku) => string;
   packSetForSku: (sku: Sku) => string;
   visibleBoosterSkus: () => RetailRow[];
@@ -82,7 +82,7 @@ interface RetailDeclarations {
 
 function retail(duatLive = false): RetailDeclarations {
   return isolatedDeclarations<RetailDeclarations>(shopSource, [
-    'FIRST_DAWN_PACK_TINT', 'FIRST_DAWN_PACK_ART', 'NEWEST_SKU',
+    'FIRST_DAWN_PACK_TINT', 'FIRST_DAWN_PACK_ART', 'newestSku',
     'packTextureForSku', 'packSetForSku', 'visibleBoosterSkus',
   ], { BOOSTER_SKUS, SET_TITLES, isLiveSet: (sku: string) => (sku === 'sands-of-the-duat' ? duatLive : isLiveSet(sku)) });
 }
@@ -204,7 +204,7 @@ describe('Expansion shop retail', () => {
         group: { add: ReturnType<typeof vi.fn> }, x: number, label: string,
         textureKey: string, price: number, sku: Sku, onBuy: () => void,
       ) => void>('buildPackSku', {
-        NEWEST_SKU: shop.NEWEST_SKU, SET_BLURBS, theme, colorInt, CARD_DB, fitMenuName, shopPackLayout, goldPrice,
+        newestSku: shop.newestSku, SET_BLURBS, theme, colorInt, CARD_DB, fitMenuName, shopPackLayout, goldPrice,
         Services: { save: { data: freshSave(0) } }, packPoolSummary,
         packSetForSku: shop.packSetForSku, fxPolicy: () => ({ shine: false }),
         themedButton: () => ({ container: {}, inputZone: {}, label: displayObject() }),
