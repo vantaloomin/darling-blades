@@ -120,7 +120,7 @@ For deeper dives: [docs/architecture.md](docs/architecture.md) (layers, the even
 
 ## Project status
 
-**[Patch 2.0.9](docs/release-notes/v2.0.9.md) is the current release.** It follows [2.0.8](docs/release-notes/v2.0.8.md) with a pass over every screen: phone fixes, among them a tutorial that could not be finished, a new end-of-duel screen, new Story scenes and Draft page, and a free pack for a new player's first win.
+**[Patch 2.0.10](docs/release-notes/v2.0.10.md) is the current release.** It follows [2.0.9](docs/release-notes/v2.0.9.md) with one desktop fix: the buttons in the graveyard window show their mana cost.
 
 **Coming next:** an itch.io release, and Story Mode's next acts. Multiplayer is not planned; the game is single-player by design.
 
