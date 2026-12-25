@@ -470,7 +470,7 @@ export const PEARLS_AND_PLUNDER: readonly CardDef[] = [
     subtypes: ['Human', 'Navigator'],
     cost: cost(3, 'U'),
     colors: ['U'],
-    attack: 2,
+    attack: 3,
     defense: 4,
     abilities: [
       { when: 'arrives', ops: [{ op: 'foresee', n: 1 }] },
@@ -538,7 +538,7 @@ export const PEARLS_AND_PLUNDER: readonly CardDef[] = [
     name: 'Message in a Bottle',
     types: ['ritual'],
     subtypes: [],
-    cost: cost(1, 'U'),
+    cost: cost(0, 'U'),
     colors: ['U'],
     abilities: [
       { when: 'spell', ops: [{ op: 'foresee', n: 2 }] },
@@ -640,8 +640,8 @@ export const PEARLS_AND_PLUNDER: readonly CardDef[] = [
     subtypes: ['Human', 'Navigator'],
     cost: cost(2, 'U'),
     colors: ['U'],
-    attack: 1,
-    defense: 2,
+    attack: 2,
+    defense: 3,
     keywords: ['untouchable'],
     abilities: [
       { when: 'combatDamageToPlayer', ops: [{ op: 'createToken', token: 'tok-tide-pearl', count: 1 }] },
@@ -680,7 +680,7 @@ export const PEARLS_AND_PLUNDER: readonly CardDef[] = [
     name: 'The Dragon Court Convenes',
     types: ['ritual'],
     subtypes: [],
-    cost: cost(3, 'U'),
+    cost: cost(2, 'U'),
     colors: ['U'],
     abilities: [
       { when: 'spell', ops: [{ op: 'draw', n: 2 }] },
@@ -941,7 +941,7 @@ export const PEARLS_AND_PLUNDER: readonly CardDef[] = [
     cost: cost(3, 'W'),
     colors: ['W'],
     abilities: [
-      { when: 'spell', ops: [{ op: 'destroy', to: 'target' }, { op: 'gainLife', n: 3 }], targets: [{ what: 'creature', minAttack: 4 }] },
+      { when: 'spell', ops: [{ op: 'destroy', to: 'target' }, { op: 'gainLife', n: 1 }], targets: [{ what: 'creature', minAttack: 4 }] },
     ],
     rarity: 'c',
   },
@@ -1396,7 +1396,7 @@ export const PEARLS_AND_PLUNDER: readonly CardDef[] = [
     cost: cost(2, 'BB'),
     colors: ['B'],
     attack: 3,
-    defense: 2,
+    defense: 1,
     keywords: ['firstBlade', 'deathblade'],
     abilities: [
       { when: 'combatDamageToPlayer', ops: [{ op: 'createToken', token: 'tok-night-pearl', count: 1 }] },
@@ -1745,8 +1745,8 @@ export const PEARLS_AND_PLUNDER: readonly CardDef[] = [
     supertypes: ['legendary'],
     cost: cost(3, 'BR'),
     colors: ['B', 'R'],
-    attack: 3,
-    defense: 4,
+    attack: 4,
+    defense: 5,
     keywords: ['dreaded'],
     abilities: [
       { when: 'static', static: { scope: 'filter', filter: { other: true, subtype: 'Pirate' }, p: 1, t: 1 } },
@@ -1959,8 +1959,8 @@ export const PEARLS_AND_PLUNDER: readonly CardDef[] = [
     supertypes: ['legendary'],
     cost: cost(5),
     colors: [],
-    attack: 3,
-    defense: 3,
+    attack: 4,
+    defense: 4,
     abilities: [
       { when: 'arrives', ops: [{ op: 'createToken', token: 'tok-tide-pearl', count: 1 }] },
       { when: 'static', static: { scope: 'self', grantKeywords: ['skyborne'], condition: { kind: 'controlsPearl', pearl: 'Tide' } } },
