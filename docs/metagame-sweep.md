@@ -116,7 +116,8 @@ Only the rounds are sequential.
 **What to dispatch.** Actions tab, "Metagame sweep", Run workflow. The inputs
 default to the real sweep: seed 13003, four rounds, the `prefabs` field, 150
 seeds per matchup, 80 hill-climb iterations, all eight personas. For a dry run,
-set seeds 10, iterations 5, rounds 1.
+set seeds 10, iterations 5, rounds 1. With `race` on, a dry run needs more than
+30 seeds (40 works), because the race compares batches of 30.
 
 **Which cards.** The workflow crafts from `--pool dev`: every live card plus
 every set whose switch in `src/config/features.ts` is still off. That lets a
