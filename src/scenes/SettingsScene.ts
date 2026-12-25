@@ -754,7 +754,7 @@ export class SettingsScene extends Phaser.Scene {
           });
           return;
         }
-        Services.save.reset();
+        Services.resetSave();
         window.location.reload();
       },
     });
@@ -1153,7 +1153,7 @@ export class SettingsScene extends Phaser.Scene {
           }
           // The reload boots again, which puts the fresh save's accessibility
           // defaults in force (gameBoot.ts).
-          Services.save.reset();
+          Services.resetSave();
           window.location.reload();
         },
       }),

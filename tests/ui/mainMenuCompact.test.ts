@@ -28,7 +28,7 @@ const problems = (cs: CompactControl[], content: Parameters<typeof compactHitPro
   });
 
 const controls = (l: ReturnType<typeof compactMainMenuLayout>): CompactControl[] =>
-  [l.gear, ...(l.fullScreen ? [l.fullScreen] : []), l.profile, l.howToPlay, l.glossary, ...l.nav, l.play].map((r) => ({ visual: r, hit: r }));
+  [l.gear, ...(l.fullScreen ? [l.fullScreen] : []), l.profile, l.howToPlay, l.glossary, ...l.nav, l.play, ...(l.resume ? [l.resume] : [])].map((r) => ({ visual: r, hit: r }));
 
 describe('the compact main menu (mock M-MainMenu)', () => {
   it('matches the mock on the reference phone', () => {
@@ -46,6 +46,8 @@ describe('the compact main menu (mock M-MainMenu)', () => {
       it(`every control holds the touch contract on ${name}${fullScreen ? ' with the full-screen icon' : ''}`, () => {
         const l = compactMainMenuLayout(m.content, { fullScreen, navCount: 4 });
         expect(problems(controls(l), m.content)).toEqual([]);
+        // A saved duel puts Resume duel beside Play, and both keep the contract.
+        expect(problems(controls(compactMainMenuLayout(m.content, { fullScreen, navCount: 4, savedDuel: true })), m.content)).toEqual([]);
         // Daily Blades sits between the left column and the command column.
         expect(l.daily.x).toBeGreaterThanOrEqual(l.profile.x + l.profile.width + 8);
         expect(l.daily.x + l.daily.width).toBeLessThanOrEqual(l.play.x - 8);

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { startDuel } from '../ui/startDuel';
 import { Music } from '../audio/music';
 import { Sfx } from '../audio/sfx';
 import { FEATURES } from '../config/features';
@@ -419,6 +420,7 @@ export class DeckCodeScene extends Phaser.Scene {
   private launch(): void {
     if (!this.ready) return;
     const name = rememberedPick?.code === this.ready ? rememberedPick.name : undefined;
-    this.scene.start('Duel', { deckCode: { code: this.ready, level: rememberedLevel, ...(name ? { name } : {}) } });
+    const launch = { deckCode: { code: this.ready, level: rememberedLevel, ...(name ? { name } : {}) } };
+    startDuel(this, launch, () => this.scene.start('Duel', launch));
   }
 }
