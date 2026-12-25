@@ -1,8 +1,9 @@
 /**
  * The browser's Back (its button, a mouse's thumb key, a phone's edge swipe)
- * leaves the page, and in a run's duel leaving counts as a loss. While a duel
- * is open one spare history entry sits on top of the game's own: Back uses it
- * up instead of the page, the duel answers, and another takes its place.
+ * leaves the page, which nobody means to do mid-duel (the duel is saved, but
+ * where storage is refused a run's duel is lost). While a duel is open one
+ * spare history entry sits on top of the game's own: Back uses it up instead of
+ * the page, the duel answers, and another takes its place.
  *
  * The entry outlives the duel. Taking it off again would mean calling
  * `history.back()`, which leaves the game if the player presses Back in the

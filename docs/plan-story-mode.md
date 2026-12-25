@@ -6,7 +6,7 @@
 
 How to read this doc: the two **Owner rulings** sections are the only ruled parts. Items marked **Recommended (the planning session's proposal)** came from the 2026-09-29 Story Mode planning session and wait on the owner. The engineering sections are this plan's own and may change until the waves start.
 
-> **Acts 2 and 3 (owner, 2026-12-24).** Act 2 ships in 2.2: a sea voyage with Ao Guang, the Dragon Queen, as its boss. The Jin court moves to Act 3, in 2.4. The itch.io launch this doc mentions is dropped. Resuming a duel is approved for 2.1, which lifts the "no mid-duel saves" non-goal below. See [plan-road-to-2.0.md](plan-road-to-2.0.md#after-20-21-to-25).
+> **Acts 2 and 3 (owner, 2026-12-24).** Act 2 ships in 2.2: a sea voyage with Ao Guang, the Dragon Queen, as its boss. The Jin court moves to Act 3, in 2.4. The itch.io launch this doc mentions is dropped. Resuming a duel is built for 2.1 (story duels included), which lifts the "no mid-duel saves" non-goal below. See [plan-road-to-2.0.md](plan-road-to-2.0.md#after-20-21-to-25).
 
 ## Goal
 
@@ -14,7 +14,7 @@ How to read this doc: the two **Owner rulings** sections are the only ruled part
 
 ## Non-goals
 
-No general visual-novel engine, arbitrary scripting, or story data that runs code. No mid-duel saves or resumable engine snapshots. No procedurally generated prose. No second combat ruleset: story duels are ordinary games. No rewards outside the idempotent StoryProgress service, and no run card becomes legal in the collection before it is awarded.
+No general visual-novel engine, arbitrary scripting, or story data that runs code. No mid-duel saves or resumable engine snapshots (lifted for 2.1, see above). No procedurally generated prose. No second combat ruleset: story duels are ordinary games. No rewards outside the idempotent StoryProgress service, and no run card becomes legal in the collection before it is awarded.
 
 Voice is **not** a non-goal. It is TBD (R7) and listed under open decisions.
 

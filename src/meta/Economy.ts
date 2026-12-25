@@ -204,11 +204,13 @@ export function markDuelOpen(save: SaveData, duel: OpenDuel): void {
 }
 
 /**
- * On launch, record a marked duel that never reached its result as a loss,
- * exactly as a concede would. Every marked mode deals a fixed seed per rung,
- * match or story node, so without this a player could close a losing duel and
- * replay the same deal with the opponent's cards known. A record that no longer matches the active
- * run is dropped without effect. Returns the mode that took the loss, or null.
+ * Record a marked duel that never reached its result as a loss, exactly as a
+ * concede would: a saved duel the player gives up, or on launch one that was
+ * marked but has no saved record to resume (`SavedDuelSlot`). Every marked mode
+ * deals a fixed seed per rung, match or story node, so without this a player
+ * could drop a losing duel and replay the same deal with the opponent's cards
+ * known. A record that no longer matches the active run is dropped without
+ * effect. Returns the mode that took the loss, or null.
  */
 export function settleAbandonedDuel(save: SaveData, today: string): OpenDuel['mode'] | null {
   const open = save.openDuel;

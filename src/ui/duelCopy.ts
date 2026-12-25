@@ -107,7 +107,7 @@ export function resultReasonCopy(won: boolean, reason: string, drawn = false): s
 
 /**
  * The launch notice after a Gauntlet, Limited or story duel was left unfinished
- * and counted as a loss (settleAbandonedDuel). Its action opens the mode's hub.
+ * without being saved, and so counted as a loss (SavedDuelSlot.openSession). Its action opens the mode's hub.
  */
 export function abandonedDuelNotice(mode: 'gauntlet' | 'limited' | 'story'): ToastNotice {
   switch (mode) {
@@ -223,4 +223,37 @@ export function rewardBreakdown(input: {
   const streak = input.streak && input.streak.gold > 0 ? input.streak : null;
   if (streak) rows.push({ label: `Daily streak · ${streak.count} ${streak.count === 1 ? 'day' : 'days'}`, value: `+${formatCount(streak.gold)}` });
   return { rows, total: `+${formatGold(input.gold + (streak?.gold ?? 0))}` };
+}
+
+/** A saved duel this version of the game can't play on from: it is dropped with no result. */
+export function duelCalledOffNotice(): ToastNotice {
+  return {
+    title: 'Saved duel called off',
+    body: 'An update changed your saved duel, so it could not go on. It does not count as a loss.',
+    fitBody: true,
+    neverCollapse: true,
+  };
+}
+
+/** The mode a saved duel belongs to; `practice` covers Duel any Deck, which costs as little to give up. */
+type SavedDuelMode = 'practice' | 'gauntlet' | 'limited' | 'story';
+
+const GIVE_UP_COST: Readonly<Record<SavedDuelMode, string>> = {
+  practice: 'Giving it up does not count as a loss.',
+  gauntlet: 'Giving it up counts as a loss and ends your Gauntlet run.',
+  limited: 'Giving it up counts as a loss in your draft.',
+  story: 'Giving it up counts as a loss and ends your Story run.',
+};
+
+/** Where a saved duel stands: "vs Carmilla, turn 6". No number before the first turn. */
+export function savedDuelLine(opponentName: string, turn: number): string {
+  return turn > 0 ? `vs ${opponentName}, turn ${turn}` : `vs ${opponentName}`;
+}
+
+/** Asked before a new duel would take the saved one's place. */
+export function savedDuelInTheWayCopy(mode: SavedDuelMode, opponentName: string, turn: number): { title: string; message: string[] } {
+  return {
+    title: 'Finish your saved duel?',
+    message: [`You left a duel against ${opponentName}${turn > 0 ? ` on turn ${turn}` : ''}. You can keep one saved duel at a time.`, GIVE_UP_COST[mode]],
+  };
 }

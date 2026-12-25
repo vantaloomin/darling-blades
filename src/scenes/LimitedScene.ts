@@ -19,6 +19,7 @@ import {
   type LimitedRun,
 } from '../meta/Limited';
 import { payPremiumDraftEntry, premiumEntryStatus, todayString } from '../meta/Economy';
+import { RESUME_DUEL_LABEL, startDuel } from '../ui/startDuel';
 import { Services } from '../meta/services';
 import { bindTapButton, isTouchDevice, pressVerb } from '../platform/gestures';
 import { IS_DEV } from '../platform/env';
@@ -778,7 +779,10 @@ export class LimitedScene extends Phaser.Scene {
       const entry: LimitedBuilderEntry = this.premiumGrant ? { premiumGrant: this.premiumGrant } : {};
       this.scene.start('LimitedDeckBuilder', entry);
     }
-    else this.scene.start('Duel', limitedDuelData(run));
+    else {
+      const launch = limitedDuelData(run);
+      startDuel(this, launch, () => this.scene.start('Duel', launch));
+    }
   }
   private retireRun(pointer?: Phaser.Input.Pointer): void {
     if (this.saveData.settings.confirmDestructive && !this.retireArmed) {
@@ -788,6 +792,9 @@ export class LimitedScene extends Phaser.Scene {
     if (this.fixture) return;
     this.retireDisarm?.remove(false);
     this.retireDisarm = null;
+    // Retiring the draft drops the match it was in the middle of.
+    const run = this.saveData.limited.activeRun;
+    if (run && savedMatch(run)) Services.savedDuel.callOff();
     this.saveData.limited.activeRun = null;
     this.persist();
     this.scene.restart();
@@ -936,5 +943,12 @@ function primaryActionLabel(run: LimitedRun): string {
     ? 'Resume Draft'
     : run.status === 'build'
       ? 'Build Deck'
-      : 'Continue Match';
+      : savedMatch(run)
+        ? RESUME_DUEL_LABEL
+        : 'Continue Match';
+}
+
+/** The run's match is under way, saved mid-duel. */
+function savedMatch(run: LimitedRun): boolean {
+  return run.status === 'matches' && Services.savedDuel.current?.launch.limited?.runId === run.id;
 }

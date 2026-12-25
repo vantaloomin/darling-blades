@@ -181,10 +181,11 @@ export function replayStartingLife(log: Pick<ReplayLog, 'startingLife'>): number
  * Whether a log's game opened with the coin-flip winner's play/draw choice.
  * The duel screen records that choice as its first action; the headless
  * runners deal straight to the mulligan. The choice draws no randomness, so
- * the log itself says which opening to build.
+ * the log itself says which opening to build. Only a duel saved before its
+ * first action (src/meta/savedDuel.ts) has none, and it is a duel screen's.
  */
 export function replayPlayDrawChoice(log: Pick<ReplayLog, 'actions'>): boolean {
-  return log.actions[0]?.a.type === 'choosePlayDraw';
+  return log.actions.length === 0 || log.actions[0].a.type === 'choosePlayDraw';
 }
 
 /** Record one successful submit. The action is deep-copied so later mutation

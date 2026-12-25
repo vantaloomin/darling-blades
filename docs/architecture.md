@@ -611,6 +611,21 @@ anywhere:
   gives the music its own level and adds `firstWinPack`. Decks with rules or
   ownership problems and their `activeDeckId` stay available for the Deck
   Builder repair flow. Tests inject a plain storage object.
+- **Saved duel** (`savedDuel.ts`): the one unfinished duel, in its own
+  `localStorage` slot, `darlingblades.duel.v1`, so it never touches the save
+  schema and never travels in a save code. The record holds the launch data, the
+  deck the player brought, the action log (the `Replay.ts` shape), the AI's RNG
+  streams (`AIPlayer.rngStates`) and a digest of the state, and is written after
+  every action. Resuming replays the log into a fresh `Game` and compares the
+  digest. A record that no longer rebuilds the same state, after a card or rules
+  change, is called off with no loss (`SavedDuelSlot.openSession`), so an update
+  never needs to migrate one. A run duel marked `openDuel` in the save with no
+  usable slot (storage refused, or an older build) still counts as a loss, as it
+  did in 2.0. Every scene that starts a duel goes through `startDuel`
+  (`src/ui/startDuel.ts`), which asks about a saved one first; giving that up is
+  a loss in the Gauntlet, Draft and Story. Any new randomness an AI brain keeps
+  between decisions has to join `rngStates`, or a resumed opponent plays
+  differently.
 - **First-win pack** (`firstWinPack.ts`): `recordWin` is the one place a win is
   counted, so the first one in any mode unlocks a free Base Set pack that the Shop
   opens once.
