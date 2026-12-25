@@ -235,15 +235,21 @@ export function duelCalledOffNotice(): ToastNotice {
   };
 }
 
-/** The mode a saved duel belongs to; `practice` covers Duel any Deck, which costs as little to give up. */
-type SavedDuelMode = 'practice' | 'gauntlet' | 'limited' | 'story';
+/** The mode a saved duel belongs to, as the player knows it. */
+export type SavedDuelMode = 'practice' | 'deckCode' | 'gauntlet' | 'limited' | 'story';
 
-const GIVE_UP_COST: Readonly<Record<SavedDuelMode, string>> = {
-  practice: 'Giving it up does not count as a loss.',
-  gauntlet: 'Giving it up counts as a loss and ends your Gauntlet run.',
-  limited: 'Giving it up counts as a loss in your draft.',
-  story: 'Giving it up counts as a loss and ends your Story run.',
+const SAVED_DUEL_MODE: Readonly<Record<SavedDuelMode, { name: string; resume: string; cost: string }>> = {
+  practice: { name: 'Practice', resume: 'Resume Practice', cost: 'It will not count as a loss.' },
+  deckCode: { name: 'Duel any Deck', resume: 'Resume duel', cost: 'It will not count as a loss.' },
+  gauntlet: { name: 'the Gauntlet', resume: 'Resume Gauntlet', cost: 'It will count as a loss and end your Gauntlet run.' },
+  limited: { name: 'Draft', resume: 'Resume Draft', cost: 'It will count as a loss in your draft.' },
+  story: { name: 'Story', resume: 'Resume Story', cost: 'It will count as a loss and end your Story run.' },
 };
+
+/** The gold button back into a saved duel, named for its mode. */
+export function resumeLabel(mode: SavedDuelMode): string {
+  return SAVED_DUEL_MODE[mode].resume;
+}
 
 /** Where a saved duel stands: "vs Carmilla, turn 6". No number before the first turn. */
 export function savedDuelLine(opponentName: string, turn: number): string {
@@ -252,8 +258,12 @@ export function savedDuelLine(opponentName: string, turn: number): string {
 
 /** Asked before a new duel would take the saved one's place. */
 export function savedDuelInTheWayCopy(mode: SavedDuelMode, opponentName: string, turn: number): { title: string; message: string[] } {
+  const { name, cost } = SAVED_DUEL_MODE[mode];
   return {
-    title: 'Finish your saved duel?',
-    message: [`You left a duel against ${opponentName}${turn > 0 ? ` on turn ${turn}` : ''}. You can keep one saved duel at a time.`, GIVE_UP_COST[mode]],
+    title: 'Duel in progress',
+    message: [
+      `You have a duel in progress in ${name} against ${opponentName}${turn > 0 ? `, on turn ${turn}` : ''}. If you start another duel, you will lose that progress.`,
+      cost,
+    ],
   };
 }

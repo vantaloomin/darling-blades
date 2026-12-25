@@ -9,7 +9,7 @@ import { storyCharacterById } from '../data/story/characters';
 import type { StoryBoonId, StoryCharacter, StoryEvent, StoryScene as StoryScriptScene } from '../data/story/types';
 import { def, type CardDef } from '../engine/types';
 import type { SaveData } from '../meta/SaveManager';
-import { RESUME_DUEL_LABEL, savedStoryDuel, startDuel } from '../ui/startDuel';
+import { resumeDuelLabel, savedStoryDuel, startDuel } from '../ui/startDuel';
 import { Services } from '../meta/services';
 import {
   abandonRun,
@@ -1572,7 +1572,7 @@ export class StoryScene extends Phaser.Scene {
       }
       detailBody.setY(detailName.y + detailName.height + theme.space(1));
       go.setEnabled(!!selected);
-      go.setLabel(savedStoryDuel(run, openDuel) ? RESUME_DUEL_LABEL : selected ? nodeActionLabel(selected.kind) : 'Choose a Stop');
+      go.setLabel(savedStoryDuel(run, openDuel) ? resumeDuelLabel() : selected ? nodeActionLabel(selected.kind) : 'Choose a Stop');
     };
     refreshPanel();
     // The first map the player ever sees opens the key by itself, once.

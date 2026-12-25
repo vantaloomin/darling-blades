@@ -46,7 +46,7 @@ import { addPortraitArt } from '../ui/portraitArt';
 import { darlingFaceCardFor, faceCardFor } from '../meta/deckFace';
 import { themedButtonColors, type ThemedButtonVariant } from '../ui/controlStyle';
 import { savedDuelLine } from '../ui/duelCopy';
-import { RESUME_DUEL_LABEL, resumeSavedDuel } from '../ui/startDuel';
+import { resumeDuelLabel, resumeSavedDuel } from '../ui/startDuel';
 import { ellipsizeText, shortCardName } from '../ui/textFit';
 import type { UiIconName } from '../ui/uiIcons';
 import { bakeUiIcon } from '../ui/uiIcons';
@@ -345,9 +345,12 @@ export class MainMenuScene extends Phaser.Scene {
     const type = theme.compactType;
     const button = compactButton(this, rect, '', { variant: 'primary', onTap: () => resumeSavedDuel(this) });
     const color = themedButtonColors('primary').fg;
-    const label = this.add.text(rect.width / 2, 0, RESUME_DUEL_LABEL, {
+    const label = this.add.text(rect.width / 2, 0, resumeDuelLabel(), {
       fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, fontStyle: theme.weight.w700, color,
     }).setOrigin(0.5, 0);
+    // "Resume Gauntlet" at the largest text size is a little wider than the button.
+    const room = rect.width - 20;
+    if (label.width > room) label.setFontSize(Math.floor(type.body * room / label.width));
     const line = this.add.text(rect.width / 2, 0, savedDuelLine(shortCardName(saved.log.context.opponentName), saved.turn), {
       fontFamily: theme.fonts.ui, fontSize: `${type.caption}px`, fontStyle: theme.weight.w600, color,
     }).setOrigin(0.5, 0);

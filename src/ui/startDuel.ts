@@ -1,17 +1,24 @@
 import type Phaser from 'phaser';
 import { todayString } from '../meta/Economy';
-import { isSavedDuel, type SavedDuelLaunch } from '../meta/savedDuel';
+import { isSavedDuel, type SavedDuel, type SavedDuelLaunch } from '../meta/savedDuel';
 import { Services } from '../meta/services';
 import { compactDialog } from './compactWidgets';
-import { savedDuelInTheWayCopy } from './duelCopy';
+import { resumeLabel, savedDuelInTheWayCopy, type SavedDuelMode } from './duelCopy';
 
 /** Go back to the duel in progress. */
 export function resumeSavedDuel(scene: Phaser.Scene): void {
   scene.scene.start('Duel', { resume: true });
 }
 
-/** The saved duel's own hub calls its gold button this instead of Fight. */
-export const RESUME_DUEL_LABEL = 'Resume duel';
+function savedMode(saved: SavedDuel): SavedDuelMode {
+  return saved.launch.deckCode ? 'deckCode' : saved.log.context.mode;
+}
+
+/** The saved duel's button on the main menu, and on its own mode's screen instead of Fight. */
+export function resumeDuelLabel(): string {
+  const saved = Services.savedDuel.current;
+  return resumeLabel(saved ? savedMode(saved) : 'deckCode');
+}
 
 /** Whether the saved duel is this Story run's open stop. */
 export function savedStoryDuel(run: { runId: string }, openNode: { id: string } | null): boolean {
@@ -29,12 +36,12 @@ export function startDuel(scene: Phaser.Scene, launch: SavedDuelLaunch, start: (
   const saved = Services.savedDuel.current;
   if (!saved) return start();
   if (isSavedDuel(saved, launch)) return resumeSavedDuel(scene);
-  const { mode, opponentName } = saved.log.context;
+  const { opponentName } = saved.log.context;
   let chosen = false;
   compactDialog(scene, {
-    ...savedDuelInTheWayCopy(mode, opponentName, saved.turn),
+    ...savedDuelInTheWayCopy(savedMode(saved), opponentName, saved.turn),
     secondary: {
-      label: 'Give it up',
+      label: 'Start new duel',
       variant: 'danger',
       onTap: (close) => {
         chosen = true;
@@ -45,7 +52,7 @@ export function startDuel(scene: Phaser.Scene, launch: SavedDuelLaunch, start: (
       },
     },
     primary: {
-      label: RESUME_DUEL_LABEL,
+      label: resumeDuelLabel(),
       onTap: (close) => {
         chosen = true;
         close();

@@ -19,7 +19,7 @@ import {
   type LimitedRun,
 } from '../meta/Limited';
 import { payPremiumDraftEntry, premiumEntryStatus, todayString } from '../meta/Economy';
-import { RESUME_DUEL_LABEL, startDuel } from '../ui/startDuel';
+import { resumeDuelLabel, startDuel } from '../ui/startDuel';
 import { Services } from '../meta/services';
 import { bindTapButton, isTouchDevice, pressVerb } from '../platform/gestures';
 import { IS_DEV } from '../platform/env';
@@ -944,7 +944,7 @@ function primaryActionLabel(run: LimitedRun): string {
     : run.status === 'build'
       ? 'Build Deck'
       : savedMatch(run)
-        ? RESUME_DUEL_LABEL
+        ? resumeDuelLabel()
         : 'Continue Match';
 }
 
