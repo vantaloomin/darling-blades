@@ -10416,12 +10416,11 @@ export class DuelScene extends Phaser.Scene {
       source.setCard(def(CARD_DB, (deferred ?? edict)!.sourceCardId), { fx: 'none' });
       c.add(source);
     }
-    // A list from more than one zone says where each card is.
-    const zones = options.map((ref) => this.pickerZoneLabel(ref));
-    const mixed = new Set(zones.filter((zone) => zone !== null)).size > 1;
+    const labels = this.pickerLabels(options);
+    const labelled = labels.some((label) => label !== null);
     const top = heading.bottom + 24;
     this.gravePickerSpots = [];
-    const grid = pickerGrid(options.length, { x: 64, y: top, width: 1152, height: 544 - top }, { below: mixed ? theme.type.label + 14 : 0 });
+    const grid = pickerGrid(options.length, { x: 64, y: top, width: 1152, height: 544 - top }, { below: labelled ? theme.type.label + 14 : 0 });
     options.forEach((ref, i) => {
       const { x, y } = grid.spots[i];
       const pick = (): void => {
@@ -10450,8 +10449,8 @@ export class DuelScene extends Phaser.Scene {
         : this.pickIndices(ref, this.targetPicks);
       if (pickBadgeLabel(picked) !== null) this.addPickBadge(c, x, y, picked);
       v.setData('a11yPickBadge', pickBadgeLabel(picked));
-      if (mixed && zones[i]) {
-        c.add(this.add.text(x, y + (CARD_H * grid.scale) / 2 + 8, zones[i], {
+      if (labels[i]) {
+        c.add(this.add.text(x, y + (CARD_H * grid.scale) / 2 + 8, labels[i], {
           fontFamily: theme.fonts.ui, fontSize: `${theme.type.label}px`, fontStyle: theme.weight.w600, color: theme.colors.heading, resolution: 2,
         }).setOrigin(0.5, 0));
       }
@@ -10511,6 +10510,26 @@ export class DuelScene extends Phaser.Scene {
     return ref.kind === 'grave' ? 'Graveyard' : ref.kind === 'permanent' ? 'In play' : ref.kind === 'stackItem' ? 'On the stack' : null;
   }
 
+  /** Whose card a picker option is, or null for a player or a spell. */
+  private pickerOwnerLabel(ref: TargetRef): string | null {
+    const owner = ref.kind === 'grave' ? ref.player
+      : ref.kind === 'permanent' ? this.duel.state.battlefield.find((perm) => perm.iid === ref.iid)?.controller : undefined;
+    return owner === undefined ? null : owner === HUMAN ? 'Yours' : "Opponent's";
+  }
+
+  /**
+   * What stands under a picker's cards: where each one is when they come from
+   * more than one zone, or else whose it is when both sides have some (two
+   * Ember Pearls look alike).
+   */
+  private pickerLabels(options: readonly TargetRef[]): (string | null)[] {
+    for (const read of [this.pickerZoneLabel, this.pickerOwnerLabel]) {
+      const labels = options.map((ref) => read.call(this, ref));
+      if (new Set(labels.filter((label) => label !== null)).size > 1) return labels;
+    }
+    return options.map(() => null);
+  }
+
   /** The card a picker option shows: the graveyard card, the permanent, or the spell on the stack. */
   private pickerCardId(ref: TargetRef): string | undefined {
     return ref.kind === 'grave'
@@ -10528,7 +10547,8 @@ export class DuelScene extends Phaser.Scene {
    */
   private showPhoneGravePicker(options: TargetRef[], title: string, mandatory: boolean, edict: boolean): void {
     const tiles: SheetArtTile[] = [];
-    for (const ref of options) {
+    const labels = this.pickerLabels(options);
+    for (const [i, ref] of options.entries()) {
       const cardId = ref.kind === 'player'
         ? (ref.player === HUMAN ? this.myFaceCardId : this.oppFaceCardId) ?? undefined
         : this.pickerCardId(ref);
@@ -10544,7 +10564,8 @@ export class DuelScene extends Phaser.Scene {
         badge,
         pick: badge,
         chip: ref.kind === 'player' ? { label: ref.player === HUMAN ? 'You' : this.opponentShortName(), live: true }
-          : ref.kind === 'stackItem' ? { label: 'On the stack', live: true } : null,
+          : ref.kind === 'stackItem' ? { label: 'On the stack', live: true }
+            : labels[i] ? { label: labels[i], live: true } : null,
         selected: badge !== null,
         onTap: () => {
           this.closeGravePicker(false);
