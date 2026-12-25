@@ -38,6 +38,21 @@ describe('the brains spend Pearls', () => {
   });
 });
 
+describe('the brains use a card built like a Pearl', () => {
+  const opened = (life: number) => {
+    const state = board([[], []], [...lands, { iid: 1, cardId: 'one-use-box', controller: 0 }]);
+    state.step = 'main2';
+    state.players[0].life = life;
+    const game = Game.restore(state, db);
+    return new MediumAI(db).chooseAction(game.viewFor(0), game.legalActions(0)).type === 'activate';
+  };
+
+  it('opens the box for two cards at a healthy life total, never when the damage kills', () => {
+    expect(opened(20)).toBe(true);
+    expect(opened(3)).toBe(false);
+  });
+});
+
 describe('the brains price making a Pearl', () => {
   it('a duplicate is worth its sale, well under a new one', () => {
     const op = { op: 'createToken', token: 'tok-tide-pearl', count: 1 } as const;

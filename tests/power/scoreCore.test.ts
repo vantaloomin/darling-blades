@@ -51,6 +51,13 @@ describe('Duty (activated) scoring, section 4q', () => {
     expect(dutyPart(four)?.label).toBe('duty (non-creature carrier, {4} to activate)');
   });
 
+  it('prices a Duty that severs its own artifact as one use, not a run of them', () => {
+    const once = artifact({ activated: { cost: { tap: true, mana: { generic: 2, pips: {} } }, ops: [{ op: 'draw', n: 1 }, { op: 'severSelf' }] } });
+    const again = artifact({ activated: { cost: { tap: true, mana: { generic: 2, pips: {} } }, ops: [{ op: 'draw', n: 1 }] } });
+    expect(dutyPart(once)!.v).toBeGreaterThan(0);
+    expect(dutyPart(once)!.v).toBeLessThan(dutyPart(again)!.v / 3);
+  });
+
   it('uses the 2.0 creature multiplier and the perTrigger + 1.0 band at 2.0 or more', () => {
     const creature = artifact({
       types: ['creature'], attack: 1, defense: 1, colors: ['U'], cost: { generic: 1, pips: { U: 1 } },
@@ -269,5 +276,13 @@ describe('life lines at dawn, the rate lab dawn sets', () => {
     expect(dawnPart(carrier(['artifact'], gain(1)))).toBeCloseTo(0.69, 1);
     expect(dawnPart(carrier(['artifact'], gain(2)))).toBeCloseTo(1.34, 0);
     expect(dawnPart(carrier(['artifact'], drain))).toBeCloseTo(1.22, 0);
+  });
+});
+
+describe('Pearls (2.1)', () => {
+  it('prices a Pearl by its kind, not as an empty token', () => {
+    const maker = (token: string): number => scoreCard(artifact({ abilities: [{ when: 'arrives', ops: [{ op: 'createToken', token, count: 1 }] }] })).power;
+    expect(maker('tok-mist-pearl')).toBeGreaterThan(scoreCard(artifact({})).power);
+    expect(maker('tok-ember-pearl')).toBeGreaterThan(maker('tok-mist-pearl'));
   });
 });

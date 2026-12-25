@@ -11,7 +11,7 @@ import { activatedAbilitiesOf, def, effectOpUsesTarget, isTargetBranchOp, isType
 import type { PlayerView } from '../engine/view';
 import { extraManaByTurn, RAMP_ANCHOR, RAMP_DAWN_SHARE, RAMP_STACK, RAMP_TURN_DECAY } from '../power/scoreCore';
 import { determinize } from './determinize';
-import { HOARD_HOLD_WEIGHT, PEARL_BOARD_SHARE, PEARL_SPEND_FLOOR, pearlHoldValue, pearlTokenGain } from './pearls';
+import { HOARD_HOLD_WEIGHT, isOneUse, PEARL_BOARD_SHARE, PEARL_SPEND_FLOOR, pearlHoldValue, pearlTokenGain } from './pearls';
 
 type ManaSpendAction = Extract<Action, { type: 'castSpell' | 'castDarling' | 'activate' }>;
 
@@ -1227,7 +1227,12 @@ function activatedOpImpact(op: EffectOp, ctx: ActivatedImpactContext): number {
   }
   if (op.op === 'draw' && ctx.live && op.n > view.you.deckCount) return -Infinity;
   if (op.op === 'damage') {
-    if (op.to === 'controller') return op.n === 'X' ? 0 : -op.n * 0.9;
+    if (op.to === 'controller') {
+      if (op.n === 'X') return 0;
+      if (ctx.live && op.n >= view.you.life) return -Infinity;
+      // The combat planner's rate for face damage: a point is cheap while life is high.
+      return -op.n * (ctx.live && view.you.life - op.n <= 12 ? 0.9 : 0.45);
+    }
     if (op.to === 'eachCreature') return symmetricCreatureSweepValue(view.battlefield, db, view.myId, op, false);
     if (op.to === 'eachYourCreature') return symmetricCreatureSweepValue(view.battlefield, db, view.myId, op, false, source.iid);
     if (op.to === 'eachOpponentCreature') return creatures.filter((perm) => perm.controller !== view.myId)
@@ -1247,9 +1252,10 @@ function activatedOpImpact(op: EffectOp, ctx: ActivatedImpactContext): number {
     if (pearls !== undefined) return pearls;
   }
   if (op.op === 'severSelf') {
-    if (!isPearl(def(db, source.cardId))) return -Math.max(1.5, material(source));
-    // A Pearl exists to be spent. Its potential (not live) is read in full;
-    // spending one costs whatever Hoard it was keeping on.
+    if (!isOneUse(def(db, source.cardId))) return -Math.max(1.5, material(source));
+    // A Pearl, or any artifact that is only its one use, exists to be spent.
+    // Its potential (not live) is read in full; spending a Pearl costs
+    // whatever Hoard it was keeping on.
     if (!ctx.live) return 0;
     return -Math.max(PEARL_SPEND_FLOOR, HOARD_HOLD_WEIGHT * pearlHoldValue(view.battlefield, db, source, keywordScore,
       (ability) => (ability.ops ?? []).reduce((sum, nested) => sum + opImpactValue(nested, undefined, undefined, { view, db }), 0)));
@@ -2520,8 +2526,8 @@ export function permValue(
     const potentials = activatedAbilitiesOf(d).map((ability, index) =>
       cachedActivatedPotential(battlefield, db, perm, ability, index, activatedCache));
     // Every Duty spends the same tap: value the best available use, not their sum.
-    // A Pearl has one use in it, not a run of them.
-    v += Math.max(0, ...potentials) * (isPearl(d) ? PEARL_BOARD_SHARE : isType(d, 'creature') ? 2 : 3);
+    // A Pearl or a one-use artifact has one use in it, not a run of them.
+    v += Math.max(0, ...potentials) * (isOneUse(d) ? PEARL_BOARD_SHARE : isType(d, 'creature') ? 2 : 3);
   }
   return v;
 }
