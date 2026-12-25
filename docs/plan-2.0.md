@@ -2,6 +2,8 @@
 
 # Darling Blades 2.0: program plan (draft)
 
+> **What came after (2026-12-24).** 2.0.0 shipped on 2026-10-26. The owner has since dropped the itch.io launch, so lane F, P2 and P18 below are a record and nothing in them is owed. Story Mode's Acts 2 and 3 moved from 2.0.x to 2.2 and 2.4. The current list is [plan-road-to-2.0.md](plan-road-to-2.0.md#after-20-21-to-25).
+
 **Status 2026-10-08: decisions P1-P18 RULED by the owner, one by one, the
 same day** (see [Decisions for the owner](#decisions-for-the-owner)). Written
 while 1.9.0 was being cut. Lane and wave detail not covered by a ruling is
@@ -305,6 +307,8 @@ script before wave 3.
 
 ### Lane F: itch.io (priority 6)
 
+**DROPPED 2026-12-24 (owner).** The build target was never made. The lane is kept as written.
+
 **RULED (P2, 2026-10-08): the launch itself is a 2.0.x**, once 2.0 is stable on the
 site. The known work (researched 2026-09-25, roadmap "2.0 is the itch.io
 launch"; [plan-art-streaming.md](plan-art-streaming.md) section 8):
@@ -398,7 +402,7 @@ Waves are dependency-ordered; each starts on the owner's word.
 | **3** | The rescore on the new life total, the owner's cut, the art bible, the art run, transcription | Mobile waves 2-3 (lists, then the Duel with the Mandate marker); Story Act 1 content once the starter pools lock | the cut, then art review rounds |
 | **4** | Rung or precon content, the tunes, **the one measurement**, the re-baseline (P8), the new gates | Mobile wave 4 on real devices; Story matrix and progression; lane H if in scope | the measured tables |
 | **5** | QC, the sweep last, release notes, the 2.0.0 cut on the site | The itch launch plan finalised; lawyer pass | the cut |
-| **2.0.x** | The itch.io launch (F); Story Acts 2-3 (G); the difficulty retune if it slipped (H) | | |
+| **2.0.x** | Patches only. The itch.io launch (F) was dropped 2026-12-24; Story Acts 2-3 (G) moved to 2.2 and 2.4; the difficulty retune (H) landed in 2.0 | | |
 
 **Shared files, in order** (parallel agents never share a file):
 
@@ -457,21 +461,22 @@ which Story's first two characters depend on (the set plan's open decisions).
 | Item | Where | Note |
 | --- | --- | --- |
 | Card frame geometry | **Closed** (owner, 2026-10-08) | The 216 px window covers it |
-| The itch.io launch | 2.0.x (P2) | Its build target is in 2.0 |
-| Story Mode Acts 2-3 | 2.0.x unless room | Lane G |
-| AI suggested decks, replay coaching | After 2.0 (ruled 2026-09-25) | |
+| The itch.io launch | **Dropped** | Owner, 2026-12-24; had been a 2.0.x (P2). No build target was made |
+| Story Mode Acts 2-3 | 2.2 and 2.4 | Owner, 2026-12-24; lane G |
+| AI suggested decks, replay coaching | 2.1 and 2.3 | Owner, 2026-12-24 |
 | Editable Limited Warchest | After 2.0 (ruled 2026-09-25) | |
 | Cloud saves and accounts | **Dropped** | Owner, 2026-12-24; had been 2.1 since 2026-08-28 |
-| UGC and mods | 2.1 on the spine | Scheduled for 2.0 in July 2026, moved by the spine |
-| Brass Court | 2.1 | |
-| Async PvP, animated art | After 2.0, not scheduled | Proposals |
+| UGC and mods | Not scheduled | Scheduled for 2.0 in July 2026, then 2.1; parking it is proposed |
+| Brass Court | 2.2, proposed | Had been 2.1; Pearls and Plunder is 2.1's set |
+| Async PvP | **Shipped in 2.0** as Duel any Deck | Its first slice |
+| Animated art | 2.4, not settled | Proposal |
 | Localization | Never in 2.0 | English only (D3) |
 | Multiplayer | Cancelled | 2026-08-24 |
 
 ## Non-goals
 
 - No relitigating the spine: Core Set II is the 2.0 Large, Brass Court stays
-  2.1, multiplayer is cancelled.
+  2.1 (proposed for 2.2 since 2026-12-24), multiplayer is cancelled.
 - No floors lowered except the one re-baseline P8 rules.
 - No portrait gameplay, no app-store package.
 - No localization scaffold.

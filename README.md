@@ -122,7 +122,7 @@ For deeper dives: [docs/architecture.md](docs/architecture.md) (layers, the even
 
 **[Patch 2.0.8](docs/release-notes/v2.0.8.md) is the current release.** It follows [2.0.7](docs/release-notes/v2.0.7.md) with two additions: Practice offers Expert and Master above Hard, and the Forge prints a deck as sheets of cards.
 
-**Coming next:** an itch.io release, and Story Mode's next acts. Multiplayer is not planned; the game is single-player by design.
+**Coming next:** 2.1, with a new 150-card set, resuming a duel you left and deck suggestions. Story Mode's Act 2 follows in 2.2. Multiplayer is not planned; the game is single-player by design.
 
 ## About this project
 
