@@ -8,6 +8,8 @@ mechanics fit each, and which mechanics are **tabled** (good ideas, wrong
 time). Each set still gets its own engine-first concretion pass at planning
 time — nothing here is a commitment to a rules implementation.
 
+**Starting a set?** Copy [expansion-checklist.md](expansion-checklist.md) into its brief first.
+
 ## House rules for every new mechanic
 
 1. **Original names only.** Real MTG/Yugioh keyword names are never used
