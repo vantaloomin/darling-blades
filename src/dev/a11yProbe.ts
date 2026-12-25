@@ -48,7 +48,7 @@
 
 import Phaser from 'phaser';
 import { WAVE_2D_COACH_CUE, WAVE_2D_COACH_INFO, WAVE_2D_DARLING, WAVE_2D_IIDS, type DuelA11yFixtureName } from './duelA11yFixtures';
-import { wave2CShopSave, wave2CProfileSave, WAVE_2C_LONGEST_DECKS, WAVE_2C_DARLINGS } from './shopProfileFixtures';
+import { newPlayerShopSave, wave2CShopSave, wave2CProfileSave, WAVE_2C_LONGEST_DECKS, WAVE_2C_DARLINGS } from './shopProfileFixtures';
 import { REPLAY_LOG_VERSION, replayDbStamp, type ReplayLog } from '../meta/Replay';
 import { AVATARS } from '../data/opponents';
 import { wave2BFixtureSave, WAVE_2B_FIXTURE_IDS, WAVE_2B_LONGEST_CARD_IDS } from './deckCollectionFixtures';
@@ -70,6 +70,7 @@ import { sceneStage } from '../ui/SceneBackdrop';
 import { screenFixtureNamed } from '../platform/screenFixtures';
 import { COMPACT } from '../ui/compactLayout';
 import {
+  abandonRun,
   chooseBoon,
   currentStoryNode,
   endlessDateKey,
@@ -86,7 +87,7 @@ import {
 } from '../meta/story/StoryProgress';
 import { openingSceneFor, resolveStoryEventByRule, storyEventFor, storySceneById } from '../meta/story/storyEvents';
 import { isDuelNode } from '../meta/story/storyMap';
-import { freshStoryState, type StoryState } from '../meta/story/storyState';
+import { freshStoryState, storyActByNumber, type StoryState } from '../meta/story/storyState';
 
 export interface ProbeCell {
   readonly textScale: number;
@@ -230,6 +231,7 @@ export const WAVE_2A_SCENES: readonly ProbeScene[] = [
     requiredText: ['Makes menus and help text larger. Hold a card to read it up close.'] },
   { label: 'Main menu / daily quests', key: 'MainMenu', data: { a11yFixture: true } },
   { label: 'Main menu / tutorial', key: 'MainMenu', data: { a11yFixture: true, tutorial: true } },
+  { label: 'Main menu / home screen help', key: 'MainMenu', data: { a11yFixture: true, homeScreen: true } },
   { label: 'Main menu / repair', key: 'MainMenu', data: { a11yFixture: true,
     repair: [{ deckId: 'a11y', name: '', issues: [], firstIssue: '' }] } },
   { label: 'Play / empty', key: 'Play', data: { a11yDecks: [] } },
@@ -301,6 +303,10 @@ export const WAVE_2C_SCENES: readonly ProbeScene[] = [
     label: `Shop / packs ${boosterIndex} / quantity ${quantity}`, key: 'Shop',
     data: { tab: 'boosters', boosterIndex, a11yFixture: { save: wave2CShopSave(), quantity } },
   }))),
+  { label: 'Shop / first-win pack', key: 'Shop', data: { a11yFixture: { save: newPlayerShopSave('ready') } } },
+  ...[0, 1, 2, 3, 4].map((deckIndex) => ({
+    label: `Shop / free starter ${deckIndex}`, key: 'Shop', data: { tab: 'decks', a11yFixture: { save: newPlayerShopSave('locked'), deckIndex } },
+  })),
   { label: 'Shop / insufficient gold', key: 'Shop', data: { tab: 'boosters', a11yFixture: { save: wave2CShopSave(0), quantity: 10 } } },
   ...(['standard', 'darlings'] as const).flatMap((deckTab) => [0, 100].map((deckIndex) => ({
     label: `Shop / ${deckTab} / ${deckIndex}`, key: 'Shop', data: { tab: 'decks', a11yFixture: { save: wave2CShopSave(), deckTab, deckIndex } },
@@ -366,6 +372,7 @@ export const WAVE_2D_SCENES: readonly ProbeScene[] = [
   duelFixture('duty'),
   duelFixture('mandate-yours'),
   duelFixture('mandate-theirs'),
+  duelFixture('pearls'),
   duelFixture('coach-cue', { requiredText: [WAVE_2D_COACH_CUE] }),
   duelFixture('coach-info', { requiredText: [WAVE_2D_COACH_INFO] }),
   ...(['pause', 'result', 'replay-complete', 'replay-unavailable', 'recap', 'coin'] as const).map(a11yOverlay => ({
@@ -437,18 +444,23 @@ function storyDialogueProbeScenes(): ProbeScene[] {
   const event = storyEventFixture();
   const run = event.activeRun!;
   const lines = storySceneById(storyEventFor(run, currentStoryNode(run)!).id)?.lines.length ?? 0;
+  // No gold and a deck at its floor: both choices refused with their reasons, and the way on under them.
+  const stuck = structuredClone(event);
+  stuck.activeRun!.gold = 0;
+  stuck.activeRun!.deck = stuck.activeRun!.deck.slice(0, storyActByNumber(1)!.economy.minDeckSize);
   return [
     { label: 'Story / dialogue', key: 'Story', data: { a11yFixture: { story, at: spoken }, storyScene: { id: opening.id, then: 'screen' } } },
     { label: 'Story / event choices', key: 'Story', data: { a11yFixture: { story: event, at: lines } } },
+    { label: 'Story / three choices', key: 'Story', data: { a11yFixture: { story: stuck, at: lines } } },
   ];
 }
 
 /**
  * A run walked on from the map, every duel won and every stop passed by,
- * until it stands at `stop`: a shop or a rest just entered, the keep after
+ * until it stands at `stop`: a shop, a rest or an elite just entered, the keep after
  * the boss, or the act-cleared summary with the keep claimed.
  */
-function storyWalkFixture(stop: 'shop' | 'rest' | 'keep' | 'cleared'): StoryState {
+function storyWalkFixture(stop: 'shop' | 'rest' | 'elite' | 'keep' | 'cleared'): StoryState {
   const story = storyProbeFixture('map');
   for (let guard = 0; guard < 30; guard++) {
     const legal = legalNextNodes(story);
@@ -473,10 +485,10 @@ function storyWalkFixture(stop: 'shop' | 'rest' | 'keep' | 'cleared'): StoryStat
 /**
  * Endless (2.0, docs/plan-story-endless.md): Guan Yu has cleared Act 1 and
  * reached loop 4, with today's daily at loop 2; `loop` walks a menu-started
- * run to that loop's fresh map (its title card), or `cleared` to that loop's
- * beaten claimant with her card reward taken.
+ * run to that loop's fresh map (its title card), `boss` to its claimant, or
+ * `cleared` to that claimant beaten with her card reward taken.
  */
-function storyEndlessFixture(stop: 'select' | { loop: number; at: 'map' | 'cleared' }): StoryState {
+function storyEndlessFixture(stop: 'select' | { loop: number; at: 'map' | 'boss' | 'cleared' }): StoryState {
   const story = storyProbeFixture('select');
   story.wins['guan-yu'] = 1;
   story.unlockedCharacterIds = [...new Set([...story.unlockedCharacterIds, 'persephone'])];
@@ -493,6 +505,7 @@ function storyEndlessFixture(stop: 'select' | { loop: number; at: 'map' | 'clear
   for (let guard = 0; guard < 20; guard++) {
     const next = legalNextNodes(story)[0];
     enterNode(story, next.id);
+    if (next.kind === 'boss' && stop.at === 'boss') return story;
     if (isDuelNode(next)) {
       recordFight(story, 'win');
       while (run.pendingCardRewards.length > 0) takeCardReward(story, null);
@@ -501,6 +514,21 @@ function storyEndlessFixture(stop: 'select' | { loop: number; at: 'map' | 'clear
     else resolveRest(story, null);
   }
   throw new Error('a11yProbe: the endless fixture never beat its claimant');
+}
+
+/** A run that is over: lost to its first elite or left on the map in Act 1, or lost to an Endless claimant. */
+function storyEndedScenes(): ProbeScene[] {
+  const over = (label: string, story: StoryState, how: 'lost' | 'abandoned'): ProbeScene => {
+    const run = story.activeRun!;
+    if (how === 'lost') recordFight(story, 'loss');
+    else abandonRun(story);
+    return { label: `Story / ${label}`, key: 'Story', data: { a11yFixture: { story }, ended: { run, how } } };
+  };
+  return [
+    over('run lost', storyWalkFixture('elite'), 'lost'),
+    over('run abandoned', storyProbeFixture('map'), 'abandoned'),
+    over('endless run lost', storyEndlessFixture({ loop: 3, at: 'boss' }), 'lost'),
+  ];
 }
 
 export const STORY_ENDLESS_SCENES: readonly ProbeScene[] = [
@@ -521,6 +549,8 @@ export const STORY_SCENES: readonly ProbeScene[] = [
   ...(['shop', 'rest', 'keep', 'cleared'] as const).map((stop) => ({
     label: `Story / ${stop}`, key: 'Story', data: { a11yFixture: { story: storyWalkFixture(stop) } },
   })),
+  { label: 'Story / cleared with the kept card', key: 'Story', data: { a11yFixture: { story: storyWalkFixture('cleared') }, keptCardId: 'tk-shu-guanyu' } },
+  ...storyEndedScenes(),
   ...STORY_ENDLESS_SCENES,
 ];
 

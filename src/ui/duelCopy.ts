@@ -14,10 +14,12 @@ export interface CombatForecastCopyInput {
 /**
  * The armed Concede label: names what the second press does, with the verb
  * for the input that pressed it (never "Click" to a touch player). Short
- * enough for the opening overlays' 220px button pitch at their 22px type.
+ * enough for the opening overlays' 220px button pitch at their 22px type;
+ * `endsRun` (a Story or Gauntlet duel) adds what the loss costs, where there is room.
  */
-export function concedeConfirmLabel(touch: boolean): string {
-  return `${touch ? 'Tap' : 'Click'} to concede`;
+export function concedeConfirmLabel(touch: boolean, endsRun = false): string {
+  const label = `${touch ? 'Tap' : 'Click'} to concede`;
+  return endsRun ? `${label}. A loss ends this run.` : label;
 }
 
 /** Thin live combat ledger, compact enough to stay in the battlefield gap. */
@@ -69,6 +71,18 @@ export function practiceResultHeadline(won: boolean, drawn = false): 'VICTORY' |
   return drawn ? 'DRAW' : won ? 'VICTORY' : 'DEFEAT';
 }
 
+/** Who won and when, by the turn number the duel's own turn pill shows. `rival` is null for the unnamed AI. */
+export function resultMatchupCopy(outcome: { won: boolean; drawn: boolean }, rival: string | null, turn: number): string {
+  if (outcome.drawn) return rival ? `You and ${rival} drew on turn ${turn}.` : `The match was drawn on turn ${turn}.`;
+  if (outcome.won) return rival ? `You beat ${rival} on turn ${turn}.` : `You won on turn ${turn}.`;
+  return rival ? `${rival[0].toUpperCase()}${rival.slice(1)} beat you on turn ${turn}.` : `You lost on turn ${turn}.`;
+}
+
+/** You gave up: said as that, not as the rival beating you. Before the first turn there is no number to give. */
+export function concededCopy(turn: number): string {
+  return turn > 0 ? `You conceded on turn ${turn}.` : 'You conceded.';
+}
+
 /**
  * A drawn game (the engine's `winner: 'draw'`): both players at 0 life in the
  * same check, or the turn limit. Neither side "reached 0" alone, so the defeat
@@ -92,15 +106,15 @@ export function resultReasonCopy(won: boolean, reason: string, drawn = false): s
 }
 
 /**
- * The launch notice after a Tower, Limited or story duel was left unfinished
+ * The launch notice after a Gauntlet, Limited or story duel was left unfinished
  * and counted as a loss (settleAbandonedDuel). Its action opens the mode's hub.
  */
 export function abandonedDuelNotice(mode: 'gauntlet' | 'limited' | 'story'): ToastNotice {
   switch (mode) {
     case 'gauntlet':
       return {
-        title: 'Tower duel forfeited',
-        body: 'Your last Tower duel was left unfinished, so it counted as a loss.',
+        title: 'Gauntlet duel forfeited',
+        body: 'Your last Gauntlet duel was left unfinished, so it counted as a loss.',
         action: { scene: 'Gauntlet' },
         fitBody: true,
         neverCollapse: true,

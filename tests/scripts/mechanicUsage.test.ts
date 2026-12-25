@@ -53,6 +53,10 @@ const DB: CardDb = Object.fromEntries([
   card('anyTracker', { types: ['creature'], attack: 3, defense: 4, activated: { cost: { tap: true }, targets: [{ what: 'creature', other: true }], ops: [{ op: 'hunt', hunter: 'self', prey: 'any' }] } }),
   card('linkRaptor', { types: ['creature'], attack: 3, defense: 3, hauntlink: { cost: mana(0), linked: { grantKeywords: ['skyborne'] } },
     abilities: [{ when: 'arrives', targets: [{ what: 'opponentCreature' }], ops: [{ op: 'hunt', hunter: 'self' }] }] }),
+  // Pearls and Plunder fixtures.
+  card('tide', { types: ['artifact'], subtypes: ['Tide', 'Pearl'], token: true, activated: { cost: { tap: true }, ops: [...draw, { op: 'severSelf' }] } }),
+  card('night', { types: ['artifact'], subtypes: ['Night', 'Pearl'], token: true, activated: { cost: { tap: true }, ops: [...draw, { op: 'severSelf' }] } }),
+  card('hoarder', { types: ['creature'], attack: 2, defense: 2, abilities: [{ when: 'static', static: { scope: 'self', p: 1, condition: 'hoard' } }] }),
   card('provoked', { types: ['creature'], attack: 1, defense: 4, abilities: [{ when: 'provoked', ops: draw }] }),
   card('pinger', { abilities: [{ when: 'spell', targets: [{ what: 'creature' }], ops: [{ op: 'damage', n: 1, to: 'target' }] }] }),
 ].map((d) => [d.id, d]));
@@ -273,6 +277,37 @@ describe('mechanic usage counting', () => {
     expect(row).toMatchObject({ cardsInList: 2, turnsWithChance: 2, turnsTaken: 2, rate: 1, seen: 3 });
     const skimCard = boss.cards.find((c) => c.cardId === 'skim')!;
     expect(skimCard).toMatchObject({ seen: 3, stranded: 1, uses: { skim: 2 } });
+  });
+});
+
+describe('mechanic usage: Pearls and Hoard', () => {
+  const flagged = (id: string, action: Action, v: PlayerView): boolean | undefined => {
+    const hit = senseChecksFor(action, ctx(v)).find(({ check }) => check.id === id);
+    return hit?.check.flagged(action, ctx(v));
+  };
+
+  it('counts a spent Pearl apart from a printed Duty', () => {
+    const board = view({ battlefield: [perm(3, 'tide'), perm(4, 'dutyCreature')] });
+    expect(mechanics({ type: 'activate', iid: 3 }, board)).toEqual(['pearl:tide']);
+    expect(mechanics({ type: 'activate', iid: 4 }, board)).toEqual(['duty:dutyCreature']);
+  });
+
+  it('flags spending the last Pearl under a Hoard card, not one of two, and not with no Hoard card out', () => {
+    const spend: Action = { type: 'activate', iid: 3 };
+    const check = (...others: Permanent[]): boolean | undefined =>
+      flagged('pearlSpentHoardOff', spend, view({ battlefield: [perm(3, 'tide'), ...others] }));
+    expect(check(perm(5, 'hoarder'))).toBe(true);
+    expect(check(perm(5, 'hoarder'), enemy(8, 'night'))).toBe(true);
+    expect(check(perm(5, 'hoarder'), perm(6, 'night'))).toBe(false);
+    expect(check(enemy(5, 'hoarder'))).toBe(false);
+  });
+
+  it('flags a Hoard card cast with no Pearl of her own', () => {
+    const cast: Action = { type: 'castSpell', handIndex: 0 };
+    const at = (board: Permanent[]): boolean | undefined =>
+      flagged('hoardCastEmpty', cast, view({ battlefield: board }, { hand: ['hoarder'] }));
+    expect(at([enemy(8, 'tide')])).toBe(true);
+    expect(at([perm(3, 'tide')])).toBe(false);
   });
 });
 

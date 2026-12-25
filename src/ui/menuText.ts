@@ -101,6 +101,23 @@ export function menuDensityFindings(actual: readonly MenuDensity[], release: rea
   }).map((item) => item.id);
 }
 
+/** Arrow keys move about three lines, Page Up and Page Down a view, Home and End the whole way. */
+const ARROW_SCROLL = 60;
+
+/** The offset a scroll key asks for, or null for any other key. */
+export function scrollKeyTarget(key: string, offset: number, maxScroll: number, viewHeight: number): number | null {
+  const page = Math.max(ARROW_SCROLL, viewHeight * 0.9);
+  switch (key) {
+    case 'ArrowUp': return offset - ARROW_SCROLL;
+    case 'ArrowDown': return offset + ARROW_SCROLL;
+    case 'PageUp': return offset - page;
+    case 'PageDown': return offset + page;
+    case 'Home': return 0;
+    case 'End': return maxScroll;
+    default: return null;
+  }
+}
+
 /** Whole-line resting positions, with the exact end still reachable. */
 export function menuScrollOffset(requested: number, max: number, step = 0): number {
   const clamped = Math.max(0, Math.min(max, requested));

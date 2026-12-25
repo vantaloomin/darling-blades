@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { STORY_CHARACTERS, GUAN_YU_ID, PERSEPHONE_ID } from '../../src/data/story/characters';
 import { STORY_ACTS, STORY_BOONS } from '../../src/data/story/act1';
 import { storyUnlockProgress } from '../../src/meta/story/storyFlow';
-import { freshStoryState, runMap } from '../../src/meta/story/storyState';
+import { freshStoryState, runMap, type StoryRun } from '../../src/meta/story/storyState';
 import { compactHitProblems, type CompactControl } from '../../src/ui/compactLayout';
 import { GAP_FLOORS, inactiveGap, isInsideTitleSafe, isRectContained, SCENE_TITLE, type Rect } from '../../src/ui/layout';
 import { menuLineHeight } from '../../src/ui/mainMenuPresentation';
@@ -33,6 +33,10 @@ import {
   nodeActionLabel,
   nodeSummary,
   recordLine,
+  dailyBestLine,
+  endedRunNotes,
+  endingNumbers,
+  endlessBestLine,
   shopCartState,
   shortName,
   togglePick,
@@ -330,5 +334,47 @@ describe('endless copy', () => {
     expect(loopTitleCard(7, 'Hel', true, 0).lines[1]).toBe('She starts the duel holding it.');
     expect(loopTitleCard(9, 'Hel', true, 6).lines[1]).toBe('She starts the duel holding it, with 6 extra life.');
     expect(loopTitleCard(1, 'Brunhild, the Last Valkyrie', false, 0).lines[0]).toBe('Brunhild, the Last Valkyrie, holds the Mandate.');
+  });
+});
+
+describe('a run at its end', () => {
+  const run = (over: Partial<StoryRun> = {}): StoryRun => ({
+    runId: 'r', seed: 7, dailyDateKey: null, characterId: GUAN_YU_ID, boonId: null, phase: 'act', act: 1, endlessLoop: 0,
+    nodeId: 'c', visitedNodeIds: ['a', 'b', 'c'], nodeResolved: true, deck: ['x', 'y'], gold: 40, pendingCardRewards: [], fightsPlayed: 3, counted: true, ...over,
+  });
+  const values = (r: StoryRun, how: 'cleared' | 'lost' | 'abandoned'): number[] => endingNumbers(r, how).map(({ n }) => n);
+
+  it('counts the lost duel as neither a fight won nor a floor cleared', () => {
+    expect(values(run({ nodeResolved: false }), 'lost')).toEqual([2, 2, 2]);
+    expect(values(run({ fightsPlayed: 1, nodeId: 'a', visitedNodeIds: ['a'] }), 'lost')).toEqual([0, 0, 2]);
+  });
+
+  it('counts an abandoned run’s last stop only when it was finished, and none before the first', () => {
+    expect(values(run(), 'abandoned')).toEqual([3, 3, 2]);
+    expect(values(run({ nodeResolved: false }), 'abandoned')).toEqual([2, 3, 2]);
+    expect(values(run({ nodeId: null, visitedNodeIds: [], nodeResolved: false, fightsPlayed: 0 }), 'abandoned')).toEqual([0, 0, 2]);
+  });
+
+  it('shows the gold a cleared act goes on with, and the loops an Endless run beat', () => {
+    expect(values(run(), 'cleared')).toEqual([3, 2, 40]);
+    expect(values(run({ phase: 'endless', endlessLoop: 3, fightsPlayed: 11 }), 'lost')).toEqual([2, 10, 2]);
+  });
+
+  it('says how a lost run counts while a heroine waits on it, and gives the records once none does', () => {
+    const story = freshStoryState();
+    expect(endedRunNotes(story, run({ counted: false, fightsPlayed: 1 })).lines).toHaveLength(2);
+    expect(endedRunNotes(story, run({ counted: false, fightsPlayed: 1 })).lines[0]).toContain('1 of 3');
+    expect(endedRunNotes(story, run()).heading).toBe('Unlocks');
+    story.unlockedCharacterIds.push(PERSEPHONE_ID);
+    story.countedRuns[GUAN_YU_ID] = 3;
+    expect(endedRunNotes(story, run())).toEqual({ heading: 'Records', lines: [recordLine(0, 3)] });
+  });
+
+  it('gives an Endless run its deepest loop, and the day’s when it was the daily', () => {
+    const story = freshStoryState();
+    story.endless = { bestLoop: { [GUAN_YU_ID]: 4 }, daily: { dateKey: '2026-10-20', bestLoop: 2 } };
+    const endless = run({ phase: 'endless', endlessLoop: 3 });
+    expect(endedRunNotes(story, endless).lines).toEqual([endlessBestLine(4)]);
+    expect(endedRunNotes(story, { ...endless, dailyDateKey: '2026-10-20' }).lines).toEqual([endlessBestLine(4), dailyBestLine(2)]);
   });
 });

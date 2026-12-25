@@ -80,9 +80,9 @@ describe('Duty duel presentation', () => {
     expect(DUTY_ACTION_LABEL).toBe('Perform Duty');
     expect(DUTY_CANCEL_LABEL).toBe('Cancel');
     expect(DUTY_PLAYER_LABELS).toEqual(['You', 'Opponent']);
-    // The history line follows the Your/Enemy convention of the other permanent lines.
+    // The history line follows the Your/Opponent's convention of the other permanent lines.
     expect(dutyNarration('Clockwork Keeper', 'you')).toMatch(/^Your Clockwork Keeper /);
-    expect(dutyNarration('Clockwork Keeper', 'opponent')).toMatch(/^Enemy Clockwork Keeper /);
+    expect(dutyNarration('Clockwork Keeper', 'opponent')).toMatch(/^Opponent's Clockwork Keeper /);
     for (const copy of [DUTY_ACTION_LABEL, DUTY_CANCEL_LABEL, ...DUTY_PLAYER_LABELS,
       dutyNarration('Keeper', 'you'), dutyNarration('Keeper', 'opponent')]) {
       expect(copy).not.toContain('\u2014');
@@ -104,7 +104,7 @@ describe('Duty duel presentation', () => {
     expect(dutyEffectText(stone, 0)).toMatch(/^You gain 2 life/i);
     expect(dutyEffectText(stone, 1)).toMatch(/^Draw a card/i);
     expect(dutyNarration('[Stone Keeper]', 'you', dutyEffectText(stone, 1), 2)).toMatch(/^Your \[Stone Keeper\] removes 2 marks: “Draw a card/);
-    expect(dutyNarration('[Stone Keeper]', 'opponent', '', 1)).toBe('Enemy [Stone Keeper] removes a mark');
+    expect(dutyNarration('[Stone Keeper]', 'opponent', '', 1)).toBe("Opponent's [Stone Keeper] removes a mark");
   });
 
   it('says in the history what the Duty did, for either side, without its cost', () => {
@@ -124,7 +124,7 @@ describe('Duty duel presentation', () => {
     const yours = dutyNarration('[Two-Duty Lamp]', 'you', second);
     const theirs = dutyNarration('[Two-Duty Lamp]', 'opponent', second);
     expect(yours).toMatch(/^Your \[Two-Duty Lamp\] /);
-    expect(theirs).toMatch(/^Enemy \[Two-Duty Lamp\] /);
+    expect(theirs).toMatch(/^Opponent's \[Two-Duty Lamp\] /);
     for (const line of [yours, theirs]) {
       expect(line).toContain(second);
       expect(line).not.toMatch(/\n|\u2014/);

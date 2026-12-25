@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STARTER_DECKS, THEME_DECKS } from '../../src/data/starterDecks';
+import { ALL_THEME_DECKS, STARTER_DECKS, THEME_DECKS } from '../../src/data/starterDecks';
 import { DECK_INFO } from '../../src/data/deckInfo';
 import { CARD_DB } from '../../src/data/catalog';
 import { MediumAI } from '../../src/ai/MediumAI';
@@ -127,10 +127,10 @@ describe.each(STARTER_DECKS.map((d) => [d.name, d] as const))('starter deck lega
   });
 });
 
-// Theme decks authored with every legend as a one-of (First Dawn; Core Set II's three, 2026-10-25).
-const SINGLETON_LEGEND_THEMES = new Set(['theme-first-dawn', 'theme-core-set-2-tk', 'theme-core-set-2-beastkin', 'theme-core-set-2-gods']);
+// Theme decks authored with every legend as a one-of (First Dawn; Core Set II's three, 2026-10-25; Red Flag Raiders).
+const SINGLETON_LEGEND_THEMES = new Set(['theme-first-dawn', 'theme-core-set-2-tk', 'theme-core-set-2-beastkin', 'theme-core-set-2-gods', 'theme-pearls-and-plunder']);
 
-describe.each(THEME_DECKS.map((d) => [d.name, d] as const))('theme deck legality — %s', (_name, deck) => {
+describe.each(ALL_THEME_DECKS.map((d) => [d.name, d] as const))('theme deck legality — %s', (_name, deck) => {
   const counts = new Map<string, number>();
   for (const id of deck.cards) counts.set(id, (counts.get(id) ?? 0) + 1);
   const expectedLands = LANDS_PER_DECK - (CONVERTED_LAND_COPIES[deck.id] ?? 0);
@@ -194,17 +194,20 @@ describe.each(THEME_DECKS.map((d) => [d.name, d] as const))('theme deck legality
   });
 });
 
-describe('First Dawn theme deck identity', () => {
-  it('offers a legal red-green First Dawn list and features cards the deck contains', () => {
-    const deck = THEME_DECKS.find((entry) => entry.id === 'theme-first-dawn')!;
-    const allowedColors = new Set<Color>(['R', 'G']);
+describe.each([
+  ['theme-first-dawn', ['R', 'G'], ['land-mountain', 'land-forest'], 'first-dawn'],
+  ['theme-pearls-and-plunder', ['B', 'R'], ['land-swamp', 'land-mountain'], 'pearls-and-plunder'],
+] as const)('theme deck identity: %s', (deckId, colors, lands, set) => {
+  it('offers a legal list of its own set and colors and features cards the deck contains', () => {
+    const deck = ALL_THEME_DECKS.find((entry) => entry.id === deckId)!;
+    const allowedColors = new Set<Color>(colors);
     for (const id of deck.cards) {
       const card = CARD_DB[id];
       expect(card.colors.every((color) => allowedColors.has(color)), id).toBe(true);
       if (card.supertypes?.includes('basic')) {
-        expect(['land-mountain', 'land-forest']).toContain(id);
+        expect(lands).toContain(id);
       } else {
-        expect(card.set, id).toBe('first-dawn');
+        expect(card.set, id).toBe(set);
       }
     }
     for (const id of DECK_INFO[deck.id].featured) expect(deck.cards).toContain(id);
@@ -475,7 +478,7 @@ describe('Lanterns Below composition', () => {
 
 describe('theme deck termination smoke (3 seeds each, vs Crimson Muster)', () => {
   const crimson = STARTER_DECKS.find((d) => d.id === 'starter-crimson')!;
-  for (const deck of THEME_DECKS) {
+  for (const deck of ALL_THEME_DECKS) {
     it.each([11, 23, 47])(`${deck.name} plays a game to completion (seed %i)`, (seed) => {
       const started = performance.now();
       const decks: [string[], string[]] = [deck.cards, crimson.cards];

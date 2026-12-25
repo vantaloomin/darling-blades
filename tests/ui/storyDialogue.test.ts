@@ -1,6 +1,8 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { AVATARS } from '../../src/data/opponents';
 import { STORY_CHARACTERS } from '../../src/data/story/characters';
+import { STORY_OPPONENTS } from '../../src/data/story/opponents';
 import { STORY_EVENTS, STORY_SCENES, STORY_SPEAKERS } from '../../src/data/story/script';
 import type { StoryLine } from '../../src/data/story/types';
 import { storySceneById } from '../../src/meta/story/storyEvents';
@@ -27,6 +29,7 @@ import {
   storyDialogueTextWidth,
   storyDialogueTitleMaxWidth,
   storyDialogueTitleSize,
+  storyEndingArt,
   storyEventArtIds,
   storyLineView,
   storySceneArtIds,
@@ -93,6 +96,16 @@ describe('Story dialogue: who shows on a line', () => {
     const ids = new Set<string>();
     for (const scene of STORY_SCENES) for (const id of storySceneArtIds(scene)) ids.add(id);
     for (const event of STORY_EVENTS) for (const id of storyEventArtIds(event, storySceneById(event.id)!)) ids.add(id);
+    for (const kind of ['cleared', 'loop', 'lost', 'abandoned'] as const) {
+      for (const character of STORY_CHARACTERS) {
+        for (const rival of [null, ...AVATARS, ...STORY_OPPONENTS]) {
+          const art = storyEndingArt(kind, character, rival);
+          expect(art.background, kind).not.toBeNull();
+          expect(art.heroine, kind).not.toBeNull();
+          for (const id of [art.background, art.heroine, art.rival]) if (id) ids.add(id);
+        }
+      }
+    }
     // Every speaker's both expressions are reachable (the reacting speakers' second ones through the events).
     for (const speaker of STORY_SPEAKERS.filter((s) => ALL_LINES.some((l) => l.speakerId === s.id))) {
       expect(ids.has(portraitArtId(speaker.id, speaker.expressions[0])), speaker.id).toBe(true);
@@ -105,6 +118,20 @@ describe('Story dialogue: who shows on a line', () => {
     }
     expect(storyArtUrl('bg-crater', 'full')).toBe('assets/art/story/bg-crater.webp');
     expect(storyArtUrl('bg-crater', 'lite')).toBe('assets/art/story-half/bg-crater.webp');
+  });
+
+  it('gives a run’s end the winner’s first expression and the loser’s second, and no portrait for a rival the script never drew', () => {
+    const guanyu = STORY_CHARACTERS[0];
+    const boss = { name: 'Sima Yi' };
+    const speaker = (id: string): readonly string[] => STORY_SPEAKERS.find((s) => s.id === id)!.expressions;
+    const cleared = storyEndingArt('cleared', guanyu, boss);
+    expect(cleared.heroine).toBe(portraitArtId('guanyu', speaker('guanyu')[0]));
+    expect(cleared.rival).toBe(portraitArtId('simayi', speaker('simayi')[1]));
+    const lost = storyEndingArt('lost', guanyu, boss);
+    expect(lost.heroine).toBe(portraitArtId('guanyu', speaker('guanyu')[1]));
+    expect(lost.rival).toBe(portraitArtId('simayi', speaker('simayi')[0]));
+    expect(storyEndingArt('loop', guanyu, { name: 'Nobody in the script' }).rival).toBeNull();
+    expect(storyEndingArt('abandoned', guanyu, null).rival).toBeNull();
   });
 
   it('keeps an event speaker beside the choices and switches the reacting speaker to her second expression after her choice only', () => {

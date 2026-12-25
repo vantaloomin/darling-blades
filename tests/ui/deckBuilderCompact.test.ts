@@ -141,15 +141,19 @@ describe('the compact Deck Builder (mocks D-Cards, D-Cards130, D-Warchest, D-Dec
     }
   });
 
-  it('lays Your Decks out inside the content: the face, its actions and the list never collide', () => {
+  it('lays Your Decks out inside the content: the face, its actions and the list never collide, and Delete keeps clear', () => {
     for (const { name, m } of landscape) {
       for (const largeText of [false, true]) {
-        const L = decksScreen(m.content, largeText);
-        const all = [L.face, ...L.actions, L.list, L.newDeck, L.use];
-        all.forEach((r) => expect(inside(r, m.content), name).toBe(true));
-        disjoint(all, name);
-        expect(L.face.width / L.face.height).toBeCloseTo(1 / 1.4, 1);
-        L.actions.forEach((a) => expect(a.height).toBe(COMPACT.touch));
+        for (const statsH of [0, 110]) {
+          const L = decksScreen(m.content, largeText, statsH);
+          const all = [L.face, ...(L.stats ? [L.stats] : []), L.remove, ...L.actions, L.list, L.newDeck, L.use];
+          all.forEach((r) => expect(inside(r, m.content), name).toBe(true));
+          disjoint(all, name);
+          expect(L.face.width / L.face.height).toBeCloseTo(1 / 1.4, 1);
+          [L.remove, ...L.actions].forEach((a) => expect(a.height).toBe(COMPACT.touch));
+          // A destructive action has 24 design px of clear space around it.
+          L.actions.forEach((a) => expect(a.x - (L.remove.x + L.remove.width), name).toBeGreaterThanOrEqual(24));
+        }
       }
     }
   });
@@ -180,6 +184,22 @@ describe('the compact Deck Builder (mocks D-Cards, D-Cards130, D-Warchest, D-Dec
     const tall = poolFilterLayout({ x: 0, y: 0, width: 240, height: 400 }, 0, 44, false);
     expect(tall.set.width).toBe(240);
     expect(tall.sort.width).toBe(240);
+  });
+
+  it('puts a Darlings deck\'s switch over the facets, which still show with at most a sliver under the fold', () => {
+    for (const { name, m } of landscape) {
+      const column = compactShell(m.content, { back: true }).column!;
+      const room = column.height - 2 * (COMPACT.touch + COMPACT.gap);
+      for (const large of [false, true]) {
+        const L = poolFilterLayout({ ...column, y: 0, height: room }, 0, 48, large, COMPACT.touch);
+        const facets = [L.set, L.color, L.type, L.rarity, L.cost, L.sort];
+        disjoint([L.toggle!, ...facets], name);
+        facets.forEach((facet) => expect(facet.y).toBeGreaterThan(L.toggle!.y));
+        expect(L.bottom, name).toBe(Math.max(...facets.map((facet) => facet.y + facet.height)));
+        if (!large) expect(L.bottom - room, name).toBeLessThan(COMPACT.gap);
+      }
+    }
+    expect(poolFilterLayout({ x: 0, y: 0, width: 240, height: 400 }, 0, 44, false).toggle).toBeNull();
   });
 
   it('writes a deck row\'s detail and splits a Darling\'s name from her title', () => {

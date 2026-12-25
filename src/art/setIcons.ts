@@ -98,11 +98,14 @@ export const SET_ICON_PATHS: Record<CardSetId, string> = {
     'M37 54 A13 13 0 1 1 63 54 A13 13 0 1 1 37 54 Z ' +
     'M44 15 L56 15 L52 25 L59 30 L55 40 L44 40 L47 30 L40 25 Z ' +
     'M46 68 L57 68 L54 78 L60 84 L56 93 L44 93 L48 84 L41 78 Z',
-  // A pearl in an open scallop shell (Pearls and Plunder). Placeholder until
-  // the owner picks the set's icon.
+  // Crossed cutlasses behind a pearl (Pearls and Plunder, owner-picked
+  // 2026-12-25): two blades, two hilts, the pearl and its punched highlight.
+  // Each sword stops short of the pearl, so the pieces never overlap.
   'pearls-and-plunder':
-    'M12 56 C4 44 8 32 17 28 C17 17 29 10 38 14 C43 5 57 5 62 14 C71 10 83 17 83 28 C92 32 96 44 88 56 ' +
-    'L73 52 C77 34 64 25 50 25 C36 25 23 34 27 52 Z ' +
-    'M33 49 A17 17 0 1 1 67 49 A17 17 0 1 1 33 49 Z M39 49 A11 11 0 0 1 50 38 L50 42 A7 7 0 0 0 43 49 Z ' +
-    'M8 62 L22 58 C32 78 68 78 78 58 L92 62 C84 100 16 100 8 62 Z',
+    'M 32.3 39.4 L 39.4 32.3 C 32.3 19.6 23.1 11.8 2.6 9.7 C 14.6 17.5 22.4 29.5 32.3 39.4 Z ' +
+    'M 67.7 39.4 L 60.6 32.3 C 67.7 19.6 76.9 11.8 97.4 9.7 C 85.4 17.5 77.6 29.5 67.7 39.4 Z ' +
+    'M 55.7 72.6 L 72.6 55.7 L 77.6 60.6 L 72.3 65.9 L 82.9 76.5 L 85.4 74.0 L 91.7 80.4 L 80.4 91.7 L 74.0 85.4 L 76.5 82.9 L 65.9 72.3 L 60.6 77.6 Z ' +
+    'M 27.4 55.7 L 44.3 72.6 L 39.4 77.6 L 34.1 72.3 L 23.5 82.9 L 26.0 85.4 L 19.6 91.7 L 8.3 80.4 L 14.6 74.0 L 17.1 76.5 L 27.7 65.9 L 22.4 60.6 Z ' +
+    'M35 50 A15 15 0 1 1 65 50 A15 15 0 1 1 35 50 Z ' +
+    'M40.1 50 A9.9 9.9 0 0 1 50 40.1 L50 44.3 A5.7 5.7 0 0 0 44.3 50 Z',
 };

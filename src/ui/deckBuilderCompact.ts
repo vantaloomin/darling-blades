@@ -45,9 +45,11 @@ export const BUILDER_COMPACT = {
   slotColumns: 5,
   slotGap: 10,
   slotAspect: 1.3,
-  /** Your Decks: the deck's face at its widest. */
+  /** Your Decks: the deck's face at its widest, and wider on the desktop, over the deck's counts and curve. */
   deckFaceMaxW: 160,
-  deckGap: 16,
+  deckFaceDesktopW: 220,
+  /** Between the face's column, with Delete at its foot, and Copy: a destructive action's clear space. */
+  deckGap: 24,
   /** Held this long, a card opens its inspect instead of being added. */
   holdMs: 450,
   /** A sheet's inset from its frame (inspect, the deck code, the choosers). */
@@ -289,10 +291,14 @@ export function warchestMain(main: Rect, rulesH: number, slotCount = 10): Warche
 export interface DecksScreen {
   /** The previewed deck's face. */
   face: Rect;
-  /** Its name, format, count and hero image line, right of the face. */
+  /** The deck's counts and curve, under the face (desktop); null where there is no room for them. */
+  stats: Rect | null;
+  /** Its name, format, count and what blocks it, right of the face; the desktop's card list goes under them. */
   info: Rect;
-  /** Copy, Rename and Delete, under the info. */
+  /** Copy and Rename, under the info. */
   actions: Rect[];
+  /** Delete, at the far left under the face, clear of the other actions. */
+  remove: Rect;
   /** The decks, down the column. */
   list: Rect;
   /** New deck and Use at the column's foot. */
@@ -300,25 +306,33 @@ export interface DecksScreen {
   use: Rect;
 }
 
-/** Your Decks (D-Decks): the previewed deck in the main pane, the list in the column. */
-export function decksScreen(content: Rect, largeText: boolean): DecksScreen {
+/**
+ * Your Decks (D-Decks): the previewed deck in the main pane, the list in the
+ * column. `statsH` is the desktop's stats block, measured at
+ * `deckFaceDesktopW`; the face gives up height to it. A phone passes 0.
+ */
+export function decksScreen(content: Rect, largeText: boolean, statsH = 0): DecksScreen {
   const B = BUILDER_COMPACT;
   const { touch, gap } = COMPACT;
   const shell = compactShell(content, { back: true });
   const main = shell.main;
   const column = shell.column!;
   const footY = content.y + content.height - touch;
-  const faceW = Math.max(0, Math.min(largeText ? 130 : B.deckFaceMaxW, Math.floor((footY - gap - main.y) / ASPECT), Math.floor(main.width / 3)));
+  const maxW = statsH > 0 ? B.deckFaceDesktopW : largeText ? 130 : B.deckFaceMaxW;
+  const faceRoom = footY - gap - main.y - (statsH > 0 ? statsH + gap : 0);
+  const faceW = Math.max(0, Math.min(maxW, Math.floor(faceRoom / ASPECT), Math.floor(main.width / 3)));
   const face = { x: main.x, y: main.y, width: faceW, height: Math.round(faceW * ASPECT) };
-  const infoX = face.x + faceW + B.deckGap;
+  const leftW = statsH > 0 ? B.deckFaceDesktopW : faceW;
+  const infoX = main.x + leftW + B.deckGap;
   const infoW = Math.max(0, main.x + main.width - infoX);
-  const actionW = (infoW - gap * 2) / 3;
-  const actions = [0, 1, 2].map((i) => ({ x: infoX + i * (actionW + gap), y: footY, width: actionW, height: touch }));
+  const actionW = (infoW - gap) / 2;
   const half = (column.width - gap) / 2;
   return {
     face,
+    stats: statsH > 0 ? { x: main.x, y: face.y + face.height + gap, width: leftW, height: statsH } : null,
     info: { x: infoX, y: main.y, width: infoW, height: Math.max(0, footY - gap - main.y) },
-    actions,
+    actions: [0, 1].map((i) => ({ x: infoX + i * (actionW + gap), y: footY, width: actionW, height: touch })),
+    remove: { x: main.x, y: footY, width: leftW, height: touch },
     list: { x: column.x, y: column.y, width: column.width, height: Math.max(0, footY - gap - column.y) },
     newDeck: { x: column.x, y: footY, width: half, height: touch },
     use: { x: column.x + half + gap, y: footY, width: half, height: touch },
@@ -339,6 +353,8 @@ export function tileGrid(body: Rect, count: number, columns: number, gap: number
 }
 
 export interface PoolFilterLayout {
+  /** The Darlings switch over the facets; null in a deck without one. */
+  toggle: Rect | null;
   set: Rect;
   color: Rect;
   type: Rect;
@@ -356,22 +372,30 @@ export interface PoolFilterLayout {
  * taller than the room (a phone), Set and Sort share the first row, so every
  * facet shows without scrolling. At the largest text each facet takes its
  * own row, so its value keeps its words, and the column scrolls.
+ *
+ * A Darlings deck's switch, `toggleH` tall, takes a row of its own over them;
+ * where that row is one too many the facets close up to a touch target and
+ * half the gap.
  */
-export function poolFilterLayout(column: Rect, top: number, controlH: number, largeText: boolean): PoolFilterLayout {
-  const gap = COMPACT.gap;
-  const full = (row: number): Rect => ({ x: column.x, y: top + row * (controlH + gap), width: column.width, height: controlH });
-  if (largeText) {
-    return { set: full(0), color: full(1), type: full(2), rarity: full(3), cost: full(4), sort: full(5), bottom: top + 6 * controlH + 5 * gap };
-  }
+export function poolFilterLayout(column: Rect, top: number, controlH: number, largeText: boolean, toggleH = 0): PoolFilterLayout {
+  const height = (rows: number, rowH: number, gap: number): number =>
+    (toggleH > 0 ? toggleH + gap : 0) + rows * rowH + (rows - 1) * gap;
+  const paired = !largeText && height(4, controlH, COMPACT.gap) > column.height;
+  const tight = paired && toggleH > 0 && height(3, controlH, COMPACT.gap) > column.height;
+  const gap = tight ? COMPACT.gap / 2 : COMPACT.gap;
+  const rowH = tight ? COMPACT.touch : controlH;
+  const toggle = toggleH > 0 ? { x: column.x, y: top, width: column.width, height: toggleH } : null;
+  const first = toggle ? top + toggleH + gap : top;
+  const full = (row: number): Rect => ({ x: column.x, y: first + row * (rowH + gap), width: column.width, height: rowH });
+  const rows = largeText ? 6 : paired ? 3 : 4;
+  const bottom = top + height(rows, rowH, gap);
+  if (largeText) return { toggle, set: full(0), color: full(1), type: full(2), rarity: full(3), cost: full(4), sort: full(5), bottom };
   const half = (column.width - gap) / 2;
   const pair = (row: number, right: boolean): Rect => ({ ...full(row), x: column.x + (right ? half + gap : 0), width: half });
-  if (4 * controlH + 3 * gap > column.height) {
-    return {
-      set: pair(0, false), sort: pair(0, true), color: pair(1, false), type: pair(1, true), rarity: pair(2, false), cost: pair(2, true),
-      bottom: top + 3 * controlH + 2 * gap,
-    };
-  }
-  return { set: full(0), color: pair(1, false), type: pair(1, true), rarity: pair(2, false), cost: pair(2, true), sort: full(3), bottom: top + 4 * controlH + 3 * gap };
+  const facets = { color: pair(1, false), type: pair(1, true), rarity: pair(2, false), cost: pair(2, true) };
+  return paired
+    ? { toggle, set: pair(0, false), sort: pair(0, true), ...facets, bottom }
+    : { toggle, set: full(0), ...facets, sort: full(3), bottom };
 }
 
 /**
@@ -404,8 +428,8 @@ export function stackedRowAt(tops: readonly number[], heights: readonly number[]
  * so the pool's chip line shrinks to a small count line (in deck over cap at
  * the left, copies owned at the right; the +N fill chip and an inspect button
  * appear only on the hovered card), and the deck list is one slim line per
- * card: count, the full name, the cost when it fits, and a faint minus that
- * turns red on the hovered row. Phones keep the compact sizes above.
+ * card: count, the full name, the total cost in its own lane, and a faint
+ * minus that turns red on the hovered row. Phones keep the compact sizes above.
  */
 export const BUILDER_DESKTOP = {
   /** The count line under a pool card: at least this tall, else the label's height and a little air. */
@@ -418,7 +442,7 @@ export const BUILDER_DESKTOP = {
   /** A row's minus (and a Classic basic's plus) at its right, the full row tall. */
   controlW: 24,
   controlGap: 2,
-  /** Between a row's edge and its count, its count and name, its name and cost. */
+  /** Between a row's edge and its count, its count and name, its name and cost, its cost and controls. */
   inset: 6,
   textGap: 6,
   /** The hovered pool card's inspect button, at the face's top right. */
@@ -456,33 +480,30 @@ export function deskPoolHitAt(grid: PoolGrid, count: number, x: number, y: numbe
 
 export interface DeskDeckRow {
   height: number;
-  /** Row-local x of the count's left, the name's left, and the most the name may take. */
+  /** Row-local x of the count's left, the name's left, and the most the name may take before it wraps. */
   countX: number;
   nameX: number;
   nameW: number;
-  /** The cost's left, or null when the full name leaves it no room. */
-  pipsX: number | null;
+  /** The cost lane's right edge, the same on every row. */
+  costRight: number;
   /** The minus (then a Classic basic's plus), right-aligned. */
   controls: { x: number; width: number }[];
 }
 
 /**
- * One desktop deck row (R2 A), row-local: the count in a fixed lane, then
- * the name at its full measured width while the row has room (it is cut only
- * when the name alone overflows), then the cost right-aligned before the
- * controls, dropped when it would crowd the name. `starW` is the hero star's
- * room after the name (0 when none).
+ * One desktop deck row (R2 A), row-local: the count and the total cost each
+ * in a fixed lane, so a name that needs two lines still shows its cost, the
+ * name between them, and the controls at the right. `starW` is the hero
+ * star's room after the name (0 when none).
  */
-export function deskDeckRow(rowW: number, nameH: number, countLaneW: number, nameW: number, starW: number, pipsW: number, controlCount: number): DeskDeckRow {
+export function deskDeckRow(rowW: number, nameH: number, countLaneW: number, costLaneW: number, starW: number, controlCount: number): DeskDeckRow {
   const D = BUILDER_DESKTOP;
   const height = Math.max(D.rowH, Math.ceil(nameH + D.rowPad));
   const controlsW = controlCount * D.controlW + Math.max(0, controlCount - 1) * D.controlGap;
   const controls = Array.from({ length: controlCount }, (_, i) => ({ x: rowW - controlsW + i * (D.controlW + D.controlGap), width: D.controlW }));
   const countX = D.inset;
   const nameX = countX + countLaneW + D.textGap;
-  const textRight = rowW - controlsW - D.textGap;
-  const room = Math.max(0, textRight - nameX - starW);
-  const fitName = Math.min(nameW, room);
-  const pipsFit = pipsW > 0 && nameX + fitName + starW + D.textGap + pipsW <= textRight && fitName >= nameW;
-  return { height, countX, nameX, nameW: room, pipsX: pipsFit ? textRight - pipsW : null, controls };
+  const costRight = rowW - controlsW - D.textGap;
+  const nameW = Math.max(0, costRight - costLaneW - D.textGap - nameX - starW);
+  return { height, countX, nameX, nameW, costRight, controls };
 }

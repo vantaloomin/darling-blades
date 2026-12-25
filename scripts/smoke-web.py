@@ -85,7 +85,7 @@ def practice(page: Page) -> None:
     press(page, "PracticePicker", "Face ")
     press(page, "Duel", "Heads")
     # Winning the toss lets us choose. On a loss the opponent decides.
-    if press(page, "Duel", "Play First", "Keep") == "Play First":
+    if press(page, "Duel", "Play first", "Keep") == "Play first":
         press(page, "Duel", "Keep")
     page.wait_for_function("""() => {
         const duel = window.__game.scene.getScene('Duel').duel;
@@ -164,7 +164,7 @@ def first_run(browser: Browser, origin: str, width: int, height: int, touch: boo
             dialog = page.get_by_role("alertdialog")
             dialog.get_by_role("button", name="Reload").click(timeout=10000)
         page.wait_for_function("window.__game?.scene.isActive('MainMenu')", timeout=60000)
-        for label in ("On", "Continue", "Skip"):
+        for label in ("Skip", "On", "Continue"):
             press(page, "MainMenu", label, touch=touch)
         page.wait_for_function("window.__game.scene.isActive('Shop')")
         saved = page.evaluate("JSON.parse(localStorage.getItem('darlingblades.save.v1'))")

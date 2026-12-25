@@ -91,8 +91,8 @@ describe('deck repair health', () => {
 
   it.each([
     ['constructed', 'Deck has 0/60 cards'],
-    ['warchest', `Reserve-format decks need exactly ${WARCHEST_DECK_SIZE} cards (currently 0)`],
-    ['darlings', 'Reserve-format decks need exactly 79 cards (currently 0)'],
+    ['warchest', `This deck needs exactly ${WARCHEST_DECK_SIZE} cards. It has 0.`],
+    ['darlings', 'This deck needs exactly 79 cards. It has 0.'],
   ] as const)('prices a newly created empty %s deck at that format size', (format, sizeIssue) => {
     const save = freshSave(0);
     save.decks = [];
@@ -119,8 +119,8 @@ describe('deck repair health', () => {
 
     expect(reserve).toEqual([]);
     expect(constructed.landReserve).toEqual([]);
-    expect(messages).toContain(`Reserve-format decks need exactly ${WARCHEST_DECK_SIZE} cards (currently 60)`);
-    expect(messages).toContain('Decks in this format hold no lands; build your Warchest instead');
+    expect(messages).toContain(`This deck needs exactly ${WARCHEST_DECK_SIZE} cards. It has 60.`);
+    expect(messages).toContain('Lands go in your Warchest, not in your deck.');
   });
 
   it('reports constructed undersize after a Warchest format switch', () => {

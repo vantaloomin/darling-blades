@@ -3,6 +3,7 @@ import { CARD_DB } from '../../src/data/catalog';
 import { GUAN_YU_ID, PERSEPHONE_ID, STORY_CHARACTERS, YUTU_ID } from '../../src/data/story/characters';
 import { freshSave } from '../../src/meta/SaveManager';
 import {
+  abandonRun,
   chooseBoon,
   claimKeep,
   enterNode,
@@ -17,7 +18,7 @@ import {
   takeCardReward,
 } from '../../src/meta/story/StoryProgress';
 import { resolveStoryEventByRule } from '../../src/meta/story/storyEvents';
-import { finishClearedRun, storyRoster, storyScreen, storyUnlockProgress } from '../../src/meta/story/storyFlow';
+import { clearedRunUnlocks, endedRunUnlocks, finishClearedRun, lastRival, storyRoster, storyScreen, storyUnlockProgress } from '../../src/meta/story/storyFlow';
 import { isDuelNode, type StoryNode } from '../../src/meta/story/storyMap';
 import { freshStoryState, runMap, type StoryState } from '../../src/meta/story/storyState';
 
@@ -220,6 +221,74 @@ describe('storyUnlockProgress: what a locked heroine still needs (R4, R9, R10)',
     expect(p.runs).toBe(3);
   });
 
+});
+
+describe('what a run opened, for the screen that sums it up', () => {
+  const names = (characters: readonly { id: string }[]): string[] => characters.map((c) => c.id);
+  const begin = (story: StoryState, seed: number): NonNullable<StoryState['activeRun']> => {
+    startRun(story, GUAN_YU_ID, seed, NOW + seed);
+    chooseBoon(story, CARD_DB, storyBoonOffers(seed).find((id) => id !== 'trim-two' && id !== 'first-fight-reward')!);
+    return story.activeRun!;
+  };
+  /** A Guan Yu run over after `fights` duels: the last one lost, or all won and the run abandoned. */
+  const endAfter = (story: StoryState, fights: number, seed: number, how: 'lost' | 'abandoned' = 'lost'): NonNullable<StoryState['activeRun']> => {
+    const run = begin(story, seed);
+    for (let fought = 0; story.activeRun; ) {
+      while (run.pendingCardRewards.length > 0) takeCardReward(story, null);
+      const next = legalNextNodes(story)[0];
+      enterNode(story, next.id);
+      if (isDuelNode(next)) recordFight(story, ++fought === fights && how === 'lost' ? 'loss' : 'win');
+      else settle(story, next);
+      if (how === 'abandoned' && fought === fights) abandonRun(story);
+    }
+    return run;
+  };
+
+  it('opens nothing until the act is cleared', () => {
+    expect(clearedRunUnlocks(freshStoryState())).toEqual({ characters: [], endless: false });
+    expect(clearedRunUnlocks(withBoon())).toEqual({ characters: [], endless: false });
+  });
+
+  it('opens the next heroine and Endless on the first clear, and neither again on the second', () => {
+    const story = withBoon();
+    clearAct(story);
+    const first = clearedRunUnlocks(story);
+    expect(names(first.characters)).toEqual([PERSEPHONE_ID]);
+    expect(first.endless).toBe(true);
+    expect(lastRival(story.activeRun!)?.name).toBe('Sima Yi');
+
+    story.activeRun = null;
+    begin(story, SEED + 1);
+    clearAct(story);
+    expect(isAct1Cleared(story.activeRun)).toBe(true);
+    expect(clearedRunUnlocks(story)).toEqual({ characters: [], endless: false });
+  });
+
+  it('credits the lost run that made the count, not the ones before or after it', () => {
+    const story = freshStoryState();
+    const opened = [1, 2, 3, 4].map((seed) => names(endedRunUnlocks(story, endAfter(story, 3, seed))));
+    expect(opened).toEqual([[], [], [PERSEPHONE_ID], []]);
+  });
+
+  it('credits no run too short to count, nor one lost after its heroine already won the act', () => {
+    const story = freshStoryState();
+    endAfter(story, 3, 1);
+    endAfter(story, 3, 2);
+    expect(endedRunUnlocks(story, endAfter(story, 1, 3))).toEqual([]);
+
+    const won = withBoon();
+    clearAct(won);
+    won.activeRun = null;
+    endAfter(won, 3, 2);
+    expect(endedRunUnlocks(won, endAfter(won, 3, 3))).toEqual([]);
+  });
+
+  it('credits an abandoned run that had enough fights', () => {
+    const story = freshStoryState();
+    endAfter(story, 3, 1);
+    endAfter(story, 3, 2);
+    expect(names(endedRunUnlocks(story, endAfter(story, 3, 3, 'abandoned')))).toEqual([PERSEPHONE_ID]);
+  });
 });
 
 describe('storyScreen agrees with the map', () => {

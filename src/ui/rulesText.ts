@@ -773,8 +773,8 @@ function pearlKindRead(ab: AbilityDef): PearlKind | undefined {
 /**
  * Generated oracle text: keywords line + one line per ability. With
  * `opts.reminders` (the settings.keywordReminders toggle), each keyword expands
- * to its own "Name: reminder" line so new players learn what it does; the card
- * face's shrink-to-fit degrades the denser text gracefully.
+ * to its own "Name: reminder" line so new players learn what it does. That is
+ * for a panel with room to scroll; the card face never asks for it.
  */
 export function rulesText(d: CardDef, opts?: { reminders?: boolean }): string {
   const lines: string[] = [];

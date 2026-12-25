@@ -7,6 +7,7 @@ import {
   measureDeckAgainstField,
   runMetagameLoop,
 } from '../../scripts/personas/craft';
+import { FEATURES } from '../../src/config/features';
 import { CARD_DB } from '../../src/data/catalog';
 import { validateWarchestDeck } from '../../src/meta/darlings';
 import { LAND_RESERVE_SIZE, WARCHEST_DECK_SIZE } from '../../src/meta/warchest';
@@ -48,6 +49,21 @@ describe('pool selection', () => {
     expect(pool.filter((card) => !card.supertypes?.includes('basic')).every(
       (card) => card.set === 'gothic-monsters',
     )).toBe(true);
+  });
+
+  it('adds a set that is switched off to the dev pool only', () => {
+    const previous = FEATURES.pearlsAndPlunderLive;
+    const counts = (): number[] => ['all', 'dev'].map((pool) =>
+      cardsForPool(pool).filter((card) => card.set === 'pearls-and-plunder').length);
+    try {
+      FEATURES.pearlsAndPlunderLive = false;
+      expect(counts()).toEqual([0, 150]);
+      FEATURES.pearlsAndPlunderLive = true;
+      expect(counts()).toEqual([150, 150]);
+      expect(cardsForPool('dev')).toEqual(cardsForPool('all'));
+    } finally {
+      FEATURES.pearlsAndPlunderLive = previous;
+    }
   });
 
   it('rejects an unknown set id', () => {

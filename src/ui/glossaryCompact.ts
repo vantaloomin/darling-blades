@@ -28,7 +28,7 @@ export const GLOSSARY_COMPACT = {
   nameShare: 0.3,
   nameMin: 90,
   /** The description's floor beside the name; narrower and the description goes under it. */
-  descriptionMin: 170,
+  descriptionMin: 190,
   /** The list's scroll thumb lane, right of the rows. */
   thumbLane: 7,
   /** A tab tile's padding inside, across and down, and the gap under the search field. */

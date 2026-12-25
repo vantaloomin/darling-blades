@@ -10,6 +10,7 @@ import {
   assignDraftPersonas,
   DEFAULT_PICKER,
   pickNoise,
+  pearlPickScore,
   scoreBasePick,
   scorePick,
   type PickerProfile,
@@ -402,7 +403,7 @@ export function buildLimitedDeck(db: CardDb, pool: readonly string[]): string[] 
   const colors = chooseDeckColors(db, pool);
   const spells = pool
     .filter((id) => isPlayableSpell(db, id))
-    .sort((a, b) => scoreDeckCard(db, b, colors) - scoreDeckCard(db, a, colors) || compareCardNames(db, a, b));
+    .sort((a, b) => scoreDeckCard(db, b, pool, colors) - scoreDeckCard(db, a, pool, colors) || compareCardNames(db, a, b));
 
   const deck = spells.slice(0, LIMITED_DECK_SIZE);
   if (deck.length === LIMITED_DECK_SIZE) return deck;
@@ -607,9 +608,10 @@ function copyVariant(variant: CardVariant): CardVariant {
   return { frame: variant.frame, holo: variant.holo, fullArt: variant.fullArt };
 }
 
-function scoreDeckCard(db: CardDb, id: string, colors: readonly Color[]): number {
+function scoreDeckCard(db: CardDb, id: string, pool: readonly string[], colors: readonly Color[]): number {
   const d = def(db, id);
-  let score = scoreBasePick(d, DEFAULT_PICKER);
+  // Pearls count here with the whole pool as partners; 0 for every other card.
+  let score = scoreBasePick(d, DEFAULT_PICKER) + pearlPickScore(db, d, pool, DEFAULT_PICKER);
   if (d.colors.length > 0) {
     const onColor = d.colors.every((c) => colors.includes(c));
     const overlap = d.colors.some((c) => colors.includes(c));

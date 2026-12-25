@@ -11,8 +11,12 @@ import {
   PORTRAIT_NAME_PLATE_H,
   passButtonBounds,
   pileBounds,
+  PEARL_PILE,
+  pickerGrid,
   pileHitBounds,
+  PILE_VISUAL,
   severedPileHitBounds,
+  UNDO_HIT,
 } from '../../src/ui/duelLayout';
 import { isInsideTitleSafe, type Rect } from '../../src/ui/layout';
 import { packRow } from '../../src/ui/rowPacking';
@@ -98,6 +102,21 @@ describe('Duel HUD: isolation from the board and the smart button', () => {
       for (let i = 1; i < hits.length; i++) expect(gapBetween(hits[i - 1], hits[i])).toBeGreaterThanOrEqual(8);
     }
   });
+
+  it('keeps each side\'s Pearls in the frame and clear of the wide severed target beside them', () => {
+    const r = PEARL_PILE.halfHeight;
+    const box = ({ x, y }: { x: number; y: number }, half: number): Rect => ({ x: x - half, y: y - r, width: 2 * half, height: 2 * r });
+    for (const pile of [L.pearls.human, L.pearls.opponent]) {
+      expect(isInsideTitleSafe(box(pile, PEARL_PILE.icon / 2)), JSON.stringify(pile)).toBe(true);
+    }
+    const mine = box(L.pearls.human, PILE_VISUAL.hitHalfWidth), foe = box(L.pearls.opponent, PILE_VISUAL.hitHalfWidth);
+    expect(gapBetween(mine, severedPileHitBounds(L.piles.x, L.piles.severedY, 1))).toBeGreaterThanOrEqual(8);
+    expect(gapBetween(foe, severedPileHitBounds(L.oppPiles.x, L.oppPiles.severedY, -1))).toBeGreaterThanOrEqual(8);
+    const undoTop = L.undo.y + UNDO_HIT.besidePearls.biasY - UNDO_HIT.besidePearls.height / 2;
+    expect(undoTop - (foe.y + foe.height)).toBeGreaterThanOrEqual(8);
+    expect(gapBetween(mine, passButtonBounds())).toBeGreaterThanOrEqual(12);
+    expect(foe.x + foe.width).toBeLessThanOrEqual(Math.min(L.oppZone.x0, L.myZone.x0));
+  });
 });
 
 describe('Duel HUD: controls that grow with text', () => {
@@ -180,5 +199,27 @@ describe('Duel board: your creature row', () => {
     // A narrowed band keeps the shared right edge.
     const long = myCreatureBand(8, TILE.w, TILE.maxSpacing, TILE.gutter);
     expect(long.x + long.usable / 2).toBe(L.myCreatures.x + L.myCreatures.usable / 2);
+  });
+});
+
+describe('Duel pickers: cards whole and apart', () => {
+  it('fits any number of cards in the area with none overlapping, and never shrinks a small hand', () => {
+    const area: Rect = { x: 64, y: 200, width: 1000, height: 330 };
+    const below = 24, gap = 12;
+    for (let count = 1; count <= 24; count++) {
+      const { scale, spots } = pickerGrid(count, area, { below, gap });
+      expect(spots).toHaveLength(count);
+      const rects = spots.map(({ x, y }) => ({
+        x: x - (300 * scale) / 2, y: y - (420 * scale) / 2, width: 300 * scale, height: 420 * scale + below,
+      }));
+      rects.forEach((rect, i) => {
+        expect(rect.x, `${count} cards`).toBeGreaterThanOrEqual(area.x - 0.01);
+        expect(rect.x + rect.width, `${count} cards`).toBeLessThanOrEqual(area.x + area.width + 0.01);
+        expect(rect.y, `${count} cards`).toBeGreaterThanOrEqual(area.y - 0.01);
+        expect(rect.y + rect.height, `${count} cards`).toBeLessThanOrEqual(area.y + area.height + 0.01);
+        for (const other of rects.slice(i + 1)) expect(gapBetween(rect, other), `${count} cards`).toBeGreaterThanOrEqual(gap - 0.01);
+      });
+      if (count > 1) expect(scale).toBeLessThanOrEqual(pickerGrid(count - 1, area, { below, gap }).scale);
+    }
   });
 });

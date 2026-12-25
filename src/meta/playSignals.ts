@@ -40,7 +40,7 @@
 
 import { DARLINGS_PRECONS } from '../data/darlingsPrecons';
 import { DRAFT_PERSONAS } from '../data/draftPersonas';
-import { AVATARS } from '../data/opponents';
+import { ALL_AVATARS } from '../data/opponents';
 import { STORY_OPPONENTS } from '../data/story/opponents';
 import { STARTER_DECKS, THEME_DECKS } from '../data/starterDecks';
 import type { CardDb, CardDef } from '../engine/types';
@@ -183,7 +183,7 @@ export const CUSTOM_ARCHETYPE = 'custom';
 export const COLOURLESS = 'C';
 
 /** Highest gauntlet rung that exists, so `gauntletBestRung` stays a small capped int. */
-export const GAUNTLET_RUNG_CAP: number = AVATARS.reduce((max, avatar) => Math.max(max, avatar.tier), 0);
+export const GAUNTLET_RUNG_CAP: number = ALL_AVATARS.reduce((max, avatar) => Math.max(max, avatar.tier), 0);
 /** Hard cap on the mulligan count (the London-mulligan ceiling in config/rules). */
 export const MULLIGAN_CAP = 3;
 /** Build stamps are ours, not the player's, but they are still trimmed before they leave. */
@@ -601,7 +601,7 @@ const BASIC_LAND_ID_SET: ReadonlySet<string> = new Set<string>(BASIC_LAND_IDS);
  * forwarded.
  */
 const KNOWN_OPPONENT_IDS: ReadonlySet<string> = new Set<string>([
-  ...AVATARS.map((avatar) => avatar.id),
+  ...ALL_AVATARS.map((avatar) => avatar.id),
   ...STORY_OPPONENTS.map((opponent) => opponent.id),
   ...DRAFT_PERSONAS.map((persona) => persona.id),
 ]);

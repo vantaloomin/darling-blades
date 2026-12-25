@@ -251,7 +251,7 @@ describe("the menu's arrival order", () => {
     [false, false, true, []],
     [false, true, false, ['deckRepair']],
     [false, true, true, ['deckRepair']],
-    [true, false, false, ['statsNotice', 'tutorialPrompt']],
+    [true, false, false, ['tutorialPrompt', 'statsNotice']],
     [true, false, true, ['statsNotice']],
     [true, true, false, ['statsNotice', 'deckRepair']],
     [true, true, true, ['statsNotice', 'deckRepair']],
@@ -263,25 +263,33 @@ describe("the menu's arrival order", () => {
     });
   }
 
-  it('puts the notice FIRST whenever it is owed, in every combination', () => {
+  it('has the notice in it exactly once whenever it is owed: straight after the tutorial prompt, else first', () => {
     for (const deckRepairOwed of [false, true]) {
       for (const tutorialDone of [false, true]) {
-        const steps = menuArrivalSteps({ noticeOwed: true, deckRepairOwed, tutorialDone });
-        expect(steps[0], `repair=${deckRepairOwed} tutorial=${tutorialDone}`).toBe('statsNotice');
+        for (const saveOverOwed of [false, true]) {
+          const steps = menuArrivalSteps({ noticeOwed: true, deckRepairOwed, tutorialDone, saveOverOwed });
+          const label = `repair=${deckRepairOwed} tutorial=${tutorialDone} saveOver=${saveOverOwed}`;
+          expect(steps.filter((step) => step === 'statsNotice'), label).toHaveLength(1);
+          expect(steps.indexOf('statsNotice'), label).toBe(steps.indexOf('tutorialPrompt') === -1 ? 0 : steps.indexOf('tutorialPrompt') + 1);
+        }
       }
     }
   });
 
   it('puts the unreadable-save message before everything, the stats notice included', () => {
     expect(menuArrivalSteps({ noticeOwed: true, deckRepairOwed: false, tutorialDone: false, saveOverOwed: true, saveUnreadableOwed: true }))
-      .toEqual(['saveUnreadable', 'statsNotice', 'saveOver', 'tutorialPrompt']);
+      .toEqual(['saveUnreadable', 'saveOver', 'tutorialPrompt', 'statsNotice']);
+    expect(menuArrivalSteps({ noticeOwed: true, deckRepairOwed: false, tutorialDone: true, saveUnreadableOwed: true }))
+      .toEqual(['saveUnreadable', 'statsNotice']);
     expect(menuArrivalSteps({ noticeOwed: false, deckRepairOwed: true, tutorialDone: true, saveUnreadableOwed: true }))
       .toEqual(['saveUnreadable', 'deckRepair']);
   });
 
-  it('puts the home-screen save message after the stats notice and before the tutorial prompt', () => {
+  it('puts the home-screen save message before the tutorial prompt', () => {
     expect(menuArrivalSteps({ noticeOwed: true, deckRepairOwed: false, tutorialDone: false, saveOverOwed: true }))
-      .toEqual(['statsNotice', 'saveOver', 'tutorialPrompt']);
+      .toEqual(['saveOver', 'tutorialPrompt', 'statsNotice']);
+    expect(menuArrivalSteps({ noticeOwed: true, deckRepairOwed: false, tutorialDone: true, saveOverOwed: true }))
+      .toEqual(['statsNotice', 'saveOver']);
     expect(menuArrivalSteps({ noticeOwed: false, deckRepairOwed: false, tutorialDone: false, saveOverOwed: true }))
       .toEqual(['saveOver', 'tutorialPrompt']);
   });

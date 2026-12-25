@@ -1,44 +1,50 @@
 import { describe, expect, it } from 'vitest';
-import { coachInfoLayout, dutyPanelPages, historyPanelPages, stackPanelPage, zonePanelHeaderFindings, zonePanelLayout } from '../../src/ui/duelPanelPresentation';
+import { coachInfoLayout, dutyPanelPages, historyPanelPages, historyReadingOrder, stackPanelPage, zonePanelHeaderFindings, zonePanelLayout, type ZonePanelInput } from '../../src/ui/duelPanelPresentation';
 import { CARD_FACE_H } from '../../src/config/cardFaceGeometry';
 import { theme } from '../../src/ui/theme';
 import { forEachA11yCell } from './a11yCells';
 
 describe('Duel panel reading tracks', () => {
-  it('separates the zone subtitle from the title by at least four pixels in every cell', () => {
+  /** A zone's window as the modal measures it: `kind` is what its busiest card carries. */
+  const zoneInput = (count: number, kind: 'plain' | 'action' | 'whispers'): ZonePanelInput => ({
+    count,
+    titleHeight: theme.type.h1 + 6, subtitleHeight: theme.type.label + 4, headerWidth: 420,
+    badgeHeight: theme.type.micro + 8,
+    deadlineHeight: kind === 'whispers' ? (theme.type.micro + 4) * 2 : 0,
+    actionCount: kind === 'plain' ? 0 : kind === 'action' ? 1 : 3,
+    actionHeight: Math.max(28, theme.type.micro + 16), actionWidth: kind === 'plain' ? 0 : 130,
+  });
+
+  it('keeps every part of the zone window inside its panel, and the panel inside the title-safe frame', () => {
+    const { safeTop, safeBottom, safeWidth } = theme.design;
     forEachA11yCell(({ name }) => {
-      for (const expanded of [false, true]) {
-        const titleHeight = theme.type.h1 + 6, subtitleHeight = theme.type.label + 4;
-        const layout = zonePanelLayout(expanded, titleHeight, subtitleHeight, 18, 28, 28);
-        expect(layout.subtitleY - subtitleHeight / 2 - (layout.titleY + titleHeight / 2), name)
-          .toBeGreaterThanOrEqual(4 - 1e-6);
+      for (const kind of ['plain', 'action', 'whispers'] as const) for (const count of [0, 1, 4, 9, 14, 40]) {
+        const input = zoneInput(count, kind), layout = zonePanelLayout(input);
+        const where = `${name} ${kind} ${count}`;
+        const bottom = layout.top + layout.height;
+        expect(layout.top, where).toBeGreaterThanOrEqual(safeTop);
+        expect(bottom, where).toBeLessThanOrEqual(safeBottom);
+        expect(layout.width, where).toBeLessThanOrEqual(safeWidth);
+        expect(layout.subtitleY - input.subtitleHeight / 2 - (layout.titleY + input.titleHeight / 2), where).toBeGreaterThanOrEqual(4);
+        if (count === 0) continue;
+        // The badge straddles the card's top edge.
+        const gridTop = layout.firstY - CARD_FACE_H * layout.scale / 2 - input.badgeHeight / 2;
+        expect(gridTop - (layout.subtitleY + input.subtitleHeight / 2), where).toBeGreaterThanOrEqual(4);
+        const last = layout.firstY + (layout.rows - 1) * layout.pitch
+          + (input.actionCount > 0 ? layout.actionOffset + (input.actionCount - 1) * layout.actionGap + input.actionHeight / 2 : CARD_FACE_H * layout.scale / 2);
+        const paged = count > layout.pageSize;
+        expect(last, where).toBeLessThanOrEqual(paged ? layout.pagerY - 22 : bottom);
+        expect(layout.columns * layout.columnPitch, where).toBeLessThanOrEqual(layout.width);
+        if (input.actionCount > 1) expect(layout.actionGap, where).toBeGreaterThanOrEqual(44);
       }
     });
   });
 
-  it('separates the zone subtitle from first-row thumbs and their top badges in every cell', () => {
-    forEachA11yCell(({ name }) => {
-      for (const expanded of [false, true]) {
-        for (const subtitleLines of [1, 2, 4]) {
-          const subtitleHeight = (theme.type.label + 4) * subtitleLines;
-          const layout = zonePanelLayout(expanded, theme.type.h1 + 6, subtitleHeight, 18, 28, 28);
-          // Actual Image bounds include CardThumbCache's eight-pixel bleed.
-          const thumbTop = layout.firstY - (CARD_FACE_H + 16) * 0.24 / 2;
-          const badgeTop = layout.firstY - CARD_FACE_H * 0.24 / 2 + 2;
-          expect(Math.min(thumbTop, badgeTop) - (layout.subtitleY + subtitleHeight / 2), name)
-            .toBeGreaterThanOrEqual(4 - 1e-6);
-        }
-      }
-    });
-  });
-
-  it('keeps six columns and four compact rows with a subtitle at standard text', () => {
-    forEachA11yCell(({ textScale }) => {
-      if (textScale !== 1) return;
-      const layout = zonePanelLayout(false, theme.type.h1 + 6, theme.type.label + 4, 18, 28, 28);
-      expect(layout.columns).toBe(6);
-      expect(layout.rows).toBe(4);
-    });
+  it('shows a small zone at the largest card size, and never smaller cards than a paged one', () => {
+    const small = zonePanelLayout(zoneInput(3, 'plain'));
+    expect(small.pageSize).toBeGreaterThanOrEqual(3);
+    for (const count of [6, 12, 14, 40]) expect(zonePanelLayout(zoneInput(count, 'plain')).scale, `${count}`).toBeLessThanOrEqual(small.scale);
+    expect(small.width).toBeLessThan(zonePanelLayout(zoneInput(12, 'plain')).width);
   });
 
   it('reports subtitle clearance failures against rendered titles, image thumbs and raised badges', () => {
@@ -48,24 +54,6 @@ describe('Duel panel reading tracks', () => {
     expect(zonePanelHeaderFindings(title, { ...subtitle, y: 53 }, [thumb])).toEqual(['title']);
     expect(zonePanelHeaderFindings(title, subtitle, [{ ...thumb, y: 75 }])).toEqual(['grid']);
     expect(zonePanelHeaderFindings(title, subtitle, [thumb, { y: 70, height: 20 }])).toEqual(['grid']);
-  });
-
-  it('keeps ordinary zone capacity and anchors while measured action growth remains above the pager', () => {
-    forEachA11yCell(() => {
-      for (const expanded of [false, true]) {
-        const baseline = zonePanelLayout(expanded, 34, 18, 18, 28, 28);
-        expect({ rows: baseline.rows, columns: baseline.columns, pitch: baseline.pitch, top: baseline.firstY })
-          .toEqual(expanded ? { rows: 2, columns: 4, pitch: 235, top: 195 } : { rows: 4, columns: 6, pitch: 120, top: 176 });
-        for (const height of [28, 44, 60]) {
-          const layout = zonePanelLayout(expanded, 34, 18, 18, 28, height, 110);
-          const lastAction = layout.firstY + (layout.rows - 1) * layout.pitch + layout.actionOffset
-            + (expanded ? layout.actionGap : 0) + height / 2;
-          expect(lastAction).toBeLessThanOrEqual(604);
-          expect(layout.columns * layout.columnGap).toBeLessThanOrEqual(840);
-          if (expanded) expect(layout.actionGap).toBeGreaterThanOrEqual(height + 16);
-        }
-      }
-    });
   });
 
   it('keeps each whole Duty readable and puts overflow options on reachable pages', () => {
@@ -112,6 +100,22 @@ describe('Duel panel reading tracks', () => {
         if (i) expect(row.y - page[i - 1].y - heights[page[i - 1].index]).toBe(6);
       }
     });
+  });
+
+  it('lists the log newest turn first with each heading over its lines, never alone at the foot of a page', () => {
+    // As logged: newest first, so a turn's heading arrives under its own lines.
+    const logged: { id: string; heading?: boolean }[] = [
+      ...['4c', '4b', '4a'].map(id => ({ id })), { id: 'T4', heading: true },
+      { id: '3a' }, { id: 'T3', heading: true }, { id: 'T2', heading: true }, { id: 'opening' },
+    ];
+    const listed = historyReadingOrder(logged);
+    expect(listed.map(entry => entry.id)).toEqual(['T4', '4c', '4b', '4a', 'T3', '3a', 'T2', 'opening']);
+    const heights = listed.map(() => 20);
+    for (let bottom = 130; bottom <= 300; bottom += 7) {
+      const pages = historyPanelPages(heights, 60, bottom, index => listed[index].heading === true);
+      expect(pages.flat().map(row => row.index)).toEqual(listed.map((_, index) => index));
+      for (const page of pages) expect(listed[page[page.length - 1].index].heading, `bottom ${bottom}`).not.toBe(true);
+    }
   });
 
   it('keeps deep stack pages inside the frame without shrinking cards or losing stack order', () => {

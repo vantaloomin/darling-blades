@@ -1,3 +1,5 @@
+import { FEATURES } from './features';
+
 /** Every ruleset constant lives here — the engine reads only from this file. */
 
 /** Current observable engine-rules revision for newly constructed games. */
@@ -54,7 +56,7 @@ export const RULES = {
 } as const;
 
 export const ECONOMY = {
-  startingGold: 250, // granted with the starter deck — one booster to crack
+  startingGold: 250, // paid when the tutorial is finished or skipped; under one pack, so the first win brings a free one (src/meta/firstWinPack.ts)
   packPrice: 450, // Base and back-catalog boosters
   premiumPackPrice: 525,
   premiumSetCount: 3, // newest live expansions in BOOSTER_SKUS release order
@@ -114,8 +116,10 @@ export const ECONOMY = {
   // authored rung, with Chrome Broodmother at 23 and The Violet Signal Queen
   // at 24). Rungs 25-26 are the Drowned Deep summit pair: The Drowned
   // Deacon at 25 and The Marsh-Mother at 26. First Dawn adds The Shepherdess
-  // of Giants at 27 and The Tyrant Queen as the final rung at 28.
-  gauntletRungGold: [50, 70, 90, 110, 130, 150, 170, 190, 210, 230, 250, 270, 290, 310, 330, 350, 370, 390, 410, 430, 450, 470, 490, 510, 530, 550, 570, 590] as const,
+  // of Giants at 27 and The Tyrant Queen as the final rung at 28. Pearls and
+  // Plunder adds Zheng Yi Sao at 29 (610) and Ao Guang at 30 (630): 10,450g.
+  gauntletRungGold: [50, 70, 90, 110, 130, 150, 170, 190, 210, 230, 250, 270, 290, 310, 330, 350, 370, 390, 410, 430, 450, 470, 490, 510, 530, 550, 570, 590,
+    ...(FEATURES.pearlsAndPlunderLive ? [610, 630] : [])] as readonly number[],
   gauntletCompletionBonus: 250,
   // Free Limited runs are free-entry with ephemeral cards and pay the record
   // payout below. Premium Draft pays to keep its picks; the entry fee already

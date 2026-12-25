@@ -16,6 +16,7 @@
  * badges) is anchored to the frame's edges, never typed as edge offsets.
  */
 
+import { CARD_FACE_H, CARD_FACE_W } from '../config/cardFaceGeometry';
 import { OPPONENT_RESERVE_PILE_LAYOUT } from './duelPresentation';
 import type { Rect } from './layout';
 import { packRow } from './rowPacking';
@@ -52,6 +53,12 @@ export const LIFE_BADGE_REACH = LIFE_BADGE_SIZE / 2 + LIFE_TARGET_RING.inset + L
  * right of the pile's centre, 14px past the frame on your column.
  */
 export const PILE_VISUAL = { halfWidth: 20, top: -26, bottom: 26, hitHalfWidth: 22 } as const;
+
+/** The Pearls' pile: a 40px circle over the same count badge, so 4px taller each way. */
+export const PEARL_PILE = { icon: 40, halfHeight: 30 } as const;
+
+/** Undo's touch target. Once the foe's Pearls stand above it, it gives up the part that would cover them. */
+export const UNDO_HIT = { width: 90, height: 90, besidePearls: { height: 62, biasY: 14 } } as const;
 
 /** Every pile column steps at the same pitch: 18px of air between neighbours. */
 const PILE_PITCH = 70;
@@ -144,8 +151,8 @@ export const DUEL_LAYOUT = {
     },
     opponent: {
       // The tax chip hangs off the label's LEFT edge (right-anchored), 6px
-      // clear of "Foe's Darling": the label's right side runs into the frame.
-      x: 1156, y: 242, labelX: 1156, labelY: 194, taxX: 1114, taxY: 194, taxOriginX: 1,
+      // clear of "Opponent's Darling": the label's right side runs into the frame.
+      x: 1156, y: 242, labelX: 1156, labelY: 194, taxX: 1098, taxY: 194, taxOriginX: 1,
       castX: 1156, castY: 0, payDownX: 0, payDownY: 0,
     },
   },
@@ -155,9 +162,9 @@ export const DUEL_LAYOUT = {
    * it (2026-10-08 UI review), so the track moved down with it.
    */
   turnPill: { x: 1113, y: 300 },
-  /** Display-only phase track in the right sidebar above End Turn; last row clears the smart button (top 490). */
+  /** Display-only phase track in the right sidebar above End turn; last row clears the smart button (top 490). */
   phaseTrack: { x: 1113, firstRowY: 334, rowStep: 34 },
-  /** Right-side control cluster: smart button · ⏭ End Turn chip (top→bottom). */
+  /** Right-side control cluster: smart button · ⏭ End turn chip (top→bottom). */
   cluster: { x: 1108, passY: 536, endTurnY: 639, passR: 46 },
   /** Opponent hand/grave/deck icon stack in the left pile column. */
   oppPiles: {
@@ -166,6 +173,15 @@ export const DUEL_LAYOUT = {
     graveY: OPP_PILES_TOP_Y + PILE_PITCH,
     deckY: OPP_PILES_TOP_Y + PILE_PITCH * 2,
     severedY: OPP_PILES_TOP_Y + PILE_PITCH * 3,
+  },
+  /**
+   * Each side's Pearls (2.1), at the open end of its pile column: below the
+   * foe's severed pile and above yours, clear of both wide severed targets,
+   * the phase track and Undo.
+   */
+  pearls: {
+    human: { x: MY_PILES_X, y: 399 },
+    opponent: { x: OPP_PILES_X, y: 355 },
   },
   /** Your deck/grave icon stack, with a hidden severed slot reserved above deck. */
   piles: { x: MY_PILES_X, severedY: 482, deckY: 552, graveY: 622 },
@@ -184,6 +200,12 @@ export const DUEL_LAYOUT = {
 
 /** Your Warchest pile's drawn extent around its anchor (36px icon over its count badge). */
 export const MY_RESERVE_PILE_VISUAL = { halfWidth: 20, top: -28, bottom: 28 } as const;
+
+/**
+ * While you control an artifact, enchantment or Quest, your creatures draw a
+ * little smaller and higher, so that row stays in the clear below them.
+ */
+export const MY_CREATURES_OVER_BAND = { cy: 379, scale: 0.8 } as const;
 
 /**
  * The furthest left your creature row may reach: one space(4) right of your
@@ -228,7 +250,7 @@ export function manaStripPitch(step: number, pipSize: number, widestCount: numbe
 export const CLUSTER_BUTTON = { minWidth: 150, maxTextWidth: 150 - 2 * theme.space(3) } as const;
 
 /**
- * Centre x for a right-sidebar control (Confirm targets, End Turn): the
+ * Centre x for a right-sidebar control (Confirm targets, End turn): the
  * cluster's column, pulled left only as far as needed to keep its right edge
  * one space(2) clear of your pile column's tap targets.
  */
@@ -293,4 +315,41 @@ export function severedPileHitBounds(x: number, y: number, outward: -1 | 1): Rec
   const cx = x + outward * SEVERED_PILE_HIT.outwardBias;
   const cy = y + (PILE_VISUAL.top + PILE_VISUAL.bottom) / 2;
   return { x: cx - half, y: cy - half, width: SEVERED_PILE_HIT.size, height: SEVERED_PILE_HIT.size };
+}
+
+/**
+ * Where a picker's cards stand: whole, never overlapping, in however many rows
+ * give the largest card (`maxScale` at most). `below` keeps room under each
+ * card for its label.
+ */
+export function pickerGrid(
+  count: number,
+  area: Rect,
+  opts: { maxScale?: number; gap?: number; below?: number } = {},
+): { scale: number; spots: { x: number; y: number }[] } {
+  const { maxScale = 0.62, gap = 12, below = 0 } = opts;
+  let best = { scale: 0, perRow: 1 };
+  for (let rows = 1; rows <= Math.max(1, count); rows++) {
+    const perRow = Math.ceil(count / rows);
+    const scale = Math.min(
+      maxScale,
+      ((area.width + gap) / perRow - gap) / CARD_FACE_W,
+      ((area.height + gap) / rows - gap - below) / CARD_FACE_H,
+    );
+    if (scale > best.scale) best = { scale, perRow };
+  }
+  const { scale, perRow } = best;
+  const rows = Math.ceil(count / perRow);
+  const pitchX = CARD_FACE_W * scale + gap;
+  const pitchY = CARD_FACE_H * scale + below + gap;
+  const firstY = area.y + (area.height - rows * pitchY + gap + CARD_FACE_H * scale) / 2;
+  const spots = Array.from({ length: count }, (_, i) => {
+    const row = Math.floor(i / perRow);
+    const inRow = Math.min(perRow, count - row * perRow);
+    return {
+      x: area.x + area.width / 2 + ((i % perRow) - (inRow - 1) / 2) * pitchX,
+      y: firstY + row * pitchY,
+    };
+  });
+  return { scale, spots };
 }

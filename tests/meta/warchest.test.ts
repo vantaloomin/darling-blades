@@ -206,17 +206,17 @@ describe('Warchest shared validators', () => {
   it('requires exactly 10 reserve lands at both boundaries', () => {
     const save = saveWith(DUAL);
     expect(validateLandReserve(DB, save, basicReserve().slice(0, 9)).map((i) => i.message)).toContain(
-      'Warchest Reserves need exactly 10 lands (currently 9)',
+      'Your Warchest needs exactly 10 lands. It has 9.',
     );
     expect(
       validateLandReserve(DB, save, [...basicReserve(), BASIC]).map((i) => i.message),
-    ).toContain('Warchest Reserves need exactly 10 lands (currently 11)');
+    ).toContain('Your Warchest needs exactly 10 lands. It has 11.');
   });
 
   it('rejects more than five dual lands', () => {
     const reserve = dualReserve(DUAL, DUAL, DUAL, DUAL, DUAL, DUAL);
     expect(validateLandReserve(DB, saveWith(DUAL), reserve).map((i) => i.message)).toContain(
-      'Warchest Reserves may contain at most 5 dual lands (currently 6)',
+      'Your Warchest can hold 5 dual lands at most. It has 6.',
     );
   });
 
@@ -238,7 +238,7 @@ describe('Warchest shared validators', () => {
   it('requires ownership for duals but not basics', () => {
     expect(validateLandReserve(DB, saveWith(), basicReserve())).toEqual([]);
     expect(validateLandReserve(DB, saveWith(), dualReserve(DUAL)).map((i) => i.message)).toContain(
-      'Grove Crossing: 1 in Warchest Reserves but only 0 owned',
+      'Your Warchest has 1 copy of Grove Crossing, but you own 0.',
     );
   });
 
@@ -246,15 +246,15 @@ describe('Warchest shared validators', () => {
     const oneOwned = saveWith(DUAL);
     const ownershipIssues = validateLandReserve(DB, oneOwned, dualReserve(DUAL, DUAL, DUAL, DUAL, DUAL));
     expect(ownershipIssues.map((issue) => issue.message)).toEqual([
-      'Grove Crossing: 5 copies in Warchest Reserves (max 4)',
-      'Grove Crossing: 5 in Warchest Reserves but only 1 owned',
+      'Your Warchest has 5 copies of Grove Crossing. The limit is 4.',
+      'Your Warchest has 5 copies of Grove Crossing, but you own 1.',
     ]);
 
     const fiveOwned = saveWith(DUAL);
     fiveOwned.collection[DUAL] = 5;
     const playsetIssues = validateLandReserve(DB, fiveOwned, dualReserve(DUAL, DUAL, DUAL, DUAL, DUAL));
     expect(playsetIssues.map((issue) => issue.message)).toEqual([
-      'Grove Crossing: 5 copies in Warchest Reserves (max 4)',
+      'Your Warchest has 5 copies of Grove Crossing. The limit is 4.',
     ]);
     expect(validateLandReserve(DB, saveWith(), basicReserve())).toEqual([]);
   });
@@ -279,7 +279,7 @@ describe('Warchest shared validators', () => {
       maxReserveColors: 2,
       deck: [GREEN_SPELL, WHITE_SPELL],
     }).map((issue) => issue.message)).toContain(
-      'Warchest Reserves may contain at most 2 colors (currently 3)',
+      'Your Warchest can hold 2 colors at most. It has 3.',
     );
   });
 
@@ -301,7 +301,7 @@ describe('Warchest shared validators', () => {
       maxReserveColors: 2,
       deck: [GREEN_SPELL, BLUE_COST_SPELL, BLUE_COST_SPELL],
     }).map((issue) => issue.message)).toEqual([
-      'Mist Adept has cost colors absent from its Warchest Reserves: U',
+      'Mist Adept needs Blue mana, but your Warchest has no Blue land.',
     ]);
   });
 
@@ -324,14 +324,14 @@ describe('Warchest shared validators', () => {
   it('shares the WARCHEST_DECK_SIZE no-land shape', () => {
     expect(validateWarchestDeckShape(DB, legalDeck())).toEqual([]);
     expect(validateWarchestDeckShape(DB, legalDeck().slice(0, WARCHEST_DECK_SIZE - 1)).map((i) => i.message)).toContain(
-      `Reserve-format decks need exactly ${WARCHEST_DECK_SIZE} cards (currently ${WARCHEST_DECK_SIZE - 1})`,
+      `This deck needs exactly ${WARCHEST_DECK_SIZE} cards. It has ${WARCHEST_DECK_SIZE - 1}.`,
     );
     expect(validateWarchestDeckShape(DB, [...legalDeck(), SPELL]).map((i) => i.message)).toContain(
-      `Reserve-format decks need exactly ${WARCHEST_DECK_SIZE} cards (currently ${WARCHEST_DECK_SIZE + 1})`,
+      `This deck needs exactly ${WARCHEST_DECK_SIZE} cards. It has ${WARCHEST_DECK_SIZE + 1}.`,
     );
     expect(
       validateWarchestDeckShape(DB, [...legalDeck().slice(0, WARCHEST_DECK_SIZE - 1), BASIC]).map((i) => i.message),
-    ).toContain('Decks in this format hold no lands; build your Warchest instead');
+    ).toContain('Lands go in your Warchest, not in your deck.');
   });
 
   it('enforces Constructed playset limits and ownership in Warchest decks', () => {

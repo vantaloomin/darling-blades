@@ -439,9 +439,9 @@ friction-reduction:
   (`ManaSymbols`), `CardFrameFactory`, and `BoardCardView`
   `BORDER_COLORS`/`EDGE_COLORS`. Partial redundancy already exists (mana beads
   carry distinct glyphs). Deferred on effort, not value.
-- **Separate music / SFX / ambient sliders** — today only a master volume + a
-  music on/off toggle exist (a fixed `MUSIC_LEVEL` sub-gain). Medium, additive
-  (`setMusicLevel` + `settings.musicVolume` + a schema bump).
+- **Separate music and SFX volumes** — shipped in 2.0.9: each bus has its own
+  saved level (`settings.volume` for the effects, `settings.musicVolume` for
+  the music). There is no ambient bus.
 - **Batch shard-all excess** — loop `shardExcess` over the collection with a
   total preview + one confirm. Small; value rises sharply once bulk-open
   (Feature 10) lands, so pair them.

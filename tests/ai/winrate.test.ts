@@ -529,4 +529,24 @@ describe('AI win-rate gates', () => {
     });
   }, 900_000);
 
+  // FLOORS SET 2026-12-25 from 200 seeds a cell, 0 draws in all 4,000 games,
+  // same minus-6.5pp rule rounded down to the half point. The pair waits behind
+  // its set's switch, and is held here from the day it landed.
+  it('Pearls and Plunder rungs 29-30 clear their floors in both formats, with no draws', () => {
+    // R29 Zheng Yi Sao 59/88/82/72/88 avg 77.4 · R30 Ao Guang 78/84/80/86/97 avg 85.0
+    const floors: Record<string, number> = { 'zheng-yi-sao': 0.705, 'ao-guang': 0.785 };
+    const report = runAvatarMatrix(40, Object.keys(floors));
+    reportAvatarRates(report);
+    expect(report.rows.map((row) => row.avatar.id)).toEqual(Object.keys(floors));
+    for (const row of report.rows) {
+      expect(row.cells.map((cell) => [cell.games, cell.draws]), row.avatar.id).toEqual(Array(5).fill([40, 0]));
+      expect(row.avg, `${row.avatar.id} floor`).toBeGreaterThanOrEqual(floors[row.avatar.id]);
+    }
+    // Darlings: R29 52/56/98/52/64 avg 64.2 · R30 48/67/94/64/66 avg 67.9
+    darlingsSummitGate({
+      'zheng-yi-sao': { floor: 0.575, drawCeiling: 2 },
+      'ao-guang': { floor: 0.61, drawCeiling: 2 },
+    });
+  }, 900_000);
+
 });

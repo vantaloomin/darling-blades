@@ -19,7 +19,7 @@ export const SAVE_CARD_W = 640;
 export const SAVE_CARD_H = 800;
 
 export interface SaveCardLines {
-  /** e.g. "412 / 1,230 cards · Tower rung 17" */
+  /** e.g. "412 / 1,230 cards · Gauntlet rung 17" */
   identity: string;
   /** e.g. "Exported 2026-09-01" */
   date: string;

@@ -53,7 +53,7 @@ describe('a notice that must not be collapsed', () => {
     const four = ['One', 'Two', 'Three', 'Four'].map(notice);
     expect(collapseToastBatch(four)).toEqual({
       kind: 'summary',
-      notice: { title: '4 updates ready', body: 'Several updates arrived together.', detail: 'Tap to review.' },
+      notice: { title: '4 updates ready', body: 'Several updates arrived together.', detail: 'Click to review.' },
     });
   });
 });

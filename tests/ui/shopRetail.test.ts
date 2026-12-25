@@ -74,7 +74,7 @@ interface RetailDeclarations {
     tint: Record<string, string>;
     trimY: number;
   };
-  NEWEST_SKU: Sku;
+  newestSku: () => Sku;
   packTextureForSku: (sku: Sku) => string;
   packSetForSku: (sku: Sku) => string;
   visibleBoosterSkus: () => RetailRow[];
@@ -82,7 +82,7 @@ interface RetailDeclarations {
 
 function retail(duatLive = false): RetailDeclarations {
   return isolatedDeclarations<RetailDeclarations>(shopSource, [
-    'FIRST_DAWN_PACK_TINT', 'FIRST_DAWN_PACK_ART', 'NEWEST_SKU',
+    'FIRST_DAWN_PACK_TINT', 'FIRST_DAWN_PACK_ART', 'newestSku',
     'packTextureForSku', 'packSetForSku', 'visibleBoosterSkus',
   ], { BOOSTER_SKUS, SET_TITLES, isLiveSet: (sku: string) => (sku === 'sands-of-the-duat' ? duatLive : isLiveSet(sku)) });
 }
@@ -123,15 +123,16 @@ describe('Expansion shop retail', () => {
       const save = freshSave(0);
       const start = vi.fn();
       const insufficientFunds = vi.fn();
-      const buy = sceneMethod<(price: number, set: CardDef['set'], sku: Sku) => void>('buyPacks', {
+      const bindings = {
         Services: { save: { data: save, flush: vi.fn() } },
         spendGold, createRngState, openPack, openPacks, CARD_DB,
         Sfx: { play: vi.fn() }, queueAchievementUnlockToasts: vi.fn(),
         Date: { now: () => 12345 },
-      });
+      };
+      const buy = sceneMethod<(price: number, set: CardDef['set'], sku: Sku) => void>('buyPacks', bindings);
       const scene = {
         saveData: save, qty: 1, boosterStripIndex: 0, insufficientFunds, closeOverlay: vi.fn(),
-        checkpointAchievementUnlocks: () => [], scene: { start },
+        checkpointAchievementUnlocks: () => [], scene: { start }, revealPacks: sceneMethod<() => void>('revealPacks', bindings),
       };
       save.gold = price - 1;
       buy.call(scene, packPriceForSku(sku), shop.packSetForSku(sku) as CardDef['set'], sku);
@@ -203,7 +204,7 @@ describe('Expansion shop retail', () => {
         group: { add: ReturnType<typeof vi.fn> }, x: number, label: string,
         textureKey: string, price: number, sku: Sku, onBuy: () => void,
       ) => void>('buildPackSku', {
-        NEWEST_SKU: shop.NEWEST_SKU, SET_BLURBS, theme, colorInt, CARD_DB, fitMenuName, shopPackLayout, goldPrice,
+        newestSku: shop.newestSku, SET_BLURBS, theme, colorInt, CARD_DB, fitMenuName, shopPackLayout, goldPrice,
         Services: { save: { data: freshSave(0) } }, packPoolSummary,
         packSetForSku: shop.packSetForSku, fxPolicy: () => ({ shine: false }),
         themedButton: () => ({ container: {}, inputZone: {}, label: displayObject() }),

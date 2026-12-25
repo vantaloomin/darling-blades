@@ -43,10 +43,11 @@ export const ENDLESS_MAP_TEMPLATE: StoryMapTemplate = {
 
 /**
  * Tower avatars endless may field, weakest first. Sima Yi is Act 1's boss, so
- * she never returns as a claimant. Avatars held for Acts 2 and 3 (Jia Nanfeng,
- * Sima Yan) are not Tower avatars today; if they join the roster, add them here.
+ * she never returns as a claimant. Zheng Yi Sao and Ao Guang are Tower avatars
+ * held for Act 2, as an elite and its boss. Jia Nanfeng and Sima Yan, held for a
+ * later act, are not Tower avatars today; if they join the roster, add them here.
  */
-export const ENDLESS_EXCLUDED_AVATAR_IDS: readonly string[] = ['simayi'];
+export const ENDLESS_EXCLUDED_AVATAR_IDS: readonly string[] = ['simayi', 'zheng-yi-sao', 'ao-guang'];
 
 export const ENDLESS_ROSTER: readonly string[] = [...AVATARS]
   .sort((a, b) => a.tier - b.tier)
