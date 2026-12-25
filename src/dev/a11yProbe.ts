@@ -282,8 +282,8 @@ export const WAVE_2B_SCENES: readonly ProbeScene[] = [
   ...(['decks', 'darling', 'reserve', 'landStyles', 'repair', 'rename', 'format', 'export', 'import', 'unsaved', 'filters'] as const)
     .map((modal) => ({ label: `Deck Builder / ${modal}`, key: 'DeckBuilder', data: builderFixture({ modal }, modal === 'repair' ? WAVE_2B_FIXTURE_IDS.fullCatalog : WAVE_2B_FIXTURE_IDS.darlings) })),
   ...([
-    ['deck', {}], ['Darlings deck', { format: 'darlings' }], ['styles', { picker: 'style' }], ['colors', { picker: 'colors', colors: ['W', 'B'] }],
-    ['Darling choices', { format: 'darlings', picker: 'darling' }],
+    ['choose colors', { colors: ['W', 'B'] }], ['choose a Darling', { format: 'darlings' }], ['deck', { view: 'deck' }],
+    ['Darlings deck', { format: 'darlings', view: 'deck' }], ['styles', { view: 'style' }],
   ] as const).map(([name, suggest]) => ({
     label: `Deck Builder / suggest / ${name}`, key: 'DeckBuilder',
     data: builderFixture({ modal: 'suggest', suggest: { ...suggest, colors: 'colors' in suggest ? [...suggest.colors] : [] } }),

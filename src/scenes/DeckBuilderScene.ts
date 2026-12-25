@@ -106,7 +106,7 @@ import { createSearchInput, type SearchInputHandle } from '../ui/SearchInput';
 import { drawColorPips, drawFacetPicker } from '../ui/facetPicker';
 import {
   COLOR_CHOICE_LABEL, colorPicker, colorPlate, colorSummary, costPicker, costSummary, onePicker, rarityPicker, raritySummary, typePicker, typeSummary,
-  type FacetChoice, type FacetPickerModel,
+  type FacetPickerModel,
 } from '../ui/filterFacets';
 import { currentAccessibility } from '../ui/accessibility';
 import { COMPACT, compactShell, DESKTOP_GRID, isDesktopStage } from '../ui/compactLayout';
@@ -305,8 +305,8 @@ type CompactTakeover =
 interface CompactSuggest extends SuggestRequest {
   format: 'warchest' | 'darlings';
   colors: Color[];
-  /** The choice open in the column, over the other settings. */
-  picker: 'style' | 'colors' | 'darling' | null;
+  /** `choose` asks for the Darling or the colors first; `style` is the style list, over the deck's settings. */
+  view: 'choose' | 'deck' | 'style';
   result: SuggestResult | null;
 }
 
@@ -5845,64 +5845,8 @@ export class DeckBuilderScene extends Phaser.Scene {
         }).setOrigin(0.5));
         return;
       }
-      const grid = poolGrid(view.width, 0, ui.largeText);
-      const pitchY = grid.cardH + BUILDER_COMPACT.rowGap;
-      const art = new PagedArt(this, 'darling-picker', { owner: c });
-      const list = this.add.container(0, view.y);
-      c.add(list);
-      const rowCount = Math.ceil(candidates.length / grid.columns);
-      const rows: (Phaser.GameObjects.Container | null)[] = Array.from({ length: rowCount }, () => null);
-      const badge = Math.round(type.body * 1.6);
-      const buildRow = (r: number): Phaser.GameObjects.Container => {
-        const row = this.add.container(0, r * pitchY);
-        candidates.slice(r * grid.columns, (r + 1) * grid.columns).forEach((card, k) => {
-          const x = view.x + k * grid.pitchX;
-          row.add(makeCardThumb(this, x + grid.cardW / 2, grid.cardH / 2, card, grid.cardW / CARD_W, undefined, this.ownedVariantFor(card.id)));
-          if (card.id === picked) {
-            row.add(this.add.graphics().lineStyle(3, colorInt(theme.colors.gold), 1).strokeRoundedRect(x - 1, -1, grid.cardW + 2, grid.cardH + 2, 8)
-              .fillStyle(colorInt(theme.colors.gold), 1).fillCircle(x + grid.cardW - badge / 2 + 4, badge / 2 - 4, badge / 2));
-            row.add(this.add.image(x + grid.cardW - badge / 2 + 4, badge / 2 - 4, bakeUiIcon(this, 'check'))
-              .setDisplaySize(badge * 0.62, badge * 0.62).setTint(colorInt(theme.colors.onGold)));
-          }
-        });
-        list.add(row);
-        return row;
-      };
-      const cardsIn = (from: number, to: number): CardDef[] => candidates.slice(Math.max(0, from) * grid.columns, Math.max(0, to) * grid.columns);
-      let at = 0;
-      const showRows = (offset: number): void => {
-        at = offset;
-        const first = Math.floor(offset / pitchY);
-        const last = Math.floor((offset + view.height) / pitchY);
-        const span = Math.ceil(view.height / pitchY);
-        art.show(this.thumbArtFor(cardsIn(first, last + 1)), this.thumbArtFor([...cardsIn(first - span, first), ...cardsIn(last + 1, last + 1 + span)]));
-        rows.forEach((row, r) => {
-          const near = r >= first - span && r <= last + span;
-          if (near && !row) rows[r] = buildRow(r);
-          else if (!near && row) {
-            row.destroy();
-            rows[r] = null;
-          }
-        });
-      };
-      const current = candidates.findIndex((card) => card.id === picked);
-      const start = current >= 0 ? Math.max(0, Math.floor(current / grid.columns) * pitchY - pitchY / 2) : 0;
-      const scroll = bindMenuScroll(this, list, view, rowCount * pitchY - BUILDER_COMPACT.rowGap, undefined, [], 0, undefined, start);
-      scroll.onScroll = showRows;
-      showRows(scroll.offset());
-      const zone = this.add.zone(view.x + view.width / 2, view.y + view.height / 2, view.width, view.height).setInteractive({ useHandCursor: true });
-      c.add(zone);
-      bindTapButton(this, zone, (pointer) => {
-        if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP || sceneHasOpenModal(this)) return;
-        const hit = poolHitAt({ ...grid, pitchY }, candidates.length, pointer.worldX - view.x, pointer.worldY - view.y + scroll.offset(), () => false);
-        if (!hit || candidates[hit.index].id === picked) return;
-        picked = candidates[hit.index].id;
-        // Redraw the rows on show with the new selection.
-        rows.forEach((row, r) => {
-          row?.destroy();
-          rows[r] = null;
-        });
-        showRows(at);
+      this.drawDarlingGrid(c, view, candidates, picked, (id) => {
+        picked = id;
         this.renderCompactColumn();
       });
     }, (layer, col) => {
@@ -5942,10 +5886,77 @@ export class DeckBuilderScene extends Phaser.Scene {
     });
   }
 
+  /** The player's legendary creatures as a scrolling grid of cards, the picked one outlined and checked. */
+  private drawDarlingGrid(
+    c: Phaser.GameObjects.Container, view: Rect, candidates: readonly CardDef[], current: string | null, onPick: (cardId: string) => void,
+  ): void {
+    let picked = current;
+    const grid = poolGrid(view.width, 0, this.compactUi!.largeText);
+    const pitchY = grid.cardH + BUILDER_COMPACT.rowGap;
+    const art = new PagedArt(this, 'darling-picker', { owner: c });
+    const list = this.add.container(0, view.y);
+    c.add(list);
+    const rowCount = Math.ceil(candidates.length / grid.columns);
+    const rows: (Phaser.GameObjects.Container | null)[] = Array.from({ length: rowCount }, () => null);
+    const badge = Math.round(theme.compactType.body * 1.6);
+    const buildRow = (r: number): Phaser.GameObjects.Container => {
+      const row = this.add.container(0, r * pitchY);
+      candidates.slice(r * grid.columns, (r + 1) * grid.columns).forEach((card, k) => {
+        const x = view.x + k * grid.pitchX;
+        row.add(makeCardThumb(this, x + grid.cardW / 2, grid.cardH / 2, card, grid.cardW / CARD_W, undefined, this.ownedVariantFor(card.id)));
+        if (card.id === picked) {
+          row.add(this.add.graphics().lineStyle(3, colorInt(theme.colors.gold), 1).strokeRoundedRect(x - 1, -1, grid.cardW + 2, grid.cardH + 2, 8)
+            .fillStyle(colorInt(theme.colors.gold), 1).fillCircle(x + grid.cardW - badge / 2 + 4, badge / 2 - 4, badge / 2));
+          row.add(this.add.image(x + grid.cardW - badge / 2 + 4, badge / 2 - 4, bakeUiIcon(this, 'check'))
+            .setDisplaySize(badge * 0.62, badge * 0.62).setTint(colorInt(theme.colors.onGold)));
+        }
+      });
+      list.add(row);
+      return row;
+    };
+    const cardsIn = (from: number, to: number): CardDef[] => candidates.slice(Math.max(0, from) * grid.columns, Math.max(0, to) * grid.columns);
+    let at = 0;
+    const showRows = (offset: number): void => {
+      at = offset;
+      const first = Math.floor(offset / pitchY);
+      const last = Math.floor((offset + view.height) / pitchY);
+      const span = Math.ceil(view.height / pitchY);
+      art.show(this.thumbArtFor(cardsIn(first, last + 1)), this.thumbArtFor([...cardsIn(first - span, first), ...cardsIn(last + 1, last + 1 + span)]));
+      rows.forEach((row, r) => {
+        const near = r >= first - span && r <= last + span;
+        if (near && !row) rows[r] = buildRow(r);
+        else if (!near && row) {
+          row.destroy();
+          rows[r] = null;
+        }
+      });
+    };
+    const at0 = candidates.findIndex((card) => card.id === picked);
+    const start = at0 >= 0 ? Math.max(0, Math.floor(at0 / grid.columns) * pitchY - pitchY / 2) : 0;
+    const scroll = bindMenuScroll(this, list, view, rowCount * pitchY - BUILDER_COMPACT.rowGap, undefined, [], 0, undefined, start);
+    scroll.onScroll = showRows;
+    showRows(scroll.offset());
+    const zone = this.add.zone(view.x + view.width / 2, view.y + view.height / 2, view.width, view.height).setInteractive({ useHandCursor: true });
+    c.add(zone);
+    bindTapButton(this, zone, (pointer) => {
+      if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP || sceneHasOpenModal(this)) return;
+      const hit = poolHitAt({ ...grid, pitchY }, candidates.length, pointer.worldX - view.x, pointer.worldY - view.y + scroll.offset(), () => false);
+      if (!hit || candidates[hit.index].id === picked) return;
+      picked = candidates[hit.index].id;
+      // Redraw the rows on show with the new selection.
+      rows.forEach((row, r) => {
+        row?.destroy();
+        rows[r] = null;
+      });
+      showRows(at);
+      onPick(picked);
+    });
+  }
+
   /**
    * Suggest a deck (2.1): a playable deck from the cards the player owns, in
-   * the sheet; the column says what to build and redraws the sheet as it
-   * changes. Saving makes a new deck, or fills the empty one that is open.
+   * the sheet. It asks for the Darling or the colors first (owner, 2026-12-25);
+   * the column beside the deck then changes the rest. Saving makes a new deck, or fills the empty one that is open.
    * `onCancel` goes back to the view that opened it.
    */
   private openCompactSuggest(onCancel: (() => void) | null = null, start: Partial<CompactSuggest> = {}): void {
@@ -5956,12 +5967,12 @@ export class DeckBuilderScene extends Phaser.Scene {
     const target = !onCancel && open && this.deck.length === 0 ? open : null;
     const state: CompactSuggest = {
       format: target?.format === 'darlings' ? 'darlings' : 'warchest',
-      style: 'balanced', colors: [], darlingId: target?.darlingId ?? null, attempt: 0, picker: null, result: null, ...start,
+      style: 'balanced', colors: [], darlingId: target?.darlingId ?? null, attempt: 0, view: 'choose', result: null, ...start,
     };
     const suggest = (): void => {
       state.result = suggestDeck(CARD_DB, (cardId) => ownedCount(save, cardId), state);
     };
-    suggest();
+    if (state.view !== 'choose') suggest();
     let body: Phaser.GameObjects.Container | null = null;
     let draw = (): void => {};
     /** Something the deck depends on changed: start from its best list again. */
@@ -5971,12 +5982,16 @@ export class DeckBuilderScene extends Phaser.Scene {
       draw();
       this.renderCompactColumn();
     };
-    const pick = (picker: CompactSuggest['picker']): void => {
-      state.picker = picker;
-      // Each setting's choices open at the top of their list.
+    const show = (view: CompactSuggest['view']): void => {
+      const from = state.view;
+      state.view = view;
       ui.takeoverScroll = null;
       ui.takeoverOffset = 0;
-      this.renderCompactColumn();
+      if (from === 'choose' && view === 'deck') change();
+      else {
+        if (view === 'choose' || from === 'choose') draw();
+        this.renderCompactColumn();
+      }
     };
     let saved = false;
     const keep = (deck: DeckSuggestion): void => {
@@ -5999,15 +6014,122 @@ export class DeckBuilderScene extends Phaser.Scene {
         body?.destroy();
         body = this.add.container(0, 0);
         c.add(body);
-        this.drawCompactSuggestion(body, frame, state);
+        if (state.view === 'choose') this.drawCompactSuggestChoice(body, frame, state, draw);
+        else this.drawCompactSuggestion(body, frame, state);
       };
       draw();
     }, (layer, col) => {
-      if (state.picker) this.drawCompactSuggestPicker(layer, col, state, change, () => pick(null));
-      else this.drawCompactSuggestColumn(layer, col, state, change, pick, keep);
+      if (state.view === 'style') this.drawCompactSuggestStyles(layer, col, state, change, () => show('deck'));
+      else if (state.view === 'choose') this.drawCompactSuggestChoiceColumn(layer, col, state, show);
+      else this.drawCompactSuggestColumn(layer, col, state, change, show, keep);
     }, () => {
       if (!saved) onCancel?.();
     });
+  }
+
+  /** The first step: the Darling who leads the deck, or a Standard deck's colors. */
+  private drawCompactSuggestChoice(c: Phaser.GameObjects.Container, frame: Rect, state: CompactSuggest, redraw: () => void): void {
+    const type = theme.compactType;
+    const pad = BUILDER_COMPACT.sheetPad;
+    const darlings = state.format === 'darlings';
+    const bodyY = this.compactSheetHead(c, frame, darlings ? 'Choose your Darling' : 'Choose your colors');
+    const view = { x: frame.x + pad, y: bodyY, width: frame.width - pad * 2, height: frame.y + frame.height - pad - bodyY };
+    if (darlings) {
+      const candidates = listOwnedLegendaryCreatures(CARD_DB, this.save);
+      if (candidates.length > 0) {
+        this.drawDarlingGrid(c, view, candidates, state.darlingId, (id) => {
+          state.darlingId = id;
+          this.renderCompactColumn();
+        });
+      } else {
+        c.add(this.add.text(view.x + view.width / 2, view.y + view.height / 2, 'No owned legendary creatures yet.', {
+          fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.muted,
+        }).setOrigin(0.5));
+      }
+      return;
+    }
+    const colors = ['W', 'U', 'B', 'R', 'G'] as const;
+    const tiles = tileGrid({ ...view, height: Math.min(view.height, 220) }, colors.length, colors.length, COMPACT.gap);
+    colors.forEach((color, i) => {
+      const r = tiles[i];
+      const on = state.colors.includes(color);
+      const pip = Math.min(64, Math.round(r.width * 0.5));
+      const name = this.add.text(r.x + r.width / 2, 0, COLOR_CHOICE_LABEL[color], {
+        fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, fontStyle: theme.weight.w600, color: on ? theme.colors.gold : theme.colors.heading,
+      }).setOrigin(0.5, 0);
+      // The copies a deck could run: what a player weighs one color against another by.
+      const copies = ALL_CARDS.reduce((sum, card) => sum + (card.colors.includes(color) && !card.token && !isType(card, 'land')
+        ? Math.min(RULES.maxCopies, ownedCount(this.save, card.id)) : 0), 0);
+      const count = this.add.text(r.x + r.width / 2, 0, `${copies} cards`, {
+        fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.muted,
+      }).setOrigin(0.5, 0);
+      const top = r.y + (r.height - pip - 10 - name.height - count.height) / 2;
+      name.setY(top + pip + 10);
+      count.setY(name.y + name.height);
+      const plate = this.add.graphics()
+        .fillStyle(on ? theme.graphics.rowFillActive : theme.graphics.rowFill, theme.alpha.panel)
+        .fillRoundedRect(r.x, r.y, r.width, r.height, theme.radius.panel)
+        .lineStyle(on ? 2 : theme.control.borderWidth, on ? colorInt(theme.colors.gold) : theme.graphics.panelStroke, on ? 1 : theme.alpha.chrome)
+        .strokeRoundedRect(r.x, r.y, r.width, r.height, theme.radius.panel);
+      const zone = this.add.zone(r.x + r.width / 2, r.y + r.height / 2, r.width, r.height).setInteractive({ useHandCursor: true });
+      bindTapButton(this, zone, () => {
+        if (sceneHasOpenModal(this)) return;
+        toggleChoice(state.colors, color);
+        state.colors.sort((x, y) => colors.indexOf(x) - colors.indexOf(y));
+        redraw();
+        this.renderCompactColumn();
+      });
+      c.add([plate, name, count, zone]);
+      const image = drawColorPips(this, r.x + (r.width - pip) / 2, top + pip / 2, [color], pip, pip);
+      if (image) c.add(image);
+      if (on) {
+        const badge = Math.round(type.body * 1.6);
+        plate.fillStyle(colorInt(theme.colors.gold), 1).fillCircle(r.x + r.width - badge / 2 - 6, r.y + badge / 2 + 6, badge / 2);
+        c.add(this.add.image(r.x + r.width - badge / 2 - 6, r.y + badge / 2 + 6, bakeUiIcon(this, 'check'))
+          .setDisplaySize(badge * 0.62, badge * 0.62).setTint(colorInt(theme.colors.onGold)));
+      }
+    });
+  }
+
+  /** Beside the first step: the format, what is picked so far, and Pick for me for a player with no preference. */
+  private drawCompactSuggestChoiceColumn(
+    layer: Phaser.GameObjects.Container, col: Rect, state: CompactSuggest, show: (view: CompactSuggest['view']) => void,
+  ): void {
+    const type = theme.compactType;
+    const { touch, gap } = COMPACT;
+    const darling = state.format === 'darlings' && state.darlingId ? def(CARD_DB, state.darlingId) : null;
+    layer.add(this.compactSuggestFormats(col, state, () => show('choose')));
+    let y = col.y + touch + gap * 2;
+    const line = darling?.name ?? (state.format === 'darlings' ? 'She leads the deck and sets its colors.' : 'Most decks use two.');
+    const words = this.add.text(col.x, y, line, {
+      fontFamily: theme.fonts.ui, fontSize: `${darling ? type.h2 : type.body}px`, fontStyle: darling ? theme.weight.w700 : '400',
+      color: darling ? theme.colors.heading : theme.colors.muted, wordWrap: { width: col.width },
+    });
+    layer.add(words);
+    y += words.height + gap;
+    const pip = Math.round(type.body * 1.4);
+    const pips = darling ? drawColorPips(this, col.x, y + pip / 2, darling.colors, col.width, pip) : null;
+    if (pips) layer.add(pips);
+    const footY = col.y + col.height - touch;
+    layer.add(compactButton(this, { x: col.x, y: footY - gap - touch, width: col.width, height: touch }, 'Pick for me', {
+      onTap: () => {
+        if (state.format === 'darlings') state.darlingId = null;
+        else state.colors.length = 0;
+        show('deck');
+      },
+    }).container);
+    this.compactFootPair(layer, col, { label: 'Cancel', onTap: () => this.closeCompactSheet() }, {
+      label: 'Build deck', enabled: state.format === 'darlings' ? state.darlingId !== null : state.colors.length > 0, onTap: () => show('deck'),
+    });
+  }
+
+  private compactSuggestFormats(col: Rect, state: CompactSuggest, onChange: () => void): Phaser.GameObjects.Container {
+    const formats = ['warchest', 'darlings'] as const;
+    return compactSegments(this, { x: col.x, y: col.y, width: col.width, height: COMPACT.touch }, formats.map((format) => formatLabel(format)),
+      formats.indexOf(state.format), (i) => {
+        state.format = formats[i];
+        onChange();
+      }).container;
   }
 
   /** The suggested deck: what it holds, and its cards; or what the collection is missing for one. */
@@ -6037,18 +6159,13 @@ export class DeckBuilderScene extends Phaser.Scene {
   /** What to build: the format, the style, and a Standard deck's colours or the Darling, over Try another and the foot. */
   private drawCompactSuggestColumn(
     layer: Phaser.GameObjects.Container, col: Rect, state: CompactSuggest,
-    change: (attempt?: number) => void, pick: (picker: CompactSuggest['picker']) => void, keep: (deck: DeckSuggestion) => void,
+    change: (attempt?: number) => void, show: (view: CompactSuggest['view']) => void, keep: (deck: DeckSuggestion) => void,
   ): void {
     const type = theme.compactType;
     const { touch, gap } = COMPACT;
-    const formats = ['warchest', 'darlings'] as const;
-    let y = col.y;
-    layer.add(compactSegments(this, { x: col.x, y, width: col.width, height: touch }, formats.map((format) => formatLabel(format)),
-      formats.indexOf(state.format), (i) => {
-        state.format = formats[i];
-        change();
-      }).container);
-    y += touch + gap;
+    // The other format asks for its own Darling or colors first.
+    layer.add(this.compactSuggestFormats(col, state, () => show('choose')));
+    let y = col.y + touch + gap;
     const plate = (caption: string, value: string, pips: readonly Color[], onTap: () => void): void => {
       const chevron = Math.round(type.body * 0.9);
       const label = this.add.text(col.x + 10, 0, caption, { fontFamily: theme.fonts.ui, fontSize: `${type.caption}px`, color: theme.colors.muted });
@@ -6080,11 +6197,11 @@ export class DeckBuilderScene extends Phaser.Scene {
       }
       y += height + gap;
     };
-    plate('Style', deckStyle(state.style).label, [], () => pick('style'));
+    plate('Style', deckStyle(state.style).label, [], () => show('style'));
     if (state.format === 'warchest') {
-      plate('Colors', state.colors.length > 0 ? state.colors.map((color) => COLOR_CHOICE_LABEL[color]).join(', ') : 'Any', state.colors, () => pick('colors'));
+      plate('Colors', state.colors.length > 0 ? state.colors.map((color) => COLOR_CHOICE_LABEL[color]).join(', ') : 'Any', state.colors, () => show('choose'));
     } else {
-      plate('Darling', state.darlingId ? def(CARD_DB, state.darlingId).name : 'Any', [], () => pick('darling'));
+      plate('Darling', state.darlingId ? def(CARD_DB, state.darlingId).name : 'Any', [], () => show('choose'));
     }
     const deck = state.result?.ok ? state.result.deck : null;
     const another = compactButton(this, { x: col.x, y, width: col.width, height: touch }, 'Try another', { onTap: () => change(state.attempt + 1) });
@@ -6102,29 +6219,17 @@ export class DeckBuilderScene extends Phaser.Scene {
     });
   }
 
-  /** One setting's choices, in the column over the others. A choice rebuilds the deck beside it. */
-  private drawCompactSuggestPicker(
+  /** The styles, in the column over the other settings. A choice rebuilds the deck beside it. */
+  private drawCompactSuggestStyles(
     layer: Phaser.GameObjects.Container, col: Rect, state: CompactSuggest, change: () => void, onDone: () => void,
   ): void {
     const ui = this.compactUi!;
     const { touch, gap } = COMPACT;
-    const one = (label: string, selected: boolean, apply: () => void): FacetChoice => ({ label, selected, apply });
-    const models: Record<NonNullable<CompactSuggest['picker']>, () => [title: string, FacetPickerModel]> = {
-      style: () => ['Style', onePicker(DECK_STYLES.map((style) => one(style.label, style.id === state.style, () => { state.style = style.id; })))],
-      colors: () => ['Colors', {
-        kind: 'many', columns: 3, note: state.colors.length === 0 ? 'Tick none for the strongest pair you own.' : undefined,
-        choices: (['W', 'U', 'B', 'R', 'G'] as const).map((color) => ({
-          ...one(COLOR_CHOICE_LABEL[color], state.colors.includes(color), () => toggleChoice(state.colors, color)), pip: color,
-        })),
-      }],
-      darling: () => ['Darling', onePicker([
-        one('Any', state.darlingId === null, () => { state.darlingId = null; }),
-        ...listOwnedLegendaryCreatures(CARD_DB, this.save).map((card) => one(card.name, card.id === state.darlingId, () => { state.darlingId = card.id; })),
-      ])],
-    };
-    const [heading, model] = models[state.picker!]();
+    const model = onePicker(DECK_STYLES.map((style) => ({
+      label: style.label, selected: style.id === state.style, apply: () => { state.style = style.id; },
+    })));
     const back = compactIconButton(this, { x: col.x, y: col.y, width: touch, height: touch }, 'back', onDone);
-    const title = this.add.text(col.x + touch + 12, 0, heading, {
+    const title = this.add.text(col.x + touch + 12, 0, 'Style', {
       fontFamily: theme.fonts.display, fontSize: `${theme.compactType.h2}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
     });
     title.setY(col.y + (touch - title.height) / 2);
