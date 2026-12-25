@@ -37,7 +37,8 @@ import {
   type RacePlan,
   type ScreenConfig,
 } from './lever';
-import { playMeasureGame, runParallelGames, type MeasureGameJob } from './measure-worker';
+import { runParallelGames, runTracedGames, type MeasureGameJob } from './measure-worker';
+import { differingSlots, divergesAt, type GameTrace } from './replay';
 import { cardRoles, curveBand, rateCard, scoreCard, type PersonaDeckState } from './score';
 import {
   PERSONA_TEMPLATES,
@@ -450,13 +451,33 @@ export interface MeasureCacheStats {
   hits: number;
   misses: number;
   entries: number;
+  /** Games asked for that no cache held: played in full, in part, or reused. */
   simulatedGames: number;
+  /** Of those, games another deck's recorded game answered outright (replay.ts). */
+  reusedGames: number;
 }
 
 const measuredCache = new Map<string, MeasuredRecord>();
 /** The levers' cache: per deck and brain, the longest prefix of games known per matchup. */
 const gameOutcomeCache = new Map<string, GameOutcomes>();
-let measureStats = { calls: 0, hits: 0, misses: 0, simulatedGames: 0 };
+
+/** One deck's recorded games against one field, by matchup and game index. */
+interface TracedDeck {
+  /** Everything a game depends on except the deck itself. */
+  setting: string;
+  deck: readonly string[];
+  games: (GameTrace | undefined)[][];
+}
+
+/**
+ * The decks whose games are held for reuse, most recently useful first. Two is
+ * what a climb needs: the incumbent and the candidate being measured. A deck
+ * that serves a measurement moves up, so a rejected candidate drops out and an
+ * accepted one stays. (A game's actions are some 15 KB, a deck's some 50 MB.)
+ */
+const TRACED_DECKS = 2;
+let tracedDecks: TracedDeck[] = [];
+let measureStats = { calls: 0, hits: 0, misses: 0, simulatedGames: 0, reusedGames: 0 };
 
 export function defaultMeasureWorkers(): number {
   return DEFAULT_MEASURE_WORKERS;
@@ -474,7 +495,8 @@ export function resolveMeasureWorkers(requested?: number): number {
 export function resetMeasureCache(): void {
   measuredCache.clear();
   gameOutcomeCache.clear();
-  measureStats = { calls: 0, hits: 0, misses: 0, simulatedGames: 0 };
+  tracedDecks = [];
+  measureStats = { calls: 0, hits: 0, misses: 0, simulatedGames: 0, reusedGames: 0 };
 }
 
 export function getMeasureCacheStats(): MeasureCacheStats {
@@ -926,8 +948,7 @@ export function measureGamesAgainstField(
   assertCraftedDeckLegal(deck, rowReserve);
   const workers = resolveMeasureWorkers(options.workers);
   measureStats.calls++;
-  const cacheKey = JSON.stringify({
-    deck: [...deck],
+  const setting = JSON.stringify({
     landReserve: [...rowReserve],
     field: options.field,
     seed: options.seed,
@@ -941,6 +962,7 @@ export function measureGamesAgainstField(
       landReserve: [...reference.landReserve],
     })),
   });
+  const cacheKey = `${deckSignature(deck)}|${setting}`;
   const memoize = options.memoize !== false;
   const known = memoize ? gameOutcomeCache.get(cacheKey) : undefined;
   const knownLength = known?.[0]?.length ?? 0;
@@ -973,7 +995,7 @@ export function measureGamesAgainstField(
     }
   }
   measureStats.simulatedGames += jobs.length;
-  const codes = workers === 1 ? jobs.map((job) => playMeasureGame(job)) : runParallelGames(jobs, workers);
+  const codes = memoize ? playReusingGames(jobs, setting, workers) : runParallelGames(jobs, workers);
   const played = fieldComposition.map(() => [] as string[]);
   for (const job of jobs) {
     const code = codes[job.resultIndex];
@@ -987,6 +1009,54 @@ export function measureGamesAgainstField(
   }
   if (memoize && from === 0) gameOutcomeCache.set(cacheKey, fresh);
   return fresh;
+}
+
+/**
+ * Play `jobs` (one deck's games in one setting), taking from the decks already
+ * measured there whatever the difference between the lists cannot have changed
+ * (replay.ts). The result codes are the ones `runParallelGames` would return.
+ */
+function playReusingGames(jobs: readonly MeasureGameJob[], setting: string, workers: number): number[] {
+  if (jobs.length === 0) return [];
+  const { rowDeck } = jobs[0];
+  const held = tracedDecks
+    .filter((entry) => entry.setting === setting && entry.deck.length === rowDeck.length)
+    .map((entry) => ({ entry, slots: differingSlots(entry.deck, rowDeck) }))
+    .sort((a, b) => a.slots.length - b.slots.length);
+  const own = held[0]?.slots.length === 0 ? held.shift()!.entry : { setting, deck: [...rowDeck], games: [] };
+  const record = (job: MeasureGameJob, trace: GameTrace): void => {
+    (own.games[job.matchupIndex] ??= [])[job.gameIndex] = trace;
+  };
+
+  const codes = new Array<number>(jobs.length);
+  const toPlay: MeasureGameJob[] = [];
+  for (const job of jobs) {
+    // The nearest list that holds this game shares the most of it.
+    const base = held.find(({ entry }) => entry.games[job.matchupIndex]?.[job.gameIndex] !== undefined);
+    const trace = base?.entry.games[job.matchupIndex][job.gameIndex];
+    const from = base && trace ? divergesAt(trace, base.slots) : 0;
+    if (trace && from < 0) {
+      codes[job.resultIndex] = trace.code;
+      record(job, trace);
+      measureStats.reusedGames++;
+      continue;
+    }
+    toPlay.push({
+      ...job,
+      resultIndex: toPlay.length,
+      ...(trace ? { prefix: { actions: trace.actions, from } } : {}),
+    });
+  }
+  const indexOf = new Map(jobs.map((job) => [`${job.matchupIndex}|${job.gameIndex}`, job.resultIndex]));
+  for (const [index, trace] of runTracedGames(toPlay, workers).entries()) {
+    const job = toPlay[index];
+    codes[indexOf.get(`${job.matchupIndex}|${job.gameIndex}`)!] = trace.code;
+    record(job, trace);
+  }
+
+  const useful = held.length > 0 ? [own, held[0].entry] : [own];
+  tracedDecks = [...useful, ...tracedDecks.filter((entry) => !useful.includes(entry))].slice(0, TRACED_DECKS);
+  return codes;
 }
 
 /**

@@ -1,0 +1,38 @@
+# Temporary: the sweep-speed experiment. Removed before the pull request.
+name: Sweep speed lab
+on:
+  push:
+    branches: [claude/project-thread-hc9ffl]
+    paths: ['.github/workflows/sweep-speed-lab.yml']
+permissions:
+  contents: read
+concurrency:
+  group: sweep-speed-lab
+  cancel-in-progress: false
+jobs:
+  lab:
+    name: ${{ matrix.arm }} ${{ matrix.persona }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      # The metagame sweep needs up to eight of the account's twenty runners.
+      max-parallel: 8
+      matrix:
+        arm: [M, judge, OM, W]
+        persona: [attrition, weenie, draw-go, reanimator, midrange, stompy, warband, burn]
+        include:
+          - { arm: T, persona: attrition }
+          - { arm: T, persona: weenie }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          ref: sweep-data
+          path: sweep-data
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx tsx scripts/personas/lab/exp.ts ${{ matrix.persona }} ${{ matrix.arm }} sweep-data/sweeps/2026-10-16-13003-race/crafts
