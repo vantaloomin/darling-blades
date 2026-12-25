@@ -1,3 +1,4 @@
+import type { SuggestRequest, SuggestResult } from '../meta/deckTutor/suggest';
 import type { DeckStatusMessage } from './deckPanePresentation';
 import type { DeckCodeContents, DeckCodeDeck } from '../meta/DeckCode';
 import type { DeckIssue } from '../meta/DeckStorage';
@@ -526,4 +527,24 @@ export function gridPosition(
     x: originX + (safeIndex % safeColumns) * gapX,
     y: originY + Math.floor(safeIndex / safeColumns) * gapY,
   };
+}
+
+/** A suggested deck's name: a Darling's without her title, or the style's, numbered when a deck already has it. */
+export function suggestedDeckName(base: string, taken: readonly string[], maxLength: number): string {
+  const short = base.split(',')[0].trim();
+  for (let n = 1; ; n++) {
+    const tail = n === 1 ? '' : ` ${n}`;
+    const name = short.slice(0, maxLength - tail.length).trimEnd() + tail;
+    if (!taken.includes(name)) return name;
+  }
+}
+
+/** Why Suggest a deck has nothing to show, and what would change that. */
+export function suggestMissingLine(
+  result: Extract<SuggestResult, { ok: false }>, request: Pick<SuggestRequest, 'format' | 'colors'>,
+): string {
+  if (result.reason === 'noDarling') return 'You need a legendary creature to lead a Darlings deck.';
+  const cards = `${result.by} more ${request.format === 'darlings' ? 'different ' : ''}card${result.by === 1 ? '' : 's'}`;
+  if (request.format === 'darlings') return `You need ${cards} in your Darling's colors.`;
+  return request.colors.length > 0 ? `You need ${cards} in these colors.` : `You need ${cards} in two colors.`;
 }

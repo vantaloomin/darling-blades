@@ -32,6 +32,8 @@ export const RARITY_CHOICES: readonly Rarity[] = ['c', 'r', 'sr', 'ssr', 'ur'];
 /** One choice in a picker: its words, whether it is chosen, and how to choose (or, for a tick, unchoose) it. */
 export interface FacetChoice {
   label: string;
+  /** `one` only: a quieter line under the label. */
+  detail?: string;
   /** A color choice's mana pip, drawn over its word on the chip. */
   pip?: ColorChoice;
   selected: boolean;
