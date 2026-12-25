@@ -17,6 +17,7 @@ import {
 } from '../meta/Limited';
 import { isDualLand, LAND_RESERVE_SIZE, MAX_DUAL_LANDS } from '../meta/warchest';
 import { storedPremiumGrant } from '../meta/SaveManager';
+import { startDuel } from '../ui/startDuel';
 import { Services } from '../meta/services';
 import { bindTapButton, inflateHitArea, isTouchDevice, pressVerb } from '../platform/gestures';
 import { IS_DEV } from '../platform/env';
@@ -989,6 +990,9 @@ export class LimitedDeckBuilderScene extends Phaser.Scene {
     if (this.fixture) return;
     if (validateLimitedDeck(CARD_DB, run.pool, this.deck).some((issue) => issue.kind === 'error'))
       return;
+    startDuel(this, {}, () => this.beginMatches(run));
+  }
+  private beginMatches(run: LimitedRun): void {
     const updated = completeDraftRun(CARD_DB, run);
     updated.deck = [...this.deck];
     updated.landReserve = limitedLandReserve(CARD_DB, updated.deck, updated.pool, this.selectedDuals);

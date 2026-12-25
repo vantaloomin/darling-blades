@@ -163,7 +163,7 @@ export class HistoryPanel {
   }
 
   /** The lines, newest first (the phone Duel lists them in its command column). */
-  get lines(): readonly { text: string; cardId?: string }[] {
+  get lines(): readonly { text: string; cardId?: string; heading?: boolean }[] {
     return this.entries;
   }
 
