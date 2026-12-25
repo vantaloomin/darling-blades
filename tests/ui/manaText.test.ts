@@ -75,4 +75,9 @@ describe('ManaText padding', () => {
       { paddingWidth: 12, pipWidth: 10 },
     ]);
   });
+
+  it('keeps a closing cost\'s padding through the trim that Phaser\'s advanced wrap makes', () => {
+    const { text, runs } = padManaTextSegments(segmentManaText('Use {2}'), 10, 2, measure);
+    expect(text.replace(/^ *|\s*$/g, '')).toContain(runs[0].padding);
+  });
 });

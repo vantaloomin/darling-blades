@@ -30,6 +30,8 @@ export interface ZoneContentsEntry {
   /** A live Whispers card can also offer Preserve. Both choices stay visible. */
   additionalActions?: ZoneContentsAction[];
   deadline?: string;
+  /** Drawn faded: a kind of Pearl this side doesn't hold. */
+  absent?: boolean;
   /**
    * Corner-chip text, replacing the default `x{count}`. Zones that list one
    * tile per physical card (the ordered graveyard) pass a position marker here
@@ -68,6 +70,8 @@ const GRID_CX = 640;
 const WHEEL_PAGE_MS = 180;
 const BADGE_H = 18;
 const ACTION_H = 28;
+/** A card shown only to say it is missing. */
+export const ABSENT_ALPHA = 0.3;
 
 export function showZoneContents(
   scene: Phaser.Scene,
@@ -253,6 +257,7 @@ export function showZoneContents(
       const y = layout.firstY + row * layout.pitch;
       const thumb = makeCardThumb(scene, x, y, entry.card, thumbScale, entry.landStyle, entry.variant);
       thumb.setData('a11yZoneGrid', true);
+      if (entry.absent) thumb.setAlpha(ABSENT_ALPHA);
       thumb.setInteractive({ useHandCursor: true });
       bindTapButton(scene, thumb, (pointer) => {
         if (pointer.rightButtonReleased()) return;

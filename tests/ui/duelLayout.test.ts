@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  bandBesideTray,
   CLUSTER_BUTTON,
   clusterControlX,
   DUEL_LAYOUT,
@@ -8,15 +7,16 @@ import {
   manaStripPitch,
   MY_RESERVE_PILE_VISUAL,
   myCreatureBand,
-  PEARL_TRAY,
-  pearlTraySpots,
   lifeBadgeBounds,
   PORTRAIT_NAME_PLATE_H,
   passButtonBounds,
   pileBounds,
+  PEARL_PILE,
   pickerGrid,
   pileHitBounds,
+  PILE_VISUAL,
   severedPileHitBounds,
+  UNDO_HIT,
 } from '../../src/ui/duelLayout';
 import { isInsideTitleSafe, type Rect } from '../../src/ui/layout';
 import { packRow } from '../../src/ui/rowPacking';
@@ -102,6 +102,21 @@ describe('Duel HUD: isolation from the board and the smart button', () => {
       for (let i = 1; i < hits.length; i++) expect(gapBetween(hits[i - 1], hits[i])).toBeGreaterThanOrEqual(8);
     }
   });
+
+  it('keeps each side\'s Pearls in the frame and clear of the wide severed target beside them', () => {
+    const r = PEARL_PILE.halfHeight;
+    const box = ({ x, y }: { x: number; y: number }, half: number): Rect => ({ x: x - half, y: y - r, width: 2 * half, height: 2 * r });
+    for (const pile of [L.pearls.human, L.pearls.opponent]) {
+      expect(isInsideTitleSafe(box(pile, PEARL_PILE.icon / 2)), JSON.stringify(pile)).toBe(true);
+    }
+    const mine = box(L.pearls.human, PILE_VISUAL.hitHalfWidth), foe = box(L.pearls.opponent, PILE_VISUAL.hitHalfWidth);
+    expect(gapBetween(mine, severedPileHitBounds(L.piles.x, L.piles.severedY, 1))).toBeGreaterThanOrEqual(8);
+    expect(gapBetween(foe, severedPileHitBounds(L.oppPiles.x, L.oppPiles.severedY, -1))).toBeGreaterThanOrEqual(8);
+    const undoTop = L.undo.y + UNDO_HIT.besidePearls.biasY - UNDO_HIT.besidePearls.height / 2;
+    expect(undoTop - (foe.y + foe.height)).toBeGreaterThanOrEqual(8);
+    expect(gapBetween(mine, passButtonBounds())).toBeGreaterThanOrEqual(12);
+    expect(foe.x + foe.width).toBeLessThanOrEqual(Math.min(L.oppZone.x0, L.myZone.x0));
+  });
 });
 
 describe('Duel HUD: controls that grow with text', () => {
@@ -127,29 +142,6 @@ describe('Duel HUD: controls that grow with text', () => {
     }
     // A narrow control stays on the cluster's own column.
     expect(clusterControlX(90)).toBe(L.cluster.x);
-  });
-});
-
-/** 2.1: the row of other permanents gives up its outer end while a side holds a Pearl. */
-describe('Duel board: the Pearl tray', () => {
-  it('stands clear of the other permanents, and they of the mana counters', () => {
-    for (const side of ['opp', 'mine'] as const) {
-      const reach = PEARL_TRAY.d / 2 + 5;
-      const xs = pearlTraySpots(side).map((spot) => spot.x);
-      const tray = { left: Math.min(...xs) - reach, right: Math.max(...xs) + reach };
-      const mana = side === 'opp' ? L.oppManaStrip : L.myManaStrip;
-      for (const slots of [1, 3, 5]) {
-        const { edge, usable } = bandBesideTray(side, slots, mana.step);
-        const manaEdge = side === 'opp' ? mana.x0 - (slots - 1) * mana.step - mana.pipSize / 2 : mana.x0 + slots * mana.step;
-        if (side === 'opp') {
-          expect(edge).toBeGreaterThan(tray.right);
-          expect(edge + usable).toBeLessThan(manaEdge);
-        } else {
-          expect(edge).toBeLessThan(tray.left);
-          expect(edge - usable).toBeGreaterThan(manaEdge);
-        }
-      }
-    }
   });
 });
 

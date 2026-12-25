@@ -51,10 +51,8 @@ export const DUEL_PHONE = {
   stripD: 34,
   stripPitch: 44,
   stripInset: 4,
-  /** The Pearl tray's pitch (2.1), at the strip's far end, and the floor it packs to on a narrow board. */
-  pearlPitch: 40,
-  pearlPitchMin: 36,
-  /** What a Darling's thumbnail takes of the strip's far end. */
+  /** What the Pearls' circle (2.1) and a Darling's thumbnail each take of the strip's far end. */
+  pearlSlot: 44,
   darlingSlot: 40,
   /** What the "Board full" chip takes after the strip's last disc. */
   boardFullSlot: 100,
@@ -200,33 +198,6 @@ export function medallionRows(count: number, perRow: number): [number, number] {
 /** Centres for `count` items of pitch `pitch`, centred on `cx`. */
 function centredRow(count: number, cx: number, pitch: number): number[] {
   return Array.from({ length: count }, (_, i) => cx + (i - (count - 1) / 2) * pitch);
-}
-
-/**
- * The phone's Pearl tray (2.1): five socket centres at the far end of a side's
- * strip, in `PEARL_KINDS` order, and the width it keeps from the strip's other
- * permanents. `inset` is what already stands at that end (a Darling's card).
- */
-export function pearlStrip(half: Rect, side: 'opp' | 'mine', short: boolean, inset = 0): { spots: MedallionSpot[]; d: number; width: number } {
-  const P = DUEL_PHONE;
-  const { stripD: d, stripY: y } = sideBoard(half, side, 0, 0, short);
-  const pitch = Math.max(P.pearlPitchMin, Math.min(P.pearlPitch, ((half.width - 2 * P.gap - inset) * 0.45 - d) / 4));
-  const right = half.x + half.width - P.gap - inset - d / 2;
-  return {
-    spots: Array.from({ length: 5 }, (_, i) => ({ x: right - (4 - i) * pitch, y })),
-    d,
-    width: 4 * pitch + d + P.gap,
-  };
-}
-
-/**
- * Whether "Board full" still fits in a side's strip beside its Pearl tray and
- * `others` more permanents. The narrowest phones leave the words to the hand
- * rows, which say the same of every card it stops.
- */
-export function boardFullFits(half: Rect, others: number, trayWidth: number): boolean {
-  const room = half.width - 2 * DUEL_PHONE.gap - trayWidth - DUEL_PHONE.boardFullSlot;
-  return trayWidth === 0 || room >= Math.max(0, others) * DUEL_PHONE.medallionMin * 0.75;
 }
 
 /**
@@ -589,6 +560,11 @@ export function duelPhoneReadback(L: DuelPhoneLayout): DuelLayoutShape {
         taxX: darlingX(L.oppHalf), taxY: oppDarlingY + DUEL_PHONE.stripD / 2 + 2, taxOriginX: 0.5,
         castX: darlingX(L.oppHalf), castY: 0, payDownX: 0, payDownY: 0,
       },
+    },
+    // At the strip's far end; the scene moves them in beside a Darling's card.
+    pearls: {
+      human: { x: L.myHalf.x + L.myHalf.width - DUEL_PHONE.gap - mine.stripD / 2, y: mine.stripY },
+      opponent: { x: L.oppHalf.x + L.oppHalf.width - DUEL_PHONE.gap - opp.stripD / 2, y: opp.stripY },
     },
     turnPill: { x: mainCx, y: L.line.y + L.line.height / 2 },
     phaseTrack: { x: mainCx, firstRowY: L.line.y + L.line.height / 2, rowStep: 0 },

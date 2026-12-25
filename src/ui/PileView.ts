@@ -4,6 +4,7 @@ import { theme, colorInt } from './theme';
 import { addLoop } from './motion';
 import { duelPanelAlpha } from './duelPanelPresentation';
 import { bakePileIcons, PILE_ICON_KEYS, PILE_ICON_SIZE, type PileIconKind } from './pileIcons';
+import { PearlWheel } from './PearlWheel';
 import { CONSOLAS_FIGURE_HEIGHT, ensureNumeralBadgeInk, ensureNumeralPlateInk } from './NumeralGlyphs';
 
 /**
@@ -14,7 +15,8 @@ import { CONSOLAS_FIGURE_HEIGHT, ensureNumeralBadgeInk, ensureNumeralPlateInk } 
  * Zone rather than the Container.
  */
 
-export type PileKind = PileIconKind;
+/** The Pearls have a wheel of their own in place of a baked icon. */
+export type PileKind = PileIconKind | 'pearls';
 
 export interface PileViewOpts {
   /** Icon display size in design px (default 32). */
@@ -41,6 +43,8 @@ const PILE_COUNT_PLATE = { digitHeight: PILE_DIGIT_HEIGHT, padX: 3, padY: 0, min
 export class PileView extends Phaser.GameObjects.Container {
   readonly kind: PileKind;
   readonly inputZone?: Phaser.GameObjects.Zone;
+  /** The five-colour circle of a 'pearls' pile. */
+  readonly wheel: PearlWheel | null;
   /** The hover tip, while the mouse rests on the pile. */
   private tip: Phaser.GameObjects.Container | null = null;
   private sayTimer: Phaser.Time.TimerEvent | null = null;
@@ -60,8 +64,8 @@ export class PileView extends Phaser.GameObjects.Container {
     const iconSize = opts?.iconSize ?? PILE_ICON_SIZE;
     const iconCY = -(BADGE_GAP + BADGE_H) / 2;
     const badgeCY = iconCY + iconSize / 2 + BADGE_GAP + BADGE_H / 2;
-    const icon = scene.add.image(0, iconCY, PILE_ICON_KEYS[kind]).setDisplaySize(iconSize, iconSize);
-    this.add(icon);
+    this.wheel = kind === 'pearls' ? new PearlWheel(scene, 0, iconCY, iconSize) : null;
+    this.add(this.wheel ?? scene.add.image(0, iconCY, PILE_ICON_KEYS[kind as PileIconKind]).setDisplaySize(iconSize, iconSize));
     this.countDigits = this.buildBadge(badgeCY);
     this.alertBounds = {
       top: iconCY - iconSize / 2,

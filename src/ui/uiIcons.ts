@@ -7,7 +7,7 @@ import type Phaser from 'phaser';
  * largest display size. The coin keeps its own colours; the rest are white
  * silhouettes, tinted to the text they sit beside.
  */
-export const UI_ICON_NAMES = ['gold', 'profile', 'help', 'book', 'gear', 'pin', 'lock', 'dice', 'sort', 'pencil', 'expand', 'shrink', 'shop', 'cards', 'deck', 'trophy', 'sword', 'chevron', 'info', 'back', 'check', 'external', 'play', 'copy', 'download', 'star', 'close', 'eye', 'search', 'filter', 'share', 'plus', 'minus', 'warning', 'history', 'turn', 'grave', 'bolt', 'scroll', 'hourglass', 'shield', 'flag', 'crown', 'swords', 'helm', 'eventScroll', 'purse', 'campfire', 'bossCrown', 'target', 'discord', 'link', 'pearlTide', 'pearlEmber', 'pearlJade', 'pearlMist', 'pearlNight'] as const;
+export const UI_ICON_NAMES = ['gold', 'profile', 'help', 'book', 'gear', 'pin', 'lock', 'dice', 'sort', 'pencil', 'expand', 'shrink', 'shop', 'cards', 'deck', 'trophy', 'sword', 'chevron', 'info', 'back', 'check', 'external', 'play', 'copy', 'download', 'star', 'close', 'eye', 'search', 'filter', 'share', 'plus', 'minus', 'warning', 'history', 'turn', 'grave', 'bolt', 'scroll', 'hourglass', 'shield', 'flag', 'crown', 'swords', 'helm', 'eventScroll', 'purse', 'campfire', 'bossCrown', 'target', 'discord', 'link'] as const;
 export type UiIconName = (typeof UI_ICON_NAMES)[number];
 
 const SIZE = 64;
@@ -959,32 +959,7 @@ const drawDiscord: Draw = (ctx, c) => {
   ctx.restore();
 };
 
-/**
- * The five kinds of Pearl (2.1), marking the empty sockets of a Pearl tray:
- * a wave, a flame, a leaf, a cloud and a crescent. Deliberately not the mana
- * symbols, which mean a cost.
- */
-const PEARL_KIND_PATH = {
-  pearlTide: 'M4 40 C12 14 40 6 58 24 C46 20 38 26 40 36 C42 44 52 45 60 40 L60 54 L4 54 Z',
-  pearlEmber: 'M32 4 C36 17 52 24 50 42 C48 54 40 60 32 60 C24 60 16 54 14 42 C13 33 19 28 21 18 C26 22 28 24 28 28 C33 22 34 13 32 4 Z',
-  pearlJade: 'M54 8 C58 38 46 54 24 52 L12 60 L8 54 L18 44 C10 24 26 8 54 8 Z M46 18 L24 42 L28 45 Z',
-  pearlMist: 'M16 50 A12 12 0 0 1 15 26 A17 17 0 0 1 47 21 A15 15 0 0 1 49 50 Z',
-  pearlNight: 'M40 5 A27 27 0 1 0 59 41 A22 22 0 1 1 40 5 Z',
-} as const;
-
-function pearlKindDraw(name: keyof typeof PEARL_KIND_PATH): Draw {
-  return (ctx) => {
-    ctx.fillStyle = WHITE;
-    ctx.fill(new Path2D(PEARL_KIND_PATH[name]), 'evenodd');
-  };
-}
-
 const DRAW: Record<UiIconName, Draw> = {
-  pearlTide: pearlKindDraw('pearlTide'),
-  pearlEmber: pearlKindDraw('pearlEmber'),
-  pearlJade: pearlKindDraw('pearlJade'),
-  pearlMist: pearlKindDraw('pearlMist'),
-  pearlNight: pearlKindDraw('pearlNight'),
   gold: drawGold,
   profile: drawProfile,
   help: drawHelp,

@@ -305,6 +305,19 @@ export function dutyBlockedCopy(reason: string | null): string | null {
     : 'Duty: you cannot use it right now.';
 }
 
+const DUTY_BLOCKED_LABEL: Readonly<Record<string, string>> = {
+  [DUTY_STACK_REASON]: 'Wait',
+  'Activated source is tapped': 'Tapped',
+  'Activated source cannot tap the turn it arrives unless it has Warcry': 'Next turn',
+  'cannot pay cost': 'Needs mana',
+  'no legal targets for activated ability': 'No target',
+};
+
+/** The same reasons in a word or two, for the button that can't be pressed. */
+export function dutyBlockedLabel(reason: string | null): string {
+  return reason !== null && Object.hasOwn(DUTY_BLOCKED_LABEL, reason) ? DUTY_BLOCKED_LABEL[reason] : 'Not now';
+}
+
 export type DutyAction = Extract<Action, { type: 'activate' }>;
 
 /** Lands and ordinary attached Auras have no board tile, so they need a picker. */
