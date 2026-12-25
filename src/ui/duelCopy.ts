@@ -238,13 +238,18 @@ export function duelCalledOffNotice(): ToastNotice {
 /** The mode a saved duel belongs to, as the player knows it. */
 export type SavedDuelMode = 'practice' | 'deckCode' | 'gauntlet' | 'limited' | 'story';
 
-const SAVED_DUEL_MODE: Readonly<Record<SavedDuelMode, { name: string; cost: string }>> = {
-  practice: { name: 'Practice', cost: 'It will not count as a loss.' },
-  deckCode: { name: 'Duel any Deck', cost: 'It will not count as a loss.' },
-  gauntlet: { name: 'the Gauntlet', cost: 'It will count as a loss and end your Gauntlet run.' },
-  limited: { name: 'Draft', cost: 'It will count as a loss in your draft.' },
-  story: { name: 'Story', cost: 'It will count as a loss and end your Story run.' },
+const SAVED_DUEL_MODE: Readonly<Record<SavedDuelMode, { name: string; resume: string; cost: string }>> = {
+  practice: { name: 'Practice', resume: 'Resume Practice', cost: 'It will not count as a loss.' },
+  deckCode: { name: 'Duel any Deck', resume: 'Resume duel', cost: 'It will not count as a loss.' },
+  gauntlet: { name: 'the Gauntlet', resume: 'Resume Gauntlet', cost: 'It will count as a loss and end your Gauntlet run.' },
+  limited: { name: 'Draft', resume: 'Resume Draft', cost: 'It will count as a loss in your draft.' },
+  story: { name: 'Story', resume: 'Resume Story', cost: 'It will count as a loss and end your Story run.' },
 };
+
+/** The gold button back into a saved duel, named for its mode. */
+export function resumeLabel(mode: SavedDuelMode): string {
+  return SAVED_DUEL_MODE[mode].resume;
+}
 
 /** Where a saved duel stands: "vs Carmilla, turn 6". No number before the first turn. */
 export function savedDuelLine(opponentName: string, turn: number): string {

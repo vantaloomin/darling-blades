@@ -39,7 +39,7 @@ export interface CompactMainMenuOptions {
   fullScreen: boolean;
   /** How many destination rows sit above Play (Shop, Collection, Decks, Achievements). */
   navCount: number;
-  /** A saved duel waits: the foot is shared by Play and the gold Resume duel. */
+  /** A saved duel waits: the foot is shared by Play and the gold resume button. */
   savedDuel?: boolean;
 }
 
@@ -60,7 +60,7 @@ export interface CompactMainMenuLayout {
   daily: Rect;
   nav: Rect[];
   play: Rect;
-  /** The gold Resume duel, right of Play; null when no duel is saved. */
+  /** The gold resume button, right of Play; null when no duel is saved. */
   resume: Rect | null;
 }
 

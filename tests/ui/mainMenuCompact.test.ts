@@ -46,7 +46,7 @@ describe('the compact main menu (mock M-MainMenu)', () => {
       it(`every control holds the touch contract on ${name}${fullScreen ? ' with the full-screen icon' : ''}`, () => {
         const l = compactMainMenuLayout(m.content, { fullScreen, navCount: 4 });
         expect(problems(controls(l), m.content)).toEqual([]);
-        // A saved duel puts Resume duel beside Play, and both keep the contract.
+        // A saved duel puts the resume button beside Play, and both keep the contract.
         expect(problems(controls(compactMainMenuLayout(m.content, { fullScreen, navCount: 4, savedDuel: true })), m.content)).toEqual([]);
         // Daily Blades sits between the left column and the command column.
         expect(l.daily.x).toBeGreaterThanOrEqual(l.profile.x + l.profile.width + 8);

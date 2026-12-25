@@ -424,7 +424,7 @@ const RESULT_BUTTONS_DEAF_MS = 400;
 const SHARED_DECK_RIVAL = 'the shared deck';
 const CHOOSE_TARGET_FIRST = 'Choose a target first.';
 const LEAVING_COUNTS_AS_LOSS = 'Closing the game counts as a loss.';
-const LEAVE_DUEL_LABEL = 'Save and leave';
+const LEAVE_DUEL_LABEL = 'Save and quit';
 const DUEL_NOT_SAVED = 'Your browser refused to save this duel, so it stays open.';
 const CARRY_HINT = 'Click the board to play this card. Click your hand to put it back.';
 /** The tutorial steps that teach the main button, where Space and Enter may press it. */
@@ -1010,7 +1010,7 @@ export class DuelScene extends Phaser.Scene {
     return this.duelSaved;
   }
 
-  /** Save and leave, from the Duel menu. */
+  /** Save and quit, from the Duel menu. */
   private leaveDuel(): void {
     if (!this.saveDuel()) {
       if (this.phoneMenu) this.closePhoneMenu();
