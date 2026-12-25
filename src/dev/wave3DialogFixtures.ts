@@ -187,7 +187,7 @@ export const WAVE_3C_SCENES: readonly ProbeScene[] = [
   // it without starting the live tutorial and never runs the onboarding grant,
   // so nothing here writes the save.
   { label: 'Duel tutorial / pause menu', key: 'Duel', data: { a11yFixture: 'full-board', a11yOverlay: 'tutorial-pause' },
-    requiredText: ['Tutorial', 'Leave Tutorial'] },
+    requiredText: ['Tutorial', 'Leave tutorial'] },
   { label: 'Duel tutorial / complete, first time', key: 'Duel', data: { a11yFixture: 'full-board', a11yOverlay: 'tutorial-complete' },
     requiredText: ['Tutorial Complete!', `+${ECONOMY.startingGold} gold`, 'To the Shop', 'Main Menu'] },
   { label: 'Duel tutorial / ended, replay', key: 'Duel', data: { a11yFixture: 'full-board', a11yOverlay: 'tutorial-ended' },

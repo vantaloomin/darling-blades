@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { bindTapButton, inflateHitArea } from '../platform/gestures';
 import { colorInt, theme } from './theme';
-import { duelPanelAlpha, duelPanelType, historyPanelPages } from './duelPanelPresentation';
+import { duelPanelAlpha, duelPanelType, historyPanelPages, historyReadingOrder } from './duelPanelPresentation';
 import { pager, sceneHasOpenModal } from './themeWidgets';
 
 // Design-space constants, NOT scene.scale (= game size = 1280k×720k under
@@ -13,9 +13,21 @@ const DESIGN_H = 720;
 const PANEL_W = 300;
 const TAB_W = 30;
 const TAB_H = 120;
-const MAX_LINES = 14;
+const MAX_LINES = 200;
+/** Extra air over a turn's heading, except at the top of a page. */
+const HEADING_GAP = 8;
+/** A trackpad sends a burst of wheel events: one page per burst. */
+const WHEEL_PAGE_MS = 180;
 /** Top of the log rows, below the title + hairline rule. */
 const LOG_TOP = 106;
+/** One logged line. A cardId makes its row tappable, and a heading opens a turn. */
+interface HistoryEntry {
+  text: string;
+  cardId?: string;
+  heading?: boolean;
+  /** The drawn row's height, measured the first time the panel needs it. */
+  height?: number;
+}
 /** Depth: above the board (arrows 50 / cards 10–55) but below modal overlays (>=100). */
 const DEPTH = theme.depth.history;
 
@@ -35,8 +47,8 @@ const CLOSED_X = DESIGN_W;
  * tab is parented at a NEGATIVE local x so it always juts out to the left of the
  * panel body and stays on-screen while the body is docked off the right edge.
  *
- * Newest entry is at the top; the last ~14 lines are kept. Entries are wrapped
- * to the panel width. Style follows the duel HUD (Inter body, Cinzel title/tab,
+ * The newest turn is at the top, each turn's lines (newest first) under its
+ * heading; the last 200 lines are kept. Entries are wrapped to the panel width. Style follows the duel HUD (Inter body, Cinzel title/tab,
  * the #cbc2e0 / #8b80b0 / #ffd88a palette, resolution 2).
  *
  * Known traps honored (playbook §11):
@@ -52,9 +64,11 @@ export class HistoryPanel {
   private readonly container: Phaser.GameObjects.Container;
   /** The interactive tab (exposed via `tab` so a scene's ModalGuard can deaden it). */
   private readonly tabLabel: Phaser.GameObjects.Text;
-  /** One record per logged line; a cardId makes that row tappable to inspect it. */
-  private readonly entries: { text: string; cardId?: string }[] = [];
-  /** Live per-row Text objects, rebuilt each render (per-row input needs them). */
+  /** Newest first, as logged. */
+  private readonly entries: HistoryEntry[] = [];
+  /** The entries as the panel lists them (historyReadingOrder), laid out into `pages`. */
+  private listed: HistoryEntry[] = [];
+  /** The open page's Text rows only: a long duel's log is mostly off-page. */
   private readonly rows: Phaser.GameObjects.Text[] = [];
   /** Invoked with a row's cardId on tap — the scene shows the card. */
   private readonly onCardTap?: (cardId: string) => void;
@@ -65,6 +79,7 @@ export class HistoryPanel {
   private readonly title: Phaser.GameObjects.Text;
   private pageControl: ReturnType<typeof pager> | null = null;
   private pages: ReturnType<typeof historyPanelPages> = [[]];
+  private wheeledAt = 0;
 
   constructor(scene: Phaser.Scene, onCardTap?: (cardId: string) => void) {
     this.scene = scene;
@@ -78,11 +93,11 @@ export class HistoryPanel {
     bg.lineStyle(1, theme.graphics.panelStroke, 1);
     bg.strokeRoundedRect(0, 40, PANEL_W, DESIGN_H - 80, 10);
 
-    // Click blocker: the 1a layout parks the smart button / End Turn /
+    // Click blocker: the 1a layout parks the smart button / End turn /
     // Concede cluster under the OPEN panel's footprint, and Phaser hit-tests
     // only interactive objects — a bare Graphics plate would let taps fall
     // through to the invisible controls beneath (a stray tap on the plate
-    // could submit "Skip Combat"). An invisible interactive rect over the
+    // could submit "Skip combat"). An invisible interactive rect over the
     // body swallows them; it rides the container, so when the panel is
     // closed (x ≥ 1280) the rect sits fully off-canvas and intercepts
     // nothing. Modal overlays (depth ≥100 with their own full-screen dims)
@@ -152,11 +167,11 @@ export class HistoryPanel {
     return this.entries;
   }
 
-  /** Add a move (newest); keeps the last ~14 lines. A cardId makes the row
-   *  tappable (routes to onCardTap so the scene can show the card). */
-  push(entry: string, cardId?: string): void {
-    this.entries.unshift({ text: entry, cardId });
-    this.page = 0;
+  /** Add a move (newest); keeps the last 200 lines. A cardId makes the row
+   *  tappable (routes to onCardTap so the scene can show the card), and
+   *  `heading` marks the line that opens a turn. */
+  push(entry: string, cardId?: string, heading = false): void {
+    this.entries.unshift({ text: entry, cardId, heading });
     if (this.entries.length > MAX_LINES) this.entries.length = MAX_LINES;
     this.render();
   }
@@ -169,50 +184,57 @@ export class HistoryPanel {
   }
 
   /**
-   * Rebuild the log as one Text per entry (needed so a card row can be its own
-   * hit target). Rows with a cardId read slightly brighter, recolor on hover,
-   * and tap through onCardTap; plain rows are inert. Rebuilt each push — a few
-   * rows per turn, not a hot path. Row hit areas are the glyph bounds (a dense
-   * secondary log, so the 90px control floor doesn't apply — that's for primary
-   * buttons; inflating here would overlap adjacent rows).
+   * One Text per entry (needed so a card row can be its own hit target). Rows
+   * with a cardId read slightly brighter, recolor on hover, and tap through
+   * onCardTap; plain rows are inert. Row hit areas are the glyph bounds (a
+   * dense secondary log, so the 90px control floor doesn't apply — that's for
+   * primary buttons; inflating here would overlap adjacent rows).
    */
+  private buildRow(e: HistoryEntry): Phaser.GameObjects.Text {
+    const tappable = !!e.cardId && !!this.onCardTap;
+    const row = this.scene.add
+      .text(20, 0, e.text, {
+        fontFamily: e.heading ? theme.fonts.display : theme.fonts.ui,
+        fontStyle: e.heading ? theme.weight.w700 : 'normal',
+        fontSize: `${duelPanelType().history + (e.heading ? 2 : 0)}px`,
+        color: e.heading ? theme.colors.gold : tappable ? theme.colors.heading : theme.colors.body,
+        lineSpacing: 2,
+        wordWrap: { width: PANEL_W - 40, useAdvancedWrap: true },
+        resolution: 2,
+      })
+      .setOrigin(0, 0).setData('a11yFullText', e.text).setData('a11yTextWidth', PANEL_W - 40)
+      .setData('a11yArea', { x: OPEN_X, y: 40, width: PANEL_W, height: DESIGN_H - 80 });
+    if (tappable) {
+      row.setInteractive({ useHandCursor: true });
+      row.on('pointerover', (p: Phaser.Input.Pointer) => {
+        if (!p.wasTouch) row.setColor(theme.colors.goldHover);
+      });
+      row.on('pointerout', (p: Phaser.Input.Pointer) => {
+        if (!p.wasTouch) row.setColor(theme.colors.heading);
+      });
+      bindTapButton(this.scene, row, () => this.onCardTap!(e.cardId!));
+    }
+    return row;
+  }
+
+  /** Lay the log out into pages and draw the current one. A closed panel draws nothing until it opens. */
   private render(): void {
     if (!this.container.active) return;
-    for (const r of this.rows) r.destroy();
-    this.rows.length = 0;
     this.pageControl?.container.destroy();
     this.pageControl = null;
-    let y = LOG_TOP;
-    for (const e of this.entries) {
-      const tappable = !!e.cardId && !!this.onCardTap;
-      const row = this.scene.add
-        .text(20, y, e.text, {
-          fontFamily: theme.fonts.ui,
-          fontSize: `${duelPanelType().history}px`,
-          color: tappable ? theme.colors.heading : theme.colors.body,
-          lineSpacing: 2,
-          wordWrap: { width: PANEL_W - 40, useAdvancedWrap: true },
-          resolution: 2,
-        })
-        .setOrigin(0, 0).setData('a11yFullText', e.text).setData('a11yTextWidth', PANEL_W - 40);
-      if (tappable) {
-        row.setInteractive({ useHandCursor: true });
-        row.on('pointerover', (p: Phaser.Input.Pointer) => {
-          if (!p.wasTouch) row.setColor(theme.colors.goldHover);
-        });
-        row.on('pointerout', (p: Phaser.Input.Pointer) => {
-          if (!p.wasTouch) row.setColor(theme.colors.heading);
-        });
-        bindTapButton(this.scene, row, () => this.onCardTap!(e.cardId!));
+    this.listed = this.open ? historyReadingOrder(this.entries) : [];
+    const heights = this.listed.map((entry) => {
+      if (entry.height === undefined) {
+        const row = this.buildRow(entry);
+        entry.height = row.height + (entry.heading ? HEADING_GAP : 0);
+        row.destroy();
       }
-      this.container.add(row);
-      this.rows.push(row);
-      y += row.height + 6;
-    }
-    const top = this.logTop;
-    this.pages = historyPanelPages(this.rows.map(row => row.height), top);
+      return entry.height;
+    });
+    const heading = (index: number): boolean => this.listed[index].heading === true;
+    this.pages = historyPanelPages(heights, this.logTop, undefined, heading);
     if (this.pages.length > 1) {
-      this.pages = historyPanelPages(this.rows.map(row => row.height), top, 620);
+      this.pages = historyPanelPages(heights, this.logTop, 620, heading);
       this.pageControl = pager(this.scene, PANEL_W / 2 - 44, 652, this.page, this.pages.length,
         next => { this.page = next; this.placePage(); });
       this.container.add(this.pageControl.container);
@@ -224,15 +246,18 @@ export class HistoryPanel {
 
   private placePage(): void {
     this.page = Math.max(0, Math.min(this.pages.length - 1, this.page));
-    for (const row of this.rows) { row.setVisible(false); if (row.input) row.disableInteractive(); }
-    for (const entry of this.pages[this.page]) {
-      const row = this.rows[entry.index];
-      row.setY(entry.y).setVisible(this.open);
-      if (row.input && this.open) row.setInteractive({ useHandCursor: true });
-      row.setData('a11yArea', { x: OPEN_X, y: 40, width: PANEL_W, height: DESIGN_H - 80 });
-    }
+    for (const row of this.rows) row.destroy();
+    this.rows.length = 0;
+    const rows = this.pages[this.page];
+    // A heading at the top of the page needs no space over it.
+    const lift = this.listed[rows[0]?.index]?.heading ? HEADING_GAP : 0;
+    rows.forEach(({ index, y }) => {
+      const entry = this.listed[index];
+      const row = this.buildRow(entry).setY(y - lift + (entry.heading ? HEADING_GAP : 0));
+      this.container.add(row);
+      this.rows.push(row);
+    });
     this.title.setVisible(this.open);
-    this.pageControl?.container.setVisible(this.open);
     this.pageControl?.refresh(this.page, this.pages.length);
     this.container.setData('a11ySurface', { x: this.open ? OPEN_X : CLOSED_X, y: 40, width: PANEL_W, height: DESIGN_H - 80 });
   }
@@ -241,21 +266,31 @@ export class HistoryPanel {
     // Custom duel choices use ModalGuard rather than modalShell. Its disabled
     // tab is the shared signal that this panel must not react behind them.
     if (!this.open || !this.tabLabel.input?.enabled || sceneHasOpenModal(this.scene)
-      || pointer.worldX < OPEN_X || this.pages.length <= 1) return;
+      || pointer.worldX < OPEN_X || this.pages.length <= 1 || this.scene.time.now - this.wheeledAt < WHEEL_PAGE_MS) return;
+    this.wheeledAt = this.scene.time.now;
     this.page += Math.sign(dy); this.placePage();
   }
 
   /** Open directly at a requested page; normal input and fixtures share the same path. */
   showPage(page = 0): void {
-    this.page = page;
     if (!this.open) this.toggle();
+    this.page = page;
     this.placePage();
+  }
+
+  get isOpen(): boolean {
+    return this.open;
+  }
+
+  close(): void {
+    if (this.open) this.toggle();
   }
 
   private toggle(): void {
     if (!this.container.active) return;
     this.open = !this.open;
-    this.placePage();
+    if (this.open) this.page = 0; // the newest lines, wherever you had paged to before
+    this.render();
     this.slideTween?.stop();
     this.slideTween = this.scene.tweens.add({
       targets: this.container,

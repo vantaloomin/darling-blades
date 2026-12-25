@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { AnimationLevel } from '../platform/animPolicy';
+import { pressVerb } from '../platform/gestures';
 import { addPortraitArt } from './portraitArt';
 import { colorInt, theme } from './theme';
 import {
@@ -135,7 +136,7 @@ export class VersusBumper {
     this.root.add(this.centerLockup);
 
     const hint = scene.add
-      .text(WIDTH / 2, theme.design.safeBottom - 8, 'Tap to continue', {
+      .text(WIDTH / 2, theme.design.safeBottom - 8, `${pressVerb()} to continue`, {
         fontFamily: theme.fonts.ui,
         fontSize: `${theme.type.caption}px`,
         fontStyle: theme.weight.w600,

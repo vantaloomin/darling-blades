@@ -8,7 +8,9 @@
  */
 
 import { STORY_CHARACTERS, storyCharacterById } from '../../data/story/characters';
+import { storyAvatarById } from '../../data/story/opponents';
 import type { StoryBoonId, StoryCharacter } from '../../data/story/types';
+import type { Avatar } from '../../data/opponents';
 import { isDuelNode, type StoryNode } from './storyMap';
 import {
   abandonRun,
@@ -73,6 +75,46 @@ export function finishClearedRun(story: StoryState): StoryResult<{ unlocked: str
   }
   const ended = abandonRun(story);
   return ended.ok ? { ok: true, unlocked: ended.unlocked } : ended;
+}
+
+/**
+ * The heroines `run` opened (R4, R10): open now, and not by the records as
+ * they stood before it counted (and, with `won`, cleared the act). Read back
+ * from the records, because the chain runs when a duel is recorded
+ * (`recordFight`), before any summary shows.
+ */
+function openedByRun(story: StoryState, run: StoryRun, won: boolean): StoryCharacter[] {
+  const wins = (story.wins[run.characterId] ?? 0) - (won ? 1 : 0);
+  const runs = (story.countedRuns[run.characterId] ?? 0) - (run.counted ? 1 : 0);
+  return STORY_CHARACTERS.filter(({ id, unlock }) =>
+    unlock?.predecessorId === run.characterId && story.unlockedCharacterIds.includes(id) && wins < unlock.wins && runs < unlock.runs);
+}
+
+/** What the active run opened by clearing its act, for its summary: heroines, and Endless on the first clear of all (P9). */
+export function clearedRunUnlocks(story: StoryState): { characters: StoryCharacter[]; endless: boolean } {
+  const run = story.activeRun;
+  if (!run || !isAct1Cleared(run)) return { characters: [], endless: false };
+  return {
+    characters: openedByRun(story, run, true),
+    endless: Object.values(story.wins).reduce((sum, n) => sum + n, 0) === 1,
+  };
+}
+
+/** A run that is over, for its summary. It is no longer in the save, so the summary shows once. */
+export interface StoryRunEnd {
+  run: StoryRun;
+  how: 'lost' | 'abandoned';
+}
+
+/** The other duelist at the run's current stop: at its end, the boss it beat or the rival who ended it. */
+export function lastRival(run: StoryRun): Avatar | null {
+  const id = currentStoryNode(run)?.avatarId;
+  return id ? storyAvatarById(id) : null;
+}
+
+/** The heroines a run that ended without a clear opened, by counting (R9). */
+export function endedRunUnlocks(story: StoryState, run: StoryRun): StoryCharacter[] {
+  return openedByRun(story, run, false);
 }
 
 /** Where a character stands on the unlock chain (R4, R9, R10). */

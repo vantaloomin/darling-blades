@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CARD_DB } from '../../src/data/catalog';
 import { currentAccessibility, setAccessibility, TEXT_SCALES } from '../../src/ui/accessibility';
 import { isRectContained, measureThemedButton, type Rect } from '../../src/ui/layout';
-import { fitMenuListName, menuTextFindings, menuTextOverlap, type MenuTextLayer, type MenuTextSurface } from '../../src/ui/menuText';
+import { fitMenuListName, menuTextFindings, menuTextOverlap, scrollKeyTarget, type MenuTextLayer, type MenuTextSurface } from '../../src/ui/menuText';
 import { theme } from '../../src/ui/theme';
 
 const background: MenuTextLayer = {
@@ -173,5 +173,22 @@ describe('buttons containing measured multiline labels', () => {
         previousHeight = button.visual.height;
       }
     }
+  });
+});
+
+describe('scrolling a list by keyboard', () => {
+  const [offset, max, view] = [500, 2000, 400];
+  const target = (key: string): number | null => scrollKeyTarget(key, offset, max, view);
+
+  it('moves a few lines by arrow, nearly a view by page, and to either end', () => {
+    expect(target('ArrowDown')! - offset).toBe(offset - target('ArrowUp')!);
+    const page = target('PageDown')! - offset;
+    expect(page).toBeGreaterThan(target('ArrowDown')! - offset);
+    expect(page).toBeLessThan(view); // a line or two carries over, so the reader keeps their place
+    expect([target('Home'), target('End')]).toEqual([0, max]);
+  });
+
+  it('leaves every other key alone', () => {
+    for (const key of ['Enter', ' ', 'Escape', 'ArrowLeft', 'a']) expect(target(key)).toBeNull();
   });
 });

@@ -3,7 +3,7 @@ import { currentAccessibility } from './accessibility';
 import { duelModalLayout, type DuelModalLayout } from './duelModalPresentation';
 import { modalShellLayout, type Rect } from './layout';
 import { theme } from './theme';
-import type { ModalShell } from './themeWidgets';
+import { placeCloseButton, type ModalShell } from './themeWidgets';
 
 export interface DuelModalRow {
   /** The existing authored centre/anchor y of this horizontal band. */
@@ -89,6 +89,6 @@ export function fitDuelModal(scene: Phaser.Scene, shell: ModalShell, options: Fi
   const contentBounds = { ...layout.inner, y: Math.min(contentTop, contentBottom), height: Math.max(0, contentBottom - contentTop) };
   shell.tracks = { titleTrack, contentBounds, footerTrack, closeTrack: layout.closeTrack, centredTitleTrack: { ...titleTrack } };
   shell.contentBounds = contentBounds;
-  shell.closeButton?.container.setPosition(layout.closeTrack.x + layout.closeTrack.width / 2, layout.closeTrack.y + layout.closeTrack.height / 2);
+  if (shell.closeButton) placeCloseButton(shell.closeButton, layout.closeTrack);
   return result;
 }

@@ -68,6 +68,8 @@ export class CommanderPortrait extends Phaser.GameObjects.Container {
   private maskGfx: Phaser.GameObjects.Graphics | null = null;
   private geoMask: Phaser.Display.Masks.GeometryMask | null = null;
   private readonly frameW: number;
+  /** The phone Duel's frame: its life plate is drawn over the portrait's foot. */
+  private readonly phone: boolean;
   private readonly pickBadge: Phaser.GameObjects.Container;
   private readonly pickPlate: Phaser.GameObjects.Arc;
   /** The pick order as vector numerals ("1", repeated picks "1, 2"). */
@@ -83,6 +85,7 @@ export class CommanderPortrait extends Phaser.GameObjects.Container {
     const edge = opts.edge ?? 'bottom';
     const phone = opts.phoneRim !== undefined;
     this.frameW = w;
+    this.phone = phone;
     this.labelText = scene.add.text(w / 2, h - LABEL_H / 2, opts.label, {
       fontFamily: theme.fonts.display, fontSize: `${theme.type.caption}px`,
       fontStyle: theme.weight.w700, color: theme.colors.gold, resolution: 2, align: 'center',
@@ -266,7 +269,7 @@ export class CommanderPortrait extends Phaser.GameObjects.Container {
 
   /** Enable the full frame as a face target and ring it in the caller's semantic colour. */
   setFaceTargetable(targetable: boolean, color: string): this {
-    const state = faceTargetSurfaceState(targetable);
+    const state = faceTargetSurfaceState(targetable, this.phone);
     this.setDepth(state.depth);
     this.targetRing.clear().setVisible(targetable);
     if (state.targetEnabled) {
@@ -312,20 +315,22 @@ export class CommanderPortrait extends Phaser.GameObjects.Container {
 
   /**
    * Damage flinch: short horizontal shake of the ART only (the container
-   * never moves — DuelScene owns x/y) plus a quick red flash. Idempotent
-   * under rapid re-trigger: any in-flight reaction is killed and its resting
-   * state restored before the new one starts.
+   * never moves — DuelScene owns x/y) plus a quick red flash. Without `shake`
+   * (any animations setting below full) the art holds still and only the red
+   * shows. Idempotent under rapid re-trigger: any in-flight reaction is killed
+   * and its resting state restored before the new one starts.
    */
-  reactDamage(): void {
+  reactDamage(shake: boolean): void {
     if (!this.active || !this.scene) return;
     this.killReactions();
     const tweens = this.scene.tweens;
     if (this.art?.active) {
       const art = this.art;
       art.setTint(0xff9a86);
+      const reach = shake ? 4 : 0;
       tweens.add({
         targets: art,
-        x: { from: this.artBaseX - 4, to: this.artBaseX + 4 },
+        x: { from: this.artBaseX - reach, to: this.artBaseX + reach },
         duration: 34,
         yoyo: true,
         repeat: 3,

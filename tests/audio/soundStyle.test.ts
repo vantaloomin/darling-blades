@@ -179,9 +179,8 @@ describe('music under the sound style', () => {
   async function director(style: { current: SoundStyle }, loaded: boolean) {
     const { MusicDirector } = await import('../../src/audio/music');
     const fakeCtx = new FakeAudioContext();
-    const master = node();
     const audio = {
-      bus: { ctx: fakeCtx, master },
+      musicBus: { ctx: fakeCtx, out: node() },
       soundStyle: () => style.current,
       sample: (stem: string) => (loaded ? { stem } : null),
     };

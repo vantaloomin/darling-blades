@@ -55,6 +55,12 @@ export function themedButtonColors(variant: ThemedButtonVariant): ThemedButtonCo
   }
 }
 
+/** A button that cannot be pressed yet: the quiet plate with muted words at full strength (4.9:1). */
+export function disabledButtonColors(): ThemedButtonColors {
+  const c = theme.colors;
+  return { bg: c.btnGhostBg, fg: c.muted, stroke: c.panelStroke, hoverStroke: c.panelStroke };
+}
+
 /**
  * A shared control's border width, idle or hovered/pressed. In standard
  * contrast primary and both danger styles also thicken on hover (A9); the other variants

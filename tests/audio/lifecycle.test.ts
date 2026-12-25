@@ -83,8 +83,7 @@ afterEach(() => {
 });
 
 const makeManager = (): AudioManager => {
-  let vol = 0.8;
-  return new AudioManager({ get: () => vol, set: (v) => (vol = v) });
+  return new AudioManager({ get: () => 0.8, set: () => {} });
 };
 
 const unlockViaGesture = (mgr: AudioManager): FakeAudioContext => {

@@ -97,7 +97,7 @@ import {
   type ThemedButton,
 } from '../ui/themeWidgets';
 import { IS_DEV } from '../platform/env';
-import { bindTapButton } from '../platform/gestures';
+import { bindTapButton, pressVerb } from '../platform/gestures';
 
 export type { ProfileStatTab } from '../ui/profilePresentation';
 
@@ -162,6 +162,8 @@ export class ProfileScene extends Phaser.Scene {
     notice?: string; replays?: readonly ReplayLog[]; a11yFixture?: ProfileA11yFixture;
     /** Open the import dialog on arrival (the main menu's home-screen save message, M9). */
     openImport?: boolean;
+    /** Open the export dialog on arrival (the main menu's home-screen help on an iPhone). */
+    openExport?: boolean;
   } = {}): void {
     // The notice is one-shot: Phaser keeps a start's data for the next start
     // that passes none (Systems.start only replaces it when given some), so a
@@ -215,7 +217,7 @@ export class ProfileScene extends Phaser.Scene {
     if (stage.compact) this.buildCompact(stage.content, p, replays, data.notice);
     else this.buildDesktop(p, replays, data.notice);
 
-    if (this.fixture?.modal === 'export' || this.fixture?.modal === 'picker') this.openExportModal();
+    if (this.fixture?.modal === 'export' || this.fixture?.modal === 'picker' || (!this.fixture && data.openExport === true)) this.openExportModal();
     if (this.fixture?.modal === 'picker') this.openSaveCardPicker(() => this.tryEncode(false) ?? '');
     if (this.fixture?.modal === 'import' || this.fixture?.modal === 'confirm' || (!this.fixture && data.openImport === true)) this.openImportModal();
     if (this.fixture?.modal === 'confirm') this.openImportConfirmation(this.saveData);
@@ -264,7 +266,7 @@ export class ProfileScene extends Phaser.Scene {
     this.buildCompactReplays(layout, replays);
 
     const importButton = compactButton(this, layout.importSave, 'Import save', { onTap: () => this.openImportModal() });
-    const exportButton = compactButton(this, layout.exportSave, 'Export save', { variant: 'primary', onTap: () => this.openExportModal() });
+    const exportButton = compactButton(this, layout.exportSave, 'Export save', { onTap: () => this.openExportModal() });
     this.profileInteractiveTargets.push(importButton.inputZone, exportButton.inputZone);
   }
 
@@ -516,7 +518,7 @@ export class ProfileScene extends Phaser.Scene {
     if (replayable) {
       const rect = { x: at.x + at.width - P.replayPad - touch, y: y + (h - touch) / 2, width: touch, height: touch };
       const play = compactButton(this, rect, '', {
-        icon: 'play', variant: 'primary', fontSize: 14,
+        icon: 'play', fontSize: 14,
         onTap: (pointer) => {
           if (!pointer.rightButtonReleased()) this.scene.start('Duel', { replay: log });
         },
@@ -864,7 +866,7 @@ export class ProfileScene extends Phaser.Scene {
     let previewKey: string | null = null;
     const frame = this.compactSaveFrame({
       title: 'Choose your save card art',
-      subtitle: 'Cards you own. Tap one to preview it.',
+      subtitle: `Cards you own. ${pressVerb()} one to preview it.`,
       depth: theme.depth.results,
       guardTargets: this.exportInteractiveTargets,
       domHandles: this.exportInput ? [this.exportInput] : [],
@@ -889,7 +891,7 @@ export class ProfileScene extends Phaser.Scene {
     const searchH = COMPACT.touch;
     const plate = { x: side.x, y: side.y + searchH + COMPACT.gap, width: side.width, height: Math.max(0, side.height - searchH - COMPACT.gap) };
     col.add(panel(this, plate.x, plate.y, plate.width, plate.height, { alpha: 1 }));
-    const note = this.add.text(plate.x + plate.width / 2, plate.y + plate.height / 2, 'Tap a card to see its save card.', {
+    const note = this.add.text(plate.x + plate.width / 2, plate.y + plate.height / 2, `${pressVerb()} a card to see its save card.`, {
       fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.muted, align: 'center', wordWrap: { width: plate.width - P.sidePad * 2 },
     }).setOrigin(0.5);
     col.add(note);
@@ -1564,7 +1566,7 @@ export class ProfileScene extends Phaser.Scene {
     const completion = collectionCompletion(ALL_CARDS, this.saveData);
     const bestRung = this.saveData.gauntlet.bestRung;
     return {
-      identity: `${formatRate(completion.percent)} collection` + (bestRung > 0 ? ` · Tower rung ${bestRung}` : ''),
+      identity: `${formatRate(completion.percent)} collection` + (bestRung > 0 ? ` · Gauntlet rung ${bestRung}` : ''),
       date: `Exported ${todayString()}`,
     };
   }
@@ -1813,7 +1815,6 @@ export class ProfileScene extends Phaser.Scene {
       `Gold: ${formatCount(preview.gold)}`,
       `Decks: ${preview.deckCount}`,
       `Progress: ${preview.progressSummary.wins} W / ${preview.progressSummary.losses} L. Best gauntlet rung ${preview.progressSummary.bestGauntletRung}. Full clears ${preview.progressSummary.gauntletCompletions}.`,
-      `Source schema: v${preview.sourceSchemaVersion}`,
       `Replays present: ${preview.replaysPresent ? 'Yes' : 'No'}`,
     ].join('\n');
   }
@@ -1980,7 +1981,7 @@ export class ProfileScene extends Phaser.Scene {
           { label: 'Two-color clears', value: `${g.clearStyles.dualColor}` },
           { label: 'Packs opened', value: `${p.packsOpened}` },
         ],
-        note: 'A loss ends a run and resets the tower. Your collection is never reset.',
+        note: 'A loss ends the run. Your collection never resets.',
       };
     }
     if (this.statTab === 'draft') {

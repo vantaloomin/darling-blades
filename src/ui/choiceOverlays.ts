@@ -70,7 +70,7 @@ export function showLootPicker(scene: Phaser.Scene, options: {
       color: theme.colors.heading, resolution: 2,
     }).setOrigin(0.5));
     body.add(scene.add.text(l.width / 2, l.progressY,
-      options.touch ? model.progress : `${model.progress} · Arrows to browse, Space to select, Enter to confirm`, {
+      options.touch ? model.progress : `${model.progress} · Click a card, or use the arrows and Space. Enter confirms.`, {
         fontFamily: theme.fonts.ui, fontSize: `${theme.type.body}px`,
         color: theme.colors.body, resolution: 2,
       }).setOrigin(0.5));
@@ -162,7 +162,7 @@ export function showDutyPicker(scene: Phaser.Scene, options: {
     }).setOrigin(0.5);
     fitMenuName(title, 850, 3);
     body.add(title);
-    const hint = !options.touch ? scene.add.text(l.x, 180, 'Arrows to choose · Enter to select', {
+    const hint = !options.touch ? scene.add.text(l.x, 180, 'Click one, or use the arrows and Enter.', {
       fontFamily: theme.fonts.ui, fontSize: `${theme.type.body}px`, color: theme.colors.muted,
     }).setOrigin(0.5) : null;
     if (hint) body.add(hint);

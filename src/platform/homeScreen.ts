@@ -8,9 +8,37 @@
  *
  * The "already told" mark lives in its own localStorage key, not the save:
  * it belongs to this storage, and an imported save must not carry it over.
+ *
+ * In a Safari tab on an iPhone the game loses about a quarter of its height to
+ * the browser's bars, and the home screen is the only way to be rid of them
+ * (src/platform/fullscreen.ts), so the main menu's corner icon explains it there.
  */
 
 export const SAVE_OVER_NOTICE_KEY = 'darlingblades.saveOverNotice';
+
+/** The other iPhone browsers, which name Safari in their user agent too. */
+const OTHER_IPHONE_BROWSER = /CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|OPX\/|DuckDuckGo|Ddg\/|YaBrowser|GSA\//;
+
+export interface HomeScreenEnv {
+  userAgent: string;
+  /** `navigator.standalone`: true when the page already runs from the home screen. */
+  standalone: unknown;
+}
+
+/** Whether the page is in a Safari tab on an iPhone. An app's own web view carries no `Version/` and is left out. */
+export function homeScreenOfferedFor({ userAgent, standalone }: HomeScreenEnv): boolean {
+  return standalone !== true && /iPhone|iPod/.test(userAgent) && /Version\/\d.*Safari\//.test(userAgent)
+    && !OTHER_IPHONE_BROWSER.test(userAgent);
+}
+
+/** Whether this page's full-screen icon explains the home screen instead. */
+export function homeScreenOffered(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return homeScreenOfferedFor({
+    userAgent: navigator.userAgent ?? '',
+    standalone: (navigator as { standalone?: unknown }).standalone,
+  });
+}
 
 export interface SaveOverInput {
   /** `navigator.standalone`: true only in an iOS or iPadOS home-screen app. */

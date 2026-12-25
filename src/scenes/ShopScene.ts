@@ -4,7 +4,7 @@ import { Music } from '../audio/music';
 import { Sfx } from '../audio/sfx';
 import { ECONOMY, RULES } from '../config/rules';
 import { CARD_DB } from '../data/catalog';
-import { DECK_INFO } from '../data/deckInfo';
+import { DECK_INFO, GOOD_FIRST_DECK } from '../data/deckInfo';
 import { DUAT_SET, isLiveCollectible, isLiveSet } from '../data/liveness';
 import {
   DARLINGS_PRECONS,
@@ -28,12 +28,13 @@ import {
   spendGold,
   type GrantedDeckBuild,
 } from '../meta/Economy';
-import { openPack, openPacks } from '../meta/PackOpener';
+import { FIRST_WIN_PACK_SKU, openFirstWinPack } from '../meta/firstWinPack';
+import { openPack, openPacks, type PackResult } from '../meta/PackOpener';
 import { BOOSTER_SKUS, packPriceForSku, type BoosterSku } from '../meta/boosterSkus';
 import { packPoolSummary, type PackPoolSummary } from '../meta/packSummary';
 import { Services } from '../meta/services';
 import { checkpointAchievements } from '../meta/achievementCheckpoint';
-import { attachTouchGestures, bindTapButton, inflateHitArea } from '../platform/gestures';
+import { attachTouchGestures, bindTapButton, inflateHitArea, pressVerb } from '../platform/gestures';
 import { TAP_SLOP_PX } from '../platform/gestureCore';
 import { makeCardThumb } from '../ui/CardThumbCache';
 import { IS_DEV } from '../platform/env';
@@ -43,6 +44,7 @@ import { bindMenuScroll } from '../ui/menuScroll';
 import { COMPACT, compactShell, DESKTOP_GRID, isDesktopStage } from '../ui/compactLayout';
 import {
   compactButton,
+  compactChip,
   compactHeader,
   compactIconButton,
   compactPurse,
@@ -70,7 +72,7 @@ import {
 import { currentAccessibility } from '../ui/accessibility';
 import { ellipsizeText } from '../ui/textFit';
 import { bakeUiIcon, uiIconSize, uiIconTinted, type UiIconName } from '../ui/uiIcons';
-import { rulesText, typeLine } from '../ui/rulesText';
+import { cardGlossaryEntries, rulesText, typeLine } from '../ui/rulesText';
 import { TIER_TEXT_COLOR } from '../ui/binder/FilterBar';
 import type { Rect } from '../ui/layout';
 import type { MenuScrollHandle } from '../ui/menuScroll';
@@ -116,11 +118,11 @@ const WHEEL_STEP_COOLDOWN_MS = 250;
 const COLUMN_TEXT_INSET = 12;
 const COLUMN_TEXT_PAD_Y = 8;
 /**
- * A deck commit rebuilds the strip in place, so the bought card re-renders as
- * Clone Deck under the pointer. The second click of a double-click then landed
- * on that new button and cloned the deck the player had only meant to buy.
- * Any deck commit inside this window after another is dropped (the OS
- * double-click interval is 500 ms by default on Windows).
+ * A deck commit rebuilds the strip in place, so the bought card re-renders with
+ * Play (Clone Deck in the classic layout) under the pointer. The second click of
+ * a double-click then landed on that new button. Any press on it inside this
+ * window after a commit is dropped (the OS double-click interval is 500 ms by
+ * default on Windows).
  */
 const DECK_COMMIT_REPEAT_GUARD_MS = 500;
 
@@ -626,14 +628,15 @@ function deckPreviewModel(deck: DeckList | DarlingsPrecon): DeckPreviewModel {
 const copies = (n: number): string => `${n} ${n === 1 ? 'copy' : 'copies'}`;
 
 /** What buying a deck adds to the collection (previewDeckGrant mirrors the real grant, see Economy). */
-function deckGrantText(save: SaveData, deck: DeckList | DarlingsPrecon, owned: boolean): string {
+function deckGrantText(save: SaveData, deck: DeckList | DarlingsPrecon, owned: boolean, free = false): string {
   if (owned) return 'Adds no card copies: you already hold every card this deck runs.';
   const grant = previewDeckGrant(save, CARD_DB, deckProductCardIds(deck));
   if (grant.ownedCopies === 0) return `Adds ${copies(grant.grantedCopies)} to your collection. Basics are always free.`;
   const have = `You own ${grant.ownedCopies} of its ${grant.nonBasicCopies} cards.`;
+  const adds = free ? 'Claiming adds' : 'Buying adds';
   return grant.grantedCopies === grant.nonBasicCopies
-    ? `${have} Buying adds all ${grant.nonBasicCopies} again, on top of yours. Basics are always free.`
-    : `${have} Buying adds ${copies(grant.grantedCopies)}: a card you hold ${RULES.maxCopies} of gets no more. Basics are always free.`;
+    ? `${have} ${adds} all ${grant.nonBasicCopies} again, on top of yours. Basics are always free.`
+    : `${have} ${adds} ${copies(grant.grantedCopies)}: a card you hold ${RULES.maxCopies} of gets no more. Basics are always free.`;
 }
 
 /** The line above Buy when the player already holds some of a deck's cards; null when there is nothing to say. */
@@ -742,6 +745,8 @@ export class ShopScene extends Phaser.Scene {
   private deckStripSkus: DeckSku[] = [];
   /** Scene time of the last deck buy/claim/clone; see DECK_COMMIT_REPEAT_GUARD_MS. */
   private lastDeckCommitAt = Number.NEGATIVE_INFINITY;
+  /** The deck just claimed or bought, until another is chosen: the column says it is theirs and offers Play. */
+  private newDeckId: string | null = null;
   private deckStripArrows: { left: ThemedButton; right: ThemedButton } | null = null;
   private deckStripIndex = 0;
   private deckStripPointerId: number | null = null;
@@ -852,7 +857,8 @@ export class ShopScene extends Phaser.Scene {
     // requires the deck to be a starter the player does not already own, so an
     // unspent marker alone opened Decks on a shop with no claim to make.
     const freeClaimAvailable = [...STARTER_DECKS, ...DARLINGS_PRECONS].some((deck) => this.isFreeClaim(deck));
-    this.tab = data.tab ?? (freeClaimAvailable ? 'decks' : 'boosters');
+    // The first win's free pack comes before either: the menu's badge points at it.
+    this.tab = data.tab ?? (freeClaimAvailable && !this.freePackWaiting() ? 'decks' : 'boosters');
     // The Decks sub-tab opens where a free claim is waiting, standard first —
     // same onboarding logic as the top-level default above.
     this.deckTab = !STARTER_DECKS.some((deck) => this.isFreeClaim(deck)) &&
@@ -901,6 +907,7 @@ export class ShopScene extends Phaser.Scene {
     this.deckWheelAccum = 0;
     this.deckWheelLastStepAt = Number.NEGATIVE_INFINITY;
     this.lastDeckCommitAt = Number.NEGATIVE_INFINITY;
+    this.newDeckId = null;
     this.coordinator = new OverlayCoordinator();
     if (sceneStage(this).compact) {
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.onShutdown, this);
@@ -1046,7 +1053,7 @@ export class ShopScene extends Phaser.Scene {
       const short = Math.max(0, total - gold);
       const anyAffordable = this.skuButtons.some(({ price }) => gold >= price * this.qty);
       this.boosterQtyStatus.setText(
-        `You need ${formatGold(short)} more to buy ${this.qty} ${this.qty === 1 ? 'pack' : 'packs'} at a time.`,
+        `You need ${formatGold(short)} more to buy ${this.qty === 1 ? 'a pack' : `${this.qty} packs`}.`,
       );
       this.boosterQtyStatus.setVisible(this.skuButtons.length > 0 && !anyAffordable);
     }
@@ -1529,21 +1536,31 @@ export class ShopScene extends Phaser.Scene {
     spendGold(save, unitPrice * n);
     Sfx.play('coin');
     const rng = createRngState(Date.now() & 0x7fffffff);
+    this.revealPacks(n === 1 ? openPack(save, CARD_DB, rng, set) : { batch: openPacks(save, CARD_DB, rng, n, set) }, sku);
+  }
+
+  /** The first win's free Base Set pack is still unopened. */
+  private freePackWaiting(): boolean {
+    return this.saveData.firstWinPack === 'ready';
+  }
+
+  /** Open the first win's free Base Set pack. Its cards and its spent mark are saved together, before the reveal starts. */
+  private openFreePack(): void {
+    if (this.fixture || this.buying) return;
+    const result = openFirstWinPack(this.saveData, CARD_DB, createRngState(Date.now() & 0x7fffffff));
+    if (!result) return;
+    this.buying = true;
+    Sfx.play('coin');
+    this.revealPacks(result, FIRST_WIN_PACK_SKU);
+  }
+
+  /** Save what the packs held, then hand them to Pack Opening. */
+  private revealPacks(opened: PackResult | { batch: PackResult[] }, sku: BoosterSku): void {
+    const achievementIds = this.checkpointAchievementUnlocks();
+    Services.save.flush();
+    queueAchievementUnlockToasts(achievementIds);
     // Pack Opening carries the strip position and hands it back on return.
-    const shopBoosterIndex = this.boosterStripIndex;
-    if (n === 1) {
-      const result = openPack(save, CARD_DB, rng, set);
-      const achievementIds = this.checkpointAchievementUnlocks();
-      Services.save.flush();
-      queueAchievementUnlockToasts(achievementIds);
-      this.scene.start('PackOpening', { ...result, sku, shopBoosterIndex });
-    } else {
-      const packs = openPacks(save, CARD_DB, rng, n, set);
-      const achievementIds = this.checkpointAchievementUnlocks();
-      Services.save.flush();
-      queueAchievementUnlockToasts(achievementIds);
-      this.scene.start('PackOpening', { batch: packs, sku, shopBoosterIndex });
-    }
+    this.scene.start('PackOpening', { ...opened, sku, shopBoosterIndex: this.boosterStripIndex });
   }
 
   // --- Decks tab ------------------------------------------------------------
@@ -1983,6 +2000,7 @@ export class ShopScene extends Phaser.Scene {
       return false;
     }
     this.lastDeckCommitAt = this.time.now;
+    this.newDeckId = sku.deck.id;
     Sfx.play('coin');
     const achievementIds = this.checkpointAchievementUnlocks();
     Services.save.flush();
@@ -2018,10 +2036,8 @@ export class ShopScene extends Phaser.Scene {
     if (onSaved) onSaved(granted);
     else {
       queueToast({
-        title: granted ? 'Deck granted' : 'Deck cloned',
-        body: granted
-          ? `You already hold every card, so ${sku.deck.name} is in your deck library.`
-          : `${sku.deck.name} copy is in your deck library.`,
+        title: 'Deck saved',
+        body: granted ? `${sku.deck.name} is in Your Decks.` : `A copy of ${sku.deck.name} is in Your Decks.`,
       });
     }
     // The row re-renders as library-owned after a grant.
@@ -2743,12 +2759,15 @@ export class ShopScene extends Phaser.Scene {
     this.goldBadge = purse.badge;
     const tabsX = header.title.x + header.title.width + COMPACT.gap * 2;
     const tabsW = Math.max(0, Math.min(SHOP_COMPACT.tabsW, purse.left - COMPACT.gap * 2 - tabsX));
-    const tabs = compactSegments(this, { x: tabsX, y: shell.title.y, width: tabsW, height: COMPACT.touch }, ['Card Packs', 'Decks'],
+    // Centred on the bar, like Back and the gold beside them: the desktop's controls are shorter than the bar.
+    const tabsY = shell.title.y + (shell.title.height - COMPACT.touch) / 2;
+    const tabs = compactSegments(this, { x: tabsX, y: tabsY, width: tabsW, height: COMPACT.touch }, ['Card packs', 'Decks'],
       this.tab === 'boosters' ? 0 : 1, (i) => this.setCompactTab(i === 0 ? 'boosters' : 'decks'));
     const skus = visibleBoosterSkus();
     // The drop rates open on their own pack, chosen in the column beside them.
     const oddsIndex = skus.findIndex((sku) => sku.sku === this.fixture?.odds);
-    const pack = oddsIndex >= 0 ? oddsIndex : Math.min(Math.max(0, Math.trunc(data.boosterIndex ?? 0)), Math.max(0, skus.length - 1));
+    const opening = this.freePackWaiting() ? skus.findIndex((sku) => sku.sku === FIRST_WIN_PACK_SKU) : 0;
+    const pack = oddsIndex >= 0 ? oddsIndex : Math.min(Math.max(0, Math.trunc(data.boosterIndex ?? opening)), Math.max(0, skus.length - 1));
     this.boosterStripIndex = pack;
     this.compactUi = {
       main: shell.main, column,
@@ -2792,7 +2811,8 @@ export class ShopScene extends Phaser.Scene {
   private compactDeckDefault(requested?: number): number {
     const skus = this.compactDeckSkus();
     if (requested !== undefined) return Math.min(Math.max(0, Math.trunc(requested)), Math.max(0, skus.length - 1));
-    return Math.max(0, skus.findIndex((sku) => this.isFreeClaim(sku.deck)));
+    const free = skus.filter((sku) => this.isFreeClaim(sku.deck));
+    return Math.max(0, skus.indexOf(free.find((sku) => sku.deck.id === GOOD_FIRST_DECK) ?? free[0]));
   }
 
   private compactDeckSkus(): DeckSku[] {
@@ -2887,7 +2907,8 @@ export class ShopScene extends Phaser.Scene {
         ellipsizeText(name, item.label.width, sku.label);
         content.add(name);
       }
-      if (sku.sku === NEWEST_SKU) content.add(this.compactChip(item.art.x + 10, item.art.y + 10, 'New'));
+      const tag = sku.sku === FIRST_WIN_PACK_SKU && this.freePackWaiting() ? 'Free' : sku.sku === NEWEST_SKU ? 'New' : null;
+      if (tag) content.add(compactChip(this, item.art.x + 10, item.art.y + 10, tag));
     });
     ui.stripContent = content;
     // One target over the pane: a drag scrolls the strip, a tap chooses the pack under it.
@@ -2927,19 +2948,6 @@ export class ShopScene extends Phaser.Scene {
     const max = packStripMaxScroll(ui.strip, ui.main.width);
     ui.stripArrows.left.setEnabled(ui.stripOffset > 0);
     ui.stripArrows.right.setEnabled(ui.stripOffset < max);
-  }
-
-  /** A gold-bordered tag with its top-left at (x, y): the newest pack's "New". */
-  private compactChip(x: number, y: number, label: string): Phaser.GameObjects.Container {
-    const text = this.add.text(10, 3, label, {
-      fontFamily: theme.fonts.ui, fontSize: `${theme.compactType.label}px`, fontStyle: theme.weight.w700, color: theme.colors.gold,
-    });
-    const w = text.width + 20;
-    const h = text.height + 6;
-    const plate = this.add.graphics()
-      .fillStyle(theme.graphics.rowFillActive, 0.94).fillRoundedRect(0, 0, w, h, h / 2)
-      .lineStyle(theme.control.borderWidth, colorInt(theme.colors.gold), 1).strokeRoundedRect(0, 0, w, h, h / 2);
-    return this.add.container(x, y, [plate, text]);
   }
 
   private setCompactStripOffset(offset: number): void {
@@ -3026,6 +3034,11 @@ export class ShopScene extends Phaser.Scene {
         .fillStyle(theme.graphics.panelFill, theme.alpha.panel).fillRoundedRect(0, 0, grid.tileW, grid.tileH, theme.radius.panel)
         .lineStyle(theme.control.borderWidth, theme.graphics.panelStroke, theme.alpha.chrome).strokeRoundedRect(0, 0, grid.tileW, grid.tileH, theme.radius.panel));
       this.addDeckPortrait(this.deckGridPortraitId(deck), grid.tileW / 2, S.deckPad + grid.artH / 2, grid.tileW - S.deckPad * 2, grid.artH, tile);
+      if (freeClaim && deck.id === GOOD_FIRST_DECK) {
+        // At the art's foot: on a phone's short tile the top corner is her face.
+        const chip = compactChip(this, 0, 0, 'Good first deck');
+        tile.add(chip.setPosition(Math.min(S.deckPad + 6, (grid.tileW - chip.width) / 2), S.deckPad + grid.artH - chip.height - 6));
+      }
       const name = this.add.text(S.deckPad, grid.nameY, '', nameStyle);
       ellipsizeText(name, grid.tileW - S.deckPad * 2, deck.name);
       tile.add(name);
@@ -3084,6 +3097,7 @@ export class ShopScene extends Phaser.Scene {
     const ui = this.compactUi;
     if (!ui || index < 0 || index >= this.compactDeckSkus().length || index === ui.deck) return;
     ui.deck = index;
+    this.newDeckId = null;
     this.drawCompactDeckSelection();
     this.renderCompactColumn();
   }
@@ -3192,7 +3206,11 @@ export class ShopScene extends Phaser.Scene {
     else text.setText(`${words.slice(0, lo).join(' ').replace(/[,.;:]$/, '')}…`);
   }
 
-  /** The packs column (S-Shop-Packs): the pack's name and blurb, Drop rates, the quantity and Buy. */
+  /**
+   * The packs column (S-Shop-Packs): the pack's name and blurb, Drop rates,
+   * the quantity and Buy. While the first win's free pack waits, opening it
+   * takes the place of buying more of the same.
+   */
   private drawCompactPackColumn(layer: Phaser.GameObjects.Container): void {
     const ui = this.compactUi!;
     const col = ui.column;
@@ -3201,32 +3219,14 @@ export class ShopScene extends Phaser.Scene {
     const sku = visibleBoosterSkus()[ui.pack];
     if (!sku) return;
     const price = packPriceForSku(sku.sku);
-    const quantities = [1, 5, 10];
-    const qtyIndex = Math.max(0, quantities.indexOf(this.qty));
-    this.qty = quantities[qtyIndex];
     const total = price * this.qty;
+    const free = sku.sku === FIRST_WIN_PACK_SKU && this.freePackWaiting();
 
-    // From the foot up: Buy, the quantity, its caption.
-    const buyRect = { x: col.x, y: col.y + col.height - COMPACT.touch, width: col.width, height: COMPACT.touch };
-    const buy = compactButton(this, buyRect, this.qty > 1 ? `Buy ×${this.qty} · ${goldPrice(total)}` : `Buy · ${goldPrice(price)}`, {
-      variant: 'primary',
-      onTap: () => this.buyPacks(price, packSetForSku(sku.sku), sku.sku),
-    });
-    buy.setEnabled(gold >= total);
-    const qtyRect = { x: col.x, y: buyRect.y - COMPACT.gap - COMPACT.touch, width: col.width, height: COMPACT.touch };
-    const qty = compactSegments(this, qtyRect, quantities.map((n) => `×${n}`), qtyIndex, (i) => {
-      this.qty = quantities[i];
-      this.renderCompactColumn();
-    });
-    // Not even one pack: the whole buying block reads as out of reach (S-Shop-Packs-Short).
-    if (gold < price) qty.container.setAlpha(0.6);
-    const caption = this.add.text(col.x, 0, 'Buy quantity', { fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.muted });
-    caption.setY(qtyRect.y - 4 - caption.height);
-    layer.add([buy.container, qty.container, caption]);
-    ui.columnZones.push(buy.inputZone, ...qty.zones);
+    const footRect = { x: col.x, y: col.y + col.height - COMPACT.touch, width: col.width, height: COMPACT.touch };
+    const footTop = free ? this.drawFreePackAction(layer, footRect) : this.drawBuyPackActions(layer, footRect, sku.sku, price);
 
-    // From the top down: the name, the blurb, Drop rates, and the shortfall.
-    const room = caption.y - COMPACT.gap - col.y - 2 * this.columnTextPadY();
+    // From the top down: the name, the blurb, Drop rates, and the free pack's note or the shortfall.
+    const room = footTop - COMPACT.gap - col.y - 2 * this.columnTextPadY();
     const ink = this.columnTextRect();
     // Gold, like the chosen pack's outline, so the column reads as that pack's.
     const name = this.add.text(ink.x, col.y, sku.label, {
@@ -3239,29 +3239,63 @@ export class ShopScene extends Phaser.Scene {
     const pool = packPoolSummary(this.saveData, CARD_DB, packSetForSku(sku.sku));
     const rowLayer = this.add.container(0, 0);
     // Drop rates sits inside the text panel on the desktop, so it takes the text's inset.
-    const rowH = this.compactLinkRow(rowLayer, ink.x, 0, ink.width, 'info', 'Drop rates', `${pool.ownedDistinct}/${pool.poolSize} Owned`,
+    const rowH = this.compactLinkRow(rowLayer, ink.x, 0, ink.width, 'info', 'Drop rates', `${pool.ownedDistinct}/${pool.poolSize} owned`,
       ui.sheetKind === 'odds', () => {
         if (ui.sheetKind === 'odds') this.closeCompactSheet();
         else this.openCompactOdds(sku.sku);
       });
-    const short = gold < total
-      ? this.compactNote(ink.x, 0, ink.width, 'info', `You need ${formatGold(total - gold)} more to buy ${this.qty} ${this.qty === 1 ? 'pack' : 'packs'} at a time.`, theme.colors.body)
-      : null;
+    const note = free
+      ? this.compactNote(ink.x, 0, ink.width, 'star', 'Free for your first win.', theme.colors.gold)
+      : gold < total
+        ? this.compactNote(ink.x, 0, ink.width, 'info', `You need ${formatGold(total - gold)} more to buy ${this.qty === 1 ? 'a pack' : `${this.qty} packs`}.`, theme.colors.body)
+        : null;
     name.setY(col.y + this.columnTextPadY());
-    const fixed = name.height + 4 + COMPACT.gap + rowH + (short ? COMPACT.gap + short.height : 0);
+    const fixed = name.height + 4 + COMPACT.gap + rowH + (note ? COMPACT.gap + note.height : 0);
     this.trimToHeight(blurb, room - fixed);
     blurb.setY(name.y + name.height + 4);
     const rowY = (blurb.visible ? blurb.y + blurb.height : name.y + name.height) + COMPACT.gap;
     rowLayer.setY(rowY);
     layer.add([name, blurb, rowLayer]);
     let bottom = rowY + rowH;
-    if (short) {
+    if (note) {
       const shift = rowY + rowH + COMPACT.gap;
-      for (const object of short.objects) (object as Phaser.GameObjects.Image).y += shift;
-      layer.add(short.objects);
-      bottom = shift + short.height;
+      for (const object of note.objects) (object as Phaser.GameObjects.Image).y += shift;
+      layer.add(note.objects);
+      bottom = shift + note.height;
     }
     this.addColumnTextPanel(layer, col.y, bottom + this.columnTextPadY());
+  }
+
+  /** The free pack's one button, at the column's foot. Returns the block's top. */
+  private drawFreePackAction(layer: Phaser.GameObjects.Container, rect: Rect): number {
+    const open = compactButton(this, rect, 'Open free pack', { variant: 'primary', icon: 'star', onTap: () => this.openFreePack() });
+    layer.add(open.container);
+    this.compactUi!.columnZones.push(open.inputZone);
+    return rect.y;
+  }
+
+  /** From the foot up: Buy, the quantity, its caption. Returns the block's top. */
+  private drawBuyPackActions(layer: Phaser.GameObjects.Container, buyRect: Rect, sku: BoosterSku, price: number): number {
+    const gold = this.saveData.gold;
+    const quantities = [1, 5, 10];
+    const total = price * this.qty;
+    const buy = compactButton(this, buyRect, this.qty > 1 ? `Buy ×${this.qty} · ${goldPrice(total)}` : `Buy · ${goldPrice(price)}`, {
+      variant: 'primary',
+      onTap: () => this.buyPacks(price, packSetForSku(sku), sku),
+    });
+    buy.setEnabled(gold >= total);
+    const qtyRect = { ...buyRect, y: buyRect.y - COMPACT.gap - COMPACT.touch };
+    const qty = compactSegments(this, qtyRect, quantities.map((n) => `×${n}`), quantities.indexOf(this.qty), (i) => {
+      this.qty = quantities[i];
+      this.renderCompactColumn();
+    });
+    // Not even one pack: the whole buying block reads as out of reach (S-Shop-Packs-Short).
+    if (gold < price) qty.container.setAlpha(0.6);
+    const caption = this.add.text(buyRect.x, 0, 'Buy quantity', { fontFamily: theme.fonts.ui, fontSize: `${theme.compactType.label}px`, color: theme.colors.muted });
+    caption.setY(qtyRect.y - 4 - caption.height);
+    layer.add([buy.container, qty.container, caption]);
+    this.compactUi!.columnZones.push(buy.inputZone, ...qty.zones);
+    return caption.y;
   }
 
   /**
@@ -3305,6 +3339,7 @@ export class ShopScene extends Phaser.Scene {
         if (!key || key === this.deckTab) return;
         this.deckTab = key;
         ui.deck = this.compactDeckDefault();
+        this.newDeckId = null;
         this.renderCompactMain(true);
         this.renderCompactColumn();
       });
@@ -3338,34 +3373,49 @@ export class ShopScene extends Phaser.Scene {
       wordWrap: { width: ink.width },
     });
     const { info, build, darlingEntry } = deckPreviewModel(deck);
-    const identity = this.compactIdentity(ink.x, 0, ink.width, deck, buildSizeCopy(build), type.body, theme.colors.body);
-    const archetype = this.add.text(ink.x, 0, darlingEntry ? `Darling: ${darlingEntry.d.name}` : info?.archetype ?? '', {
+    // A starter says what it is beside its colours: every one is the same size, and the preview counts it.
+    const starter = STARTER_DECKS.some((d) => d.id === deck.id);
+    const identity = this.compactIdentity(ink.x, 0, ink.width, deck, starter && info ? info.archetype : buildSizeCopy(build), type.body, theme.colors.body, starter);
+    const archetype = this.add.text(ink.x, 0, darlingEntry ? `Darling: ${darlingEntry.d.name}` : starter ? '' : info?.archetype ?? '', {
       fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.muted, wordWrap: { width: ink.width },
     });
     const plays = this.add.text(ink.x, 0, info?.plays ?? (isDarlingsPrecon(deck) ? deck.blurb : ''), {
       fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.body, wordWrap: { width: ink.width }, lineSpacing: 2,
     });
     const note = owned
-      ? this.compactNote(ink.x, 0, ink.width, 'check', save.decks.some((d) => d.id === deck.id)
-        ? 'Owned. Clone Deck saves a fresh copy of the original list.'
-        : 'You hold every card in it. Clone Deck adds it to your library, free.', theme.colors.success)
+      ? this.compactNote(ink.x, 0, ink.width, 'check', this.ownedDeckText(deck), theme.colors.success)
       : freeClaim
-        ? this.compactNote(ink.x, 0, ink.width, 'star', isDarlingsPrecon(deck)
-          ? `Your one free Darling deck. The other Darling decks cost ${formatGold(ECONOMY.darlingsPreconPrice)}.`
-          : `Your one free starter. The other starters cost ${formatGold(ECONOMY.starterDeckPrice)} once you claim it.`, theme.colors.gold)
+        ? this.compactNote(ink.x, 0, ink.width, 'star', this.freeDeckText(deck), theme.colors.gold)
         : !affordable
           ? this.compactNote(ink.x, 0, ink.width, 'info', `You need ${formatGold(price - save.gold)} more to buy this deck.`, theme.colors.danger)
           : null;
-    // What the player already holds of it, said before the Buy rather than only inside the preview.
-    const overlapText = owned ? null : deckOverlapText(save, deck);
-    const overlap = overlapText ? this.compactNote(ink.x, 0, ink.width, 'cards', overlapText, theme.colors.body) : null;
+    // What the player already holds of it, said before the Buy rather than only inside the preview. A free claim costs nothing to repeat.
+    const overlapText = owned || freeClaim ? null : deckOverlapText(save, deck);
+    let overlap = overlapText ? this.compactNote(ink.x, 0, ink.width, 'cards', overlapText, theme.colors.body) : null;
     const room = rowY - COMPACT.gap - top - padY;
     const gap = 4;
     const heights = (): number => name.height + gap + identity.height + (archetype.visible && archetype.text ? gap + archetype.height : 0)
       + (overlap ? COMPACT.gap + overlap.height : 0) + (note ? COMPACT.gap + note.height : 0);
     // How it plays gives way first, then the archetype; the preview has both in full.
-    this.trimToHeight(plays, room - heights() - gap);
+    // A starter's gives way by the sentence: half of one tells a new player nothing.
+    const playsRoom = room - heights() - gap;
+    if (starter && plays.height > playsRoom) plays.setText(plays.text.slice(0, plays.text.indexOf('. ') + 1));
+    if (starter && plays.height > playsRoom) plays.setText('');
+    this.trimToHeight(plays, playsRoom);
     if (!plays.visible || !plays.text) this.trimToHeight(archetype, room - (heights() - (archetype.visible ? gap + archetype.height : 0)) - gap);
+    // On the shortest phone at the largest text the owned count goes too, then the note shrinks, the identity
+    // line goes (both are in the preview) and the note ends early: nothing may run under Preview deck.
+    if (overlap && heights() > room) {
+      for (const object of overlap.objects) object.destroy();
+      overlap = null;
+    }
+    if (note && heights() > room) note.height = note.body.setFontSize(type.label).height;
+    if (note && heights() > room) {
+      for (const object of identity.objects.splice(0)) object.destroy();
+      identity.height = 0;
+      this.trimToHeight(note.body, note.height - (heights() - room));
+      note.height = note.body.height;
+    }
     let y = name.y + name.height + gap;
     for (const object of identity.objects) (object as Phaser.GameObjects.Image).y += y;
     y += identity.height;
@@ -3391,7 +3441,7 @@ export class ShopScene extends Phaser.Scene {
     this.addColumnTextPanel(layer, panelTop, y + padY);
   }
 
-  /** A deck's colours as pips, then `text`, on one line from (x, y). */
+  /** A deck's colours as pips, then `text`, from (x, y): on one line, or on as many as it takes with `wrap`. */
   private compactIdentity(
     x: number,
     y: number,
@@ -3400,24 +3450,56 @@ export class ShopScene extends Phaser.Scene {
     text: string,
     size: number,
     color: string,
+    wrap = false,
   ): { objects: Phaser.GameObjects.GameObject[]; height: number } {
     const info = DECK_INFO[deck.id];
     const keys = (info?.colors ?? (isDarlingsPrecon(deck) ? deck.colors.join('/') : '')).split('/').filter(Boolean);
     const pip = Math.round(size * 1.35);
     const label = this.add.text(0, 0, '', { fontFamily: theme.fonts.ui, fontSize: `${size}px`, color });
     const textX = x + keys.length * (pip + 3) + (keys.length ? 5 : 0);
-    ellipsizeText(label, Math.max(0, x + width - textX), text);
-    const h = Math.max(pip, label.height);
-    label.setPosition(textX, y + (h - label.height) / 2);
-    const pips = keys.map((key, i) => this.add.image(x + pip / 2 + i * (pip + 3), y + h / 2, `pip-${key}`).setDisplaySize(pip, pip));
-    return { objects: [...pips, label], height: h };
+    const textW = Math.max(0, x + width - textX);
+    if (wrap) label.setWordWrapWidth(textW).setText(text);
+    else ellipsizeText(label, textW, text);
+    // The pips sit beside the first line.
+    const line = label.height / label.getWrappedText().length;
+    const lineTop = Math.max(0, (pip - line) / 2);
+    label.setPosition(textX, y + lineTop);
+    const pips = keys.map((key, i) => this.add.image(x + pip / 2 + i * (pip + 3), y + lineTop + line / 2, `pip-${key}`).setDisplaySize(pip, pip));
+    return { objects: [...pips, label], height: Math.max(pip, lineTop + label.height) };
   }
 
-  /** A deck's one action: Clone Deck when owned, Claim free when it is the free one, else Buy. */
+  /** What an owned deck's column says: a deck just claimed or bought is theirs, any other can be copied. */
+  private ownedDeckText(deck: DeckList | DarlingsPrecon): string {
+    if (this.newDeckId === deck.id) return `${deck.name} is yours.`;
+    const saved = this.saveData.decks.some((d) => d.id === deck.id);
+    return `${saved ? 'Owned.' : 'You own every card in it.'} Save a copy to Your Decks for free.`;
+  }
+
+  private freeDeckText(deck: DeckList | DarlingsPrecon): string {
+    return isDarlingsPrecon(deck)
+      ? `Free. Other Darling decks then cost ${formatGold(ECONOMY.darlingsPreconPrice)}.`
+      : `Free. Other starters then cost ${formatGold(ECONOMY.starterDeckPrice)}.`;
+  }
+
+  /** A deck's one action: Claim free when it is the free one, Buy, Play once it is theirs, or a plain Save a copy when it already was. */
   private compactDeckAction(rect: Rect, sku: DeckSku, owned: boolean, freeClaim: boolean, affordable: boolean, onCloned?: (granted: boolean) => void): CompactButton {
-    if (owned) {
-      return compactButton(this, rect, 'Clone Deck', { variant: 'primary', icon: 'copy', onTap: () => this.onCloneDeck(sku, onCloned) });
+    if (owned && this.newDeckId === sku.deck.id) {
+      return compactButton(this, rect, 'Play', {
+        variant: 'primary',
+        onTap: () => {
+          // Play stands where Claim free or Buy was, so a double-click's second press must not leave the Shop.
+          if (this.deckCommitTooSoon()) return;
+          // Play means this deck, not the one that was active before it.
+          const mine = this.saveData.decks.find((d) => d.id === sku.deck.id);
+          if (mine && this.saveData.activeDeckId !== mine.id) {
+            this.saveData.activeDeckId = mine.id;
+            if (!this.fixtureSave) Services.save.flush();
+          }
+          this.scene.start('Play');
+        },
+      });
     }
+    if (owned) return compactButton(this, rect, 'Save a copy', { icon: 'copy', onTap: () => this.onCloneDeck(sku, onCloned) });
     const button = compactButton(this, rect, freeClaim ? 'Claim free' : `Buy · ${goldPrice(sku.price)}`, {
       variant: 'primary',
       ...(freeClaim ? { icon: 'star' as const } : {}),
@@ -3601,7 +3683,7 @@ export class ShopScene extends Phaser.Scene {
     const stats = this.add.container(0, left.y);
     container.add(stats);
     let y = 0;
-    const signature = this.add.text(left.x, y, model.darlingEntry ? 'YOUR DARLING · TAP TO INSPECT' : 'SIGNATURE CARDS · TAP TO INSPECT', {
+    const signature = this.add.text(left.x, y, `${model.darlingEntry ? 'YOUR DARLING' : 'SIGNATURE CARDS'} · ${pressVerb().toUpperCase()} TO INSPECT`, {
       ...sectionStyle, wordWrap: { width: left.width - S.thumbLane },
     });
     stats.add(signature);
@@ -3716,14 +3798,21 @@ export class ShopScene extends Phaser.Scene {
       const own = this.add.text(right.x + rowW - 4 - Math.max(mv.width, type.body) - 10, 0, previewOwnedMark(save, entry, previewOwned), {
         fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.success,
       }).setOrigin(1, 0);
+      // A phone's row is too narrow for the owned mark beside the name: it goes under it, so no word is broken.
+      const ownUnder = own.text !== '' && own.x - own.width - 8 - nameX < SHOP_COMPACT.previewNameMinW;
       const name = this.add.text(nameX, 0, entry.d.name, {
         fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, fontStyle: theme.weight.w600,
         color: entry === model.darlingEntry ? theme.colors.gold : theme.colors.heading,
         // Advanced wrap breaks a hyphenated name too long for its line rather than running it into the cost.
-        wordWrap: { width: Math.max(0, (own.text ? own.x - own.width : right.x + rowW - 4 - mv.width) - 8 - nameX), useAdvancedWrap: true },
+        wordWrap: { width: Math.max(0, (own.text && !ownUnder ? own.x - own.width : right.x + rowW - 4 - mv.width) - 8 - nameX), useAdvancedWrap: true },
       });
-      const h = Math.max(COMPACT.touch, name.height + 10);
+      const underH = ownUnder ? own.height : 0;
+      const h = Math.max(COMPACT.touch, name.height + underH + 10);
       for (const t of [count, name, own, mv]) t.setY(ly + (h - t.height) / 2);
+      if (ownUnder) {
+        name.y -= underH / 2;
+        own.setOrigin(0, 0).setPosition(nameX, name.y + name.height);
+      }
       this.addDeckPortrait(entry.d.id, right.x + art / 2, ly + h / 2, art, art, list);
       list.add([count, name, own, mv, this.add.graphics().lineStyle(1, theme.graphics.panelStroke, theme.alpha.chrome)
         .lineBetween(right.x, ly + h + 2, right.x + rowW, ly + h + 2)]);
@@ -3769,7 +3858,7 @@ export class ShopScene extends Phaser.Scene {
       fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, fontStyle: theme.weight.w700, color: theme.colors.muted, letterSpacing: 1,
     });
     y += heading.height + 4;
-    const grant = this.add.text(ink.x, y, deckGrantText(save, deck, owned), {
+    const grant = this.add.text(ink.x, y, deckGrantText(save, deck, owned, freeClaim), {
       fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.body, wordWrap: { width: ink.width - SHOP_COMPACT.thumbLane }, lineSpacing: 2,
     });
     y += grant.height + 12;
@@ -3784,15 +3873,16 @@ export class ShopScene extends Phaser.Scene {
       y += t.height + 4;
       return t;
     };
+    const savedText = (granted: boolean, saved: number): string => (granted ? `Saved. ${deck.name} is in Your Decks.`
+      : saved === 1 ? `Saved. A copy of ${deck.name} is in Your Decks.` : `Saved. ${saved} copies of ${deck.name} are in Your Decks.`);
     let decision: Phaser.GameObjects.Text;
     if (owned) {
-      decision = line(save.decks.some((d) => d.id === deck.id)
-        ? 'Owned. Clone Deck saves a fresh copy of the original list.'
-        : 'You hold every card in it. Clone Deck adds it to your library, free.', theme.colors.success);
+      // The saved line takes this one's place, so the panel keeps room for the taller of the two.
+      decision = line(savedText(false, 2), theme.colors.success);
+      const savedH = decision.height;
+      y += Math.max(0, decision.setText(this.ownedDeckText(deck)).height - savedH);
     } else if (freeClaim) {
-      decision = line(isDarlingsPrecon(deck)
-        ? `Your one free Darling deck. The other Darling decks cost ${formatGold(ECONOMY.darlingsPreconPrice)}.`
-        : `Your one free starter. The other starters cost ${formatGold(ECONOMY.starterDeckPrice)} once you claim it.`, theme.colors.gold);
+      decision = line(this.freeDeckText(deck), theme.colors.gold);
     } else if (affordable) {
       line(`Price ${formatGold(price)}`, theme.colors.heading);
       decision = line(`Balance ${formatGold(save.gold)} → ${formatGold(save.gold - price)} after`, theme.colors.body);
@@ -3805,15 +3895,13 @@ export class ShopScene extends Phaser.Scene {
     this.addColumnTextPanel(layer, col.y, col.y + Math.min(contentH, view.height));
     if (contentH > view.height) bindMenuScroll(this, block, view, contentH, () => this.inspect !== null, [], 0);
 
-    // Clone Deck keeps the preview open, so its line is the feedback and counts the copies.
+    // Save a copy keeps the preview open, so its line is the feedback and counts the copies.
     let copiesSaved = 0;
     const action = this.compactDeckAction({ x: col.x + closeW + COMPACT.gap, y: footY, width: col.width - closeW - COMPACT.gap, height: COMPACT.touch },
       sku, owned, freeClaim, affordable, (granted) => {
         if (!decision.active) return;
         if (!granted) copiesSaved++;
-        decision.setColor(theme.colors.success).setText(granted
-          ? `Saved. ${deck.name} is in your deck library.`
-          : copiesSaved === 1 ? `Saved. A copy of ${deck.name} is in your deck library.` : `Saved. ${copiesSaved} copies of ${deck.name} are in your deck library.`);
+        decision.setColor(theme.colors.success).setText(savedText(granted, copiesSaved));
       });
     layer.add(action.container);
     ui.columnZones.push(action.inputZone);
@@ -3821,8 +3909,8 @@ export class ShopScene extends Phaser.Scene {
 
   /**
    * One card from the preview, full screen (the Collection's D-Detail
-   * shape): the face on the left, its name, tier and count beside it (and
-   * the rules at the largest text), Previous and Next under them.
+   * shape): the face on the left, its name, tier, count and keywords beside
+   * it (and the rules at the largest text), Previous and Next under them.
    */
   private buildCompactCardInspect(idx: number): void {
     const entry = this.previewEntries[idx];
@@ -3833,7 +3921,7 @@ export class ShopScene extends Phaser.Scene {
     const largeText = currentAccessibility().textScale >= 1.3;
     const shell = modalShell(this, {
       width: stage.width, height: stage.height, x: stage.width / 2, y: stage.height / 2,
-      dimAlpha: 0.92, depth: theme.depth.inspect, dismissal: 'esc-only', coordinator: this.coordinator,
+      dimAlpha: 0.97, depth: theme.depth.inspect, dismissal: 'esc-only', coordinator: this.coordinator,
       registration: { dismissible: true, guardTargets: this.compactTargets().map(modalGuardTarget) },
       onClose: () => {
         if (this.inspect === shell) {
@@ -3863,17 +3951,25 @@ export class ShopScene extends Phaser.Scene {
     const next = compactButton(this, { x: textX + navW + COMPACT.gap, y: navY, width: navW, height: COMPACT.touch }, 'Next', { onTap: () => this.stepInspect(1) });
     c.add([previous.container, next.container]);
 
-    const area = { x: textX, y: content.y, width: textW, height: Math.max(0, navY - COMPACT.gap - content.y) };
+    // The name stops short of the close button, and the rest scrolls below them both.
+    const name = this.add.text(textX, content.y, entry.d.name, {
+      fontFamily: theme.fonts.display, fontSize: `${type.h2}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
+      wordWrap: { width: textW - COMPACT.touch - COMPACT.gap },
+    });
+    name.setY(content.y + Math.max(0, (COMPACT.touch - name.height) / 2));
+    c.add(name);
+    const areaY = Math.max(content.y + COMPACT.touch, name.y + name.height) + 4;
+    const area = { x: textX, y: areaY, width: textW, height: Math.max(0, navY - COMPACT.gap - areaY) };
     const layer = this.add.container(0, area.y);
     c.add(layer);
     let y = 0;
-    const add = (str: string, size: number, color: string, extra: Phaser.Types.GameObjects.Text.TextStyle = {}, width = textW - SHOP_COMPACT.thumbLane): void => {
-      const t = this.add.text(textX, y, str, { fontFamily: theme.fonts.ui, fontSize: `${size}px`, color, wordWrap: { width }, ...extra });
+    const add = (str: string, size: number, color: string, extra: Phaser.Types.GameObjects.Text.TextStyle = {}): void => {
+      const t = this.add.text(textX, y, str, {
+        fontFamily: theme.fonts.ui, fontSize: `${size}px`, color, wordWrap: { width: textW - SHOP_COMPACT.thumbLane }, ...extra,
+      });
       layer.add(t);
       y += t.height + 4;
     };
-    // The name stops short of the close button.
-    add(entry.d.name, type.h2, theme.colors.heading, { fontFamily: theme.fonts.display, fontStyle: theme.weight.w700 }, textW - COMPACT.touch - COMPACT.gap);
     if (!entry.d.token) add(rarityLine(entry.d), type.label, TIER_TEXT_COLOR[entry.d.rarity], { fontStyle: theme.weight.w700 });
     add(`${entry.n}× in this deck`, type.body, theme.colors.body);
     if (largeText) {
@@ -3882,6 +3978,13 @@ export class ShopScene extends Phaser.Scene {
       add(`${typeLine(entry.d)}${stats}`, type.label, theme.colors.muted);
       const rules = rulesText(entry.d);
       if (rules) add(rules, type.body, theme.colors.body, { lineSpacing: 2 });
+    }
+    if (this.saveData.settings.keywordReminders) {
+      for (const keyword of cardGlossaryEntries(entry.d)) {
+        y += 6;
+        add(keyword.name, type.body, theme.colors.gold, { fontStyle: theme.weight.w700 });
+        add(keyword.reminder, type.label, theme.colors.body);
+      }
     }
     bindMenuScroll(this, layer, area, Math.max(0, y - 4), undefined, [], 0, shell);
     this.data.set('a11yReady', true);

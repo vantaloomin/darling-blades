@@ -1104,7 +1104,9 @@ describe('SaveData v36 migration (text size, high contrast, stored Premium note)
       ...GOLDEN_V35_BLOB,
       version: CURRENT_SAVE_VERSION,
       // v38's sound style arrives as Classic on any older save.
-      settings: { ...GOLDEN_V35_BLOB.settings, textScale: 1, highContrast: false, soundStyle: 'classic' },
+      // v40's music level starts where the shared one was.
+      settings: { ...GOLDEN_V35_BLOB.settings, textScale: 1, highContrast: false, soundStyle: 'classic', musicVolume: GOLDEN_V35_BLOB.settings.volume },
+      firstWinPack: 'opened',
       // v38's Story Mode record arrives fresh on any older save.
       story: freshSave(0).story,
       // v39 counts Expert and Master from zero.
@@ -1228,7 +1230,9 @@ describe('SaveData v36 migration (text size, high contrast, stored Premium note)
       const imported = decodedSave(codeForRawPayload(goldenV35()));
 
       expect(imported.version).toBe(CURRENT_SAVE_VERSION);
-      expect(imported.settings).toEqual({ ...GOLDEN_V35_BLOB.settings, textScale: 1, highContrast: false, soundStyle: 'classic' });
+      expect(imported.settings).toEqual({
+        ...GOLDEN_V35_BLOB.settings, textScale: 1, highContrast: false, soundStyle: 'classic', musicVolume: GOLDEN_V35_BLOB.settings.volume,
+      });
     });
 
     it('snaps garbage in an imported v36 code instead of refusing it', () => {
@@ -1695,7 +1699,7 @@ describe('SaveData v39 migration (Expert and Master records)', () => {
 
     const migrated = load(blob);
 
-    expect(migrated.version).toBe(39);
+    expect(migrated.version).toBe(CURRENT_SAVE_VERSION);
     expect(migrated.stats).toMatchObject({ wins: 9, losses: 4 });
     expect(migrated.stats.byDifficulty).toEqual({
       easy, medium, hard: { w: 9, l: 4 }, expert: { w: 0, l: 0 }, master: { w: 0, l: 0 },
@@ -1710,5 +1714,38 @@ describe('SaveData v39 migration (Expert and Master records)', () => {
     save.stats.byDifficulty.expert = { w: 3, l: 5 };
     save.stats.byDifficulty.master = { w: 1, l: 7 };
     expect(load(save).stats.byDifficulty).toEqual(save.stats.byDifficulty);
+  });
+});
+
+/** v40 gives the music its own level and a new player a pack for their first win. */
+describe('SaveData v40 migration (music level, first-win pack)', () => {
+  function load(blob: unknown): SaveData {
+    const storage = fakeStorage();
+    storage.raw.set('darlingblades.save.v1', JSON.stringify(blob));
+    return new SaveManager(storage, 456).data;
+  }
+  const v39 = (wins: number): Record<string, unknown> => {
+    const save = freshSave(1);
+    const old: Record<string, unknown> = {
+      ...save, version: 39, gold: 777, stats: { ...save.stats, wins }, settings: { ...save.settings, volume: 0.3, musicVolume: undefined },
+    };
+    delete old.firstWinPack;
+    return old;
+  };
+
+  it('starts the music where the shared level was, and leaves the pack to players without a win', () => {
+    const fresh = load(v39(0));
+    expect(fresh.settings).toMatchObject({ volume: 0.3, musicVolume: 0.3 });
+    expect(fresh.firstWinPack).toBe('locked');
+    expect(load(v39(5)).firstWinPack).toBe('opened');
+    expect(fresh.gold).toBe(777);
+  });
+
+  it('keeps both across a reload', () => {
+    const save = freshSave(1);
+    save.stats.wins = 1;
+    save.firstWinPack = 'ready';
+    save.settings.musicVolume = 0.1;
+    expect(load(save)).toMatchObject({ firstWinPack: 'ready', settings: { volume: 0.8, musicVolume: 0.1 } });
   });
 });

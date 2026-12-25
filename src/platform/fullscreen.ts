@@ -1,8 +1,9 @@
 /**
  * The full-screen button (docs/plan-mobile-overhaul.md M8): offered on touch
  * screens whose browser allows the Fullscreen API (Android Chrome, iPad
- * Safari). iPhone Safari allows it only for video, so it is never offered
- * there, and a home-screen app already opened full screen has no need of it.
+ * Safari). iPhone Safari allows it only for video, so there the same icon
+ * explains the home screen instead (src/platform/homeScreen.ts), and a
+ * home-screen app already opened full screen has no need of it.
  * Desktop keeps its own window controls and never sees it.
  */
 

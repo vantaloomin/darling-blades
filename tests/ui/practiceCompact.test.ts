@@ -4,12 +4,15 @@ import {
   compactPracticeLayoutFitting,
   PRACTICE_COMPACT,
   practiceGridHeight,
+  practiceRoster,
+  practiceStartPick,
   practiceTilePosition,
 } from '../../src/ui/practiceCompact';
 import { resolveScreenMetrics } from '../../src/platform/screenMetrics';
 import { desktopCompactMetrics } from '../../src/platform/compactScenes';
 import { DESKTOP_GRID } from '../../src/ui/compactLayout';
 import { SCREEN_FIXTURES } from '../../src/platform/screenFixtures';
+import { AVATARS } from '../../src/data/opponents';
 import type { Rect } from '../../src/ui/layout';
 
 const landscape = SCREEN_FIXTURES.filter((f) => f.viewportWidth > f.viewportHeight).map((f) => ({ name: f.name, m: resolveScreenMetrics(f) }));
@@ -19,6 +22,14 @@ const inside = (r: Rect, box: Rect): boolean =>
   r.x >= box.x && r.y >= box.y && r.x + r.width <= box.x + box.width + 0.001 && r.y + r.height <= box.y + box.height + 0.001;
 const overlap = (a: Rect, b: Rect): boolean =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+describe('the Practice roster', () => {
+  it('lists every rival, easiest deck first', () => {
+    const roster = practiceRoster(AVATARS);
+    expect(roster).toHaveLength(AVATARS.length);
+    expect(roster.map((rival) => rival.tier)).toEqual(AVATARS.map((rival) => rival.tier).sort((x, y) => x - y));
+  });
+});
 
 describe('the compact Practice picker (mock M-Practice)', () => {
   it('sets the picked rival, a three-column grid and the command column on the reference phone', () => {
@@ -115,5 +126,34 @@ describe('the desktop text panel', () => {
     expect(panel.y + panel.height).toBeLessThan(l.segments.y);
     expect(l.segments.width).toBe(column.width);
     expect(compactPracticeLayout(reference.content, 17).textPanel).toBeNull();
+  });
+});
+
+describe('practiceStartPick', () => {
+  const roster = [{ id: 'summit', tier: 3 }, { id: 'middle', tier: 2 }, { id: 'gentle', tier: 1 }];
+  type Replay = Parameters<typeof practiceStartPick>[0][number];
+  const duel = (mode: Replay['context']['mode'], opponentId: string | null, difficulty: Replay['context']['difficulty'], result: Replay['result']): Replay =>
+    ({ context: { mode, opponentId, difficulty }, result });
+
+  const record = (easy: number, medium: number, hard: number) => ({ easy: { w: easy }, medium: { w: medium }, hard: { w: hard } });
+
+  it('opens on the easiest rival at Easy for a player who has won nothing yet', () => {
+    const easiest = { rivalId: 'gentle', difficulty: 'easy' };
+    expect(practiceStartPick([], roster, record(0, 0, 0))).toEqual(easiest);
+    expect(practiceStartPick([duel('practice', 'summit', 'medium', 'loss')], roster, record(0, 0, 0))).toEqual(easiest);
+  });
+
+  it('keeps a stronger player off Easy when their Practice wins are no longer in the kept replays', () => {
+    expect(practiceStartPick([duel('gauntlet', 'summit', 'hard', 'win')], roster, record(12, 9, 0))).toEqual({ rivalId: 'gentle', difficulty: 'medium' });
+  });
+
+  it('opens on the newest Practice duel once one was won, skipping duels with no rival of the roster', () => {
+    const replays = [
+      duel('story', 'summit', 'easy', 'win'),
+      duel('practice', null, 'hard', 'win'),
+      duel('practice', 'middle', 'hard', 'loss'),
+      duel('practice', 'gentle', 'easy', 'win'),
+    ];
+    expect(practiceStartPick(replays, roster, record(1, 0, 0))).toEqual({ rivalId: 'middle', difficulty: 'hard' });
   });
 });

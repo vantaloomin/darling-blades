@@ -5,7 +5,7 @@ import { holdArt } from '../art/artWatch';
 import type { CardDef, ManaCost } from '../engine/types';
 import { bindTapButton } from '../platform/gestures';
 import { COMPACT } from './compactLayout';
-import { compactButton, compactIconButton, compactSwitch, type CompactButton } from './compactWidgets';
+import { compactButton, compactIconButton, compactScrim, compactSwitch, type CompactButton } from './compactWidgets';
 import {
   blockCounts,
   blockManaY,
@@ -18,9 +18,12 @@ import {
 } from './duelCompact';
 import { CardView } from './CardView';
 import { COIN_FLIP_FACE_TEXTURES } from './coinFlipLayout';
+import { coinFlipNote } from './mulliganRitualPresentation';
 import { dutyRowPips } from './duelPresentation';
 import { renderManaText } from './ManaText';
 import { formatCount } from './goldFormat';
+import type { Rect } from './layout';
+import { bindMenuScroll } from './menuScroll';
 import { ellipsizeText } from './textFit';
 import { ensureNumeralPip, pipsFor } from './ManaSymbols';
 import { colorInt, theme } from './theme';
@@ -193,7 +196,7 @@ export interface PhoneZoneAction {
  */
 export interface PhoneZonePanel {
   kind: 'zone';
-  /** "Graveyard · 6" and "Severed · 2", or "Active · 6" and "Reserves · 4". */
+  /** "Graveyard · 6", "Severed · 2", "Lands · 6"; past two they take a second row. */
   tabs: readonly { label: string; active: boolean; onTap: () => void }[];
   card: CardDef | null;
   detail: string;
@@ -291,8 +294,10 @@ export interface PhoneMenuPanel {
   kind: 'menu';
   sub: string;
   toggles: readonly PhoneMenuToggle[];
-  /** Concede (red, with its flag) or the tutorial's plain Leave Tutorial. */
+  /** Concede (red, with its flag) or the tutorial's plain Leave tutorial. */
   exit: { label: string; danger: boolean; onTap: () => void } | null;
+  /** A line over the way out, where the column has room for it. */
+  note?: string | null;
   /** The short variant's pile counts (M21), the foe's first, in place of the matchup line. */
   piles?: readonly { name: string; counts: Record<ZoneCount, number> }[];
 }
@@ -306,8 +311,8 @@ export interface PhoneResultPanel {
   sub: string;
   rows: readonly { label: string; value: string }[];
   total: string | null;
-  /** Under the rewards ("Next: Mira", "No reward: the match ended too early."). */
-  note: string | null;
+  /** Under the rewards, most important first ("Next: Mira", "No reward: the match ended too early."); the last go when they don't fit. */
+  notes: readonly string[];
   /** Your gold over the foot; null for a replay's end, which pays nothing. */
   balance: number | null;
 }
@@ -353,6 +358,9 @@ export class DuelPhoneChrome {
   private stage: Phaser.GameObjects.Container | null = null;
   private handZones: Phaser.GameObjects.Zone[] = [];
   private footPips: Phaser.GameObjects.Image[] = [];
+  /** The history last read (its text, height and scroll), so a redraw, or a card opened from it, keeps the player's place. */
+  private historyShown: { key: string; height: number; offset: number; drawn: boolean } | null = null;
+  private inspectShown: PhoneInspectPanel | null = null;
   private readonly endTurnButton: CompactButton;
   private readonly primaryButton: CompactButton;
   private readonly wideButton: CompactButton;
@@ -442,17 +450,18 @@ export class DuelPhoneChrome {
     this.status = scene.add.container(foot.x, foot.y, [statusPlate, ...dots, this.statusText]).setDepth(theme.depth.hud).setVisible(false);
     this.status.setData('dots', dots);
 
-    // The latest move, over the foe's strip while it is her turn (T-10).
-    const bannerRect = { x: L.oppHalf.x, y: L.oppHalf.y, width: L.oppHalf.width, height: 42 };
-    const bannerPlate = scene.add.graphics()
-      .fillStyle(theme.graphics.panelFill, 0.96).fillRoundedRect(0, 0, bannerRect.width, bannerRect.height, theme.radius.panel + 2)
-      .lineStyle(1.5, colorInt(theme.colors.gold), 0.9).strokeRoundedRect(0, 0, bannerRect.width, bannerRect.height, theme.radius.panel + 2);
+    // The latest move, over the foe's strip while it is her turn (T-10). The
+    // plate grows with the text, so the largest size keeps both lines inside it.
     this.bannerTag = scene.add.text(12, 5, '', {
       fontFamily: theme.fonts.ui, fontSize: `${this.type.caption}px`, fontStyle: theme.weight.w700, color: theme.colors.gold,
     }).setLetterSpacing(1);
-    this.bannerText = scene.add.text(12, 21, '', {
+    this.bannerText = scene.add.text(12, Math.max(21, 5 + this.bannerTag.height), '', {
       fontFamily: theme.fonts.ui, fontSize: `${this.type.body}px`, color: theme.colors.heading,
     });
+    const bannerRect = { x: L.oppHalf.x, y: L.oppHalf.y, width: L.oppHalf.width, height: Math.max(42, this.bannerText.y + this.bannerText.height + 4) };
+    const bannerPlate = scene.add.graphics()
+      .fillStyle(theme.graphics.panelFill, 0.96).fillRoundedRect(0, 0, bannerRect.width, bannerRect.height, theme.radius.panel + 2)
+      .lineStyle(1.5, colorInt(theme.colors.gold), 0.9).strokeRoundedRect(0, 0, bannerRect.width, bannerRect.height, theme.radius.panel + 2);
     this.banner = scene.add.container(bannerRect.x, bannerRect.y, [bannerPlate, this.bannerTag, this.bannerText])
       .setDepth(theme.depth.hud).setVisible(false);
   }
@@ -559,6 +568,7 @@ export class DuelPhoneChrome {
    */
   setHand(rows: readonly PhoneHandRow[], pinned: readonly PhonePinnedRow[], caption: string | null = null, onMore?: () => void): { x: number; y: number }[] {
     this.clearColumn();
+    this.historyShown = null; // the history closed: it opens at the newest line again
     // A response window names itself over the hand ("Your response", W-Stack).
     const head = caption ? this.caption(this.L.hand.x + 2, this.L.hand.y, caption) : null;
     const list = handList(this.L, rows.length, pinned.length, head ? Math.ceil(head.height) + 6 : 0);
@@ -582,9 +592,13 @@ export class DuelPhoneChrome {
   /**
    * The move history in the command column, newest first (W-History): the
    * desktop's lines with card names in gold; a line naming a card opens it.
-   * Rows that do not fit are left off; the last shown row is the cue.
+   * The whole log scrolls. Only the rows near the view are built: a long log
+   * is a couple of hundred texts.
    */
-  setHistory(lines: readonly { text: string; cardId?: string }[], onCard: (cardId: string) => void): void {
+  setHistory(lines: readonly { text: string; cardId?: string }[], onCard: (cardId: string) => void, blocked: () => boolean = () => false): void {
+    const key = lines.map((line) => line.text).join('\n');
+    const before = this.historyShown;
+    if (before?.drawn && before.key === key) return;
     this.clearColumn();
     const scene = this.scene;
     const pane = this.L.hand;
@@ -592,30 +606,106 @@ export class DuelPhoneChrome {
       fontFamily: theme.fonts.display, fontSize: `${this.type.h2}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
     }).setDepth(theme.depth.hand);
     this.handObjects.push(title);
-    let y = title.y + title.height + 8;
+    const top = title.y + title.height + 8;
     if (lines.length === 0) {
-      this.handObjects.push(scene.add.text(pane.x + 4, y, 'Nothing has happened yet.', {
+      this.handObjects.push(scene.add.text(pane.x + 4, top, 'Nothing has happened yet.', {
         fontFamily: theme.fonts.ui, fontSize: `${this.type.body}px`, color: theme.colors.muted,
       }).setDepth(theme.depth.hand));
       return;
     }
-    for (const line of lines) {
-      if (y >= pane.y + pane.height - 12) break;
-      const text = scene.add.text(pane.x + 4, y, line.text.replace(/\[([^\]]+)\]/g, '$1'), {
-        fontFamily: theme.fonts.ui, fontSize: `${this.type.label}px`, lineSpacing: 2,
-        color: line.cardId ? theme.colors.heading : theme.colors.body,
-        wordWrap: { width: pane.width - 8, useAdvancedWrap: true },
-      }).setDepth(theme.depth.hand);
-      this.handObjects.push(text);
-      if (line.cardId) {
-        const cardId = line.cardId;
-        this.rowZone({ x: pane.x, y: y - 4, width: pane.width, height: Math.max(COMPACT.touch, text.height + 8) }, () => onCard(cardId));
+    const style = {
+      fontFamily: theme.fonts.ui, fontSize: `${this.type.label}px`, lineSpacing: 2,
+      wordWrap: { width: pane.width - 16, useAdvancedWrap: true },
+    };
+    // Every row's height comes from one hidden text, without drawing the row.
+    const probe = scene.add.text(0, 0, 'A', style);
+    const lineH = probe.height;
+    const lineStep = probe.setText('A\nA').height - lineH;
+    let height = 0;
+    const rows = lines.map((line) => {
+      const text = line.text.replace(/\[([^\]]+)\]/g, '$1');
+      const textH = lineH + (probe.getWrappedText(text).length - 1) * lineStep;
+      const row = { text, cardId: line.cardId, y: height, h: Math.max(textH + 10, line.cardId ? COMPACT.touch : 0) };
+      height += row.h;
+      return row;
+    });
+    probe.destroy();
+    const view: Rect = { x: pane.x, y: top, width: pane.width, height: pane.y + pane.height - top };
+    const built = new Map<(typeof rows)[number], { list: Phaser.GameObjects.GameObject[]; zone: Phaser.GameObjects.Zone | null }>();
+    const fill = (list: Phaser.GameObjects.Container, offset: number): void => {
+      for (const row of rows) {
+        const near = row.y + row.h > offset - view.height && row.y < offset + 2 * view.height;
+        const drawn = built.get(row);
+        if (drawn && !near) {
+          built.delete(row);
+          this.handZones = this.handZones.filter((zone) => zone !== drawn.zone);
+          for (const o of drawn.list) o.destroy();
+        }
+        if (drawn || !near) continue;
+        const turn = /^Turn \d+/.test(row.text);
+        const text = scene.add.text(pane.x + 4, row.y, row.text, {
+          ...style, ...(turn ? { fontStyle: theme.weight.w700 } : {}),
+          color: turn ? theme.colors.gold : row.cardId ? theme.colors.heading : theme.colors.body,
+        });
+        const rule = scene.add.graphics();
+        rule.lineStyle(1, theme.graphics.panelStroke, 0.6).lineBetween(pane.x + 4, row.y + row.h - 5, pane.x + pane.width - 10, row.y + row.h - 5);
+        let zone: Phaser.GameObjects.Zone | null = null;
+        if (row.cardId) {
+          const cardId = row.cardId;
+          zone = scene.add.zone(pane.x + pane.width / 2, row.y - 5 + row.h / 2, pane.width, row.h).setInteractive({ useHandCursor: true });
+          // A row scrolled out of view keeps its zone; a tap outside the list is not its.
+          bindTapButton(scene, zone, (p) => {
+            if (!p.rightButtonReleased() && p.worldY >= view.y && p.worldY <= view.y + view.height) onCard(cardId);
+          });
+          this.handZones.push(zone);
+        }
+        const objects = zone ? [text, rule, zone] : [text, rule];
+        list.add(objects);
+        built.set(row, { list: objects, zone });
       }
-      y += Math.max(text.height + 10, line.cardId ? COMPACT.touch : 0);
-      const rule = scene.add.graphics().setDepth(theme.depth.hand);
-      rule.lineStyle(1, theme.graphics.panelStroke, 0.6).lineBetween(pane.x + 4, y - 5, pane.x + pane.width - 4, y - 5);
-      this.handObjects.push(rule);
-    }
+    };
+    // Lines added above while you read further down push the list, not your place in it.
+    const offset = before && before.offset > 0 ? Math.max(0, before.offset + height - before.height) : 0;
+    const shown = { key, height, offset, drawn: true };
+    this.scrollBox(view, (list) => {
+      fill(list, offset);
+      return { height, onScroll: (at) => { shown.offset = at; fill(list, at); } };
+    }, { offset, blocked });
+    this.historyShown = shown;
+  }
+
+  /**
+   * A box in the column whose content scrolls once it is taller than its
+   * room. While more follows below, the foot of the box fades under a down
+   * arrow: the thin scroll bar alone is easy to miss. `draw` fills the list at
+   * local y 0 and reports its height.
+   */
+  private scrollBox(
+    rect: Rect,
+    draw: (list: Phaser.GameObjects.Container) => { height: number; onScroll?: (offset: number) => void },
+    opts: { offset?: number; blocked?: () => boolean } = {},
+  ): void {
+    const scene = this.scene;
+    const list = scene.add.container(0, rect.y);
+    const box = scene.add.container(0, 0, [list]).setDepth(theme.depth.hand);
+    this.handObjects.push(box);
+    const { height, onScroll } = draw(list);
+    if (height <= rect.height) return;
+    const handle = bindMenuScroll(scene, list, rect, height, opts.blocked, [], 0, undefined, opts.offset ?? 0);
+    const fadeH = Math.min(34, rect.height / 2);
+    const size = 18;
+    const more = scene.add.container(0, 0, [
+      compactScrim(scene, { x: rect.x, y: rect.y + rect.height - fadeH, width: rect.width - theme.space(1.5), height: fadeH }, 0),
+      scene.add.image(rect.x + rect.width / 2, rect.y + rect.height - size / 2, bakeUiIcon(scene, 'chevron'))
+        .setDisplaySize(size, size).setAngle(90).setTint(colorInt(theme.colors.gold)),
+    ]);
+    box.add(more);
+    const cue = (offset: number): void => { more.setVisible(offset < handle.maxScroll - 2); };
+    cue(handle.offset());
+    handle.onScroll = (offset) => {
+      cue(offset);
+      onScroll?.(offset);
+    };
   }
 
   /** A column row's tap zone by name ("hand-row:<card id>", "hand-row:deck", "hand-more"), for the tutorial's spotlight. */
@@ -629,10 +719,17 @@ export class DuelPhoneChrome {
     return button?.inputZone ?? null;
   }
 
+  /** What that button says ("To combat", "Cast"), for the tutorial's words. */
+  primaryLabel(): string {
+    return this.footPrimary?.label ?? '';
+  }
+
   private clearColumn(): void {
     for (const o of this.handObjects) o.destroy();
     this.handObjects = [];
     this.handZones = [];
+    if (this.historyShown) this.historyShown.drawn = false;
+    this.inspectShown = null;
   }
 
   /** The foot: a left button and the primary, or a waiting status in their place. */
@@ -653,16 +750,21 @@ export class DuelPhoneChrome {
       // input stays enabled so it answers again once shown.
       button.container.setVisible(spec !== null);
       if (spec === null) return;
-      if (button.label.text !== spec.label) {
-        button.setLabel(spec.label);
-        // A long label ("Confirm blocks (3)") steps its type down to fit the button.
+      if (button.label.getData('copy') !== spec.label) {
+        button.label.setData('copy', spec.label);
         const base = Number(button.label.getData('baseFontSize') ?? parseFloat(String(button.label.style.fontSize)));
         button.label.setData('baseFontSize', base);
-        const room = (button === this.primaryButton ? this.L.primary : button === this.wideButton ? this.L.foot : this.L.endTurn).width - 16;
+        const rect = button === this.primaryButton ? this.L.primary : button === this.wideButton ? this.L.foot : this.L.endTurn;
+        const room = rect.width - 16;
+        let copy = spec.label;
         let size = base;
-        button.label.setFontSize(size);
-        while (button.label.width > room && size > base * 0.7) button.label.setFontSize(--size);
-        button.setLabel(spec.label); // re-centres at the new width
+        button.label.setFontSize(size).setAlign('center').setLineSpacing(-2);
+        button.setLabel(copy);
+        // The narrow left button takes two words on two lines ("Change rival").
+        if (button === this.endTurnButton && button.label.width > room) button.setLabel(copy = copy.replace(' ', '\n'));
+        // A label still too long ("Confirm blocks (3)") steps its type down to fit the button.
+        while ((button.label.width > room || button.label.height > rect.height - 4) && size > base * 0.7) button.label.setFontSize(--size);
+        button.setLabel(copy); // re-centres at the new size
       }
       button.setVariant(spec.danger ? 'danger' : spec.ghost ? 'ghost' : variant);
       button.setEnabled(spec.enabled !== false);
@@ -732,19 +834,61 @@ export class DuelPhoneChrome {
 
   /** The command column given over to a prompt in place of the hand. */
   setPanel(panel: PhonePanel): void {
+    // A card being read keeps its scroll when the board behind it syncs.
+    if (panel.kind === 'inspect' && panel === this.inspectShown) return;
     this.clearColumn();
     if (panel.kind === 'focus') this.drawFocusPanel(panel);
-    else if (panel.kind === 'target') this.drawTargetPanel(panel);
+    else if (panel.kind === 'target') this.drawWithRules((room) => this.drawTargetPanel(panel, room));
     else if (panel.kind === 'combat') this.drawCombatPanel(panel);
     else if (panel.kind === 'recap') this.drawRecapPanel(panel);
-    else if (panel.kind === 'summary') this.drawSummaryPanel(panel);
+    else if (panel.kind === 'summary') this.drawWithRules((room) => this.drawSummaryPanel(panel, room));
     else if (panel.kind === 'zone') this.drawZonePanel(panel);
-    else if (panel.kind === 'choice') this.drawChoicePanel(panel);
+    else if (panel.kind === 'choice') this.drawChoice(panel);
     else if (panel.kind === 'coin') this.drawCoinPanel(panel);
     else if (panel.kind === 'menu') this.drawMenuPanel(panel);
     else if (panel.kind === 'claims') this.drawClaimsPanel(panel);
     else if (panel.kind === 'result') this.drawResultPanel(panel);
     else this.drawInspectPanel(panel);
+  }
+
+  /**
+   * Draw a panel that prints a card's rules over rows the player needs. When
+   * it runs past the column (`over`), it is drawn again with the rules
+   * scrolling in what the rows leave. Returns what still runs past.
+   */
+  private drawWithRules(draw: (room: number) => { rules: number; over: number }): number {
+    const { rules, over } = draw(Infinity);
+    if (over <= 0 || rules <= this.leastRules) return over;
+    this.clearColumn();
+    return draw(Math.max(this.leastRules, rules - over)).over;
+  }
+
+  /** At the largest text the heading, then the card's own line, give way before a row does: the rows still say what to pick. */
+  private drawChoice(panel: PhoneChoicePanel): void {
+    for (const shown of [panel, { ...panel, heading: null }, { ...panel, heading: null, source: null }]) {
+      this.clearColumn();
+      if (this.drawWithRules((room) => this.drawChoicePanel(shown, room)) <= 0) return;
+    }
+  }
+
+  /** The least height rules scroll in: three lines. */
+  private get leastRules(): number {
+    return this.type.body * 4;
+  }
+
+  /** Rules text across the column, scrolling once it is taller than `room`. Returns the height it takes. */
+  private panelRules(y: number, raw: string, style: Phaser.Types.GameObjects.Text.TextStyle, room: number): number {
+    const pane = this.L.hand;
+    const scrolls = Number.isFinite(room);
+    const text = this.panelText(pane.x + 2, y, raw, style, pane.width - (scrolls ? 12 : 4));
+    const height = text.getBounds().height;
+    if (height <= room) return height;
+    this.handObjects.pop();
+    this.scrollBox({ x: pane.x, y, width: pane.width, height: room }, (list) => {
+      list.add(text.setY(-y));
+      return { height };
+    });
+    return room;
   }
 
   private panelText(x: number, y: number, raw: string, style: Phaser.Types.GameObjects.Text.TextStyle, width: number): Phaser.GameObjects.Container {
@@ -844,7 +988,7 @@ export class DuelPhoneChrome {
     }
   }
 
-  private drawTargetPanel(panel: PhoneTargetPanel): void {
+  private drawTargetPanel(panel: PhoneTargetPanel, room: number): { rules: number; over: number } {
     const scene = this.scene;
     const pane = this.L.hand;
     const x = pane.x + 2;
@@ -888,19 +1032,26 @@ export class DuelPhoneChrome {
     }).setDepth(theme.depth.hand);
     this.handObjects.push(title);
     y += title.height + 6;
+    const rowH = this.L.handRowH + 8;
+    let rules = 0;
     if (panel.text) {
-      const body = this.panelText(x, y, panel.text, { fontFamily: theme.fonts.ui, fontSize: `${this.type.body}px`, color: theme.colors.muted, lineSpacing: 2 }, width);
-      y += body.getBounds().height + 10;
+      rules = this.panelRules(y, panel.text, { fontFamily: theme.fonts.ui, fontSize: `${this.type.body}px`, color: theme.colors.muted, lineSpacing: 2 }, room);
+      y += rules + 10;
     }
+    // Pick rows with no room under the shortest rules are left out below, so the rules keep that space.
+    const fixed = (panel.condition ? rowH + 10 : 0) + (panel.note ? this.type.body + 4 : 0);
+    const heading = this.type.caption * 1.3 + 6;
+    const spare = pane.y + pane.height - (y - rules + Math.min(rules, this.leastRules)) - fixed - heading;
+    const rows = Math.min(panel.picks.length, Math.floor(spare / (rowH + 6)));
+    const fit = { rules, over: y + fixed + (rows > 0 ? heading + rows * (rowH + 6) : 0) - (pane.y + pane.height) };
     if (panel.condition) y = this.drawConditionRow(panel.condition, y);
     // No room for one pick row: the board's numbered ring carries the pick, and no orphan label is drawn.
-    if (panel.picks.length === 0 || y + this.type.caption + 12 + this.L.handRowH + 8 > pane.y + pane.height) return;
+    if (panel.picks.length === 0 || y + this.type.caption + 12 + rowH > pane.y + pane.height) return fit;
     const label = scene.add.text(x, y, (panel.pickLabel ?? 'Target').toUpperCase(), {
       fontFamily: theme.fonts.ui, fontSize: `${this.type.caption}px`, fontStyle: theme.weight.w700, color: theme.colors.gold,
     }).setLetterSpacing(1).setDepth(theme.depth.hand);
     this.handObjects.push(label);
     y += label.height + 6;
-    const rowH = this.L.handRowH + 8;
     for (const pick of panel.picks) {
       if (y + rowH > pane.y + pane.height) break;
       const rect = { x: pane.x, y, width: pane.width, height: rowH };
@@ -944,6 +1095,7 @@ export class DuelPhoneChrome {
       ellipsizeText(note, width);
       this.handObjects.push(note);
     }
+    return fit;
   }
 
   /** A condition's row (N-08): a check and the line in green when it held, an open ring when not. Returns the y below it. */
@@ -1167,7 +1319,7 @@ export class DuelPhoneChrome {
     this.rowZone({ x: pane.x, y: pane.y, width: pane.width, height: pane.height }, panel.onDismiss).setName('recap:dismiss');
   }
 
-  private drawSummaryPanel(panel: PhoneSummaryPanel): void {
+  private drawSummaryPanel(panel: PhoneSummaryPanel, room: number): { rules: number; over: number } {
     const scene = this.scene;
     const pane = this.L.hand;
     const x = pane.x + 2;
@@ -1193,17 +1345,17 @@ export class DuelPhoneChrome {
       const detail = scene.add.text(tx, name.y + name.height, panel.source.detail, {
         fontFamily: theme.fonts.ui, fontSize: `${this.type.label}px`, color: theme.colors.muted,
       }).setDepth(theme.depth.hand);
+      const pip = 16;
+      const pipsW = panel.source.cost ? pipsFor(panel.source.cost).length * (pip + 2) : 0;
+      ellipsizeText(detail, x + width - tx - (pipsW ? pipsW + 8 : 0));
       this.handObjects.push(detail);
-      if (panel.source.cost) {
-        const pip = 16;
-        const pips = pipsFor(panel.source.cost).length;
-        this.costPips(panel.source.cost, detail.x + detail.width + 8 + pips * (pip + 2), detail.y + detail.height / 2, pip);
-      }
+      if (panel.source.cost) this.costPips(panel.source.cost, detail.x + detail.width + 8 + pipsW, detail.y + detail.height / 2, pip);
       y += Math.max(thumb, detail.y + detail.height - y) + 6;
     }
+    let rules = 0;
     if (panel.text) {
-      const box = this.panelText(x, y, panel.text, { fontFamily: theme.fonts.ui, fontSize: `${this.type.body}px`, color: theme.colors.heading, lineSpacing: 2 }, width);
-      y += box.getBounds().height + 8;
+      rules = this.panelRules(y, panel.text, { fontFamily: theme.fonts.ui, fontSize: `${this.type.body}px`, color: theme.colors.heading, lineSpacing: 2 }, room);
+      y += rules + 8;
     }
     if (panel.source || panel.text) rule();
     if (panel.heading) {
@@ -1229,6 +1381,10 @@ export class DuelPhoneChrome {
       this.handObjects.push(count);
       y += count.height + 8;
     }
+    const rowH = this.L.handRowH + 8;
+    const tail = panel.sections.reduce((sum, section) => sum + this.type.label * 1.3 + 8 + section.lines.length * (this.type.body * 1.3 + 4), 0)
+      + panel.picks.length * (rowH + 6);
+    const over = y + tail - bottom;
     for (const section of panel.sections) {
       if (y + this.type.body > bottom) break;
       const title = scene.add.text(x, y, section.title.toUpperCase(), {
@@ -1255,7 +1411,6 @@ export class DuelPhoneChrome {
       });
       y += 4;
     }
-    const rowH = this.L.handRowH + 8;
     for (const pick of panel.picks) {
       if (y + rowH > bottom) break;
       const rect = { x: pane.x, y, width: pane.width, height: rowH };
@@ -1281,6 +1436,7 @@ export class DuelPhoneChrome {
       }, width);
       if (box.getBounds().bottom > bottom) box.destroy();
     }
+    return { rules, over };
   }
 
   private drawCoinPanel(panel: PhoneCoinPanel): void {
@@ -1288,7 +1444,7 @@ export class DuelPhoneChrome {
     const pane = this.L.hand;
     const x = pane.x + 2;
     const width = pane.width - 4;
-    const heading = scene.add.text(x, pane.y, 'Coin Flip', {
+    const heading = scene.add.text(x, pane.y, 'Coin flip', {
       fontFamily: theme.fonts.display, fontSize: `${this.type.h1}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
     }).setDepth(theme.depth.hand);
     const text = scene.add.text(x, heading.y + heading.height + 6, panel.text, {
@@ -1326,17 +1482,13 @@ export class DuelPhoneChrome {
     if (!panel.explain) return;
     // What the choice means, over the foot (T-01b).
     let y = this.L.foot.y - 8;
-    for (const [term, meaning] of [['Draw first:', 'you draw on your first turn.'], ['Play first:', 'you skip your first draw.']] as const) {
-      const rest = scene.add.text(0, y, meaning, {
+    for (const choice of ['draw', 'play'] as const) {
+      const note = scene.add.text(x, y, coinFlipNote(choice), {
         fontFamily: theme.fonts.ui, fontSize: `${this.type.label}px`, color: theme.colors.body,
+        wordWrap: { width, useAdvancedWrap: true },
       }).setOrigin(0, 1).setDepth(theme.depth.hand);
-      const bold = scene.add.text(x, y, term, {
-        fontFamily: theme.fonts.ui, fontSize: `${this.type.label}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
-      }).setOrigin(0, 1).setDepth(theme.depth.hand);
-      rest.setX(x + bold.width + 6);
-      ellipsizeText(rest, width - bold.width - 6);
-      this.handObjects.push(bold, rest);
-      y -= bold.height + 6;
+      this.handObjects.push(note);
+      y -= note.height + 6;
     }
     const g = scene.add.graphics().setDepth(theme.depth.hand);
     g.lineStyle(1, theme.graphics.panelStroke, 0.9).lineBetween(x, y, x + width, y);
@@ -1380,8 +1532,15 @@ export class DuelPhoneChrome {
       y += caption.height + 4;
     }
     const lines = [...panel.rows.map((row) => ({ ...row, total: false })), ...(panel.total ? [{ label: 'Total', value: panel.total, total: true }] : [])];
+    const notes = panel.notes.map((copy) => scene.add.text(x, 0, copy, {
+      fontFamily: theme.fonts.ui, fontSize: `${this.type.label}px`, color: theme.colors.body,
+      wordWrap: { width, useAdvancedWrap: true },
+    }).setDepth(theme.depth.hand));
+    const notesH = (): number => notes.reduce((sum, note) => sum + note.height + 8, 0);
+    const minRowsH = lines.reduce((sum, line) => sum + Math.ceil((line.total ? this.type.h2 : this.type.body) * 1.3), 0);
+    while (notes.length > 0 && y + minRowsH + notesH() > bottom) notes.pop()!.destroy();
     // Rows share what is left over the pill, never taller than a touch row.
-    const rowH = Math.min(COMPACT.touch + 4, Math.floor((bottom - y - (panel.note ? this.type.label * 2 + 8 : 0)) / Math.max(1, lines.length)));
+    const rowH = Math.min(COMPACT.touch + 4, Math.floor((bottom - y - notesH()) / Math.max(1, lines.length)));
     for (const line of lines) {
       const style = {
         fontFamily: theme.fonts.ui, fontSize: `${line.total ? this.type.h2 : this.type.body}px`,
@@ -1395,14 +1554,11 @@ export class DuelPhoneChrome {
       this.handObjects.push(value, label, rule);
       y += rowH;
     }
-    if (panel.note) {
-      const note = scene.add.text(x, y + 8, panel.note, {
-        fontFamily: theme.fonts.ui, fontSize: `${this.type.label}px`, color: theme.colors.body,
-        wordWrap: { width, useAdvancedWrap: true },
-      }).setDepth(theme.depth.hand);
-      this.handObjects.push(note);
-      if (note.y + note.height > bottom) note.destroy();
+    for (const note of notes) {
+      note.setY(y + 8);
+      y += note.height + 8;
     }
+    this.handObjects.push(...notes);
   }
 
   private drawClaimsPanel(panel: PhoneClaimsPanel): void {
@@ -1462,6 +1618,12 @@ export class DuelPhoneChrome {
     }).setDepth(theme.depth.hand);
     this.handObjects.push(heading);
     let subBottom = heading.y + heading.height;
+    // The shortest phones give the heading's line to the switches, which would touch each other.
+    const fixedH = (panel.piles?.length ?? 0) * 22 + 12 + (panel.exit ? this.L.foot.height + 34 : 0);
+    if (panel.piles?.length && pane.height - heading.height - fixedH < panel.toggles.length * COMPACT.touch) {
+      heading.setVisible(false);
+      subBottom = pane.y;
+    }
     if (panel.piles?.length) {
       // M21: the counts the short left column has no room for, one line per side.
       for (const pile of panel.piles) {
@@ -1497,6 +1659,8 @@ export class DuelPhoneChrome {
     if (panel.exit) {
       const exit = panel.exit;
       const h = this.L.foot.height;
+      // Concede keeps the 24 px a destructive action owes the button under it.
+      if (exit.danger) bottom -= Math.max(0, 24 - (this.L.foot.y - bottom));
       const button = compactButton(scene, { x: pane.x, y: bottom - h, width: pane.width, height: h }, exit.label, {
         variant: exit.danger ? 'danger' : 'ghost', icon: exit.danger ? 'flag' : undefined, onTap: () => exit.onTap(),
       });
@@ -1538,9 +1702,16 @@ export class DuelPhoneChrome {
       sw.bindHover(zone);
       y += rowH;
     });
+    if (panel.note) {
+      const note = scene.add.text(x, bottom, panel.note, {
+        ...subStyle, wordWrap: { width, useAdvancedWrap: true },
+      }).setOrigin(0, 1).setDepth(theme.depth.hand);
+      if (note.y - note.height < y + 4) note.destroy();
+      else this.handObjects.push(note);
+    }
   }
 
-  private drawChoicePanel(panel: PhoneChoicePanel): void {
+  private drawChoicePanel(panel: PhoneChoicePanel, room: number): { rules: number; over: number } {
     const scene = this.scene;
     const pane = this.L.hand;
     const x = pane.x + 2;
@@ -1581,9 +1752,10 @@ export class DuelPhoneChrome {
       }
       y = Math.max(y + thumb, textTop) + 8;
     }
+    let rules = 0;
     if (panel.text) {
-      const box = this.panelText(x, y, panel.text, { fontFamily: theme.fonts.ui, fontSize: `${this.type.label}px`, color: theme.colors.body, lineSpacing: 2 }, width);
-      y += box.getBounds().height + 8;
+      rules = this.panelRules(y, panel.text, { fontFamily: theme.fonts.ui, fontSize: `${this.type.label}px`, color: theme.colors.body, lineSpacing: 2 }, room);
+      y += rules + 8;
     }
     if (panel.box) {
       // An ability in its own box (W-Duty).
@@ -1676,6 +1848,8 @@ export class DuelPhoneChrome {
     const markedH = marked.reduce((sum, option) => sum + this.choiceRowHeight(option, width) + gap, 0);
     const squeeze = cards > 0 && markedH > bottom - plainH - y
       ? Math.max(Math.round(COMPACT.touch * 0.8), Math.floor((bottom - plainH - y - marked.length * gap) / marked.length)) : null;
+    // Card rows tighten instead; every other row needs its full height under the rules.
+    const over = cards > 0 ? 0 : y + markedH + plainH - 8 - bottom;
     for (const option of marked) {
       const h = squeeze !== null && option.card ? squeeze : this.choiceRowHeight(option, width);
       if (y + h > bottom) break;
@@ -1690,6 +1864,7 @@ export class DuelPhoneChrome {
       this.drawChoiceRow({ x: pane.x, y: py, width: pane.width, height: h }, option);
       py -= 8;
     }
+    return { rules, over };
   }
 
   private choiceRowHeight(option: PhoneChoiceOption, width: number): number {
@@ -1813,32 +1988,49 @@ export class DuelPhoneChrome {
     const bottom = pane.y + pane.height;
     let y = pane.y;
     if (panel.tabs.length) {
-      // The zone's tabs as one segmented control, the open one gold (W-GraveYours).
+      // The zones' tabs as a segmented control, the open one gold (W-GraveYours);
+      // past two they take a second row, each as wide as its words need.
       const h = Math.max(COMPACT.touch, Math.round(this.type.body * 2.2));
-      const frame = { x: pane.x, y, width: pane.width, height: h };
-      this.rowPlate(frame, theme.colors.panelStroke, 1);
-      const w = (frame.width - 8) / panel.tabs.length;
-      panel.tabs.forEach((tab, i) => {
-        const rect = { x: frame.x + 4 + i * w, y: frame.y + 4, width: w, height: h - 8 };
-        if (tab.active) {
-          const g = scene.add.graphics().setDepth(theme.depth.hand);
-          g.fillStyle(colorInt(theme.colors.btnPrimaryBg), 1).fillRoundedRect(rect.x, rect.y, rect.width, rect.height, theme.radius.control);
-          this.handObjects.push(g);
-        }
-        const label = scene.add.text(rect.x + rect.width / 2, rect.y + rect.height / 2, tab.label, {
+      const rows = panel.tabs.length > 2 ? [panel.tabs.slice(0, 2), panel.tabs.slice(2)] : [panel.tabs];
+      for (const tabs of rows) {
+        const frame = { x: pane.x, y, width: pane.width, height: h };
+        this.rowPlate(frame, theme.colors.panelStroke, 1);
+        const labels = tabs.map((tab) => scene.add.text(0, frame.y + h / 2, tab.label, {
           fontFamily: theme.fonts.ui, fontSize: `${this.type.body}px`, fontStyle: theme.weight.w600,
           color: tab.active ? theme.colors.onGold : theme.colors.body,
-        }).setOrigin(0.5).setDepth(theme.depth.hand + 1);
-        for (let size = this.type.body; label.width > rect.width - 8 && size > this.type.body * 0.75;) label.setFontSize(--size);
-        ellipsizeText(label, rect.width - 8);
-        this.handObjects.push(label);
-        // The tap covers the whole control's height, not just the inset segment.
-        if (!tab.active) this.rowZone({ ...rect, y: frame.y, height: h }, tab.onTap).setName(`zone-tab:${i}`);
-      });
-      y += h + 10;
+        }).setOrigin(0.5).setDepth(theme.depth.hand + 1));
+        const pad = 8;
+        const room = frame.width - 8 - tabs.length * pad;
+        const words = (): number => labels.reduce((sum, label) => sum + label.width, 0);
+        for (let size = this.type.body; words() > room && size > this.type.body * 0.7;) {
+          size -= 1;
+          for (const label of labels) label.setFontSize(size);
+        }
+        const spare = Math.max(0, room - words()) / tabs.length;
+        let left = frame.x + 4;
+        tabs.forEach((tab, i) => {
+          const label = labels[i];
+          const rect = { x: left, y: frame.y + 4, width: label.width + pad + spare, height: h - 8 };
+          left += rect.width;
+          if (tab.active) {
+            const g = scene.add.graphics().setDepth(theme.depth.hand);
+            g.fillStyle(colorInt(theme.colors.btnPrimaryBg), 1).fillRoundedRect(rect.x, rect.y, rect.width, rect.height, theme.radius.control);
+            this.handObjects.push(g);
+          }
+          label.setX(rect.x + rect.width / 2);
+          this.handObjects.push(label);
+          // The tap covers the whole control's height, not just the inset segment.
+          if (!tab.active) this.rowZone({ ...rect, y: frame.y, height: h }, tab.onTap).setName(`zone-tab:${panel.tabs.indexOf(tab)}`);
+        });
+        y += h + 4;
+      }
+      y += 6;
     }
     if (!panel.card) return;
     const card = panel.card;
+    // The card, its rules and the note scroll as one once they pass the column.
+    const top = y;
+    const cardFrom = this.handObjects.length;
     const thumb = Math.max(40, this.L.handRowH + 6);
     this.thumbArt(card, x + thumb / 2, y + thumb / 2, thumb);
     const tx = x + thumb + 10;
@@ -1864,9 +2056,30 @@ export class DuelPhoneChrome {
     }
     y = Math.max(y + thumb, textTop) + 8;
     if (panel.text) {
-      const box = this.panelText(x, y, panel.text, { fontFamily: theme.fonts.ui, fontSize: `${this.type.body}px`, color: theme.colors.body, lineSpacing: 2 }, width);
+      const box = this.panelText(x, y, panel.text, { fontFamily: theme.fonts.ui, fontSize: `${this.type.body}px`, color: theme.colors.body, lineSpacing: 2 }, width - 8);
       y += box.getBounds().height + 8;
     }
+    if (panel.note) {
+      const g = scene.add.graphics();
+      g.lineStyle(1, theme.graphics.panelStroke, 0.9).lineBetween(x, y, x + width - 8, y);
+      const note = scene.add.text(x, y + 10, panel.note, {
+        fontFamily: theme.fonts.ui, fontSize: `${this.type.label}px`, color: theme.colors.muted, lineSpacing: 2,
+        wordWrap: { width: width - 8, useAdvancedWrap: true },
+      });
+      this.handObjects.push(g, note);
+      y = note.y + note.height + 8;
+    }
+    // The deadline and what the card can do keep their places under it.
+    const rowH = Math.max(COMPACT.touch, this.L.handRowH);
+    const below = (panel.deadline ? this.type.label * 1.3 + 18 : 0) + panel.actions.length * (rowH + 6);
+    const drawn = this.handObjects.splice(cardFrom);
+    const height = y - top;
+    const boxH = Math.min(height, Math.max(thumb, bottom - top - below));
+    this.scrollBox({ x: pane.x, y: top, width: pane.width, height: boxH }, (list) => {
+      list.add(scene.add.container(0, -top, drawn));
+      return { height };
+    });
+    y = top + boxH;
     if (panel.deadline && y + this.type.body * 2 < bottom) {
       // "Whispers: next Dawn" in a gold outline with the turn glyph.
       const text = scene.add.text(0, 0, panel.deadline, {
@@ -1885,7 +2098,6 @@ export class DuelPhoneChrome {
       this.handObjects.push(text);
       y += h + 10;
     }
-    const rowH = Math.max(COMPACT.touch, this.L.handRowH);
     for (const action of panel.actions) {
       if (y + rowH > bottom) break;
       const rect = { x: pane.x, y, width: pane.width, height: rowH };
@@ -1900,20 +2112,10 @@ export class DuelPhoneChrome {
       if (action.enabled) this.rowZone(rect, action.onTap).setName(`zone-action:${action.label}`);
       y += rowH + 6;
     }
-    if (panel.note && y + this.type.body * 2 < bottom) {
-      const g = scene.add.graphics().setDepth(theme.depth.hand);
-      g.lineStyle(1, theme.graphics.panelStroke, 0.9).lineBetween(x, y, x + width, y);
-      this.handObjects.push(g);
-      y += 10;
-      const note = scene.add.text(x, y, panel.note, {
-        fontFamily: theme.fonts.ui, fontSize: `${this.type.label}px`, color: theme.colors.muted, lineSpacing: 2,
-        wordWrap: { width, useAdvancedWrap: true },
-      }).setDepth(theme.depth.hand);
-      this.handObjects.push(note);
-    }
   }
 
   private drawInspectPanel(panel: PhoneInspectPanel): void {
+    this.inspectShown = panel;
     const scene = this.scene;
     const pane = this.L.hand;
     const x = pane.x + 2;
@@ -1937,47 +2139,32 @@ export class DuelPhoneChrome {
       }
       y += boxH + 8;
     }
-    for (const line of panel.lines) {
-      const text = scene.add.text(x, y, line, {
-        fontFamily: theme.fonts.ui, fontSize: `${this.type.label}px`, color: theme.colors.body,
-        wordWrap: { width, useAdvancedWrap: true },
-      }).setDepth(theme.depth.hand);
-      this.handObjects.push(text);
-      y += text.height + 6;
-    }
-    if (panel.guide.length === 0) return;
-    const head = scene.add.text(x, y, 'Keyword guide', {
-      fontFamily: theme.fonts.display, fontSize: `${this.type.h2}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
-    }).setDepth(theme.depth.hand);
-    this.handObjects.push(head);
-    y += head.height + 2;
-    const rule = scene.add.graphics().setDepth(theme.depth.hand);
-    rule.lineStyle(1, theme.graphics.panelStroke, 0.9).lineBetween(x, y, x + width, y);
-    this.handObjects.push(rule);
-    y += 8;
-    const bottom = pane.y + pane.height;
-    for (const entry of panel.guide) {
-      if (y >= bottom - this.type.body) break;
-      const name = scene.add.text(x, y, entry.name, {
-        fontFamily: theme.fonts.ui, fontSize: `${this.type.body}px`, fontStyle: theme.weight.w700, color: theme.colors.gold,
-      }).setDepth(theme.depth.hand);
-      this.handObjects.push(name);
-      y += name.height + 1;
-      const reminder = scene.add.text(x, y, entry.reminder, {
-        fontFamily: theme.fonts.ui, fontSize: `${this.type.label}px`, color: theme.colors.body, lineSpacing: 1,
-        wordWrap: { width, useAdvancedWrap: true },
-      }).setDepth(theme.depth.hand);
-      // A reminder that would run past the foot is cut to the lines that fit.
-      const room = bottom - y;
-      if (reminder.height > room) {
-        const lines = reminder.getWrappedText(entry.reminder);
-        const lineH = reminder.height / Math.max(1, lines.length);
-        const keep = Math.max(1, Math.floor(room / lineH));
-        reminder.setText(`${lines.slice(0, keep).join(' ').replace(/\s+\S*$/, '')}…`);
+    const top = y;
+    const view: Rect = { x: pane.x, y: top, width: pane.width, height: pane.y + pane.height - top };
+    // The card's notes and the whole guide, scrolling once they pass the column.
+    this.scrollBox(view, (list) => {
+      const textW = width - 8;
+      let at = 0;
+      const put = (text: string, style: Phaser.Types.GameObjects.Text.TextStyle, after: number): void => {
+        const line = scene.add.text(x, at, text, { fontFamily: theme.fonts.ui, wordWrap: { width: textW, useAdvancedWrap: true }, ...style });
+        list.add(line);
+        at += line.height + after;
+      };
+      const small = { fontSize: `${this.type.label}px`, color: theme.colors.body };
+      for (const line of panel.lines) put(line, small, 6);
+      if (panel.guide.length > 0) {
+        put('Keyword guide', {
+          fontFamily: theme.fonts.display, fontSize: `${this.type.h2}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
+        }, 2);
+        list.add(scene.add.graphics().lineStyle(1, theme.graphics.panelStroke, 0.9).lineBetween(x, at, x + textW, at));
+        at += 8;
+        for (const entry of panel.guide) {
+          put(entry.name, { fontSize: `${this.type.body}px`, fontStyle: theme.weight.w700, color: theme.colors.gold }, 1);
+          put(entry.reminder, { ...small, lineSpacing: 1 }, 8);
+        }
       }
-      this.handObjects.push(reminder);
-      y += reminder.height + 8;
-    }
+      return { height: at };
+    });
   }
 
   /** The latest move over the foe's strip while it is her turn; null hides it. */

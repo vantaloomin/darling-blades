@@ -12,7 +12,6 @@ import {
   handRowLook,
   lifePlate,
   medallionRows,
-  phoneActionLabel,
   plainHistoryLine,
   sheetGrid,
   sideBoard,
@@ -222,13 +221,10 @@ describe('the phone Duel (mocks T-03a, T-03b, T-10, T-13a)', () => {
     expect(handRowLook(ritual, { playable: false, reason: null, yourDecision: false })).toMatchObject({ icon: 'scroll', dim: true });
   });
 
-  it('writes the turn line and the buttons in sentence case (M29)', () => {
+  it('writes the turn line and the plain history line', () => {
     expect(turnLineLabel(8, 'MORNING', null)).toBe('Turn 8 · Your Morning');
     expect(turnLineLabel(9, 'MORNING', 'Hestia')).toBe("Turn 9 · Hestia's Morning");
     expect(turnLineLabel(0, 'MORNING', null)).toBe('');
-    expect(phoneActionLabel('To Combat')).toBe('To combat');
-    expect(phoneActionLabel('Confirm Blocks (2)')).toBe('Confirm blocks (2)');
-    expect(phoneActionLabel('Pass ▶')).toBe('Pass');
     expect(plainHistoryLine('[Sanctum of Many Masks] linked to [Gaia]')).toBe('Sanctum of Many Masks linked to Gaia');
   });
 

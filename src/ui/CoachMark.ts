@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { bindTapButton } from '../platform/gestures';
+import { bindTapButton, pressVerb } from '../platform/gestures';
 import { theme, colorInt } from './theme';
 import { addLoop } from './motion';
 import { coachInfoLayout, duelPanelAlpha, duelPanelType } from './duelPanelPresentation';
@@ -29,6 +29,7 @@ export class CoachMark {
   private ring: Phaser.GameObjects.Graphics | null = null;
   private bubble: Phaser.GameObjects.Container | null = null;
   private info: Phaser.GameObjects.Container | null = null;
+  private infoDismiss: (() => void) | null = null;
   /** Skip a rebuild when the same (target, text) is requested again — no flicker. */
   private cueKey = '';
   /** True while a modal (the pause menu) owns the screen: the cue is kept but not drawn. */
@@ -114,7 +115,7 @@ export class CoachMark {
       })
       .setOrigin(0.5, 0);
     body.setData('a11yFullText', text).setData('a11yTextWidth', panelW - 40);
-    const hint = this.scene.add.text(cx, 0, 'tap to continue \u25b8', {
+    const hint = this.scene.add.text(cx, 0, `${pressVerb()} to continue`, {
       fontFamily: theme.fonts.ui, fontSize: `${duelPanelType().history}px`, color: theme.colors.muted,
     }).setOrigin(0.5).setData('a11yKeepVisible', true);
     const lineHeight = body.height / Math.max(1, body.getWrappedText(text).length);
@@ -137,10 +138,17 @@ export class CoachMark {
         height: layout.bodyViewportHeight }, body.height, undefined, undefined, lineHeight);
     }
     this.info = c;
-    bindTapButton(this.scene, dim, () => {
-      this.clearInfo();
-      onDismiss();
-    });
+    this.infoDismiss = onDismiss;
+    bindTapButton(this.scene, dim, () => this.dismissInfo());
+  }
+
+  /** Close the info card as a tap on it does. False when no card is up. */
+  dismissInfo(): boolean {
+    const onDismiss = this.infoDismiss;
+    if (!this.info || !onDismiss) return false;
+    this.clearInfo();
+    onDismiss();
+    return true;
   }
 
   /** Clear the advisory ring + bubble (leaves any info card up). */
@@ -208,5 +216,6 @@ export class CoachMark {
       this.info.destroy();
       this.info = null;
     }
+    this.infoDismiss = null;
   }
 }

@@ -83,10 +83,10 @@ Reading: headless runs from an Act 1 clear now clear about 1.5 to 1.9 times as m
 
 ## Screens (built)
 
-- **Going on.** The Act 1 cleared summary (after the keep) offers Finish run or Continue to endless (`enterEndless`). The approved `endless-intro` scene plays the first time any run reaches endless (`endlessIntroSceneDue`), whether from Act 1 or the menu.
+- **Going on.** The Act 1 cleared screen (after the keep) shows the kept card, what the win opened and the run's numbers, and offers Finish run (asked first) or Go on to Endless (`enterEndless`). The approved `endless-intro` scene plays the first time any run reaches endless (`endlessIntroSceneDue`), whether from Act 1 or the menu.
 - **The Endless screen (Version C frame N-38).** Once any heroine has cleared Act 1, character select's column gets an Act 1 / Endless switch. Endless shows the chosen heroine's portrait, a Daily seed / Random seed switch, what the seed means, her best run and today's daily best, and what a menu run starts with; the column lists the heroines and starts the run. The mock's "One try" line is gone (E6), floors became loops cleared, and its "Yesterday" record is not kept (the save holds today's daily only). The daily's date is the player's local calendar day, as the Tower's daily roster.
 - **Each loop.** A fresh loop's map opens under a title card naming the claimant (E7), with what she starts the duel holding from loop 7 and her extra life from loop 8. The heroine's opening scene plays only at Act 1's start. Top bars say "Loop N" in place of "Act 1".
-- **A beaten claimant.** After her card reward, the loop cleared screen shows who fell, the run's numbers and the records, then Go on to loop N+1 or End run (asked first). The duel result names the loop cleared, and an endless loss says how many loops the run cleared.
+- **A beaten claimant.** After her card reward, the loop cleared screen, in Act 1 cleared's style, shows who fell, the run's numbers and the records, then Go on to loop N+1 or End run (asked first). The duel result names the loop cleared, and an endless loss says how many loops the run cleared; a lost or abandoned run then ends on the same kind of screen.
 - **Achievements (E4).** Third, Fifth and Tenth Claimant: clear loop 3, 5 or 10 with any heroine (150, 300 and 600 gold). Hidden while `FEATURES.storyLive` is off, so the public build never lists goals it cannot reach.
 
 ## Not built yet

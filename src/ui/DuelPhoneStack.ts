@@ -179,10 +179,10 @@ function drawSpell(scene: Phaser.Scene, root: Phaser.GameObjects.Container, box:
     tx = inner.x + art + 10;
   }
   let y = inner.y;
-  if (caption) {
-    const cap = scene.add.text(tx, y, caption, {
-      fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, fontStyle: theme.weight.w700, color: theme.colors.gold,
-    });
+  const cap = caption ? scene.add.text(tx, y, caption, {
+    fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, fontStyle: theme.weight.w700, color: theme.colors.gold,
+  }) : null;
+  if (cap) {
     root.add(cap);
     y += cap.height;
   }
@@ -199,7 +199,9 @@ function drawSpell(scene: Phaser.Scene, root: Phaser.GameObjects.Container, box:
   if (foot) {
     // At the foot of the panel, or straight under the name when the panel is short.
     foot.setY(Math.max(y, box.y + box.height - 8 - foot.height));
-    ellipsizeText(foot, inner.width);
+    // On the shortest phone at the largest text even that is past the rim: beside the caption then.
+    if (cap && foot.y + foot.height > box.y + box.height) foot.setPosition(cap.x + cap.width + 10, cap.y + cap.height - foot.height);
+    ellipsizeText(foot, inner.x + inner.width - foot.x);
     root.add(foot);
   }
   const bottom = foot ? foot.y - 2 : box.y + box.height - 8;

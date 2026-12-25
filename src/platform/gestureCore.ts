@@ -18,6 +18,10 @@
  *                cast — touch audit §1–2).
  * - dead zone  = release within slop but TAP_MAX_MS < held < LONGPRESS_MS:
  *                no action, per the plan's table (tap is a crisp gesture).
+ * - plain press = a control with no long-press action (`holds: false` on its
+ *                down): any release within slop is a tap, however long the
+ *                finger rested. There is no hold to confuse it with, and a
+ *                slow press on End turn or Buy must not be swallowed.
  * - multi-touch: a second concurrent pointer is silently ignored (the plan
  *                keeps Phaser's 1-touch default; first finger wins).
  *
@@ -78,6 +82,7 @@ export class GestureRecognizer {
   private downX = 0;
   private downY = 0;
   private downT = 0;
+  private holds = true;
 
   constructor(cb: GestureCallbacks, thresholds: GestureThresholds = {}) {
     this.cb = cb;
@@ -98,10 +103,11 @@ export class GestureRecognizer {
 
   /** When the long-press should fire (null unless pressed). */
   get deadline(): number | null {
-    return this._state === 'pressed' ? this.downT + this.longPressMs : null;
+    return this._state === 'pressed' && this.holds ? this.downT + this.longPressMs : null;
   }
 
-  down(pointerId: number, x: number, y: number, t: number): void {
+  /** `holds: false` marks a plain button: it never long-presses and has no dead zone. */
+  down(pointerId: number, x: number, y: number, t: number, holds = true): void {
     if (this._state !== 'idle') {
       // Same pointer somehow pressed twice (missed up) → restart cleanly.
       // A DIFFERENT pointer is a second finger: silently ignored.
@@ -113,6 +119,7 @@ export class GestureRecognizer {
     this.downX = x;
     this.downY = y;
     this.downT = t;
+    this.holds = holds;
     this.cb.onPressStart?.();
   }
 
@@ -132,7 +139,7 @@ export class GestureRecognizer {
    * Early or stale pokes are no-ops, so a raced timer can never misfire.
    */
   timeout(t: number): void {
-    if (this._state !== 'pressed' || t - this.downT < this.longPressMs) return;
+    if (this._state !== 'pressed' || !this.holds || t - this.downT < this.longPressMs) return;
     this._state = 'longpress'; // release will be consumed
     this.cb.onPressEnd?.();
     this.cb.onLongPress?.();
@@ -146,6 +153,10 @@ export class GestureRecognizer {
     if (!wasPressed) return; // longpress/cancelled releases are consumed
     this.cb.onPressEnd?.();
     if (this.distSq(x, y) > this.slopSq) return; // flick with no move event
+    if (!this.holds) {
+      this.cb.onTap?.();
+      return;
+    }
     const held = t - this.downT;
     if (held >= this.longPressMs) {
       this.cb.onLongPress?.(); // timer raced the release; still no tap

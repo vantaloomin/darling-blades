@@ -2,10 +2,13 @@ import { DEFAULT_SOUND_STYLE, type SoundStyle } from '../meta/soundStyle';
 import { SFX, SFX_NAMES, type SfxName, type Voice } from './recipes';
 import { pickSoundFormat, SAMPLE_SFX_LEVEL, sfxStem, TEXTURE_CUES, type SoundFormat, type TextureCue } from './soundSet';
 
-/** Where the master volume is read from / persisted to (the SaveManager in prod). */
+/** The two buses under the master: each has its own saved level, 0 to 1. */
+export type SoundBus = 'sfx' | 'music';
+
+/** Where each bus's level is read from / persisted to (the SaveManager in prod). */
 export interface VolumeStore {
-  get(): number;
-  set(v: number): void;
+  get(bus: SoundBus): number;
+  set(bus: SoundBus, v: number): void;
 }
 
 /**
@@ -35,7 +38,9 @@ export function normalizeSfxPitch(pitch: number | undefined): number {
  */
 export class AudioManager {
   private ctx: AudioContext | null = null;
+  /** The mute gate: both buses run through it, and it is only ever open or shut. */
   private master: GainNode | null = null;
+  private buses: Record<SoundBus, GainNode> | null = null;
   private noiseBuf: AudioBuffer | null = null;
   private readonly supported: boolean;
   private lastPlayedAt = new Map<SfxName, number>();
@@ -62,9 +67,8 @@ export class AudioManager {
   /**
    * `sfxEnabled` is the persisted SFX on/off preference
    * (SaveData.settings.sfxOn), injected as a pure getter so this module stays
-   * headless-testable. It gates `play()` only — the master gain is untouched,
-   * so music (which routes through the same bus) keeps sounding, and the
-   * session-only `toggleMute()` semantics are unchanged and independent.
+   * headless-testable. It gates `play()` only — no gain is touched, and the
+   * session-only `toggleMute()` stays independent of it.
    */
   constructor(
     private readonly store: VolumeStore,
@@ -125,8 +129,9 @@ export class AudioManager {
     );
   }
 
-  get volume(): number {
-    return this.store.get();
+  /** A bus's saved level, 0 to 1. */
+  volume(bus: SoundBus): number {
+    return this.store.get(bus);
   }
 
   get isMuted(): boolean {
@@ -139,33 +144,33 @@ export class AudioManager {
   }
 
   /**
-   * Shared context + master bus for the music layer (music routes through the
-   * same master gain so volume/mute apply to everything). Null until the
-   * gesture unlock, and always null in headless environments.
+   * Shared context + music bus for the music layer, which plays into it, so
+   * the music level and the mute apply without the layer knowing them. Null
+   * until the gesture unlock, and always null in headless environments.
    */
-  get bus(): { ctx: AudioContext; master: GainNode } | null {
-    return this.ctx && this.master && this.ctx.state === 'running'
-      ? { ctx: this.ctx, master: this.master }
+  get musicBus(): { ctx: AudioContext; out: GainNode } | null {
+    return this.ctx && this.buses && this.ctx.state === 'running'
+      ? { ctx: this.ctx, out: this.buses.music }
       : null;
   }
 
-  /** Clamp to [0, 1], persist via the store, and ramp the master gain. */
-  setVolume(v: number): void {
+  /** Clamp to [0, 1], persist via the store, and ramp that bus. Turning either bus up ends a mute. */
+  setVolume(bus: SoundBus, v: number): void {
     const vol = Math.min(1, Math.max(0, Math.round(v * 100) / 100));
-    this.store.set(vol);
+    this.store.set(bus, vol);
     if (vol > 0) this.muted = false;
-    this.applyGain();
+    this.applyGains();
   }
 
-  /** Session-only mute: zeroes the master gain without touching the saved volume. */
+  /** Session-only mute: shuts the master over both buses without touching the saved levels. */
   toggleMute(): boolean {
     this.muted = !this.muted;
-    this.applyGain();
+    this.applyGains();
     return this.muted;
   }
 
   play(name: SfxName, options: SfxPlayOptions = {}): void {
-    if (!this.ctx || !this.master) return;
+    if (!this.ctx || !this.buses) return;
     if (this.ctx.state !== 'running') {
       // Self-heal: an iOS interruption that ends while the page stays visible
       // and focused (call answered from the banner, Siri) fires NO lifecycle
@@ -202,7 +207,7 @@ export class AudioManager {
    * until the sample has loaded. Same gates and retrigger window as play().
    */
   playTexture(cue: TextureCue): void {
-    if (!this.ctx || !this.master || this.ctx.state !== 'running') return;
+    if (!this.ctx || !this.buses || this.ctx.state !== 'running') return;
     if (!this.sfxEnabled() || this.soundStyle() !== 'new') return;
     const buf = this.sample(sfxStem(cue));
     if (!buf) return;
@@ -242,8 +247,9 @@ export class AudioManager {
     if (!this.ctx) {
       this.ctx = new AudioContext();
       this.master = this.ctx.createGain();
-      this.master.gain.value = this.muted ? 0 : this.store.get();
+      this.master.gain.value = this.muted ? 0 : 1;
       this.master.connect(this.ctx.destination);
+      this.buses = { sfx: this.openBus(this.ctx, 'sfx'), music: this.openBus(this.ctx, 'music') };
       // One second of white noise, generated once and looped by every noise voice.
       this.noiseBuf = this.ctx.createBuffer(1, this.ctx.sampleRate, this.ctx.sampleRate);
       const data = this.noiseBuf.getChannelData(0);
@@ -256,12 +262,25 @@ export class AudioManager {
     if ((this.ctx.state as string) !== 'running') void this.ctx.resume().catch(() => {});
   }
 
-  private applyGain(): void {
-    if (!this.ctx || !this.master) return;
-    const target = this.muted ? 0 : this.store.get();
-    // Short ramp instead of a jump: avoids a click if anything is mid-decay.
-    this.master.gain.cancelScheduledValues(this.ctx.currentTime);
-    this.master.gain.setTargetAtTime(target, this.ctx.currentTime, 0.015);
+  private openBus(ctx: AudioContext, bus: SoundBus): GainNode {
+    const gain = ctx.createGain();
+    gain.gain.value = this.store.get(bus);
+    gain.connect(this.master!);
+    return gain;
+  }
+
+  private applyGains(): void {
+    if (!this.ctx || !this.master || !this.buses) return;
+    this.ramp(this.master, this.muted ? 0 : 1);
+    this.ramp(this.buses.sfx, this.store.get('sfx'));
+    this.ramp(this.buses.music, this.store.get('music'));
+  }
+
+  /** Short ramp instead of a jump: avoids a click if anything is mid-decay. */
+  private ramp(node: GainNode, target: number): void {
+    const now = this.ctx!.currentTime;
+    node.gain.cancelScheduledValues(now);
+    node.gain.setTargetAtTime(target, now, 0.015);
   }
 
   private loadSample(stem: string): void {
@@ -295,7 +314,7 @@ export class AudioManager {
     const gain = ctx.createGain();
     gain.gain.value = SAMPLE_SFX_LEVEL;
     src.connect(gain);
-    gain.connect(this.master!);
+    gain.connect(this.buses!.sfx);
     src.onended = () => gain.disconnect();
     src.start(t0);
     this.samplePlayCount++;
@@ -312,7 +331,7 @@ export class AudioManager {
     env.gain.setValueAtTime(0.0001, start);
     env.gain.linearRampToValueAtTime(v.peak, start + v.attack);
     env.gain.exponentialRampToValueAtTime(0.0001, end);
-    env.connect(this.master!);
+    env.connect(this.buses!.sfx);
 
     let src: AudioScheduledSourceNode;
     if (v.kind === 'tone') {

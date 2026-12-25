@@ -27,7 +27,7 @@ import {
   type FrameStyle,
   type HoloFinish,
 } from '../meta/variants';
-import { bindTapButton, inflateHitArea, isTouchDevice } from '../platform/gestures';
+import { bindTapButton, inflateHitArea, isTouchDevice, pressVerb } from '../platform/gestures';
 import { IS_DEV } from '../platform/env';
 import type { SaveData } from '../meta/SaveManager';
 import { makeCardThumb, thumbArtWanted } from '../ui/CardThumbCache';
@@ -36,7 +36,7 @@ import { CardView } from '../ui/CardView';
 import { computeDeckStats, CURVE_MAX, PIE_COLORS } from '../ui/deckStats';
 import { addKeywordGlossaryPanel } from '../ui/KeywordGlossaryPanel';
 import { rarityLine } from '../ui/CardZoomPreview';
-import { cardGlossaryEntries } from '../ui/rulesText';
+import { cardGlossaryEntries, rulesText, typeLine } from '../ui/rulesText';
 import { leaveDraftPrompt } from '../ui/leaveDraftPrompt';
 import {
   LIMITED_PICKS_PANEL,
@@ -48,7 +48,9 @@ import {
   type LimitedDraftA11yFixture,
   type PremiumGrantSummary,
 } from '../ui/limitedDraftPresentation';
-import { bakeManaSymbols } from '../ui/ManaSymbols';
+import { bakeManaSymbols, ensureNumeralPip, pipsFor } from '../ui/ManaSymbols';
+import { renderManaText } from '../ui/ManaText';
+import { dutyRowPips } from '../ui/duelPresentation';
 import { ModalGuard } from '../ui/Modal';
 import { fitMenuName, type MenuDensity } from '../ui/menuText';
 import { gateOnArt, PagedArt } from '../ui/artGate';
@@ -58,9 +60,7 @@ import { CARD_H, CARD_W } from '../ui/CardView';
 import { COMPACT } from '../ui/compactLayout';
 import { COMPACT_DRAG_SLOP, compactButton, compactDialog, compactHeader, coverFitImage, type CompactButton } from '../ui/compactWidgets';
 import { medallionRim } from '../ui/duelCompact';
-import { dashedRoundRect } from '../ui/DuelPhoneChrome';
-import { limitedTileGrid } from '../ui/limitedBuilderCompact';
-import { draftPicksGrid, LIMITED_DRAFT_COMPACT, limitedDraftLayout, type LimitedDraftLayout } from '../ui/limitedDraftCompact';
+import { draftColumn, draftPackGrid, draftPicksGrid, LIMITED_DRAFT_COMPACT, limitedDraftLayout, type LimitedDraftLayout } from '../ui/limitedDraftCompact';
 import { bindMenuScroll } from '../ui/menuScroll';
 import { PackTile } from '../ui/PackTile';
 import { ellipsizeText } from '../ui/textFit';
@@ -140,6 +140,11 @@ export class LimitedDraftScene extends Phaser.Scene {
   private compactPick: CompactButton | null = null;
   private compactMark: ((index: number) => void) | null = null;
   private compactSeats: { xs: number[]; y: number; d: number } | null = null;
+  /** The compact column's reader: writes out a card (the one under the mouse, else the selected one), or clears for null. */
+  private readCard: ((id: string | null) => void) | null = null;
+  /** The reader covers the picks (a phone's short column) rather than sitting under them. */
+  private readerOverPicks = false;
+  private hoveredCell = -1;
   /** The compact inspect's Select, relabelled when the shown card is selected. */
   private inspectSelect: CompactButton | null = null;
   private get saveData(): SaveData {
@@ -205,6 +210,8 @@ export class LimitedDraftScene extends Phaser.Scene {
     this.compactPick = null;
     this.compactMark = null;
     this.compactSeats = null;
+    this.readCard = null;
+    this.hoveredCell = -1;
     this.inspectSelect = null;
     const compact = sceneStage(this).compact;
 
@@ -631,7 +638,21 @@ export class LimitedDraftScene extends Phaser.Scene {
     this.pickButton?.setEnabled(true);
     this.compactPick?.setEnabled(true);
     this.compactMark?.(index);
+    this.refreshReader();
     this.refreshPackSelection();
+  }
+
+  /** Let go of the selected card, which brings the picks back from under the reader on a phone. */
+  private clearSelection(): void {
+    this.selectedCell = -1;
+    this.selectedId = null;
+    this.compactPick?.setEnabled(false);
+    this.compactMark?.(-1);
+    this.refreshReader();
+  }
+
+  private refreshReader(): void {
+    this.readCard?.(this.currentPack()[this.hoveredCell >= 0 ? this.hoveredCell : this.selectedCell] ?? null);
   }
 
   /** The pack shown by the current draft state (empty when no run). */
@@ -1097,17 +1118,15 @@ export class LimitedDraftScene extends Phaser.Scene {
     }
   }
 
-  /** The pack as art tiles: a tap selects, a hold (or a right-click) opens the card's pick impact. */
+  /** The pack as art tiles: a tap selects, a hold (or a right-click) opens the card's pick impact, a mouse reads the card it is over. */
   private drawCompactPack(run: LimitedRun, pack: readonly string[], layout: LimitedDraftLayout): void {
-    const D = LIMITED_DRAFT_COMPACT;
     const type = theme.compactType;
     const area = layout.grid;
-    const grid = limitedTileGrid(area, pack.length, layout.k, { minW: D.tileMinW, aspect: D.tileAspect });
+    const grid = draftPackGrid(area, pack.length, layout.k);
     const list = this.add.container(0, area.y);
     new PagedArt(this, 'draft-pack').show([], pack);
     pack.forEach((id, index) => {
-      const variant = this.currentPackVariant(index);
-      list.add(new PackTile(this, grid.cells[index]).showFace(def(CARD_DB, id), variant?.frame ?? 'white'));
+      list.add(new PackTile(this, grid.cells[index]).showFace(def(CARD_DB, id), 'white', { frameTag: this.currentPackVariant(index)?.frame }));
     });
     // The selection: a gold rim and a check disc in the tile's top-right corner.
     const mark = this.add.graphics();
@@ -1159,18 +1178,34 @@ export class LimitedDraftScene extends Phaser.Scene {
       const index = indexAt(p);
       if (index < 0) return;
       if (p.rightButtonReleased()) inspect(index);
+      else if (this.readerOverPicks && index === this.selectedCell) this.clearSelection();
       else this.selectCard(index, pack[index]);
+    });
+    const hover = (index: number): void => {
+      if (index === this.hoveredCell) return;
+      this.hoveredCell = index;
+      this.refreshReader();
+    };
+    zone.on('pointermove', (p: Phaser.Input.Pointer) => {
+      if (!p.wasTouch && !this.readerOverPicks) hover(blocked() ? -1 : indexAt(p));
     });
     zone.on('pointerout', () => {
       hold?.remove(false);
       hold = null;
+      hover(-1);
     });
   }
 
-  /** Your Picks: colours, the mana curve, then the drafted cards, most recent first, as many as fit and a "+N". */
+  /**
+   * Your Picks: colours, the mana curve, then the drafted cards, most recent
+   * first, scrolling. Under them the reader writes out the card in hand; a
+   * column too short for both gives the reader the whole box while a card is
+   * selected.
+   */
   private drawCompactPicks(run: LimitedRun, layout: LimitedDraftLayout): void {
     const type = theme.compactType;
     const box = layout.picks;
+    const first = this.children.length;
     const picks = [...(run.draft?.picks[0] ?? [])].reverse();
     const stats = computeDeckStats([...picks], CARD_DB);
     let y = box.y;
@@ -1216,38 +1251,110 @@ export class LimitedDraftScene extends Phaser.Scene {
     }
     y += axisH + countH + 6;
     y += label('DRAFTED CARDS · MOST RECENT FIRST') + 6;
-    const area: Rect = { x: box.x, y, width: box.width, height: Math.max(0, box.y + box.height - y) };
-    if (picks.length === 0) {
-      this.add.text(area.x, area.y, 'Your picks will collect here.', {
-        fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.muted, wordWrap: { width: area.width, useAdvancedWrap: true },
-      });
-      return;
-    }
+    // The reader's floor: a two-line name, the cost and type, and about seven lines of rules.
+    const readerMin = 2 * COMPACT.gap + type.h2 * 2.6 + type.label * 10.5;
+    const column = draftColumn({ x: box.x, y, width: box.width, height: Math.max(0, box.y + box.height - y) }, picks.length, readerMin);
+    const area = column.list;
+    this.readerOverPicks = column.reader === null;
+    const note = (top: number, copy: string): Phaser.GameObjects.Text => this.add.text(area.x, top, copy, {
+      fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.muted, wordWrap: { width: area.width, useAdvancedWrap: true },
+    });
+    // Where the reader has its own place, the hint keeps it until a card is read; else it shares the empty list's.
+    const hint = `${pressVerb(this.touch)} to choose.${this.touch ? ' Hold to read.' : '\nRight-click for the full card.'}`;
+    if (picks.length === 0) note(area.y, `Your picks will collect here.${column.reader ? '' : `\n${hint}`}`);
+    const idle = column.reader ? note(column.reader.y, hint) : null;
     const grid = draftPicksGrid(area, picks.length);
-    new PagedArt(this, 'draft-picks').show([], picks.slice(0, grid.shown));
+    new PagedArt(this, 'draft-picks').show([], picks);
+    const list = this.add.container(0, area.y);
     const g = this.add.graphics();
-    picks.slice(0, grid.shown).forEach((id, i) => {
+    list.add(g);
+    picks.forEach((id, i) => {
       const card = def(CARD_DB, id);
       const cell = grid.cells[i];
       g.fillStyle(theme.graphics.panelFill, 1).fillRoundedRect(cell.x, cell.y, cell.width, cell.height, 4);
       const art = { x: cell.x + 2, y: cell.y + 2, width: cell.width - 4, height: cell.height - 4 };
       try {
-        addPortraitArt(this, art.x + art.width / 2, art.y + art.height / 2, id, (img) => coverFitImage(img, art, 0.1), 'half');
+        const image = addPortraitArt(this, art.x + art.width / 2, art.y + art.height / 2, id, (img) => coverFitImage(img, art, 0.1), 'half');
+        if (image) list.add(image);
       } catch {
         // No art: the rim alone marks the slot.
       }
       const rim = this.add.graphics();
       rim.lineStyle(2, colorInt(medallionRim(card.colors, card.types)), 1).strokeRoundedRect(cell.x + 1, cell.y + 1, cell.width - 2, cell.height - 2, 4);
+      list.add(rim);
     });
-    if (grid.more > 0) {
-      const cell = grid.cells[grid.cells.length - 1];
-      const dash = this.add.graphics().lineStyle(1.5, colorInt(theme.colors.muted), 0.8);
-      dashedRoundRect(dash, cell.x + 1, cell.y + 1, cell.width - 2, cell.height - 2, 4);
-      const more = this.add.text(cell.x + cell.width / 2, cell.y + cell.height / 2, `+${grid.more}`, {
-        fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
-      }).setOrigin(0.5);
-      ellipsizeText(more, cell.width - 2);
+    const group = this.add.container(0, 0, this.children.list.slice(first));
+    bindMenuScroll(this, list, area, grid.contentH, () => !group.visible,
+      [], (grid.cells[0]?.height ?? 0) + LIMITED_DRAFT_COMPACT.pickGap);
+    let written: Phaser.GameObjects.Container | null = null;
+    this.readCard = (id): void => {
+      written?.destroy();
+      written = id === null ? null
+        : column.reader ? this.drawReader(column.reader, id, null)
+          : this.drawReader(box, id, `${pressVerb(this.touch)} the card again to see your picks.`);
+      idle?.setVisible(id === null);
+      if (!column.reader) group.setVisible(id === null);
+    };
+  }
+
+  /** The reader: a card's name, cost, type and rules on a plate, scrolling when they outgrow it, over an optional line at the foot. */
+  private drawReader(box: Rect, id: string, foot: string | null): Phaser.GameObjects.Container {
+    const type = theme.compactType;
+    const pad = COMPACT.gap;
+    const x = box.x + pad;
+    const width = box.width - 2 * pad;
+    const c = this.add.container(0, 0, [panel(this, box.x, box.y, box.width, box.height)]);
+    const view: Rect = { x, y: box.y + pad, width: width + pad, height: box.height - 2 * pad };
+    if (foot) {
+      const line = this.add.text(x, box.y + box.height - pad, foot, {
+        fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.muted, wordWrap: { width, useAdvancedWrap: true },
+      }).setOrigin(0, 1);
+      c.add(line);
+      view.height -= line.height + 4;
     }
+    const card = def(CARD_DB, id);
+    const text = this.add.container(0, view.y);
+    c.add(text);
+    const name = this.add.text(x, 0, card.name, {
+      fontFamily: theme.fonts.display, fontSize: `${type.h2}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
+      wordWrap: { width, useAdvancedWrap: true },
+    });
+    text.add(name);
+    let y = name.height + 4;
+    const pip = Math.round(type.label * 1.3);
+    let px = x;
+    for (const spec of card.cost ? pipsFor(card.cost) : []) {
+      const key = spec.number !== undefined ? ensureNumeralPip(this, spec.number) : spec.texture;
+      if (!this.textures.exists(key)) continue;
+      text.add(this.add.image(px + pip / 2, y + pip / 2, key).setDisplaySize(pip, pip));
+      px += pip + 2;
+    }
+    if (px > x) px += 4;
+    // A long cost leaves the type line no room beside it.
+    if (px - x > width * 0.45) {
+      px = x;
+      y += pip + 4;
+    }
+    const kind = this.add.text(px, y, typeLine(card), {
+      fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, fontStyle: theme.weight.w600, color: theme.colors.body,
+      wordWrap: { width: x + width - px, useAdvancedWrap: true },
+    });
+    kind.setY(y + Math.max(0, (pip - kind.height) / 2));
+    text.add(kind);
+    y += Math.max(pip, kind.height) + 6;
+    // One text an ability, set a little apart, so a run of short lines does not read as one paragraph.
+    for (const line of rulesText(card, { reminders: this.saveData.settings.keywordReminders }).split('\n')) {
+      if (!line) continue;
+      const { raw, tapPips } = dutyRowPips(line);
+      const drawn = renderManaText(this, text, x, y, raw, {
+        fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.body, wordWrap: { width, useAdvancedWrap: true },
+      });
+      for (const index of tapPips) drawn.pips[index]?.setTexture('pip-T');
+      drawn.reflow();
+      y += drawn.text.height + 4;
+    }
+    bindMenuScroll(this, text, view, y - 4);
+    return c;
   }
 
   /**
@@ -1348,16 +1455,17 @@ export class LimitedDraftScene extends Phaser.Scene {
     c.add(view);
     const x = sheet.x + pad + cardW + 16;
     const width = sheet.x + sheet.width - pad - x;
-    let y = sheet.y + pad + 4;
+    // The heading shares the close button's line; everything under it scrolls as one column when it outgrows the sheet.
+    const column = this.add.container(0, 0);
+    const caption = { fontFamily: theme.fonts.ui, fontSize: `${type.caption}px`, fontStyle: theme.weight.w700, color: theme.colors.muted };
+    const top = sheet.y + 8 + closeW + 4;
+    c.add([this.add.text(x, sheet.y + 8 + closeW / 2, 'PICK IMPACT', caption).setOrigin(0, 0.5), column]);
+    let y = 0;
     const label = (text: string): void => {
-      const t = this.add.text(x, y, text, {
-        fontFamily: theme.fonts.ui, fontSize: `${type.caption}px`, fontStyle: theme.weight.w700, color: theme.colors.muted,
-      });
-      c.add(t);
+      const t = this.add.text(x, y, text, caption);
+      column.add(t);
       y += t.height + 4;
     };
-    label('PICK IMPACT');
-    y = Math.max(y + 6, sheet.y + pad + closeW * 0.5);
     const run = this.saveData.limited.activeRun;
     const stats = computeDeckStats([...(run?.draft?.picks[0] ?? [])], CARD_DB);
     label('POOL COLORS');
@@ -1378,9 +1486,9 @@ export class LimitedDraftScene extends Phaser.Scene {
         y += rowH + 6;
       }
       rowH = Math.max(pip, count.height);
-      c.add(this.add.image(px + pip / 2, y + rowH / 2, `pip-${color}`).setDisplaySize(pip, pip));
+      column.add(this.add.image(px + pip / 2, y + rowH / 2, `pip-${color}`).setDisplaySize(pip, pip));
       count.setPosition(px + pip + 4, y + rowH / 2);
-      c.add(count);
+      column.add(count);
       px += entryW + 12;
     });
     y += rowH + 10;
@@ -1401,7 +1509,7 @@ export class LimitedDraftScene extends Phaser.Scene {
       // A "4→5" wider than its bucket steps down a size rather than run into its neighbours.
       if (count.width > curvePitch - 4) count.setFontSize(type.caption);
       curveH = Math.max(curveH, axis.height + count.height);
-      c.add([axis, count]);
+      column.add([axis, count]);
     }
     y += curveH + 8;
     if (!card.token) {
@@ -1409,7 +1517,7 @@ export class LimitedDraftScene extends Phaser.Scene {
         fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, fontStyle: theme.weight.w600, color: theme.colors.body,
         wordWrap: { width, useAdvancedWrap: true },
       });
-      c.add(rarity);
+      column.add(rarity);
       y += rarity.height + 8;
     }
     // Select at the foot; a Premium draft's print and ownership lines above it.
@@ -1429,7 +1537,8 @@ export class LimitedDraftScene extends Phaser.Scene {
       c.add([print, ownership]);
       bottom = print.y - 8;
     }
-    this.compactGlossary(c, card, { x, y, width, height: bottom - y });
+    if (this.saveData.settings.keywordReminders) y = this.compactGlossary(column, card, x, y, width);
+    bindMenuScroll(this, column, { x, y: top, width: width + 8, height: bottom - top }, y, undefined, [], 0, shell);
     const id = this.currentPack()[packIndex];
     const button = compactButton(this, select, this.selectedCell === packIndex ? 'Selected' : 'Select', {
       icon: 'check',
@@ -1442,37 +1551,28 @@ export class LimitedDraftScene extends Phaser.Scene {
     this.inspectSelect = button;
   }
 
-  /** The card's terms as one box each (name over its reminder), as many as fit in `area`. */
-  private compactGlossary(c: Phaser.GameObjects.Container, card: CardDef, area: Rect): void {
+  /** The card's terms as one box each (name over its reminder) from `y` down; returns the foot of the last one. */
+  private compactGlossary(into: Phaser.GameObjects.Container, card: CardDef, x: number, y: number, width: number): number {
     const type = theme.compactType;
     const pad = 8;
-    let y = area.y;
+    let foot = y;
     for (const entry of cardGlossaryEntries(card)) {
-      const room = area.y + area.height - y;
-      const name = this.add.text(area.x + pad, y + pad, entry.name, {
+      const top = foot > y ? foot + 6 : foot;
+      const name = this.add.text(x + pad, top + pad, entry.name, {
         fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
       });
-      const reminder = this.add.text(area.x + pad, name.y + name.height + 2, entry.reminder, {
+      const reminder = this.add.text(x + pad, name.y + name.height + 2, entry.reminder, {
         fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.body,
-        wordWrap: { width: area.width - 2 * pad, useAdvancedWrap: true },
+        wordWrap: { width: width - 2 * pad, useAdvancedWrap: true },
       });
-      reminder.setData('a11yFullText', entry.reminder);
-      // A reminder that does not fit is cut to the lines that do; a box without room for one line is left out.
-      const lineH = reminder.height / Math.max(1, reminder.getWrappedText().length);
-      const linesRoom = Math.floor((room - 2 * pad - name.height - 2) / lineH);
-      if (linesRoom < 1) {
-        name.destroy();
-        reminder.destroy();
-        break;
-      }
-      if (reminder.getWrappedText().length > linesRoom) reminder.setMaxLines(linesRoom);
       const h = name.height + 2 + reminder.height + 2 * pad;
       const box = this.add.graphics()
-        .fillStyle(theme.graphics.rowFill, 0.9).fillRoundedRect(area.x, y, area.width, h, theme.radius.panel)
-        .lineStyle(1, theme.graphics.panelStroke, 1).strokeRoundedRect(area.x, y, area.width, h, theme.radius.panel);
-      c.add([box, name, reminder]);
-      y += h + 6;
+        .fillStyle(theme.graphics.rowFill, 0.9).fillRoundedRect(x, top, width, h, theme.radius.panel)
+        .lineStyle(1, theme.graphics.panelStroke, 1).strokeRoundedRect(x, top, width, h, theme.radius.panel);
+      into.add([box, name, reminder]);
+      foot = top + h;
     }
+    return foot;
   }
 
   private identityForSeat(run: LimitedRun, seat: number): SeatIdentity {

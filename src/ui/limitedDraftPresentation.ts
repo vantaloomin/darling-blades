@@ -32,7 +32,7 @@ export function plainCopiesDrafted(drafted: DraftPicks, cardId: string): number 
 
 /**
  * What the Premium inspector says about the copy on offer: the plain copies
- * owned and already drafted, and whether this copy melts. The melt is named
+ * owned and already drafted, and whether this copy is sold. The sale is named
  * only once it is one copy away, so the line stays short while it cannot
  * happen.
  */
@@ -47,9 +47,9 @@ export function premiumOwnershipLine(
   const held = owned + pending;
   const base = `You own ${owned}/${PLAYSET} plain${pending > 0 ? `, ${pending} more drafted` : ''}`;
   if (held < PLAYSET - 1) return base;
-  if (offered && !isPlainVariant(offered)) return `${base}. Special prints never melt.`;
-  if (held >= PLAYSET) return `${base}. This plain copy melts to gold when the draft ends.`;
-  return `${base}. Plain copies past ${PLAYSET} melt to gold.`;
+  if (offered && !isPlainVariant(offered)) return `${base}. Special prints are never sold.`;
+  if (held >= PLAYSET) return `${base}. This plain copy is sold for gold when the draft ends.`;
+  return `${base}. Plain copies past ${PLAYSET} are sold for gold.`;
 }
 
 // The grant summary moved to meta (the grant stores it on the save, plan 1.9
@@ -94,6 +94,8 @@ export interface LimitedBuilderEntry {
  */
 export interface LimitedHubA11yFixture {
   save: SaveData;
+  /** Open with the Premium Draft chosen, where there is no run. */
+  premium?: boolean;
   /** Open with Retire already armed (its consequence line in the pool line's place). */
   armRetire?: boolean;
 }

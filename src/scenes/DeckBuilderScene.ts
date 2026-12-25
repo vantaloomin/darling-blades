@@ -53,6 +53,7 @@ import {
 } from '../meta/warchest';
 import {
   darlingsCardError,
+  darlingsPoolBlock,
   listOwnedLegendaryCreatures,
   validateWarchestDeck,
   validateDarlingsDeck,
@@ -66,7 +67,7 @@ import {
 } from '../meta/SaveManager';
 import { Services } from '../meta/services';
 import { PLAIN_VARIANT, TIER_LABEL, variantKey, type CardVariant } from '../meta/variants';
-import { bindTapButton, inflateHitArea, isTouchDevice } from '../platform/gestures';
+import { bindTapButton, inflateHitArea, isTouchDevice, pressVerb } from '../platform/gestures';
 import { tapSlopWorldPx } from '../platform/renderScale';
 import { makeCardThumb, thumbArtWanted } from '../ui/CardThumbCache';
 import { CARD_H, CARD_W, CardView } from '../ui/CardView';
@@ -112,6 +113,7 @@ import {
   compactDialog,
   compactIconButton,
   compactSegments,
+  compactSwitch,
   coverFitImage,
   POINTER_WASH,
   washAlpha,
@@ -167,9 +169,11 @@ import {
   safeCardBackTexture,
 } from '../ui/CosmeticPicker';
 import { colorInt, theme } from '../ui/theme';
+import { Toast } from '../ui/Toast';
 import { backButton, modalShell, pager, panel as themedPanel, registerSceneBackNavigation, sceneHasOpenModal, themedButton, type ModalShell, type Pager, type ThemedButton } from '../ui/themeWidgets';
 import {
   DARLINGS_RULES_COPY,
+  WARCHEST_TAB_COPY,
   acknowledgeDeckRepairNotice,
   activeVisibleSavedDeck,
   builderFormatForDeck,
@@ -228,8 +232,15 @@ const POOL_SEARCH_X = FILTER_BUTTON_X - FILTER_BUTTON_WIDTH / 2 - theme.space(3)
 /** The pool-filter popover opens on the title-safe frame's left edge. */
 const FILTER_PANEL = { x: theme.design.safeLeft, y: 82, width: 300, height: 554, inset: 24 } as const;
 const DECK_NAME_MAX_LENGTH = 24;
+/** The Darlings pool's switch, in the filters and under an empty pool. */
+const OUTSIDE_SWITCH = 'Show cards outside her colors';
 /** The Darling chooser: three cards a page at a readable size, each inspectable on hover (UI review finding 26). */
 const DARLING_PICKER = { width: 1040, rulesWidth: 920, cardScale: 0.5, pitch: 300, nameWidth: 260 } as const;
+
+/** A card's total cost as a deck list shows it; blank for a land, which costs nothing. */
+function totalCostText(d: CardDef | undefined): string {
+  return d && !isType(d, 'land') ? `${manaValue(d.cost)}` : '';
+}
 
 export interface DeckBuilderSceneData {
   deckId?: string;
@@ -379,6 +390,9 @@ export class DeckBuilderScene extends Phaser.Scene {
   private filterDropdownRefreshers: Array<() => void> = [];
   /** Collection-style facets over the owned-card pool. */
   private filterState: CollectionFilterState = { ...defaultFilterState(), ownedOnly: true };
+  /** A Darlings deck's pool shows the cards that cannot go in it too, dimmed. */
+  private showOutsideDarling = false;
+  private toast: Toast | null = null;
   /** One-off status message above the deck issues; cleared by every deck edit. */
   private statusMessage: DeckStatusMessage | null = null;
   private landReserve: string[] = [];
@@ -446,6 +460,7 @@ export class DeckBuilderScene extends Phaser.Scene {
     this.paneArt = new PagedArt(this, 'deck-pane');
     this.deckPaneMode = defaultDeckPaneMode();
     this.filterState = { ...defaultFilterState(), ownedOnly: true };
+    this.showOutsideDarling = false;
     this.statusMessage = null;
     this.touch = IS_DEV && data.a11yFixture?.touch !== undefined ? data.a11yFixture.touch : isTouchDevice();
     this.cells = [];
@@ -678,12 +693,30 @@ export class DeckBuilderScene extends Phaser.Scene {
     return issues;
   }
 
-  private pool(): CardDef[] {
+  /** The owned cards the filters leave; a Darlings deck's pool keeps to the cards that can go in it unless `outside`. */
+  private pool(outside = this.showOutsideDarling): CardDef[] {
     this.filterState.ownedOnly = true;
     const cards = collectiblePool(ALL_CARDS).filter(
-      (card) => !this.isReserveFormat() || !card.types.includes('land'),
+      (card) => (!this.isReserveFormat() || !card.types.includes('land')) && (outside || this.poolBlock(card.id) === null),
     );
     return applyFilters(cards, this.filterState, this.save);
+  }
+
+  /** Why the working deck's Darling keeps this card out, or null. */
+  private poolBlock(cardId: string): ReturnType<typeof darlingsPoolBlock> {
+    return darlingsPoolBlock(CARD_DB, this.activeDarlingId(), cardId);
+  }
+
+  /** Answer a press on a card that cannot go in with the reason. True when it did. */
+  private explainPoolBlock(cardId: string): boolean {
+    const block = this.poolBlock(cardId);
+    if (block) this.toast?.replace({ title: block.label, body: block.message });
+    return block !== null;
+  }
+
+  private setShowOutsideDarling(on: boolean): void {
+    this.showOutsideDarling = on;
+    this.applyPoolFilterChange();
   }
 
   private turnPage(dir: number): void {
@@ -922,6 +955,7 @@ export class DeckBuilderScene extends Phaser.Scene {
 
   private resetPoolFilters(): void {
     this.filterState = { ...defaultFilterState(), ownedOnly: true };
+    this.showOutsideDarling = false;
     this.setSearchInputValue('');
     for (const refresh of this.filterDropdownRefreshers) refresh();
     this.applyPoolFilterChange();
@@ -946,6 +980,7 @@ export class DeckBuilderScene extends Phaser.Scene {
       this.filterState.costs.length > 0,
       this.filterState.sort !== base.sort,
       this.filterState.search.trim() !== '',
+      this.showOutsideDarling && this.activeDarlingId() !== null,
     ].filter(Boolean).length;
   }
 
@@ -1103,7 +1138,7 @@ export class DeckBuilderScene extends Phaser.Scene {
   private addCard(id: string): void {
     const save = this.save;
     const card = CARD_DB[id];
-    if (!card || (this.isReserveFormat() && card.types.includes('land'))) return;
+    if (!card || (this.isReserveFormat() && card.types.includes('land')) || this.explainPoolBlock(id)) return;
     const inDeck = this.countIn(this.deck, id);
     const ownershipLimit = isBasicLand(card) ? Number.POSITIVE_INFINITY : ownedCount(save, id);
     if (inDeck >= Math.min(this.copyLimit(), ownershipLimit)) return;
@@ -1123,7 +1158,7 @@ export class DeckBuilderScene extends Phaser.Scene {
   /** Add-a-playset: fill this card up to the per-card cap in one tap. */
   private addPlayset(id: string): void {
     const card = CARD_DB[id];
-    if (!card || (this.isReserveFormat() && card.types.includes('land'))) return;
+    if (!card || (this.isReserveFormat() && card.types.includes('land')) || this.explainPoolBlock(id)) return;
     const cap = Math.min(this.copyLimit(), ownedCount(this.save, id));
     this.statusMessage = null;
     const additions = new Array(Math.max(0, cap - this.countIn(this.deck, id))).fill(id);
@@ -1380,7 +1415,7 @@ export class DeckBuilderScene extends Phaser.Scene {
     const next = deck.heroCardId === id ? null : id;
     deck.heroCardId = next;
     this.statusMessage = {
-      text: next ? `Hero Image: ${def(CARD_DB, id).name}` : 'Hero image cleared.',
+      text: next ? `Hero image: ${def(CARD_DB, id).name}` : 'Hero image cleared.',
       tone: 'success',
     };
     this.flush();
@@ -1741,7 +1776,7 @@ export class DeckBuilderScene extends Phaser.Scene {
     active.landReserve = [...this.landReserve];
     this.commitSavedRecord(active);
     this.statusMessage = null;
-    this.renderPool();
+    this.applyPoolFilterChange();
     this.renderDeck();
     return true;
   }
@@ -1780,7 +1815,8 @@ export class DeckBuilderScene extends Phaser.Scene {
     if (ui) {
       // The slot's lands take over the column (D-WarchestSlot); the slot stays lit in the centre.
       this.deckPaneMode = 'warchest';
-      ui.takeover = { kind: 'slot', index };
+      // A land always goes into the first empty slot, so that is the one an empty slot opens.
+      ui.takeover = { kind: 'slot', index: Math.min(index, this.landReserve.length) };
       ui.takeoverScroll = null;
       ui.takeoverOffset = 0;
       this.syncCompactDom();
@@ -3744,6 +3780,11 @@ export class DeckBuilderScene extends Phaser.Scene {
       takeover: null, takeoverScroll: null, takeoverOffset: 0, sheet: null, hold: null, saveButton: null,
     };
     this.compactUi = ui;
+    // Under the column's title row, clear of the search fields: they are DOM elements and would draw over a notice.
+    this.toast = new Toast(this, {
+      isBlocked: () => this.compactBlocked(),
+      rail: { right: column.x + column.width, top: column.y + COMPACT.touch + COMPACT.gap, width: column.width },
+    });
 
     const searchStyle = (handle: SearchInputHandle): void => {
       // 16 px or more, or a phone's browser zooms the page when the field takes focus.
@@ -3751,8 +3792,6 @@ export class DeckBuilderScene extends Phaser.Scene {
     };
     const onSearch = (value: string): void => {
       this.filterState.search = value;
-      // The search acts on the Cards view's pool, so it shows it.
-      if (this.deckPaneMode !== 'cards') this.setCompactMode('cards');
       this.applyPoolFilterChange();
     };
     if (bar.search) {
@@ -3852,7 +3891,7 @@ export class DeckBuilderScene extends Phaser.Scene {
     const ui = this.compactUi;
     if (!ui) return;
     const clear = ui.dialogs === 0 && !ui.sheet && !ui.decks;
-    ui.search?.setVisible(clear);
+    ui.search?.setVisible(clear && this.deckPaneMode === 'cards');
     ui.searchFold?.setVisible(clear && ui.takeover?.kind === 'filters' && ui.takeover.facet === null);
     ui.sheet?.dom?.setVisible(ui.dialogs === 0);
   }
@@ -3861,15 +3900,15 @@ export class DeckBuilderScene extends Phaser.Scene {
     const ui = this.compactUi;
     if (!ui || this.deckPaneMode === mode) return;
     this.deckPaneMode = mode;
-    // The pool's filters act on the Cards view's grid; a slot's lands on the Warchest's.
-    if (ui.takeover?.kind === 'slot') ui.takeover = null;
+    // The pool's filters belong to the Cards view, and a slot's lands to the Warchest's.
+    ui.takeover = null;
     this.syncCompactDom();
     this.renderCompactHeader();
     this.renderCompactMain();
     this.renderCompactColumn();
   }
 
-  /** The top bar (D-Cards): back, the deck's name over its format and count, the search, Filters and the tabs. */
+  /** The top bar (D-Cards): back, the deck's name over its format and count, the tabs, and (over the pool) the search and Filters. */
   private renderCompactHeader(): void {
     const ui = this.compactUi;
     if (!ui) return;
@@ -3911,31 +3950,33 @@ export class DeckBuilderScene extends Phaser.Scene {
     bindTapButton(this, titleZone, () => this.showDeckPicker());
     layer.add([name, formatText, count, caret, titleZone]);
 
-    if (bar.searchIcon) {
-      const searchOpen = ui.takeover?.kind === 'filters';
-      const search = compactIconButton(this, bar.searchIcon, 'search', () => {
-        if (searchOpen) this.closeFilterPanel();
+    if (this.deckPaneMode === 'cards') {
+      if (bar.searchIcon) {
+        const searchOpen = ui.takeover?.kind === 'filters';
+        const search = compactIconButton(this, bar.searchIcon, 'search', () => {
+          if (searchOpen) this.closeFilterPanel();
+          else this.openFilterPanel();
+        });
+        if (searchOpen) search.setVariant('selected');
+        layer.add(search.container);
+      }
+      const filtersOpen = ui.takeover?.kind === 'filters';
+      const active2 = this.activePoolFilterCount();
+      const filter = compactIconButton(this, bar.filter, 'filter', () => {
+        if (filtersOpen) this.closeFilterPanel();
         else this.openFilterPanel();
       });
-      if (searchOpen) search.setVariant('selected');
-      layer.add(search.container);
-    }
-    const filtersOpen = ui.takeover?.kind === 'filters';
-    const active2 = this.activePoolFilterCount();
-    const filter = compactIconButton(this, bar.filter, 'filter', () => {
-      if (filtersOpen) this.closeFilterPanel();
-      else this.openFilterPanel();
-    });
-    if (filtersOpen || active2 > 0) filter.setVariant('selected');
-    layer.add(filter.container);
-    if (active2 > 0) {
-      const r = 10;
-      const cx = bar.filter.x + bar.filter.width - 4;
-      const cy = bar.filter.y + 4;
-      layer.add(this.add.graphics().fillStyle(colorInt(theme.colors.gold), 1).fillCircle(cx, cy, r));
-      layer.add(this.add.text(cx, cy, `${active2}`, {
-        fontFamily: theme.fonts.ui, fontSize: `${type.caption}px`, fontStyle: theme.weight.w700, color: theme.colors.onGold,
-      }).setOrigin(0.5));
+      if (filtersOpen || active2 > 0) filter.setVariant('selected');
+      layer.add(filter.container);
+      if (active2 > 0) {
+        const r = 10;
+        const cx = bar.filter.x + bar.filter.width - 4;
+        const cy = bar.filter.y + 4;
+        layer.add(this.add.graphics().fillStyle(colorInt(theme.colors.gold), 1).fillCircle(cx, cy, r));
+        layer.add(this.add.text(cx, cy, `${active2}`, {
+          fontFamily: theme.fonts.ui, fontSize: `${type.caption}px`, fontStyle: theme.weight.w700, color: theme.colors.onGold,
+        }).setOrigin(0.5));
+      }
     }
 
     // Cards, Warchest, Style. A Warchest with an issue carries a warning on its tab (D-Warchest).
@@ -3998,14 +4039,25 @@ export class DeckBuilderScene extends Phaser.Scene {
     probe.destroy();
     const chips = poolChips(grid);
     if (pool.length === 0) {
-      layer.add(this.add.text(pane.x + pane.width / 2, pane.y + pane.height / 2,
-        this.activePoolFilterCount() > 0 ? 'No owned cards match these filters.' : 'No cards in this set yet.', {
+      const filtered = this.activePoolFilterCount() > 0;
+      const outside = this.pool(true).length > 0;
+      const empty = this.add.text(pane.x + pane.width / 2, pane.y + pane.height / 2,
+        outside ? `You own no cards in her colors${filtered ? ' that match these filters' : ''}.`
+          : filtered ? 'No owned cards match these filters.' : 'No cards in this set yet.', {
           fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.muted, align: 'center', wordWrap: { width: pane.width - 24 },
-        }).setOrigin(0.5));
+        }).setOrigin(0.5);
+      layer.add(empty);
+      if (outside) {
+        const w = Math.min(pane.width, 260);
+        layer.add(compactButton(this, { x: empty.x - w / 2, y: empty.y + empty.height / 2 + 12, width: w, height: COMPACT.touch }, OUTSIDE_SWITCH, {
+          fontSize: type.label, onTap: () => this.setShowOutsideDarling(true),
+        }).container);
+      }
       return;
     }
     const capFor = (id: string): number => Math.min(this.copyLimit(), ownedCount(save, id));
-    const addableFor = (index: number): number => capFor(pool[index].id) - this.countIn(this.deck, pool[index].id);
+    const addableFor = (index: number): number =>
+      this.poolBlock(pool[index].id) ? 0 : capFor(pool[index].id) - this.countIn(this.deck, pool[index].id);
     const list = this.add.container(0, pane.y);
     layer.add(list);
     const rows: (Phaser.GameObjects.Container | null)[] = Array.from({ length: Math.ceil(pool.length / grid.columns) }, () => null);
@@ -4053,6 +4105,12 @@ export class DeckBuilderScene extends Phaser.Scene {
         const cap = capFor(d.id);
         const full = cap > 0 && inDeck >= cap;
         row.add(thumb);
+        const block = this.poolBlock(d.id);
+        if (block) {
+          thumb.setAlpha(0.4);
+          row.add(this.reasonPlate(x + grid.cardW / 2, grid.cardH / 2, grid.cardW, block.label));
+          if (inDeck === 0) return;
+        }
         if (desktop) {
           row.add(countLine(x, r * grid.columns + k, inDeck, cap, full));
           return;
@@ -4170,6 +4228,21 @@ export class DeckBuilderScene extends Phaser.Scene {
       rehover();
     }
     layer.add(zone);
+  }
+
+  /** The few words across a dimmed pool card that say why it cannot go in. */
+  private reasonPlate(cx: number, cy: number, cardW: number, reason: string): Phaser.GameObjects.Container {
+    const label = this.add.text(cx, cy, reason, {
+      fontFamily: theme.fonts.ui, fontSize: `${theme.compactType.label}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
+      align: 'center', wordWrap: { width: cardW - 16 },
+    }).setOrigin(0.5);
+    const h = label.height + 12;
+    const plate = this.add.graphics()
+      .fillStyle(theme.graphics.panelFill, 0.94).fillRect(cx - cardW / 2, cy - h / 2, cardW, h)
+      .lineStyle(theme.control.borderWidth, theme.graphics.panelStroke, 1)
+      .lineBetween(cx - cardW / 2, cy - h / 2, cx + cardW / 2, cy - h / 2)
+      .lineBetween(cx - cardW / 2, cy + h / 2, cx + cardW / 2, cy + h / 2);
+    return this.add.container(0, 0, [plate, label]);
   }
 
   /** A Darlings deck's identity (D-Darlings): her face, name and cost at the main pane's left, Change under them. */
@@ -4388,13 +4461,15 @@ export class DeckBuilderScene extends Phaser.Scene {
   }
 
   /** The counts line and the mana curve (D-Cards): bars with their counts over and mana values under, the colour pips at the right. */
-  private compactStatsBlock(width: number): { container: Phaser.GameObjects.Container; height: number } {
+  private compactStatsBlock(
+    width: number, cards = this.deck, reserve: readonly string[] | null = this.isReserveFormat() ? this.landReserve : null,
+  ): { container: Phaser.GameObjects.Container; height: number } {
     const ui = this.compactUi!;
     const type = theme.compactType;
-    const s = computeDeckStats(this.deck, CARD_DB);
+    const s = computeDeckStats(cards, CARD_DB);
     const c = this.add.container(0, 0);
-    const counts = this.add.text(0, 0, deckCountsLine(s, this.isReserveFormat()
-      ? { kind: 'warchest', filled: this.landReserve.length, size: LAND_RESERVE_SIZE } : { kind: 'list' }), {
+    const counts = this.add.text(0, 0, deckCountsLine(s, reserve
+      ? { kind: 'warchest', filled: reserve.length, size: LAND_RESERVE_SIZE } : { kind: 'list' }), {
       fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.body, wordWrap: { width },
     });
     c.add(counts);
@@ -4574,10 +4649,9 @@ export class DeckBuilderScene extends Phaser.Scene {
   }
 
   /**
-   * The desktop deck list (R2 A): one slim row per card, its count then its
-   * full name (the cost after it when the row has room), and a faint minus
-   * at the right that turns red while the row is hovered (a Classic basic's
-   * plus beside it). A click on the row opens the card; on the minus it
+   * The desktop deck list (R2 A): one slim row per card, its count, its full
+   * name and its total cost, and a faint minus at the right that turns red
+   * while the row is hovered (a Classic basic's plus beside it). A click on the row opens the card; on the minus it
    * removes one (Shift: every copy); a right-click anywhere on the row
    * removes one too. A held press still inspects.
    */
@@ -4589,13 +4663,12 @@ export class DeckBuilderScene extends Phaser.Scene {
     const heroId = this.deckHeroId();
     const heroEditable = this.activeFormat() !== 'darlings';
     const basic = (id: string): boolean => !this.isReserveFormat() && (BASIC_LAND_IDS as readonly string[]).includes(id);
-    const pipSize = Math.round(type.label * 1.2);
     const starSize = Math.round(type.body * 0.95);
     const countStyle = { fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, fontStyle: theme.weight.w700, color: theme.colors.gold };
-    // The count lane is as wide as the largest count on show (one digit in most decks), so names keep the room.
-    const probe = this.add.text(0, 0, `${Math.max(1, ...entries.map((entry) => entry.quantity))}`.replace(/\d/g, '0'), countStyle);
-    const countLaneW = probe.width;
-    probe.destroy();
+    const costStyle = { ...countStyle, fontStyle: theme.weight.w600, color: theme.colors.body };
+    // The count and cost lanes are as wide as the largest number on show (one digit in most decks), so names keep the room.
+    const countLaneW = this.numberLaneW(entries.map((entry) => `${entry.quantity}`), countStyle);
+    const costLaneW = this.numberLaneW(entries.map((entry) => totalCostText(CARD_DB[entry.cardId])), costStyle);
     const list = this.add.container(0, view.y);
     layer.add(list);
     const tops: number[] = [];
@@ -4612,16 +4685,14 @@ export class DeckBuilderScene extends Phaser.Scene {
         fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, fontStyle: theme.weight.w600,
         color: d ? theme.colors.heading : theme.colors.danger,
       });
-      const pips = d?.cost ? [...pipsFor(d.cost)] : [];
-      const pipsW = pips.length > 0 ? pips.length * (pipSize + 2) - 2 : 0;
       const starW = star ? starSize + 4 : 0;
-      let L = deskDeckRow(rowW, name.height, countLaneW, name.width, starW, pipsW, kinds.length);
+      let L = deskDeckRow(rowW, name.height, countLaneW, costLaneW, starW, kinds.length);
       // A name too long for one line takes a second rather than an ellipsis (the row grows); past two it is cut.
       if (name.width > L.nameW) {
         const lineH = name.height;
         name.setWordWrapWidth(L.nameW, true);
         this.trimToHeight(name, Math.ceil(lineH * 2));
-        L = deskDeckRow(rowW, name.height, countLaneW, name.width, starW, 0, kinds.length);
+        L = deskDeckRow(rowW, name.height, countLaneW, costLaneW, starW, kinds.length);
       }
       const h = L.height;
       const cy = y + h / 2;
@@ -4629,17 +4700,11 @@ export class DeckBuilderScene extends Phaser.Scene {
       const qty = this.add.text(view.x + L.countX + countLaneW, cy, `${entry.quantity}`, countStyle).setOrigin(1, 0.5);
       const plate = this.add.graphics()
         .fillStyle(theme.graphics.rowFill, theme.alpha.panel).fillRoundedRect(view.x, y, rowW, h, theme.radius.control);
-      list.add([plate, qty, name]);
+      const cost = this.add.text(view.x + L.costRight, cy, totalCostText(d), costStyle).setOrigin(1, 0.5);
+      list.add([plate, qty, name, cost]);
       if (star) {
         list.add(this.add.image(name.x + Math.min(name.width, L.nameW) + 4 + starSize / 2, cy, bakeUiIcon(this, 'star'))
           .setDisplaySize(starSize, starSize).setTint(colorInt(theme.colors.gold)));
-      }
-      if (L.pipsX !== null) {
-        pips.forEach((pip, i) => {
-          if (pip.number !== undefined) ensureNumeralPip(this, pip.number);
-          if (!this.textures.exists(pip.texture)) return;
-          list.add(this.add.image(view.x + L.pipsX! + i * (pipSize + 2) + pipSize / 2, cy, pip.texture).setDisplaySize(pipSize, pipSize));
-        });
       }
       const rowControls = kinds.map((kind, i): RowControl => {
         const c = L.controls[i];
@@ -4737,6 +4802,14 @@ export class DeckBuilderScene extends Phaser.Scene {
       } else if (control?.kind === 'plus') this.addBasicLand(entry.cardId as BasicLandId);
       else if (CARD_DB[entry.cardId]) this.openCompactInspect(entry.cardId);
     });
+  }
+
+  /** The width of a lane of whole numbers, as wide as the longest of `values`. */
+  private numberLaneW(values: readonly string[], style: Phaser.Types.GameObjects.Text.TextStyle): number {
+    const probe = this.add.text(0, 0, '0'.repeat(Math.max(1, ...values.map((value) => value.length))), style);
+    const width = probe.width;
+    probe.destroy();
+    return width;
   }
 
   /** The column's foot (every view): the deck code button, then Save deck, or Fix deck while a saved deck cannot be played. */
@@ -4911,20 +4984,19 @@ export class DeckBuilderScene extends Phaser.Scene {
 
   // --- the main pane's other views
 
-  /** The Warchest view's centre (D-Warchest): the ten slots, each its land's art, name and mana, then the format's rules. */
+  /** The Warchest view's centre (D-Warchest): the ten slots, each its land's art, name and mana, then what they take. */
   private drawCompactWarchest(layer: Phaser.GameObjects.Container): void {
     const ui = this.compactUi!;
     const type = theme.compactType;
     const main = ui.main;
     const format = this.activeFormat();
-    const rulesCopy = formatRulesCopy(format) ?? '';
     if (format === 'constructed') {
       layer.add(this.add.text(main.x + main.width / 2, main.y + main.height / 2, 'A Classic deck has no Warchest: its lands are in the list.', {
         fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.muted, align: 'center', wordWrap: { width: main.width - 24 },
       }).setOrigin(0.5));
       return;
     }
-    const rules = this.add.text(main.x, 0, rulesCopy, {
+    const rules = this.add.text(main.x, 0, WARCHEST_TAB_COPY, {
       fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.body, wordWrap: { width: main.width }, lineSpacing: 2,
     });
     const L = warchestMain(main, rules.height);
@@ -5094,20 +5166,33 @@ export class DeckBuilderScene extends Phaser.Scene {
     probe.destroy();
     probeValue.destroy();
     const view = { x: col.x, y: top, width: col.width, height: Math.max(0, footY - gap - top) };
-    const L = poolFilterLayout({ ...col, y: 0, height: view.height }, 0, controlH, ui.largeText);
     const block = this.add.container(0, view.y);
     layer.add(block);
+    const outside = this.activeDarlingId() === null ? null : compactSwitch(this, col.x + col.width - 10, 0, this.showOutsideDarling);
+    const outsideLabel = outside && this.add.text(col.x + 10, 0, OUTSIDE_SWITCH, {
+      fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, fontStyle: theme.weight.w600,
+      color: this.showOutsideDarling ? theme.colors.gold : theme.colors.heading, wordWrap: { width: col.width - 20 - outside.width - gap },
+    });
+    const toggleH = outsideLabel ? Math.max(touch, outsideLabel.height + 10) : 0;
+    const L = poolFilterLayout({ ...col, y: 0, height: view.height }, 0, controlH, ui.largeText, toggleH);
+    const plate = (r: Rect, changed: boolean): Phaser.GameObjects.Graphics => this.add.graphics()
+      .fillStyle(changed ? theme.graphics.rowFillActive : theme.graphics.rowFill, theme.alpha.panel)
+      .fillRoundedRect(r.x, r.y, r.width, r.height, theme.radius.control)
+      .lineStyle(theme.control.borderWidth, changed ? colorInt(theme.colors.gold) : theme.graphics.panelStroke, changed ? 1 : theme.alpha.chrome)
+      .strokeRoundedRect(r.x, r.y, r.width, r.height, theme.radius.control);
+    if (L.toggle && outside && outsideLabel) {
+      const cy = L.toggle.y + L.toggle.height / 2;
+      outside.container.setY(cy);
+      outsideLabel.setY(cy - outsideLabel.height / 2);
+      block.add([plate(L.toggle, this.showOutsideDarling), outsideLabel, outside.container]);
+    }
     const facets = this.compactFacets();
     const chevron = Math.round(type.body * 0.9);
     const rects = facets.map((facet) => L[facet.name]);
     facets.forEach((facet, i) => {
       const r = rects[i];
       const changed = facet.changed;
-      const g = this.add.graphics()
-        .fillStyle(changed ? theme.graphics.rowFillActive : theme.graphics.rowFill, theme.alpha.panel)
-        .fillRoundedRect(r.x, r.y, r.width, r.height, theme.radius.control)
-        .lineStyle(theme.control.borderWidth, changed ? colorInt(theme.colors.gold) : theme.graphics.panelStroke, changed ? 1 : theme.alpha.chrome)
-        .strokeRoundedRect(r.x, r.y, r.width, r.height, theme.radius.control);
+      const g = plate(r, changed);
       // Two to four ticked colors show as their pips; "(only)" then joins the caption.
       const colors = facet.name === 'color' ? colorPlate(this.filterState) : null;
       const caption = this.add.text(r.x + 10, 0, facet.label, labelStyle);
@@ -5133,7 +5218,12 @@ export class DeckBuilderScene extends Phaser.Scene {
     bindTapButton(this, zone, (pointer) => {
       if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP || this.compactBlocked()) return;
       const y = pointer.worldY - view.y + scroll.offset();
-      const index = rects.findIndex((r) => pointer.worldX >= r.x && pointer.worldX <= r.x + r.width && y >= r.y && y <= r.y + r.height);
+      const hit = (r: Rect): boolean => pointer.worldX >= r.x && pointer.worldX <= r.x + r.width && y >= r.y && y <= r.y + r.height;
+      if (L.toggle && hit(L.toggle)) {
+        this.setShowOutsideDarling(!this.showOutsideDarling);
+        return;
+      }
+      const index = rects.findIndex(hit);
       if (index >= 0) this.openCompactFacet(facets[index].name);
     });
   }
@@ -5213,7 +5303,11 @@ export class DeckBuilderScene extends Phaser.Scene {
     });
   }
 
-  /** A Warchest slot's lands in the column (D-WarchestSlot): Remove land, the basics, then the owned duals. */
+  /**
+   * A Warchest slot's lands in the column (D-WarchestSlot): Remove land, the
+   * basics, then the owned duals. A choice moves on to the next empty slot,
+   * so the list stays open until all ten are set or the player closes it.
+   */
   private drawCompactSlotPicker(layer: Phaser.GameObjects.Container, index: number): void {
     const ui = this.compactUi!;
     const col = ui.column;
@@ -5240,8 +5334,8 @@ export class DeckBuilderScene extends Phaser.Scene {
       fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.muted, wordWrap: { width: col.width },
     });
     const footY = col.y + col.height - touch;
-    const cancel = compactButton(this, { x: col.x, y: footY, width: col.width, height: touch }, 'Cancel', { onTap: close });
-    layer.add([back.container, caption, title, note, cancel.container]);
+    const done = compactButton(this, { x: col.x, y: footY, width: col.width, height: touch }, 'Done', { onTap: close });
+    layer.add([back.container, caption, title, note, done.container]);
 
     const current = this.landReserve[index] ?? null;
     const choices: (CardDef | null)[] = [...(current ? [null] : []), ...this.reserveLandChoices()];
@@ -5325,10 +5419,14 @@ export class DeckBuilderScene extends Phaser.Scene {
       const at = pointer.worldY - view.y + scroll.offset();
       const i = Math.floor(at / pitch);
       if (i < 0 || i >= choices.length || at - i * pitch > rowH) return;
-      ui.takeover = null;
-      ui.takeoverOffset = 0;
+      const landId = choices[i]?.id ?? null;
+      const filled = landId ? Math.max(this.landReserve.length, index + 1) : this.landReserve.length - 1;
+      ui.takeover = filled < LAND_RESERVE_SIZE ? { kind: 'slot', index: filled } : null;
+      // The list keeps its place. An empty slot has no Remove land row, so a filled one's list moves up by that row.
+      ui.takeoverScroll = null;
+      ui.takeoverOffset = Math.max(0, scroll.offset() - (current ? pitch : 0));
       // setReserveSlot redraws the slots and this column.
-      this.setReserveSlot(index, choices[i]?.id ?? null);
+      this.setReserveSlot(index, landId);
     });
   }
 
@@ -5473,8 +5571,8 @@ export class DeckBuilderScene extends Phaser.Scene {
         layer.add(items);
         y = top + h + 12;
       };
-      const entries = cardGlossaryEntries(d);
-      // The face clamps its rules; at the largest text (or with no keyword to explain) the panel sets them at size.
+      const entries = this.save.settings.keywordReminders ? cardGlossaryEntries(d) : [];
+      // The face clamps its rules; at the largest text (or with no keyword explained) the panel sets them at size.
       if (largeText || entries.length === 0) {
         const stats = d.attack !== undefined && d.defense !== undefined ? ` · ${d.attack}/${d.defense}` : '';
         const rules = rulesText(d);
@@ -5484,7 +5582,7 @@ export class DeckBuilderScene extends Phaser.Scene {
         ], [6]);
       }
       if (entries.length > 0) {
-        const items = [text('Keyword Guide', type.body, theme.colors.heading, { fontFamily: theme.fonts.display, fontStyle: theme.weight.w700 })];
+        const items = [text('Keyword guide', type.body, theme.colors.heading, { fontFamily: theme.fonts.display, fontStyle: theme.weight.w700 })];
         const gaps = [6];
         for (const entry of entries) {
           items.push(text(entry.name, type.label, theme.colors.gold, { fontStyle: theme.weight.w700 }));
@@ -5531,7 +5629,8 @@ export class DeckBuilderScene extends Phaser.Scene {
       if (basic && !this.isReserveFormat()) this.addBasicLand(d.id as BasicLandId);
       else this.addCard(d.id);
     });
-    plus.setEnabled(!landHere && inDeck < cap);
+    const block = this.poolBlock(d.id);
+    plus.setEnabled(!landHere && !block && inDeck < cap);
     layer.add([minus.container, count, sub, plus.container]);
     y += stepH + COMPACT.gap * 1.5;
 
@@ -5552,6 +5651,7 @@ export class DeckBuilderScene extends Phaser.Scene {
     }
     const noteCopy = landHere
       ? 'In this format your lands live in the Warchest.'
+      : block ? block.message
       : !heroEditable
         ? 'A Darlings deck shows its Darling.'
         : heroId ? `Hero image: ${CARD_DB[heroId].name}` : 'No hero image chosen yet.';
@@ -5614,15 +5714,16 @@ export class DeckBuilderScene extends Phaser.Scene {
         c.add(dom);
         y += fieldH + 12;
         if (mode === 'import') {
+          const noPaste = `Paste is not available here. ${isTouchDevice() ? 'Long-press the field and paste.' : 'Click the field and press Ctrl+V.'}`;
           const paste = compactButton(this, { x, y, width: 120, height: COMPACT.touch }, 'Paste', {
             icon: 'copy', onTap: () => {
               if (!navigator.clipboard?.readText) {
-                setNote('Paste is not available here. Long-press the field and paste.', 'danger');
+                setNote(noPaste, 'danger');
                 return;
               }
               void navigator.clipboard.readText().then((text) => {
                 if (area.isConnected) area.value = text;
-              }, () => setNote('Paste is not available here. Long-press the field and paste.', 'danger'));
+              }, () => setNote(noPaste, 'danger'));
             },
           });
           c.add(paste.container);
@@ -5909,7 +6010,7 @@ export class DeckBuilderScene extends Phaser.Scene {
     const type = theme.compactType;
     this.openCompactSheet('landStyles', (c, frame) => {
       const pad = BUILDER_COMPACT.sheetPad;
-      const bodyY = this.compactSheetHead(c, frame, 'Land styles', 'Tap a land to change its art.');
+      const bodyY = this.compactSheetHead(c, frame, 'Land styles', `${pressVerb()} a land to change its art.`);
       const body = { x: frame.x + pad, y: bodyY, width: frame.width - pad * 2, height: frame.y + frame.height - pad - bodyY };
       const tiles = tileGrid(body, BASIC_LAND_IDS.length, BASIC_LAND_IDS.length, 10);
       const art = new PagedArt(this, 'land-styles', { owner: c });
@@ -6003,7 +6104,12 @@ export class DeckBuilderScene extends Phaser.Scene {
     const decks = visibleSavedDecks(save.decks, this.reserveFormatsEnabled);
     if (!decks.some((deck) => deck.id === state.previewId)) state.previewId = this.workingDeckId ?? decks[0]?.id ?? null;
     const preview = decks.find((deck) => deck.id === state.previewId) ?? null;
-    const L = decksScreen(ui.content, ui.largeText);
+    const deckFormat = (deck: SavedDeck): BuilderFormat => deck.format === 'darlings' || deck.format === 'warchest' ? deck.format : 'constructed';
+    const reserveOf = (deck: SavedDeck): readonly string[] | null => deckFormat(deck) === 'constructed' ? null : deck.landReserve ?? [];
+    // The desktop has room for the deck itself: its counts and curve under its face, its cards beside them.
+    const stats = preview && isDesktopStage(sceneStage(this))
+      ? this.compactStatsBlock(BUILDER_COMPACT.deckFaceDesktopW, preview.cards, reserveOf(preview)) : null;
+    const L = decksScreen(ui.content, ui.largeText, stats?.height);
     const back = compactIconButton(this, ui.bar.back, 'back', () => this.closeCompactDecks());
     const title = this.add.text(ui.bar.title.x, 0, 'Your Decks', {
       fontFamily: theme.fonts.display, fontSize: `${type.h1}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
@@ -6013,7 +6119,6 @@ export class DeckBuilderScene extends Phaser.Scene {
     const art = new PagedArt(this, 'deck-list', { owner: c });
     const artKeys: string[] = [];
 
-    const deckFormat = (deck: SavedDeck): BuilderFormat => deck.format === 'darlings' || deck.format === 'warchest' ? deck.format : 'constructed';
     if (preview) {
       const format = deckFormat(preview);
       const repair = deckHealth(CARD_DB, save, preview);
@@ -6053,24 +6158,32 @@ export class DeckBuilderScene extends Phaser.Scene {
         c.add(this.add.image(count.x + count.width + 12 + pip / 2 + i * (pip + 4), y + count.height / 2, `pip-${color}`).setDisplaySize(pip, pip));
       });
       y += count.height + 8;
+      const reason = repair.issues.find((issue) => issue.kind === 'error');
+      if (reason) {
+        const why = this.add.text(info.x, y, reason.message, {
+          fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.danger, wordWrap: { width: info.width },
+        });
+        this.trimToHeight(why, info.y + info.height - y);
+        c.add(why);
+        y += why.height + 8;
+      }
       const heroLine = this.add.text(info.x, y, preview.format === 'darlings' ? `Darling: ${hero.name}` : `Hero image: ${hero.name}`, {
         fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.muted, wordWrap: { width: info.width },
       });
-      this.trimToHeight(heroLine, L.actions[0].y - gap - y);
+      this.trimToHeight(heroLine, info.y + info.height - y);
       c.add(heroLine);
-      const actions: { label: string; variant: ThemedButtonVariant; onTap: () => void }[] = [
-        { label: 'Copy', variant: 'ghost', onTap: () => this.compactCopyDeck(preview) },
-        { label: 'Rename', variant: 'ghost', onTap: () => this.promptRename(preview.id, () => this.renderCompactDecks()) },
-        { label: 'Delete', variant: 'danger', onTap: () => this.compactDeleteDeck(preview) },
+      if (stats && L.stats) {
+        stats.container.setPosition(L.stats.x, L.stats.y);
+        c.add(stats.container);
+        y += heroLine.height + 12;
+        this.drawDeckContents(c, { ...info, y, height: info.y + info.height - y }, preview.cards, reserveOf(preview));
+      }
+      const actions: { rect: Rect; label: string; variant: ThemedButtonVariant; onTap: () => void }[] = [
+        { rect: L.remove, label: 'Delete', variant: 'danger', onTap: () => this.compactDeleteDeck(preview) },
+        { rect: L.actions[0], label: 'Copy', variant: 'ghost', onTap: () => this.compactCopyDeck(preview) },
+        { rect: L.actions[1], label: 'Rename', variant: 'ghost', onTap: () => this.promptRename(preview.id, () => this.renderCompactDecks()) },
       ];
-      actions.forEach((action, i) => {
-        const button = compactButton(this, L.actions[i], action.label, { variant: action.variant, onTap: action.onTap });
-        if (button.label.width > L.actions[i].width - 12) {
-          button.label.setFontSize(type.label);
-          button.setLabel(action.label);
-        }
-        c.add(button.container);
-      });
+      for (const { rect, label, variant, onTap } of actions) c.add(compactButton(this, rect, label, { variant, onTap }).container);
     } else {
       c.add(this.add.text(L.face.x, L.face.y, 'No decks yet. Start one with New deck.', {
         fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.muted, wordWrap: { width: L.info.x + L.info.width - L.face.x },
@@ -6183,6 +6296,59 @@ export class DeckBuilderScene extends Phaser.Scene {
     c.add([newDeck.container, use.container]);
   }
 
+  /** Your Decks on the desktop: the previewed deck's cards in two columns, creatures left, everything else and the Warchest right. */
+  private drawDeckContents(c: Phaser.GameObjects.Container, view: Rect, cards: readonly string[], reserve: readonly string[] | null): void {
+    const type = theme.compactType;
+    const rowsOf = (ids: readonly string[]): CollapsedDeckRow[] => collapseDeckRows(ids, ids.map(() => null)).sort((a, b) =>
+      manaValue(CARD_DB[a.cardId]?.cost) - manaValue(CARD_DB[b.cardId]?.cost)
+      || (CARD_DB[a.cardId]?.name ?? a.cardId).localeCompare(CARD_DB[b.cardId]?.name ?? b.cardId));
+    const of = (test: (d: CardDef | undefined) => boolean): string[] => cards.filter((id) => test(CARD_DB[id]));
+    const land = (d: CardDef | undefined): boolean => d !== undefined && isType(d, 'land');
+    const creature = (d: CardDef | undefined): boolean => d !== undefined && isType(d, 'creature') && !land(d);
+    const columns: [title: string, ids: readonly string[]][][] = [
+      [['CREATURES', of(creature)]],
+      [['SPELLS', of((d) => !creature(d) && !land(d))], ['LANDS', of(land)], ['WARCHEST', reserve ?? []]],
+    ];
+    const label = { fontFamily: theme.fonts.ui, fontSize: `${type.label}px` };
+    const countStyle = { ...label, fontStyle: theme.weight.w700, color: theme.colors.gold };
+    const costStyle = { ...label, color: theme.colors.muted };
+    const between = COMPACT.gap * 3;
+    const columnW = (view.width - BUILDER_COMPACT.thumbLane - COMPACT.gap - between) / 2;
+    const costLaneW = this.numberLaneW(cards.map((id) => totalCostText(CARD_DB[id])), costStyle);
+    const list = this.add.container(0, view.y);
+    c.add(list);
+    let height = 0;
+    columns.forEach((sections, i) => {
+      const x = view.x + i * (columnW + between);
+      let y = 0;
+      for (const [title, ids] of sections) {
+        if (ids.length === 0) continue;
+        const head = this.add.text(x, y === 0 ? 0 : y + 10, `${title} · ${ids.length}`, {
+          ...label, fontStyle: theme.weight.w700, color: theme.colors.muted, letterSpacing: 1,
+        });
+        list.add(head);
+        y = head.y + head.height + 4;
+        const rows = rowsOf(ids);
+        const countLaneW = this.numberLaneW(rows.map((row) => `${row.quantity}`), countStyle);
+        for (const { cardId, quantity } of rows) {
+          const d = CARD_DB[cardId];
+          const nameX = x + countLaneW + 8;
+          const name = this.add.text(nameX, y, d ? d.name : `Unavailable card: ${cardId}`, {
+            ...label, color: d ? theme.colors.heading : theme.colors.danger,
+            wordWrap: { width: x + columnW - costLaneW - 8 - nameX, useAdvancedWrap: true },
+          });
+          list.add([
+            this.add.text(x + countLaneW, y, `${quantity}`, countStyle).setOrigin(1, 0), name,
+            this.add.text(x + columnW, y, totalCostText(d), costStyle).setOrigin(1, 0),
+          ]);
+          y += name.height + 4;
+        }
+      }
+      height = Math.max(height, y);
+    });
+    bindMenuScroll(this, list, view, height);
+  }
+
   private compactCopyDeck(deck: SavedDeck): void {
     const save = this.save;
     const id = copyDeck(save, deck.id);
@@ -6260,7 +6426,6 @@ export class DeckBuilderScene extends Phaser.Scene {
   private confirmUnsavedCompact(path: UnsavedChangesPath, proceed: () => void): void {
     const copy = unsavedChangesCopy(path, this.currentIssues().some((issue) => issue.kind === 'error'));
     const staying = path !== 'leave';
-    const discard = copy.discardLabel.charAt(0) + copy.discardLabel.slice(1).toLowerCase();
     const shell = this.compactNotice({
       title: 'Unsaved changes',
       message: copy.body,
@@ -6270,7 +6435,7 @@ export class DeckBuilderScene extends Phaser.Scene {
       },
       secondary: { label: 'Keep editing', onTap: (close) => close() },
       middle: {
-        label: discard,
+        label: copy.discardLabel,
         variant: 'danger',
         onTap: (close) => {
           close();
