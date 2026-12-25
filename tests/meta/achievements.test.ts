@@ -668,6 +668,30 @@ describe('Starborne, Drowned Deep, and First Dawn achievements', () => {
   }
 });
 
+describe('Core Set II and Pearls and Plunder achievements', () => {
+  // The owner approved each goal with the number of cards it asks for, and the
+  // UR goals print theirs, so a card that joins or leaves a group fails here.
+  const APPROVED = [
+    ['theme-core-set-2-25', 63], ['theme-core-set-2-50', 125], ['theme-core-set-2-complete', 250],
+    ['theme-core-set-2-ur', 12], ['theme-core-set-2-mandate', 42], ['theme-core-set-2-sworn', 24],
+    ['theme-pearls-and-plunder-25', 38], ['theme-pearls-and-plunder-50', 75], ['theme-pearls-and-plunder-complete', 150],
+    ['theme-pearls-and-plunder-ur', 7], ['theme-pearls-and-plunder-pirates', 28], ['theme-pearls-and-plunder-draconic', 15],
+  ] as const;
+
+  it.each([false, true])('lists the approved goals, Pearls and Plunder only while it is live (%s)', (live) => {
+    const previous = FEATURES.pearlsAndPlunderLive;
+    FEATURES.pearlsAndPlunderLive = live;
+    try {
+      const listed = evaluateAchievements(freshSave(0), CARD_DB)
+        .filter(({ def }) => /^theme-(core-set-2|pearls-and-plunder)-/.test(def.id))
+        .map(({ def, target }) => [def.id, target]);
+      expect(listed).toEqual(APPROVED.filter(([id]) => live || !id.startsWith('theme-pearls')));
+    } finally {
+      FEATURES.pearlsAndPlunderLive = previous;
+    }
+  });
+});
+
 describe('achievement progress across collection changes', () => {
   it('counts a pack pull and a craft on the next evaluation of the same save and card database', () => {
     const [pulled, crafted] = STARBORNE_GOALS.find((goal) => goal.id === 'theme-starborne-propagate')!.ids;
