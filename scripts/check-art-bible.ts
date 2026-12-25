@@ -35,7 +35,7 @@ import { TK_WU } from '../src/data/cards/tk-wu';
 import { TOKENS } from '../src/data/cards/tokens';
 import type { CardDef } from '../src/data/cardTypes';
 import { ALL_CARDS, CARD_DB } from '../src/data/catalog';
-import { isLiveSet, PEARLS_AND_PLUNDER_SET } from '../src/data/liveness';
+import { isLiveSet } from '../src/data/liveness';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // Optional alternate directory argument, so the checker can be exercised
@@ -43,6 +43,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const bibleDir = process.argv[2] ? resolve(process.argv[2]) : join(root, 'docs', 'art-bible');
 
 const isCreature = (c: CardDef) => c.types.includes('creature');
+/** Creatures and every token, creature or not (the five Pearls are artifact tokens), get an entry. */
+const needsEntry = (c: CardDef) => isCreature(c) || c.token === true;
 const DARK_TALES_TOKEN_IDS = new Set(['tok-shadow-miner', 'tok-firefly', 'tok-masked-guest', 'tok-hearth-spirit']);
 const DARK_TALES_TOKENS = TOKENS.filter((card) => DARK_TALES_TOKEN_IDS.has(card.id));
 const FIRST_DAWN_TOKEN_IDS = new Set(['tok-hatchling', 'tok-pack-raptor', 'tok-tar-bones', 'tok-glider']);
@@ -79,6 +81,7 @@ const FILE_MAP: { file: string; sets: readonly (readonly CardDef[])[] }[] = [
   { file: 'drowned-deep.md', sets: [DROWNED_DEEP] },
   { file: 'first-dawn.md', sets: [FIRST_DAWN, FIRST_DAWN_TOKENS] },
   { file: 'core-set-2.md', sets: [CORE_SET_2, CORE_SET_2_TOKENS] },
+  { file: 'pearls-and-plunder.md', sets: [PEARLS_AND_PLUNDER, PEARLS_AND_PLUNDER_TOKENS] },
 ];
 
 /**
@@ -87,9 +90,7 @@ const FILE_MAP: { file: string; sets: readonly (readonly CardDef[])[] }[] = [
  * switch turns every missing entry into an error. Move the set into FILE_MAP
  * when its file is written.
  */
-const AWAITING_BIBLE: readonly { set: string; cards: readonly CardDef[] }[] = [
-  { set: PEARLS_AND_PLUNDER_SET, cards: [...PEARLS_AND_PLUNDER, ...PEARLS_AND_PLUNDER_TOKENS] },
-];
+const AWAITING_BIBLE: readonly { set: string; cards: readonly CardDef[] }[] = [];
 
 /** The 13 template fields from index.md §8, exact labels, exact order. */
 const FIELDS = [
@@ -109,6 +110,8 @@ const FIELDS = [
 ] as const;
 
 const PROMPT_SUFFIX = '— crisp cel-shaded gacha anime splash art, fully rendered scenic background, 640×800 portrait';
+/** Tokens that are not creatures (the Pearls) are drawn as objects, with the spell-art suffix. */
+const OBJECT_PROMPT_SUFFIX = '— crisp cel-shaded gacha anime spell illustration, dramatic magical effect centered in frame, fully rendered scenic background, 640×800 portrait';
 
 // --- entry parsing -----------------------------------------------------------
 
@@ -197,8 +200,8 @@ function checkFacts(card: CardDef, facts: Facts, err: (msg: string) => void): vo
     }
   }
 
-  const pt = `${card.attack}/${card.defense}`;
-  if (facts.pt !== pt) err(`Card facts: P/T "${facts.pt ?? 'missing'}" ≠ data "${pt}"`);
+  const pt = isCreature(card) ? `${card.attack}/${card.defense}` : undefined;
+  if (facts.pt !== pt) err(`Card facts: P/T "${facts.pt ?? 'missing'}" ≠ data "${pt ?? 'none'}"`);
 
   if (facts.rarity !== card.rarity) {
     err(`Card facts: rarity "${facts.rarity ?? 'missing'}" ≠ data "${card.rarity}"`);
@@ -231,7 +234,7 @@ const seen = new Map<string, string>(); // id → file it appeared in
 let entryCount = 0;
 
 for (const { file, sets } of FILE_MAP) {
-  const expected = sets.flatMap((s) => s.filter(isCreature).map((c) => c.id));
+  const expected = sets.flatMap((s) => s.filter(needsEntry).map((c) => c.id));
   const expectedSet = new Set(expected);
   const err = (msg: string) => errors.push(`${file}: ${msg}`);
 
@@ -293,8 +296,9 @@ for (const { file, sets } of FILE_MAP) {
     const factsField = entry.fields.find((f) => f.label === 'Card facts');
     if (factsField) checkFacts(card, parseFacts(factsField.text), (msg) => err(`${where}: ${msg}`));
     const prompt = entry.fields.find((f) => f.label === 'Prompt');
-    if (prompt && !prompt.text.endsWith(PROMPT_SUFFIX)) {
-      err(`${where}: Prompt does not end with "${PROMPT_SUFFIX}"`);
+    const suffix = isCreature(card) ? PROMPT_SUFFIX : OBJECT_PROMPT_SUFFIX;
+    if (prompt && !prompt.text.endsWith(suffix)) {
+      err(`${where}: Prompt does not end with "${suffix}"`);
     }
   }
 
@@ -313,11 +317,11 @@ for (const { file, sets } of FILE_MAP) {
 // Coverage of the catalog itself: every creature or token id in CARD_DB must be
 // covered by the file mapping (guards against a creature landing in a set file
 // the mapping does not know about).
-const expectedEverywhere = new Set(FILE_MAP.flatMap(({ sets }) => sets.flatMap((s) => s.filter(isCreature).map((c) => c.id))));
+const expectedEverywhere = new Set(FILE_MAP.flatMap(({ sets }) => sets.flatMap((s) => s.filter(needsEntry).map((c) => c.id))));
 const owed = new Set(AWAITING_BIBLE.flatMap(({ set, cards }) => (isLiveSet(set) ? [] : cards.map((card) => card.id))));
 let owedCount = 0;
 for (const card of ALL_CARDS) {
-  if ((isCreature(card) || card.token) && !expectedEverywhere.has(card.id)) {
+  if (needsEntry(card) && !expectedEverywhere.has(card.id)) {
     if (owed.has(card.id)) {
       owedCount++;
       continue;
