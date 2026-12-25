@@ -107,7 +107,7 @@ The general release steps are in [git-workflow.md](git-workflow.md#desktop-relea
 
 ## What earlier sets shipped with
 
-Counted from the code on 2026-12-25.
+Counted from the code on 2026-12-25, except the last two achievement counts, which come from [PR 757](https://github.com/vantaloomin/darling-blades/pull/757).
 
 | Set | Cards | Theme decks | Rungs | Achievements | Extras |
 | --- | --- | --- | --- | --- | --- |
@@ -121,8 +121,8 @@ Counted from the code on 2026-12-25.
 | Starborne | 151 | 1 | 23-24 | 8, added in 1.8.1 | Card back |
 | Drowned Deep | 252 | 1 | 25-26 | 8, added in 1.8.1 | |
 | First Dawn | 166 | 1 | 27-28 | 6 | |
-| Core Set II | 250 | 3 | none | **none** | |
-| Pearls and Plunder (not live) | 150 | 1 | 29-30 | **none yet** | |
+| Core Set II | 250 | 3 | none | 6, added in 2.1 | |
+| Pearls and Plunder (not live) | 150 | 1 | 29-30 | 6 | |
 
 ## How the silent label was checked
 
