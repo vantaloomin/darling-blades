@@ -68,6 +68,8 @@ export class PackTile extends Phaser.GameObjects.Container {
     chip?: string;
     /** The Limited builder's in-the-deck check, a gold disc under the cost. */
     check?: boolean;
+    /** A draft's rolled frame, named in a small tag under the cost; the rim then stays the card's colour. */
+    frameTag?: FrameStyle;
   } = {}): this {
     this.clearFace();
     const scene = this.scene;
@@ -125,6 +127,11 @@ export class PackTile extends Phaser.GameObjects.Container {
         .lineStyle(1.5, theme.graphics.panelFill, 1).strokeCircle(cx, cy, d / 2));
       parts.push(scene.add.image(cx, cy, bakeUiIcon(scene, 'check')).setDisplaySize(d * 0.62, d * 0.62).setTint(colorInt(theme.colors.onGold)));
     }
+    const tagInk = opts.frameTag ? frameRim(opts.frameTag) : null;
+    if (opts.frameTag && tagInk !== null) {
+      const tag = framePill(scene, `${opts.frameTag.charAt(0).toUpperCase()}${opts.frameTag.slice(1)} frame`, tagInk, art.width - 6);
+      parts.push(tag.setPosition(art.x + 3 + tag.width / 2, art.y + 3 + pip + 4 + tag.height / 2));
+    }
     const rim = frameRim(frame) ?? colorInt(medallionRim(card.colors, card.types));
     parts.push(scene.add.graphics().lineStyle(frame === 'white' ? 2.5 : 3.5, rim, 1)
       .strokeRoundedRect(r.x + 1, r.y + 1, r.width - 2, r.height - 2, radius));
@@ -139,6 +146,24 @@ export function frameRim(frame: FrameStyle): number | null {
   if (frame === 'white') return null;
   if (frame === 'black') return 0x6a6a78;
   return FRAME_TREATMENTS[frame].ring;
+}
+
+/** "Blue frame": a swatch of the frame's colour before its name, shrunk to `maxW`. */
+function framePill(scene: Phaser.Scene, text: string, ink: number, maxW: number): Phaser.GameObjects.Container {
+  const label = scene.add.text(0, 0, text, {
+    fontFamily: theme.fonts.ui, fontSize: `${theme.compactType.caption}px`, fontStyle: theme.weight.w600, color: theme.colors.heading,
+  }).setOrigin(0, 0.5);
+  const swatch = Math.round(label.height * 0.55);
+  const fit = Math.min(1, (maxW - 16) / (swatch + label.width));
+  label.setScale(fit);
+  const w = swatch * fit + label.displayWidth + 16;
+  const h = label.displayHeight + 4;
+  const plate = scene.add.graphics()
+    .fillStyle(theme.graphics.panelFill, 0.92).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2)
+    .lineStyle(1, theme.graphics.panelStroke, 0.9).strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2)
+    .lineStyle(2, ink, 1).strokeRect(-w / 2 + 5, -swatch * fit / 2, swatch * fit, swatch * fit);
+  label.setX(-w / 2 + 10 + swatch * fit);
+  return scene.add.container(0, 0, [plate, label]).setSize(w, h);
 }
 
 /** "1/2": a creature's stats (or, with a colour, a tier), right-aligned at `right`, its foot at `bottom`. */

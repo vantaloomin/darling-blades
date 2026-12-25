@@ -139,7 +139,7 @@ interface ClaimSealTarget {
 const FILTERS: readonly { key: AchievementFilter; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'ready', label: 'Ready' },
-  { key: 'in-progress', label: 'In Progress' },
+  { key: 'in-progress', label: 'In progress' },
   { key: 'claimed', label: 'Claimed' },
 ];
 
@@ -1258,7 +1258,7 @@ export class AchievementsScene extends Phaser.Scene {
           const rect = { x: cols.progressX, y: cols.stacked ? (h - (COMPACT.touch + 4 + reward.height)) / 2 : mid - COMPACT.touch / 2, width: cols.progressWidth, height: COMPACT.touch };
           const target = { x: main.x + rect.x + rect.width / 2, y: 0 };
           const button = compactButton(this, rect, 'Claim', {
-            variant: 'primary',
+            variant: 'emphasis',
             onTap: () => {
               disableClaimControls();
               const result = claimAchievement(this.saveData, status.def.id);
@@ -1300,7 +1300,7 @@ export class AchievementsScene extends Phaser.Scene {
 
   /**
    * Desktop hall, under the wings: up to three locked achievements nearest to
-   * unlocking, side by side, each opening its wing's In Progress list. Left
+   * unlocking, side by side, each opening its wing's In progress list. Left
    * out when nothing has progress or the pane has no room for it.
    */
   private drawClosestStrip(statuses: readonly AchievementStatus[], area: Rect): void {

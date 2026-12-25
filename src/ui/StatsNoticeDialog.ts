@@ -1,7 +1,7 @@
 /**
- * The first-run anonymous-stats notice: a blocking dialog the main menu shows
- * BEFORE the tutorial prompt, carrying the sharing toggle (owner ruling
- * 2026-09-19).
+ * The first-run anonymous-stats notice: a blocking dialog on the main menu,
+ * carrying the sharing toggle. `menuArrivalSteps` owns when it shows: for a new
+ * player, after the tutorial has been offered.
  *
  * **It is not a consent request and must never grow into one.** The legal basis
  * for sending by default is the audience-measurement exemption plus legitimate

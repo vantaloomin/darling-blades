@@ -17,7 +17,7 @@
 import type { StoryCharacter, StoryEvent, StoryLine, StoryScene } from '../data/story/types';
 import { STORY_SPEAKERS } from '../data/story/script';
 import type { EventChoiceNeeds } from '../meta/story/storyEvents';
-import { storySpeakerById } from '../meta/story/storyEvents';
+import { endingSceneFor, storySpeakerById } from '../meta/story/storyEvents';
 import type { Rect } from './layout';
 import { menuLineHeight } from './mainMenuPresentation';
 import { shortName } from './storyPresentation';
@@ -114,6 +114,35 @@ export function storyEventArtIds(event: StoryEvent, scene: StoryScene): string[]
     if (portrait) ids.add(portraitArtId(portrait.speakerId, portrait.expression));
   }
   return [...ids];
+}
+
+/** The story art behind the end of a run. An id is null where there is none to draw. */
+export interface StoryEndingArt {
+  background: string | null;
+  heroine: string | null;
+  rival: string | null;
+}
+
+/** The paintings behind the endings that have no scene of their own. */
+const ENDING_BACKGROUND = { loop: 'bg-mandate-sky', lost: 'bg-trampled-road', abandoned: 'bg-night-camp' } as const;
+
+/**
+ * The art behind a run's end: her ending's painting on a cleared act, the
+ * heroine and the rival she met last. Whoever won wears her first expression
+ * and whoever did not her second, as the defeat scenes leave Sima Yi. Only
+ * the script's speakers have a portrait.
+ */
+export function storyEndingArt(kind: 'cleared' | 'loop' | 'lost' | 'abandoned', character: StoryCharacter | undefined, rival: { name: string } | null): StoryEndingArt {
+  const won = kind === 'cleared' || kind === 'loop';
+  const art = (name: string | undefined, winner: boolean): string | null => {
+    const speaker = STORY_SPEAKERS.find((s) => s.name === name);
+    return speaker ? portraitArtId(speaker.id, speaker.expressions[winner ? 0 : 1]) : null;
+  };
+  return {
+    background: kind === 'cleared' ? (character ? endingSceneFor(character.id)?.backgroundId ?? null : null) : ENDING_BACKGROUND[kind],
+    heroine: art(character && shortName(character), won),
+    rival: art(rival?.name, !won),
+  };
 }
 
 /** Where a story art file lives: the half-size set on the lite tier (phones), full size otherwise. */

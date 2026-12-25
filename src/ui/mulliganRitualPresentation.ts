@@ -27,6 +27,36 @@ export function discardTitle(count: number): string {
   return `Discard ${cardsLabel(count)}`;
 }
 
+/** The line under "Keep this hand?": what a mulligan costs from here, and what keeping costs once it is not free. */
+export function mulliganNote(taken: number, handSize: number, maxMulligans: number): string {
+  if (taken === 0) return `Mulligan: swap this hand for ${handSize} new cards. The first one is free.`;
+  if (taken === 1 && maxMulligans > 1) return 'Another mulligan costs 1 card, which goes to the bottom of your deck.';
+  const cost = Math.min(handSize, taken - 1);
+  const keep = `If you keep, ${cardsLabel(cost)} ${cost === 1 ? 'goes' : 'go'} to the bottom of your deck.`;
+  return taken < maxMulligans ? `${keep} Another mulligan makes it ${cardsLabel(cost + 1)}.` : keep;
+}
+
+/** What each coin-flip choice means. The first player's first turn has no draw (src/engine/phases.ts). */
+export function coinFlipNote(choice: 'play' | 'draw'): string {
+  return choice === 'play'
+    ? 'Play first: you take the first turn, but draw no card on it.'
+    : 'Draw first: your opponent takes the first turn, and you draw on yours.';
+}
+
+/** The line under the bottoming title, as cards are set aside. */
+export function bottomingNote(count: number, picked: number, press: 'Tap' | 'Click'): string {
+  return picked < count
+    ? `${press} a card, or drag it onto your deck. Choose ${count - picked} more.`
+    : `Confirm to put ${count === 1 ? 'it' : 'them'} on the bottom of your deck.`;
+}
+
+/** The line under the end-of-turn discard's title, as cards are picked. */
+export function discardNote(count: number, picked: number, maxHand: number): string {
+  return picked < count
+    ? `You can end your turn with up to ${cardsLabel(maxHand)}. Discard ${count - picked} more.`
+    : `Confirm to discard ${count === 1 ? 'this card' : `these ${count} cards`}.`;
+}
+
 export interface StackRect {
   x: number;
   y: number;

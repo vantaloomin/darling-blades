@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { Sfx } from '../audio/sfx';
 import { bindTapButton } from '../platform/gestures';
 import { ModalGuard } from './Modal';
+import { sceneStage } from './SceneBackdrop';
 import { colorInt, theme } from './theme';
 import { collapseToastBatch, TOAST_CARD, toastCardLayout, toastStackCenters, type ToastNotice } from './toastQueue';
 
@@ -25,8 +26,8 @@ export interface ToastOptions {
   /**
    * Where the stack hangs, in the scene's design px: its right edge, its top
    * edge and the cards' width. A compact scene puts it at the top of its
-   * command column (mock M-Toasts); unset, the release rail at the top right
-   * of the 1280×720 window.
+   * command column (mock M-Toasts); unset, the top right of the scene's own
+   * stage: the 1280×720 window, or a phone's content box.
    */
   rail?: { right: number; top: number; width: number };
 }
@@ -60,6 +61,17 @@ export function discardPendingToasts(): void {
   pendingToasts.length = 0;
 }
 
+/**
+ * The rail of a phone scene that names none: its content box's top right
+ * corner. The wide rail's x is off a phone's stage, so a scene without one
+ * would show its notices to nobody.
+ */
+function compactRail(scene: Phaser.Scene): ToastOptions['rail'] {
+  const { compact, content } = sceneStage(scene);
+  if (!compact) return undefined;
+  return { right: content.x + content.width, top: content.y, width: Math.min(TOAST_CARD.width, Math.round(content.width / 3)) };
+}
+
 /** Mount one right-rail host for the current scene. */
 export class Toast {
   private readonly queued: ToastNotice[] = [];
@@ -79,10 +91,11 @@ export class Toast {
     if (activeToast && activeToast !== this) pendingToasts.unshift(...activeToast.detach());
     setActiveToast(this);
     this.held = opts.held ?? false;
-    this.cardW = opts.rail?.width ?? TOAST_CARD.width;
-    this.restX = (opts.rail?.right ?? theme.design.safeRight) - this.cardW / 2;
-    this.offX = (opts.rail ? opts.rail.right + 8 : theme.design.width) + this.cardW / 2;
-    this.topOffset = opts.rail ? opts.rail.top - (TOAST_CARD.firstCenterY - TOAST_CARD.height / 2) : 0;
+    const rail = opts.rail ?? compactRail(scene);
+    this.cardW = rail?.width ?? TOAST_CARD.width;
+    this.restX = (rail?.right ?? theme.design.safeRight) - this.cardW / 2;
+    this.offX = (rail ? rail.right + 8 : theme.design.width) + this.cardW / 2;
+    this.topOffset = rail ? rail.top - (TOAST_CARD.firstCenterY - TOAST_CARD.height / 2) : 0;
     this.queued.push(...pendingToasts.splice(0));
     scene.events.on(Phaser.Scenes.Events.POST_UPDATE, this.update, this);
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, this.onShutdown, this);
@@ -111,6 +124,12 @@ export class Toast {
     }
     this.queued.push(notice);
     this.pump();
+  }
+
+  /** Show `notice` now, in place of the ones on screen: a press answers at once instead of waiting behind the last answer. */
+  replace(notice: ToastNotice): void {
+    for (const card of [...this.visible]) this.dismiss(card, true);
+    this.enqueue(notice);
   }
 
   setHeld(held: boolean): void {

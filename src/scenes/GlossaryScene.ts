@@ -35,6 +35,7 @@ import { backLabelFor, type BackDestination } from '../ui/navigation';
 import { IS_DEV } from '../platform/env';
 import { currentAccessibility } from '../ui/accessibility';
 import { bakeStopBadge, stopPad } from '../ui/storyMapStops';
+import { bakeUiIcon } from '../ui/uiIcons';
 
 /** `null` is the cross-section results view; anything else is one tab. */
 type ActiveTab = GlossarySectionId | null;
@@ -74,9 +75,9 @@ export class GlossaryScene extends Phaser.Scene {
   private returnTo: { scene: BackDestination; data?: object } = { scene: 'MainMenu' };
 
   private frame!: GlossaryFrame;
-  private activeTab: ActiveTab = 'combat';
+  private activeTab: ActiveTab = 'basics';
   /** The tab open when the current search began; clearing the query returns to it. */
-  private tabBeforeSearch: ActiveTab = 'combat';
+  private tabBeforeSearch: ActiveTab = 'basics';
   private query = '';
   private scrollOffset = 0;
   private layout: GlossaryRowsLayout | null = null;
@@ -101,10 +102,10 @@ export class GlossaryScene extends Phaser.Scene {
     this.focus = data.focus ?? null;
     this.fixture = IS_DEV ? data.a11yFixture ?? null : null;
     this.returnTo = data.returnTo ?? { scene: 'MainMenu' };
-    this.activeTab = this.focus ? sectionOfTerm(this.focus) ?? 'combat' : 'combat';
+    this.activeTab = this.focus ? sectionOfTerm(this.focus) ?? 'basics' : 'basics';
     if (this.fixture?.tab) this.activeTab = this.fixture.tab === 'all' ? null : this.fixture.tab;
     // A tab this build hides (Story Map before Story Mode is live) opens the first tab instead.
-    if (this.activeTab !== null && !glossarySections().some((section) => section.id === this.activeTab)) this.activeTab = 'combat';
+    if (this.activeTab !== null && !glossarySections().some((section) => section.id === this.activeTab)) this.activeTab = 'basics';
     this.tabBeforeSearch = this.activeTab;
     this.query = '';
     this.scrollOffset = 0;
@@ -465,6 +466,8 @@ export class GlossaryScene extends Phaser.Scene {
         return this.add.image(x, y, KEYWORD_ICON_KEY[icon.key]).setDisplaySize(30, 30);
       case 'mechanic':
         return this.add.image(x, y, MECHANIC_ICON_KEY[icon.key]).setDisplaySize(30, 30);
+      case 'basics':
+        return this.add.image(x, y, bakeUiIcon(this, icon.key)).setDisplaySize(26, 26).setTint(colorInt(theme.colors.gold));
       case 'phase':
         return this.add.image(x, y, PHASE_ICON_KEY[icon.key]).setDisplaySize(30, 30);
       case 'type':
@@ -674,8 +677,10 @@ export class GlossaryScene extends Phaser.Scene {
       } as unknown as ThemedButton);
       return { id, rect, plate, label, count };
     });
-    // At the largest text on the smallest phone the tiles outgrow the column, and scroll.
-    if (layout.height > area.height) bindMenuScroll(this, grid, area, layout.height, undefined, adapters);
+    // On a phone the tiles outgrow the column, and scroll; the thumb runs in the margin, clear of them.
+    if (layout.height > area.height) {
+      bindMenuScroll(this, grid, { ...area, width: area.width + theme.space(2) }, layout.height, undefined, adapters);
+    }
 
     const query = this.fixture?.query;
     if (query) {

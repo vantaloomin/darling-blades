@@ -159,7 +159,7 @@ function tierSlotPercent(tier: Rarity): number {
 /** One-line player-facing definitions for the card types. */
 export const CARD_TYPE_DEFINITIONS: Record<CardType, string> = {
   creature: 'A permanent fighter that can attack and block.',
-  charm: 'Cast anytime you have priority, even on the foe\'s turn.',
+  charm: 'Cast whenever you can act, even on your opponent\'s turn.',
   ritual: 'Cast only during your own Morning or Afternoon.',
   enchantment: 'A lasting spell that changes a creature or the battlefield.',
   artifact: 'A lasting relic with abilities or ongoing effects.',
@@ -390,7 +390,7 @@ export function cardTermNames(d: CardDef): string[] {
 // Glossary sections
 // ---------------------------------------------------------------------------
 
-export type GlossarySectionId = 'combat' | 'mechanics' | 'phases' | 'types' | 'mana' | 'rarity' | 'storyMap';
+export type GlossarySectionId = 'basics' | 'combat' | 'mechanics' | 'phases' | 'types' | 'mana' | 'rarity' | 'storyMap';
 
 /**
  * Everything the icon bake draws a mechanic chip for: the named mechanics plus
@@ -400,12 +400,17 @@ export type GlossarySectionId = 'combat' | 'mechanics' | 'phases' | 'types' | 'm
  */
 export type MechanicIconId = MechanicId | 'warchest' | 'darlings' | 'overcharge';
 
+/** The Basics rows' glyphs, by their names in the shared UI icon set (`src/ui/uiIcons.ts`). */
+export type BasicsIconId =
+  | 'trophy' | 'hourglass' | 'flag' | 'deck' | 'turn' | 'sword' | 'shield' | 'swords' | 'target' | 'cards' | 'copy' | 'lock';
+
 /** One shared day-cycle glyph for the phase glossary rows. */
 export type PhaseIconId = 'dayCycle';
 
 export type GlossaryIcon =
   | { kind: 'keyword'; key: Keyword }
   | { kind: 'mechanic'; key: MechanicIconId }
+  | { kind: 'basics'; key: BasicsIconId }
   | { kind: 'phase'; key: PhaseIconId }
   | { kind: 'type'; key: CardType }
   | { kind: 'mana'; key: Color }
@@ -494,6 +499,46 @@ const RULE_TERMS: GlossaryTerm[] = [
   },
 ];
 
+const basics = (name: string, key: BasicsIconId, description: string): GlossaryTerm =>
+  ({ name, description, icon: { kind: 'basics', key } });
+
+/**
+ * The rules every duel runs on and no card spells out, roughly in the order a
+ * new player meets them. Every number is read from `RULES`.
+ */
+const BASICS_TERMS: GlossaryTerm[] = [
+  basics('Winning', 'trophy',
+    `Each player starts at ${RULES.startingLife} life. You lose at 0 life, or if you must draw from an empty deck.`),
+  basics('Turns', 'hourglass',
+    "End turn skips everything left in your turn, including Combat. The turn number counts both players' turns."),
+  basics('Going first', 'flag',
+    'A coin flip decides who chooses. The player who goes first draws no card on their first turn.'),
+  basics('Mulligan', 'deck',
+    `Swap your opening hand for a new one, up to ${RULES.maxMulligans} times. The first is free. Each one after it costs 1 card.`),
+  {
+    name: 'Mana',
+    description: 'Each land gives 1 mana a turn. A color symbol in a cost needs mana of that color; a number takes any color.',
+    icon: { kind: 'type', key: 'land' },
+  },
+  basics('Tapping', 'turn',
+    'A tapped card is used up until your next turn starts. Lands tap for mana, and creatures tap to attack.'),
+  basics('Attacking', 'sword',
+    "A creature cannot attack on the turn it arrives. Attackers tap, so they cannot block on your opponent's next turn. Some traits change this."),
+  basics('Blocking', 'shield',
+    `Each of your untapped creatures can block one attacker, and up to ${RULES.maxBlockersPerAttacker} can block the same one. Unblocked attackers damage you.`),
+  basics('Attack and Defense', 'swords',
+    'The two numbers on a creature, such as 3/2. Attack is the damage it deals. Damage equal to its Defense in one turn destroys it.'),
+  basics('Targets', 'target',
+    "You choose a spell's target as you cast it. If the target is gone before the spell takes effect, nothing happens."),
+  basics('The stack', 'cards',
+    'Spells wait on the stack before they take effect, so a player can answer with a Charm. The newest takes effect first.'),
+  basics('Tokens', 'copy',
+    'Creatures made by other cards. They play like any creature, but are gone for good once they leave the battlefield.'),
+  basics('Limits', 'lock',
+    `You can control up to ${RULES.maxCreatures} creatures, and ${RULES.maxNoncreaturePermanents} artifacts and enchantments not attached to a creature. ` +
+    `You discard down to ${RULES.maxHandSize} cards at the end of your turn.`),
+];
+
 /** Reading order for the Mechanics tab: shared vocabulary first, then riders. */
 const MECHANIC_ORDER: MechanicId[] = [
   'sever',
@@ -519,6 +564,12 @@ const MECHANIC_ORDER: MechanicId[] = [
 ];
 
 export const GLOSSARY_SECTIONS: readonly GlossarySection[] = [
+  {
+    id: 'basics',
+    title: 'Basics',
+    note: 'The rules every duel follows.',
+    terms: BASICS_TERMS,
+  },
   {
     id: 'combat',
     title: 'Combat Traits',

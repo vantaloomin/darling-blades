@@ -9,6 +9,7 @@ import {
   cueColour,
   cueIn,
   featuresMeet,
+  keywordColumn,
   nonColourDifferences,
   pickBadgeLabel,
   cueCounterScale,
@@ -155,6 +156,15 @@ describe('cue distinctness (the gate)', () => {
   });
 });
 
+describe('choosing blocks', () => {
+  it('rings only the attackers the picked blocker can block, and leaves every attacker its lift', () => {
+    const ringed = BOARD_CUE_STATES.map((state) => cueIn(state, 'assignBlock'))
+      .filter((cue) => cue !== null && cue.side === 'theirs' && cue.rim !== null).map((cue) => cue!.state);
+    expect(ringed).toEqual(['blockableAttacker']);
+    for (const state of ['attacking', 'blockableAttacker'] as const) expect(cueIn(state, 'assignBlock')!.lift, state).toBe(true);
+  });
+});
+
 describe('the pick badge', () => {
   it('numbers picks from 1 in pick order and is absent for anything not picked', () => {
     expect(pickBadgeLabel(0)).toBe('1');
@@ -249,7 +259,7 @@ describe('the P/T cues (no longer one exclusive mood)', () => {
 describe('the tile chip and its priority', () => {
   const none = { link: null, dutyUsable: false, canAttack: false, assignedBlocker: false } as const;
 
-  it('names the action the tile is part of, and when two apply, the one a tap would take: a Hauntlink move, then a Duty, then the pump, then the attack toggle, then a block record', () => {
+  it('names the action the tile is part of, and when two apply, the one a tap would take: a Hauntlink move, then a Duty, then the pump, then the attack toggle, then the blocker pick, then a block record', () => {
     expect(tileChipLabel({ ...none, link: 'Link', dutyUsable: true, canAttack: true })).toBe('Link');
     expect(tileChipLabel({ ...none, link: 'Relink', dutyUsable: true, boostUsable: true })).toBe('Relink');
     expect(tileChipLabel({ ...none, dutyUsable: true, boostUsable: true, canAttack: true })).toBe('Duty');
@@ -257,6 +267,7 @@ describe('the tile chip and its priority', () => {
     expect(tileChipLabel({ ...none, boostUsable: true })).toBe('Boost');
     expect(tileChipLabel({ ...none, canAttack: true, assignedBlocker: true })).toBe('Attack');
     expect(tileChipLabel({ ...none, canAttack: true })).toBe('Attack');
+    expect(tileChipLabel({ ...none, canBlock: true })).toBe('Block');
     expect(tileChipLabel({ ...none, assignedBlocker: true })).toBe('Blocks');
     expect(tileChipLabel(none)).toBeNull();
     expect(cueIn('selectedAttacker', 'declareAttackers')!.chip).toBe('Attack');
@@ -281,7 +292,8 @@ describe('the tile chip and its priority', () => {
   const CHIP_INPUTS: Record<CueContext, readonly Partial<TileChipInput>[]> = {
     targeting: [],
     declareAttackers: [{ canAttack: true }],
-    declareBlockers: [{ assignedBlocker: true }],
+    declareBlockers: [{ canBlock: true }, { assignedBlocker: true }],
+    assignBlock: [{ canBlock: true }, { assignedBlocker: true }],
     idle: [{ link: 'Link' }, { link: 'Relink' }, { dutyUsable: true }, { boostUsable: true }],
     gravePicking: [],
   };
@@ -316,6 +328,22 @@ describe('cue size on a shrunken tile', () => {
 });
 
 describe('where the cues sit on a tile', () => {
+  it('lists the keywords at a readable size, or two of them and a count when the tile is too small', () => {
+    for (const scale of [1, 0.8, 0.62, 0.55, 0.45, 0.3]) {
+      for (let count = 0; count <= 6; count++) {
+        const column = keywordColumn(count, scale);
+        const at = `${count} at ${scale}`;
+        expect(column.shown + column.extra, at).toBe(count);
+        expect(column.size * scale, at).toBeGreaterThanOrEqual(CUE_MIN_SCREEN_PX.keywordIcon - 1e-9);
+        // The column ends above the spent Provoked badge on the same edge.
+        expect(column.shown * column.step, at).toBeLessThanOrEqual(Math.max(72, 2 * column.step));
+      }
+    }
+    expect(keywordColumn(4, 1)).toMatchObject({ shown: 4, extra: 0 });
+    expect(keywordColumn(2, 0.55)).toMatchObject({ shown: 2, extra: 0 });
+    expect(keywordColumn(4, 0.55)).toMatchObject({ shown: 2, extra: 2 });
+  });
+
   it('keeps a readable top-edge action tab clear of the sick swirl even when the tile shrinks', () => {
     const swirl = sickSwirlBounds(156, 170);
     for (const scale of [0.3, 0.45, 0.55, 0.8, 1]) {

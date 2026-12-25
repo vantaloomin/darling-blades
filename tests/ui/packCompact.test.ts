@@ -9,6 +9,7 @@ import {
   packTileRows,
   specialArea,
 } from '../../src/ui/packCompact';
+import { COMPACT } from '../../src/ui/compactLayout';
 import { desktopCompactMetrics } from '../../src/platform/compactScenes';
 import { resolveScreenMetrics } from '../../src/platform/screenMetrics';
 import { SCREEN_FIXTURES } from '../../src/platform/screenFixtures';
@@ -41,8 +42,11 @@ describe('the compact Pack Opening (mocks S-Pack-Reveal, S-Pack-Results)', () =>
           expect(inside(box, frame.main), label).toBe(true);
           expect(overlap(box, frame.back), label).toBe(false);
         }
+        // The finished pack's gold pill sits centred on the top bar at the column's top.
+        const pillBottom = frame.column.y + (COMPACT.topBarH + PACK_COMPACT.purseH) / 2;
         for (const box of specialBoxes) {
           expect(inside(box, frame.column), label).toBe(true);
+          expect(box.y, label).toBeGreaterThanOrEqual(pillBottom);
           expect(overlap(box, frame.foot), label).toBe(false);
         }
         const all = [...tileBoxes, ...specialBoxes];

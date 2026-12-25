@@ -38,6 +38,8 @@ export const CARD_H = CARD_FACE_H;
 const FACE_RECT = { x: -CARD_W / 2, y: -CARD_H / 2, w: CARD_W, h: CARD_H };
 const TEXT_LEFT = -126;
 const TEXT_WIDTH = 252;
+/** The most a card name may span: from TEXT_LEFT to the name bar's inner edge at x=+130. */
+const NAME_BAR_TEXT_W = 256;
 // Badge-row geometry (user spec 2026-07-13): the cost tray's bottom-left
 // corner and the P/T plate's bottom-right corner sit exactly on the frame's
 // INNER bottom corners (the 9px frame-face inset, FRAME_INNER), both growing
@@ -342,12 +344,12 @@ export class CardView extends Phaser.GameObjects.Container {
     const hasRetell = !!card.retell;
     this.retellIcon.setVisible(hasRetell);
     // Prefer a 244px fit with a 0.7 readability floor, but never render wider
-    // than the card contains (the name starts at x=-126; keep its right edge
-    // ≤ +144, or ≤ +118 when the Retell tombstone occupies the bar's end).
+    // than the name bar holds (the name starts at x=-126 and the bar's inner
+    // edge is x=+130; the Retell tombstone, when shown, starts at +118).
     // For an extreme name the containment clamp wins over the floor so it can
-    // never spill past the card border.
+    // never run over the bar's end.
     const nameFit = Math.max(0.7, Math.min(1, (hasRetell ? 220 : 244) / nameW));
-    this.nameText.setScale(Math.min(nameFit, (hasRetell ? 244 : 270) / nameW));
+    this.nameText.setScale(Math.min(nameFit, (hasRetell ? 244 : NAME_BAR_TEXT_W) / nameW));
     this.typeText.setScale(1).setText(typeLine(card));
     const typeW = Math.max(1, this.typeText.width);
     this.typeText.setScale(Math.min(1, TEXT_WIDTH / typeW));

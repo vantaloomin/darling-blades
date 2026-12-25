@@ -113,7 +113,7 @@ Relayed to the wave 3 session by the main session; recorded here as ruled, not q
 
 **Keeping cards (R6, R8b).** Clearing an act keeps one card to the collection. Shops sell run cards only: the permanent collection buy (R6, R8b) is out of 2.0 (owner ruling 2026-10-16). A run card that is not kept never reaches the collection.
 
-**The story spine.** Scenes show a still background, the speaker's name and a still portrait insert beside the dialogue (V1: no motion in Act 1), with short text blocks and Continue, Backlog and Skip. A choice that affects a duel or a reward states its effect. Act 1's scenes: an opening per heroine, Sima Yi's intro and defeat lines per heroine, 8 to 10 event vignettes, an Act 1 ending per heroine and one line into endless, about 1,500 to 2,500 words in all, in the S2 tone. The Act 1 script was approved by the owner on 2026-10-12 and is in the game as data.
+**The story spine.** Scenes show a still background, the speaker's name and a still portrait over the dialogue band (V1: no motion in Act 1), with short text blocks and Continue, Earlier lines and Skip. A choice that affects a duel or a reward states its effect. Act 1's scenes: an opening per heroine, Sima Yi's intro and defeat lines per heroine, 8 to 10 event vignettes, an Act 1 ending per heroine and one line into endless, about 1,500 to 2,500 words in all, in the S2 tone. The Act 1 script was approved by the owner on 2026-10-12 and is in the game as data.
 
 ## Recommended (the planning session's proposals)
 

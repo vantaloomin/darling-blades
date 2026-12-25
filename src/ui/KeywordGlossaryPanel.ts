@@ -87,7 +87,7 @@ export function addKeywordGlossaryPanel(
 
   const background = panel(scene, opts.x, opts.y, opts.width, layout.totalHeight);
   const title = scene.add
-    .text(opts.x + pad, opts.y + titleHeight / 2, opts.title ?? 'Keyword Guide', {
+    .text(opts.x + pad, opts.y + titleHeight / 2, opts.title ?? 'Keyword guide', {
       fontFamily: theme.fonts.display,
       fontSize: `${titleFontSize}px`,
       fontStyle: theme.weight.w700,

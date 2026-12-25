@@ -2,7 +2,7 @@ import type { DeckStatusMessage } from './deckPanePresentation';
 import type { DeckCodeContents, DeckCodeDeck } from '../meta/DeckCode';
 import type { DeckIssue } from '../meta/DeckStorage';
 import { CLASSIC_RETIRED_ISSUE, deckRepairNoticeFingerprint } from '../meta/deckRepair';
-import { DARLINGS_DECK_SIZE, LAND_RESERVE_SIZE, WARCHEST_DECK_SIZE } from '../meta/warchest';
+import { DARLINGS_DECK_SIZE, LAND_RESERVE_SIZE, MAX_DUAL_LANDS, WARCHEST_DECK_SIZE } from '../meta/warchest';
 import type { SavedDeck } from '../meta/SaveManager';
 
 export type BuilderFormat = NonNullable<SavedDeck['format']>;
@@ -128,6 +128,9 @@ export const WARCHEST_RULES_COPY =
 export const DARLINGS_RULES_COPY =
   'Choose your Darling. She waits in her own zone, ready when you call. Build a 79-card deck in her colors, one copy of each card, and a Warchest of 10 lands. You open with 5 cards. Each time she falls, her next call costs 2 more.';
 
+/** The Warchest tab's own line: what the ten slots take, and nothing about the deck. */
+export const WARCHEST_TAB_COPY = `${LAND_RESERVE_SIZE} lands, up to ${MAX_DUAL_LANDS} dual lands. Dual lands arrive tapped.`;
+
 /**
  * Player-facing format names. The warchest FORMAT reads as "Standard" (owner,
  * 2026-08-18): it is the normal way to build a deck now, and "Warchest" stays
@@ -209,7 +212,7 @@ export interface DeckBuilderWorkingState {
 }
 
 /**
- * The last-saved state of the deck being edited: everything "Leave Without
+ * The last-saved state of the deck being edited: everything "Leave without
  * Saving" puts back, format included (a format switch writes the saved record
  * at once, so without it the exit prompt's promise was false). It carries the
  * deck's id so a restore can only ever land on the deck it was taken from.
@@ -307,13 +310,13 @@ export function unsavedChangesCopy(path: UnsavedChangesPath, blocked: boolean): 
     import: 'Save or discard them to import a deck code.',
   };
   const lines = [
-    'Your deck has changes since the last Save Deck.',
+    'Your deck has unsaved changes.',
     next[path],
-    blocked ? "Save Deck keeps it as it stands. It can't be played until its issues are fixed." : null,
+    blocked ? "You can save it now, but you can't play it until its issues are fixed." : null,
   ];
   return {
     body: lines.filter((line): line is string => line !== null).join(' '),
-    discardLabel: path === 'leave' ? 'Leave Without Saving' : 'Discard Changes',
+    discardLabel: path === 'leave' ? 'Leave without saving' : 'Discard changes',
   };
 }
 
@@ -384,7 +387,7 @@ export type DeckCodeImportPlan =
 
 /** The status line after an import. An unplayable one reads like a save's, with the deck's first issue under it. */
 export function deckCodeImportStatus(blocking: readonly DeckIssue[]): DeckStatusMessage {
-  if (blocking.length === 0) return { text: 'Deck code imported. Save Deck to keep it.', tone: 'success' };
+  if (blocking.length === 0) return { text: 'Deck code imported. Save the deck to keep it.', tone: 'success' };
   return { text: 'Imported. Not playable yet:', tone: 'danger' };
 }
 

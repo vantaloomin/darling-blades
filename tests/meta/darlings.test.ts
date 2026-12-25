@@ -3,6 +3,7 @@ import type { CardDb, CardDef } from '../../src/engine/types';
 import {
   validateWarchestDeck,
   darlingsCardError,
+  darlingsPoolBlock,
   listOwnedLegendaryCreatures,
   normalizeDarlingsFields,
   validateDarlingsDeck,
@@ -157,17 +158,17 @@ describe('Darlings format helpers', () => {
   it('requires exactly 79 spell cards at both boundaries', () => {
     const save = legalSave();
     expect(messages(validateDarlingsDeck(DB, save, legalDeck().slice(0, DARLINGS_DECK_SIZE - 1), DARLING, reserve()))).toContain(
-      `Reserve-format decks need exactly ${DARLINGS_DECK_SIZE} cards (currently ${DARLINGS_DECK_SIZE - 1})`,
+      `This deck needs exactly ${DARLINGS_DECK_SIZE} cards. It has ${DARLINGS_DECK_SIZE - 1}.`,
     );
     expect(
       messages(validateDarlingsDeck(DB, save, [...legalDeck(), GREEN_CARD], DARLING, reserve())),
-    ).toContain(`Reserve-format decks need exactly ${DARLINGS_DECK_SIZE} cards (currently ${DARLINGS_DECK_SIZE + 1})`);
+    ).toContain(`This deck needs exactly ${DARLINGS_DECK_SIZE} cards. It has ${DARLINGS_DECK_SIZE + 1}.`);
   });
 
   it('rejects a land in the 79-card spell deck', () => {
     const cards = [...legalDeck().slice(0, DARLINGS_DECK_SIZE - 1), BASIC];
     expect(messages(validateDarlingsDeck(DB, legalSave(), cards, DARLING, reserve()))).toContain(
-      'Decks in this format hold no lands; build your Warchest instead',
+      'Lands go in your Warchest, not in your deck.',
     );
   });
 
@@ -278,6 +279,13 @@ describe('Darlings format helpers', () => {
     );
     expect(darlingsCardError(DB, COLORLESS_DARLING, COLORLESS_CARD)).toBeNull();
     expect(darlingsCardError(DB, null, UNIQUE_IDS[0])).toBe('Choose a Darling before playing');
+  });
+
+  it('keeps cards outside her colors and the Darling herself out of the pool, and nothing before one is chosen', () => {
+    expect(darlingsPoolBlock(DB, DARLING, UNIQUE_IDS[0])).toBeNull();
+    expect(darlingsPoolBlock(DB, DARLING, OUTSIDE_CARD)?.message).toContain('Moonlit Envoy');
+    expect(darlingsPoolBlock(DB, DARLING, DARLING)).not.toBeNull();
+    expect(darlingsPoolBlock(DB, null, OUTSIDE_CARD)).toBeNull();
   });
 
   it('lists only owned legendary creatures in deterministic name order', () => {

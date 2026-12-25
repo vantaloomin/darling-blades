@@ -30,14 +30,16 @@ import { resolveTokens, type Palette } from './accessibility';
  * - `targeting`: a spell or ability is choosing targets (a pending cast, or
  *   the engine's mandatory `chooseTarget`), including edict picks.
  * - `declareAttackers` / `declareBlockers`: your combat declarations.
+ * - `assignBlock`: declaring blockers, with a blocker picked and its attacker
+ *   still to choose.
  * - `idle`: a main phase or response window with nothing pending, where a
  *   permanent may offer an action (Link, Relink, Duty, Boost) and, in combat, the
  *   declared attackers are still attacking.
  * - `gravePicking`: the graveyard target picker is open.
  */
-export type CueContext = 'targeting' | 'declareAttackers' | 'declareBlockers' | 'idle' | 'gravePicking';
+export type CueContext = 'targeting' | 'declareAttackers' | 'declareBlockers' | 'assignBlock' | 'idle' | 'gravePicking';
 
-export const CUE_CONTEXTS: readonly CueContext[] = ['targeting', 'declareAttackers', 'declareBlockers', 'idle', 'gravePicking'];
+export const CUE_CONTEXTS: readonly CueContext[] = ['targeting', 'declareAttackers', 'declareBlockers', 'assignBlock', 'idle', 'gravePicking'];
 
 /** What carries the cue: a battlefield tile, a card in the graveyard picker, or a player's portrait. */
 export type CueSurface = 'tile' | 'graveCard' | 'portrait';
@@ -59,6 +61,10 @@ export type BoardCueState =
   | 'selectedAttacker'
   /** A declared attacker, for the rest of combat. */
   | 'attacking'
+  /** Your creature that can block, in declare blockers. */
+  | 'eligibleBlocker'
+  /** An attacker the picked blocker can block. */
+  | 'blockableAttacker'
   /** Your creature picked to block, before it is pointed at an attacker. */
   | 'pendingBlocker'
   /** Your creature assigned to block an attacker. */
@@ -99,6 +105,7 @@ export interface BoardCueSpec {
    * Contexts in which this state's ring is not drawn. While targeting, the
    * ring means "legal" and nothing else: a declared attacker keeps its lift
    * but gives up its ring, so a ring's presence never has to be read by hue.
+   * An attacker the picked blocker cannot block gives it up the same way.
    */
   readonly rimYieldsIn?: readonly CueContext[];
   /** Position: which side of the board it can be on. */
@@ -176,24 +183,32 @@ export const BOARD_CUES: Readonly<Record<BoardCueState, BoardCueSpec>> = {
   },
   attacking: {
     surface: 'tile',
-    contexts: ['declareBlockers', 'idle', 'targeting'],
+    contexts: ['declareBlockers', 'assignBlock', 'idle', 'targeting'],
     rim: HEX(BOARD_CUE_HEX.attacking),
-    rimYieldsIn: ['targeting'],
+    rimYieldsIn: ['assignBlock', 'targeting'],
     side: 'either',
     // While you declare blockers, the attackers are the opponent's.
-    sideIn: { declareBlockers: 'theirs' },
+    sideIn: { declareBlockers: 'theirs', assignBlock: 'theirs' },
     lift: true,
   },
+  eligibleBlocker: {
+    surface: 'tile',
+    contexts: ['declareBlockers', 'assignBlock'],
+    rim: HEX(BOARD_CUE_HEX.eligible),
+    side: 'yours',
+    chip: 'Block',
+  },
+  blockableAttacker: { surface: 'tile', contexts: ['assignBlock'], rim: TOKEN('dangerArmed'), side: 'theirs', lift: true },
   pendingBlocker: {
     surface: 'tile',
-    contexts: ['declareBlockers'],
+    contexts: ['declareBlockers', 'assignBlock'],
     rim: HEX(BOARD_CUE_HEX.pendingBlocker),
     side: 'yours',
     lift: true,
   },
   assignedBlocker: {
     surface: 'tile',
-    contexts: ['declareBlockers'],
+    contexts: ['declareBlockers', 'assignBlock'],
     rim: HEX(BOARD_CUE_HEX.blocking),
     side: 'yours',
     chip: 'Blocks',
@@ -311,9 +326,10 @@ export function pickBadgeLabel(pickIndex: number | readonly number[] | null | un
  * copy for approval); so is "Boost" (1.9 A2.a): a repeatable mana ability
  * (A1.5's pump, "{R}: This gets +1/+0 until Sunset.") that can be used now.
  */
-export type TileChip = 'Link' | 'Relink' | 'Duty' | 'Boost' | 'Attack' | 'Blocks';
+export type TileChip = 'Link' | 'Relink' | 'Duty' | 'Boost' | 'Attack' | 'Block' | 'Blocks';
 
 export const ATTACK_CHIP_LABEL = 'Attack';
+export const BLOCK_CHIP_LABEL = 'Block';
 export const BLOCKS_CHIP_LABEL = 'Blocks';
 export const BOOST_CHIP_LABEL = 'Boost';
 
@@ -323,12 +339,12 @@ export const BOOST_CHIP_LABEL = 'Boost';
  * A chip names the action the tile is part of: the move it can make
  * (Link, Relink, Duty, Boost), the attack it can join or has joined (a tap on a
  * selected attacker withdraws it while the chip still says Attack), the block
- * it is assigned to.
+ * it can make or is assigned to.
  *
  * Why this order: when two could apply, the chip names what a tap would do, so
  * it follows the order `DuelScene.onBattlefieldClick` dispatches a tap in: a
  * legal Hauntlink move first, then a Duty, then the mana pump's ticker, then
- * the attacker toggle. "Blocks"
+ * the attacker toggle, then the blocker pick. "Blocks"
  * comes last because it records an assignment rather than offering an
  * action. Today the rules never offer two of these at once (the engine's
  * declare-attackers and declare-blockers decisions list only their own
@@ -336,7 +352,7 @@ export const BOOST_CHIP_LABEL = 'Boost';
  * Blocks); the order is the answer if a later rule opens a window where they
  * overlap, and it keeps the chip truthful about the tap in that case.
  */
-export const TILE_CHIP_PRIORITY: readonly TileChip[] = ['Link', 'Relink', 'Duty', 'Boost', 'Attack', 'Blocks'];
+export const TILE_CHIP_PRIORITY: readonly TileChip[] = ['Link', 'Relink', 'Duty', 'Boost', 'Attack', 'Block', 'Blocks'];
 
 export interface TileChipInput {
   /** A legal Hauntlink move, as `hauntlinkActionLabel` names it. */
@@ -347,6 +363,8 @@ export interface TileChipInput {
   readonly boostUsable?: boolean;
   /** Declaring attackers, and this creature can attack (selected or not). */
   readonly canAttack: boolean;
+  /** Declaring blockers, and this creature can block and is not assigned yet (absent reads as false). */
+  readonly canBlock?: boolean;
   /** Declaring blockers, and this creature is assigned to block. */
   readonly assignedBlocker: boolean;
 }
@@ -359,6 +377,7 @@ export function tileChipLabel(input: TileChipInput): TileChip | null {
     Duty: input.dutyUsable,
     Boost: input.boostUsable === true,
     Attack: input.canAttack,
+    Block: input.canBlock === true,
     Blocks: input.assignedBlocker,
   };
   return TILE_CHIP_PRIORITY.find((chip) => applies[chip]) ?? null;
@@ -444,8 +463,10 @@ export const CUE_MIN_SCREEN_PX = {
   markBadge: 11,
   /** Overcharge badge type size (1.9 A1.7; its cell glyph draws at 14). Built now, not in the Duel pass. */
   overchargeBadge: 11,
-  /** The spent Provoked badge's glyph (1.9 A2.a): the keyword column's 16px chip, a step smaller. */
+  /** The spent Provoked badge's glyph (1.9 A2.a): a keyword icon at its smallest. */
   provokedSpentBadge: 14,
+  /** A keyword's icon in the column, which draws at 16 on a full-size tile. */
+  keywordIcon: 14,
 } as const;
 
 export type ScaledCue = keyof typeof CUE_MIN_SCREEN_PX;
@@ -463,6 +484,32 @@ export function cueCounterScale(tileScale: number): number {
 /** A cue's size on screen for a tile at `tileScale`, drawn at its minimum size inside the tile. */
 export function cueScreenSize(cue: ScaledCue, tileScale: number): number {
   return CUE_MIN_SCREEN_PX[cue] * cueCounterScale(tileScale) * tileScale;
+}
+
+/** The keyword column's icon on a full-size tile, the space between icons, and the column's length. */
+const KEYWORD_COLUMN = { size: 16, gap: 2, length: 72 } as const;
+
+export interface KeywordColumn {
+  /** How many keywords show their icon. */
+  readonly shown: number;
+  /** How many the "+N" count stands for; 0 for no count. */
+  readonly extra: number;
+  /** An icon's side and the step to the next one, in tile pixels. */
+  readonly size: number;
+  readonly step: number;
+}
+
+/**
+ * How a desktop tile lists its creature's keywords: every icon while they fit
+ * the column, each no smaller than its size on screen allows, or the first
+ * ones and a count of the rest. The inspect view lists them all.
+ */
+export function keywordColumn(count: number, tileScale: number): KeywordColumn {
+  const size = Math.max(KEYWORD_COLUMN.size, CUE_MIN_SCREEN_PX.keywordIcon * cueCounterScale(tileScale));
+  const step = size + KEYWORD_COLUMN.gap;
+  const rows = Math.max(2, Math.floor(KEYWORD_COLUMN.length / step));
+  const shown = count <= rows ? count : Math.max(2, rows - 1);
+  return { shown, extra: count - shown, size, step };
 }
 
 export interface TileCueRect {
@@ -553,7 +600,8 @@ export const TILE_FEATURES: Readonly<Record<TileFeature, { anchor: TileAnchor; o
   markBadge: { anchor: 'bottomCenter', on: 'creature' },
   ptPlate: { anchor: 'bottomRight', on: 'creature' },
   ptGlyphs: { anchor: 'abovePtPlate', on: 'creature' },
-  chapterBadge: { anchor: 'bottomRight', on: 'quest' },
+  // Your Quests' bottom corners sit behind the hand.
+  chapterBadge: { anchor: 'topRight', on: 'quest' },
   // Overcharge (1.9 A1.7) is not a Mark, so it never shares the Mark badge's
   // spot: it sits on the right edge, between the swirl and the P/T plate.
   overchargeBadge: { anchor: 'rightEdge', on: 'creature' },

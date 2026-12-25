@@ -3,7 +3,7 @@
 <!--
 DRAFT, written as of the 1.8 release. Not published. Not reviewed by a lawyer.
 - Fill every [BRACKETED] token (see docs/legal/README.md).
-- Cloud accounts (2.1) text is staged in accounts-2.1-additions.md, not here.
+- There are no cloud accounts and none are planned (dropped 2026-12-24).
 - Player copy rule: no em-dashes, plain sentences.
 -->
 

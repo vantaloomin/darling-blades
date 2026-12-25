@@ -20,7 +20,7 @@ export interface MusicPrefStore {
   set(on: boolean): void;
 }
 
-/** Music sub-gain under the SFX master — subtle by design (≈0.3 of master). */
+/** The director's own gain into the music bus — subtle by design (≈0.3 of the effects at equal levels). */
 const MUSIC_LEVEL = 0.3;
 /**
  * Scheduler tick + lookahead. Chords are queued ~3 s ahead so a background
@@ -36,9 +36,11 @@ const TRACK_FADE_S = 1.5;
 /**
  * Generative ambient music director. One engine, mood-parameterized: a slow
  * detuned-oscillator pad walking a seeded diatonic progression (musicPatterns)
- * plus sparse chord-tone plucks, all scheduled on the SAME AudioContext and
- * master gain as the SFX — so master volume, mute, the gesture unlock, and
- * headless no-op behavior come for free.
+ * plus sparse chord-tone plucks, all scheduled on the SAME AudioContext as the
+ * SFX and into the AudioManager's music bus — so the music level, mute, the
+ * gesture unlock, and headless no-op behavior come for free. The gain here
+ * carries only the on/off toggle and the ducking, so neither can disturb the
+ * level the player set.
  *
  * Scene-independent: scenes only call setMood() from create(). setMood is a
  * no-op when the mood is unchanged, so DuelScene restarts between gauntlet
@@ -48,7 +50,8 @@ export class MusicDirector {
   private mood: MoodName | null = null;
   private state: ProgressionState | null = null;
   private stateMood: MoodName | null = null;
-  private bus: GainNode | null = null;
+  /** The director's gain (toggle and ducking), feeding the AudioManager's music bus. */
+  private gain: GainNode | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   /** AudioContext time of the next chord boundary. */
   private nextChordAt = 0;
@@ -57,7 +60,7 @@ export class MusicDirector {
 
   /**
    * The New style's looping track, while one plays. It rides its own fade
-   * node into the music bus, so duck/toggle/master volume apply unchanged.
+   * node into the director's gain, so duck/toggle/level apply unchanged.
    */
   private track: { mood: MoodName; src: AudioBufferSourceNode; fade: GainNode } | null = null;
 
@@ -83,9 +86,9 @@ export class MusicDirector {
     return this.track?.mood ?? null;
   }
 
-  /** Current music bus gain (runtime verification hook); null before unlock. */
+  /** Current toggle-and-duck gain, before the player's level (runtime verification hook); null before unlock. */
   get busGain(): number | null {
-    return this.bus ? this.bus.gain.value : null;
+    return this.gain ? this.gain.gain.value : null;
   }
 
   /**
@@ -98,7 +101,7 @@ export class MusicDirector {
     this.mood = mood;
     this.releaseActive();
     this.releaseTrack();
-    const bus = this.audio.bus;
+    const bus = this.audio.musicBus;
     if (bus) this.nextChordAt = Math.min(this.nextChordAt, bus.ctx.currentTime + 0.5);
     this.ensureTimer();
     this.tick();
@@ -123,21 +126,21 @@ export class MusicDirector {
   /** Persisted music toggle; ramps the sub-gain so flips never click. */
   setEnabled(on: boolean): void {
     this.pref.set(on);
-    const bus = this.audio.bus;
-    if (this.bus && bus) {
+    const bus = this.audio.musicBus;
+    if (this.gain && bus) {
       const t = bus.ctx.currentTime;
-      this.bus.gain.cancelScheduledValues(t);
-      this.bus.gain.setTargetAtTime(on ? MUSIC_LEVEL : 0, t, 0.08);
+      this.gain.gain.cancelScheduledValues(t);
+      this.gain.gain.setTargetAtTime(on ? MUSIC_LEVEL : 0, t, 0.08);
     }
     if (on) this.tick(); // resume promptly rather than on the next timer tick
   }
 
   /** Briefly dip the music under a sting (win/loss fanfares), then recover. */
   duck(holdSec = 1.6): void {
-    const bus = this.audio.bus;
-    if (!bus || !this.bus || !this.enabled) return;
+    const bus = this.audio.musicBus;
+    if (!bus || !this.gain || !this.enabled) return;
     const t = bus.ctx.currentTime;
-    const g = this.bus.gain;
+    const g = this.gain.gain;
     g.cancelScheduledValues(t);
     g.setTargetAtTime(MUSIC_LEVEL * 0.2, t, 0.04);
     g.setTargetAtTime(MUSIC_LEVEL, t + holdSec, 0.5);
@@ -152,7 +155,7 @@ export class MusicDirector {
 
   /** Early-release everything sounding (mood swap / stop). Pruning disconnects later. */
   private releaseActive(): void {
-    const bus = this.audio.bus;
+    const bus = this.audio.musicBus;
     if (!bus) {
       this.activeChords = [];
       return;
@@ -162,9 +165,9 @@ export class MusicDirector {
   }
 
   private tick(): void {
-    const bus = this.audio.bus;
+    const bus = this.audio.musicBus;
     if (!bus) return; // context not unlocked yet (or headless) — try next tick
-    const { ctx, master } = bus;
+    const { ctx, out } = bus;
     const now = ctx.currentTime;
     // Prune finished chords and free their little node chains.
     this.activeChords = this.activeChords.filter((c) => {
@@ -173,10 +176,10 @@ export class MusicDirector {
       return false;
     });
     if (!this.mood || !this.enabled) return;
-    if (!this.bus) {
-      this.bus = ctx.createGain();
-      this.bus.gain.value = this.enabled ? MUSIC_LEVEL : 0;
-      this.bus.connect(master);
+    if (!this.gain) {
+      this.gain = ctx.createGain();
+      this.gain.gain.value = this.enabled ? MUSIC_LEVEL : 0;
+      this.gain.connect(out);
     }
     if (this.audio.soundStyle() === 'new') {
       if (this.track?.mood === this.mood) return;
@@ -213,7 +216,7 @@ export class MusicDirector {
     fade.gain.setValueAtTime(0.0001, t);
     fade.gain.setTargetAtTime(SAMPLE_MUSIC_GAIN, t, TRACK_FADE_S / 3);
     src.connect(fade);
-    fade.connect(this.bus!);
+    fade.connect(this.gain!);
     src.start(t);
     this.activeSources++;
     src.onended = () => {
@@ -227,7 +230,7 @@ export class MusicDirector {
   private releaseTrack(): void {
     const track = this.track;
     this.track = null;
-    const bus = this.audio.bus;
+    const bus = this.audio.musicBus;
     if (!track || !bus) return;
     const t = bus.ctx.currentTime;
     track.fade.gain.cancelScheduledValues(t);
@@ -238,7 +241,7 @@ export class MusicDirector {
   private scheduleChord(ctx: AudioContext, chord: Chord, preset: MoodPreset, t: number): void {
     const end = t + preset.chordDur + preset.release;
 
-    // Per-chord chain: oscillators → lowpass → envelope → fade → music bus.
+    // Per-chord chain: oscillators → lowpass → envelope → fade → the director's gain.
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.frequency.value = preset.cutoff;
@@ -253,7 +256,7 @@ export class MusicDirector {
     fade.gain.value = preset.level;
     filter.connect(env);
     env.connect(fade);
-    fade.connect(this.bus!);
+    fade.connect(this.gain!);
 
     // Pad: two gently detuned oscillators per voice plus a single sine bass.
     for (const midi of chord.voicing) {

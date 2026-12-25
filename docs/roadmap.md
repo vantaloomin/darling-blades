@@ -11,8 +11,8 @@ See [Planned](#planned) for current release work. The snapshot below records ver
   configs; the save key moved to `darlingblades.save.v1` with a one-time read
   of the legacy `waifutcg.save.v1` key so existing saves survive. The on-disk
   repo folder is now `DarlingBlades` (renamed from `WaifuTCG`).
-- **Playable end-to-end.** First launch shows the anonymous-stats notice
-  with its switch, then offers an optional **tutorial**; a new player claims a
+- **Playable end-to-end.** First launch offers an optional **tutorial**, then
+  shows the anonymous-stats notice with its switch; a new player claims a
   free starter deck in the shop and plays the **Avatar Gauntlet** (a 28-rung
   tower on a daily-reshuffled ladder, the First Dawn pair at rungs 27-28
   built for 1.9) or Practice duels, then rewards, shop, pack opening, collection
@@ -1744,7 +1744,8 @@ invalidate its field). Warchest and Darlings ship **revealed** in 1.5.5
 
 ## Planned
 
-- **The 2.0.8 patch (staged 2026-12-23, cut from `main` at 2.0.7).** Release notes: [release-notes/v2.0.8.md](release-notes/v2.0.8.md). Two owner requests. Practice offers Expert and Master (#741), the Duel any Deck searches with the rival's own personality: on boss-deck mirrors Expert took 36 of 55 games from Hard and Master 218 of 370 from Expert. They pay as Hard and are recorded as themselves, which moves the **save schema to v39** (`stats.byDifficulty` gains `expert` and `master`); play stats still report both as Hard. The Forge gains a print sheet (#740, web only): a deck code or Your Set, 3 x 3 upright or 3 x 2 sideways, on Letter or A4. Tag the merge commit on `main` after the [pre-tag checks](git-workflow.md#desktop-release-tags).
+- **The 2.0.9 patch (staged 2026-12-24, cut from `main` at 2.0.8).** Release notes: [release-notes/v2.0.9.md](release-notes/v2.0.9.md). A UI and UX review of 2.0.8 on desktop and phone (#743), and everything the owner approved from it: the shared end-of-duel screen (`src/ui/DuelResultScreen.ts`), Story scenes, rewards and run endings, the Draft page, first steps, a free Base Set pack for the first win (`src/meta/firstWinPack.ts`), a Darlings pool that starts on legal cards, Glossary basics, separate music and effects levels, a card hold that follows the length of the text, and one set of words (opponent in a duel, rival in the menus, Gauntlet, sell). It also carries the Forge print sheet fix (#742) and the docs that drop cloud saves and accounts (#744). No rule, card, AI or Worker change. The **save schema moves to v40** (`settings.musicVolume`, `firstWinPack`; a save that already has a win starts with the pack spent). Tag the merge commit on `main` after the [pre-tag checks](git-workflow.md#desktop-release-tags).
+- **The 2.0.8 patch (merged into `main` in #741, 2026-12-23; cut from `main` at 2.0.7).** Release notes: [release-notes/v2.0.8.md](release-notes/v2.0.8.md). Two owner requests. Practice offers Expert and Master (#741), the Duel any Deck searches with the rival's own personality: on boss-deck mirrors Expert took 36 of 55 games from Hard and Master 218 of 370 from Expert. They pay as Hard and are recorded as themselves, which moves the **save schema to v39** (`stats.byDifficulty` gains `expert` and `master`); play stats still report both as Hard. The Forge gains a print sheet (#740, web only): a deck code or Your Set, 3 x 3 upright or 3 x 2 sideways, on Letter or A4. Tag the merge commit on `main` after the [pre-tag checks](git-workflow.md#desktop-release-tags).
 - **The 2.0.7 patch (merged into `main` in #739, 2026-12-23; cut from `main` at 2.0.6).** Release notes: [release-notes/v2.0.7.md](release-notes/v2.0.7.md). Two AI fixes. The first was found by the Lab and reproduced before it was built: the 2.0.6 filter that keeps Easy and Medium from casting a spell whose own damage kills them now also counts a draw from an empty library, tracking the library through self-mill (Hel cast Seeress of the Mist Well with three cards left and lost on the spot), and reads a Quest's first chapter, damage the cast aims at its own caster, the arrival of a creature the cast returns from the graveyard, a Skim with no library and an activated ability that draws past the end. The second is the owner's pick (2026-12-23) for Hel running out of cards in ordinary play: a cast that mills its own caster is held once it would leave fewer than `LIBRARY_RUNWAY` (6) cards, and Hard's evaluation counts a library under 10 cards against its owner, for both sides. Hel's 200-seed average goes from 67.6 to 79.8 and her harness band from .61 to .73; the Drowned Deacon reads 72; the other 26 rungs are unchanged at 40 seeds. Save schema stays at v38. Tag the merge commit on `main` after the [pre-tag checks](git-workflow.md#desktop-release-tags).
 - **The 2.0.6 patch (merged into `main` in #738, 2026-12-22; cut from `main` at 2.0.5).** Release notes: [release-notes/v2.0.6.md](release-notes/v2.0.6.md). Fixes picked by the owner from the Lab's findings: a drawn game shows DRAW in Practice and a true caption in every mode (it still pays and records as a loss); Easy and Medium no longer cast a spell whose own damage kills them, and a noisy Tower tier's random mistake leaves those casts out; an until-Sunset shrink sweep is worth nothing for the creatures that survive it, so the AI stops firing Creeping Malaise into boards where nothing dies; the Story run-deck floor (`ACT1.economy.minDeckSize`) goes from 12 to 28; Yutu's A Gift of Steel names her one SR; a Story loss before the third fight says the run does not count toward unlocks; the Animations chip "Reduced" reads "Fewer effects". Save schema stays at v38.
 - **The 2.0.5 patch (merged into `main` in #737, 2026-12-22; cut from `main` at 2.0.4).** Release notes: [release-notes/v2.0.5.md](release-notes/v2.0.5.md). One desktop duel fix: the Mandate's seal stacks with its holder's life badge along the portrait's edge (below yours, above the foe's) instead of sitting beside it over the face. Save schema stays at v38.
@@ -1864,12 +1865,9 @@ invalidate its field). Warchest and Darlings ship **revealed** in 1.5.5
 > below remain the per-item detail; that doc is the schedule.
 >
 > Two standing corrections it carries: **multiplayer is cancelled** (the README
-> promised it in two places and has been fixed), and cloud saves was **the only
-> listed feature with neither a plan doc nor code**. That gap is now closed on
-> the doc side by
-> [plan-telemetry-and-accounts.md](plan-telemetry-and-accounts.md)
-> (investigation, 2026-08-28); it stays parked at 2.1 until its open decisions
-> are ruled, and still has no code.
+> promised it in two places and has been fixed), and **cloud saves and accounts
+> are dropped** (owner, 2026-12-24; they had been specced for 2.1 and never
+> built). Saves move between devices with the save code or the save card.
 
 - **Mechanic usage audit (proposal 2026-09-19; ON THE 1.9 LIST 2026-09-25).**
   [plan-mechanic-usage-audit.md](plan-mechanic-usage-audit.md) proposes the
@@ -1934,7 +1932,8 @@ invalidate its field). Warchest and Darlings ship **revealed** in 1.5.5
   `verify` job proved the toolchain on the PR; the Windows `release.yml` leg
   is proven by the next `v*` tag, so the first 1.8 tag is the remaining
   check. Record: [plan-node-24-upgrade.md](plan-node-24-upgrade.md).
-- **Anonymous telemetry + optional cloud accounts (investigation, 2026-08-28).**
+- **Anonymous telemetry (✅ SHIPPED in 1.8) + optional cloud accounts (DROPPED 2026-12-24, owner).**
+  There will be no cloud saves and no accounts, and no release slot is held for them. The rest of this entry is the record as written from 2026-08-28 to 2026-09-17.
   Two independent capabilities specced together in
   [plan-telemetry-and-accounts.md](plan-telemetry-and-accounts.md) because they
   share one privacy posture and one hard prohibition: they must never be
@@ -2128,8 +2127,8 @@ invalidate its field). Warchest and Darlings ship **revealed** in 1.5.5
   [plan-road-to-2.0.md](plan-road-to-2.0.md): 1.7 = Starborne, shipped
   2026-09-03; 1.8 = Drowned Deep + tap-cost activated abilities + anonymous
   telemetry, opened 2026-09-07 in [plan-1.8.md](plan-1.8.md); 1.9 = First
-  Dawn + accessibility + mobile; 2.0 = Core Set II + Story Mode; cloud saves
-  and UGC at 2.1; multiplayer cancelled. The text below is kept as the
+  Dawn + accessibility + mobile; 2.0 = Core Set II + Story Mode; UGC at 2.1;
+  multiplayer cancelled; cloud saves dropped 2026-12-24. The text below is kept as the
   2026-07-24 record, not as the plan.)_
   **1.7** = **Story Mode** + Expansion 8 (slate — candidate: themed to carry
   the story campaign) + **accessibility wave 1** (colorblind-safe

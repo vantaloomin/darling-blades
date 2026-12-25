@@ -2,6 +2,8 @@
 
 # Anonymous telemetry and optional cloud accounts
 
+> **ACCOUNTS DROPPED — owner decision 2026-12-24.** There will be no cloud saves and no accounts. Part 2, waves C0 to C4 and the accounts half of the decisions are kept as a design record, and **nothing should be planned against them**. Part 1, anonymous play stats, shipped in 1.8 and is still the spec the client and the Worker follow, including the rule that no account id, email or token ever appears in a payload.
+
 **Status: investigation, 2026-08-28. No code was written and none is
 authorized by this document.** It exists to close the gap
 [plan-road-to-2.0.md](plan-road-to-2.0.md) named: *"Cloud saves is the only
@@ -299,7 +301,7 @@ numbers as balance evidence. **Inflated or poisoned counts must never silently
 become the basis for a card change** — that is what
 `npx tsx scripts/balance-matrix.ts` and the metagame sweep are for.
 
-## Part 2 — Optional cloud accounts
+## Part 2 — Optional cloud accounts (dropped 2026-12-24)
 
 ### Vendor: Supabase free tier
 
@@ -440,8 +442,8 @@ model A there is no id, no queue, and no consent record to persist.
 Telemetry and accounts are independent and should not be scheduled together.
 **Telemetry's entire value is the trend line, and a trend line that starts at
 2.1 is worth nothing at 2.1** — it should land as early as the privacy page can
-be written. Accounts stay at 2.1 as
-[plan-road-to-2.0.md](plan-road-to-2.0.md) has them.
+be written. Accounts were placed at 2.1 until the owner dropped them on 2026-12-24
+([plan-road-to-2.0.md](plan-road-to-2.0.md)).
 
 ### Telemetry
 
@@ -457,7 +459,7 @@ be written. Accounts stay at 2.1 as
 - **T3 — rollup and a local dashboard.** The cron rollup past the 90-day wall,
   plus a small local viewer following the existing `npm run sweep-dash` shape.
 
-### Cloud accounts
+### Cloud accounts (dropped 2026-12-24)
 
 - **C0 — decision and spike.** Vendor chosen, EU region, throwaway project.
   **Prove magic-link and OAuth in both the Pages build and the Tauri webview
@@ -508,6 +510,8 @@ recommendations below, adopted as written.
 (`balanceTelemetry.ts` + `playSignals.ts`) · 5 telemetry 1.8, accounts 2.1 ·
 6 never unlocks · 7 age 16 everywhere · 8 desktop reports.**
 
+**Changed 2026-12-24:** the owner dropped accounts, so the accounts half of 3 and 5, and all of 6 and 7, no longer apply. 1, 2, 4 and 8, and telemetry on Cloudflare, stand.
+
 1. **Telemetry default: ON with an easy off, or OFF requiring opt-in?**
    *Recommendation: ON.* Under identity model A nothing personal is collected,
    and an opt-in sample is biased toward exactly the highly-engaged players
@@ -527,7 +531,7 @@ recommendations below, adopted as written.
    everyone will reach for and the balance module is the one with a qualifier
    available.
 5. **Release placement.** *Recommendation:* telemetry rides **1.8** (earlier is
-   strictly better for a trend line); accounts stay at **2.1**.
+   strictly better for a trend line); accounts stay at **2.1** (dropped 2026-12-24).
 6. **Does an account unlock anything?** *Recommendation: no, never.*
 7. **Age gate threshold for accounts.** 13 global with 16 for the EU, or 16
    everywhere. *Recommendation: 16 everywhere* — one rule, no jurisdiction

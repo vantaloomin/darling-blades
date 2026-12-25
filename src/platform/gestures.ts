@@ -65,6 +65,11 @@ export function isTouchDevice(): boolean {
   return cachedTouch;
 }
 
+/** The verb every instruction uses: "Tap" on a touch screen, "Click" with a mouse. */
+export function pressVerb(touch: boolean = isTouchDevice()): 'Tap' | 'Click' {
+  return touch ? 'Tap' : 'Click';
+}
+
 /** Debug/test hook: force the profile, or null to re-detect on next read. */
 export function setTouchDevice(v: boolean | null): void {
   cachedTouch = v;
@@ -268,8 +273,11 @@ class SceneGestureLayer {
       tinted: false,
       lifted: false,
     };
-    this.rec.down(p.id, p.worldX, p.worldY, this.scene.time.now);
+    // A control with nothing on a hold takes any press, however slow.
+    const holds = opts.onLongPress !== undefined || opts.card !== undefined;
+    this.rec.down(p.id, p.worldX, p.worldY, this.scene.time.now, holds);
     this.clearTimer();
+    if (!holds) return;
     this.timer = this.scene.time.delayedCall(LONGPRESS_MS, () => {
       this.timer = null;
       const a = this.active;

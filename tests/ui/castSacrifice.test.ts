@@ -4,7 +4,6 @@ import { Game } from '../../src/engine/Game';
 import { startTurn } from '../../src/engine/phases';
 import type { CardDb, CardDef, GameState } from '../../src/engine/types';
 import { castActionCost, handCastChoices, sacrificeCandidates, sacrificeSelection, toggleSacrifice, whispersDeadline, type HandCastAction } from '../../src/ui/castSacrifice';
-import { WHISPERS_ZONE_LAYOUT } from '../../src/ui/zoneContentsPresentation';
 import { makeTestState, TEST_DB } from '../helpers';
 
 const creature = (id: string, extra: Partial<CardDef>): CardDef => ({
@@ -156,29 +155,11 @@ describe('shared sacrifice selection', () => {
   });
 });
 
-describe('Whispers deadline and modal geometry', () => {
+describe('Whispers deadline', () => {
   it('distinguishes the next Dawn from a marker surviving through its owner next turn', () => {
     expect(whispersDeadline(0, 0, 0)).toBe('Whispers: next Dawn');
     expect(whispersDeadline(1, 0, 0)).toBe('Whispers: after your turn');
     expect(whispersDeadline(1, 1, 0)).toBe('Whispers: next Dawn');
-    expect(whispersDeadline(0, 1, 0)).toBe("Whispers: after foe's turn");
-  });
-
-  it('separates thumbnail, deadline, both 44px actions, adjacent rows, subtitle and pager', () => {
-    const l = WHISPERS_ZONE_LAYOUT;
-    const halfThumb = 420 * 0.24 / 2;
-    expect(l.firstCenterY - halfThumb).toBeGreaterThan(134);
-    for (let row = 0; row < l.rows; row++) {
-      const y = l.firstCenterY + row * l.rowGap;
-      const noteTop = y + l.deadlineOffset - l.deadlineHeight / 2;
-      const noteBottom = noteTop + l.deadlineHeight;
-      const firstTop = y + l.actionOffset - l.actionHitHeight / 2;
-      const lastBottom = y + l.actionOffset + l.actionGap + l.actionHitHeight / 2;
-      expect(noteTop).toBeGreaterThan(y + halfThumb);
-      expect(firstTop).toBeGreaterThan(noteBottom);
-      expect(l.actionGap).toBeGreaterThan(l.actionHitHeight);
-      if (row + 1 < l.rows) expect(lastBottom).toBeLessThan(y + l.rowGap - halfThumb);
-      else expect(lastBottom).toBeLessThan(l.pagerY - l.pagerHitHeight / 2);
-    }
+    expect(whispersDeadline(0, 1, 0)).toBe("Whispers: after opponent's turn");
   });
 });

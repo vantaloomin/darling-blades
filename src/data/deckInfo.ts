@@ -6,6 +6,16 @@ export interface DeckInfo {
 }
 
 /**
+ * The free starter the Shop marks "Good first deck". Every card in it is a
+ * creature, and it has the best record of the five in the avatar table at 25
+ * life (docs/plan-2.0-floor-reset.md, Medium pilot, 200 games a cell): 77% on
+ * rungs 1 to 6 and 36% on 7 to 28. Wild Communion is as simple and a little
+ * safer on the first three (95% against 91%), but wins 11% from rung 7 on, and
+ * only one starter is free.
+ */
+export const GOOD_FIRST_DECK = 'starter-crimson';
+
+/**
  * Shop-facing deck identity and signature-card picks. Featured ids are kept
  * beside the authored presentation copy so the preview can remain data-driven
  * without pulling Phaser into the data layer.
@@ -13,37 +23,37 @@ export interface DeckInfo {
 export const DECK_INFO: Record<string, DeckInfo> = {
   'starter-crimson': {
     colors: 'R/W',
-    archetype: 'Warband aggro',
+    archetype: 'Many small attackers',
     plays:
-      'Flood the board with cheap warband bodies and end the game before slower decks set up; Nike and Ares turn a wide board lethal. Light on answers: if the rush stalls, it runs out of gas.',
+      'Play many cheap creatures and attack early. Nike and Ares help a full board finish the game. Weaker in long games.',
     featured: ['tk-other-lubu', 'gk-ares', 'gk-nike'],
   },
   'starter-wild': {
     colors: 'G/W',
-    archetype: 'Beastkin tribal',
+    archetype: 'Big creatures',
     plays:
-      'Curve out with efficient Beastkin and win through big, straightforward combat, with Liu Bei rallying the warband wide. No tricks beyond the creatures themselves.',
+      'Play a bigger creature each turn and win by attacking. There are few tricks to learn.',
     featured: ['gk-athena', 'bk-packmother', 'tk-shu-liubei'],
   },
   'starter-tides': {
     colors: 'U/R',
-    archetype: 'Wu tempo-burn',
+    archetype: 'Early attacks and fire',
     plays:
-      'Land early evasive threats, then protect the lead: Fire Attack clears blockers while Undertow buys the tempo back. Punishing when ahead, fragile when behind.',
+      'Attack early with creatures that are hard to block. Use Fire Attack to clear the way. Strong when ahead, weak when behind.',
     featured: ['tk-wu-sunce', 'tk-wu-sunquan', 'in-fire-attack'],
   },
   'starter-mandate': {
     colors: 'U/B',
-    archetype: 'Jin control',
+    archetype: 'Removal and card draw',
     plays:
-      'Trade one-for-one with removal and card draw, grind value with Jin schemers, and take over the late game. The slowest starter: you exhaust the opponent rather than race them.',
+      'Destroy creatures one at a time, draw extra cards and win late. The slowest of the five.',
     featured: ['tk-jin-simayi', 'tk-jin-zhangchunhua', 'dt-apple-of-endless-sleep'],
   },
   'starter-harvest': {
     colors: 'B/G',
-    archetype: 'Underworld attrition',
+    archetype: 'Creatures that return',
     plays:
-      'Trade freely (Deathblade blockers make every exchange profitable), then Summon the Dead rebuilds your board from the graveyard. Patient, grindy midrange.',
+      'Deathblade creatures destroy what they fight. Summon the Dead brings your own creatures back from the graveyard.',
     featured: ['gk-persephone', 'gk-hades', 'so-raise-dead'],
   },
   'theme-ragnarok': {
@@ -95,7 +105,7 @@ export const DECK_INFO: Record<string, DeckInfo> = {
   // 2026-08-21: live Duat shop SKU pin.
   'theme-sands-of-the-duat': {
     colors: 'W/R',
-    archetype: 'Bastet twinBlades pressure',
+    archetype: 'Fast attackers with Twin Blades',
     plays:
       'Lead with Bastet runners and paired blades, then turn every opening into a fast attack. Rite and Nine Lives keep the pressure coming while Preserve makes the best fallen threat matter again.',
     featured: ['sd-bastet-mistress-of-the-ninth-return', 'sd-war-priestess', 'sd-standard-bearer'],

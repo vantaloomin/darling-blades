@@ -317,9 +317,8 @@ export interface StatsNoticeOwedInput {
  * Whether the notice is owed on this visit. Pure, so the whole truth table is
  * a test rather than a playthrough.
  *
- * There is no "wait for a clear screen" third answer any more: the notice is
- * the FIRST thing the menu does (owner ruling 2026-09-19), so there is never an
- * overlay to wait behind. A bump of `STATS_NOTICE_VERSION` re-arms this for a
+ * There is no "wait for a clear screen" third answer: the arrival chain below
+ * gives the notice its own turn. A bump of `STATS_NOTICE_VERSION` re-arms this for a
  * save stamped at the old version, which is what makes privacy policy section
  * 8 true ("the game will tell you the next time you open it").
  */
@@ -350,32 +349,35 @@ export interface MenuArrivalInput {
 /**
  * What the main menu shows on arrival, in order.
  *
- * The stats notice comes FIRST whenever it is owed (owner ruling 2026-09-19:
- * "a new player sees: Privacy notice ... and then tutorial"), because it is the
- * thing that must be said before anything is sent, and because a notice queued
- * behind a modal is a notice a player can leave without ever seeing.
+ * A new player is offered the tutorial first and hears about play stats after
+ * it (owner ruling 2026-12-24): on Skip, or on the next visit to the menu when
+ * they take it. Nothing leaves the device in between, because the gate refuses
+ * every send while the saved notice version is behind (src/net/signalsGate.ts),
+ * and the notice stays owed on every arrival until Continue stamps it.
  *
- * After it, the rule that was already in the scene is unchanged: a deck-repair
- * notice wins over the tutorial prompt, and a player who sees the repair notice
- * is not also asked about the tutorial on the same visit.
+ * Without a tutorial to offer, the stats notice comes before whatever else is
+ * owed, so a returning player cannot leave the menu from another dialog
+ * without having seen it.
  *
- * The home-screen save message (M9) comes straight after the stats notice and
- * before the tutorial prompt: a player about to import their save has no need
- * of the tutorial, and one who picks Not now carries on down the chain.
+ * A deck-repair notice wins over the tutorial prompt, and a player who sees
+ * the repair notice is not also asked about the tutorial on the same visit.
+ * The home-screen save message (M9) comes before the tutorial prompt: a player
+ * about to import their save has no need of the tutorial.
  *
- * One thing goes before the stats notice: the message that this launch could
- * not read the save and started a new one (owner ruling 2026-10-25, "show it
- * first"). A returning player who has just lost their progress should hear
- * that before being greeted as a new player. It sends nothing, so the stats
- * notice still comes before anything is sent.
+ * The message that this launch could not read the save and started a new one
+ * goes before everything (owner ruling 2026-10-25, "show it first"): a
+ * returning player who has just lost their progress should hear that before
+ * being greeted as a new player.
  */
 export function menuArrivalSteps(input: MenuArrivalInput): readonly MenuArrivalStep[] {
   const steps: MenuArrivalStep[] = [];
   if (input.saveUnreadableOwed) steps.push('saveUnreadable');
-  if (input.noticeOwed) steps.push('statsNotice');
+  const offerTutorial = !input.tutorialDone && !input.deckRepairOwed;
+  if (input.noticeOwed && !offerTutorial) steps.push('statsNotice');
   if (input.saveOverOwed) steps.push('saveOver');
   if (input.deckRepairOwed) steps.push('deckRepair');
-  else if (!input.tutorialDone) steps.push('tutorialPrompt');
+  if (offerTutorial) steps.push('tutorialPrompt');
+  if (input.noticeOwed && offerTutorial) steps.push('statsNotice');
   return steps;
 }
 
