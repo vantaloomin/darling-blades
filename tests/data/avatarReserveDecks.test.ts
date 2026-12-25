@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CARD_DB } from '../../src/data/catalog';
-import { AVATARS } from '../../src/data/opponents';
+import { ALL_AVATARS, AVATARS } from '../../src/data/opponents';
 import { STARTER_DECKS } from '../../src/data/starterDecks';
 import { validateActivatedDef, type CardDb, type CardDef, type EffectOp } from '../../src/engine/types';
 import { validateDarlingsDeck, validateWarchestDeck } from '../../src/meta/darlings';
@@ -27,7 +27,7 @@ const save = buildReserveMatrixFullOwnershipSave(CARD_DB);
 // Every committed tower list was authored before Core Set II went live in
 // 2.0.0, so the converter and builder are pinned to the pool they ran over.
 const PRE_CORE_SET_2_DB: CardDb = Object.fromEntries(
-  Object.entries(CARD_DB).filter(([id]) => !id.startsWith('cs2-')),
+  Object.entries(CARD_DB).filter(([id]) => !id.startsWith('cs2-') && !id.startsWith('pp-')),
 ) as CardDb;
 const PRE_STARBORNE_DB: CardDb = Object.fromEntries(
   Object.entries(PRE_CORE_SET_2_DB).filter(([id]) => !id.startsWith('sb-')),
@@ -131,7 +131,7 @@ describe('Duty target supply', () => {
 });
 
 describe('avatar reserve-native deck data (1.6 migration stage 2)', () => {
-  for (const avatar of AVATARS) {
+  for (const avatar of ALL_AVATARS) {
     it(`${avatar.id}: reserveDeck, landReserve, and darlingsDeck are shipping-legal`, () => {
       expect(avatar.reserveDeck).toHaveLength(WARCHEST_DECK_SIZE);
       expect(validateWarchestDeck(CARD_DB, save, avatar.reserveDeck, avatar.landReserve)).toEqual([]);
@@ -510,7 +510,7 @@ describe('avatar reserve-native deck data (1.6 migration stage 2)', () => {
    * in every matchup including a supply-free mirror.
    */
   it('every committed darlingsDeck self-supplies its narrow-target cards', () => {
-    for (const avatar of AVATARS) {
+    for (const avatar of ALL_AVATARS) {
       const list = [...avatar.darlingsDeck, avatar.darlingId];
       const supply = deckTargetSupply(list);
       const dead = list.filter((id) => hasNoLegalTargets(CARD_DB[id], supply));
@@ -518,12 +518,14 @@ describe('avatar reserve-native deck data (1.6 migration stage 2)', () => {
     }
   });
 
+  // Zheng Yi Sao and Ao Guang (rungs 29-30) are not in this loop: all their lists
+  // are measured hand tunes, with the readings beside them in opponents.ts.
   it('untuned committed data IS the deterministic converter output', () => {
     // Card-content identity, order-insensitive: the committed literals group
     // duplicates via expand() while the converter emits raw append order, and
     // list order only feeds the seeded shuffle.
     const sorted = (cards: readonly string[]): string[] => [...cards].sort();
-    for (const avatar of AVATARS) {
+    for (const avatar of ALL_AVATARS.filter(({ tier }) => tier <= 28)) {
       // The historical pre-Starborne fixture intentionally excludes sb-*;
       // Starborne, Drowned Deep and First Dawn converter surfaces use the catalog as it stood before Core Set II.
       const isDrownedDeep = avatar.id === 'the-drowned-deacon' || avatar.id === 'the-marsh-mother';
