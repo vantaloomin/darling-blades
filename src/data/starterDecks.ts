@@ -1335,7 +1335,7 @@ export const ALL_THEME_DECKS: DeckList[] = [
   {
     id: 'theme-core-set-2-tk',
     name: 'The Wei Court',
-    // The Wei Court: W/B Core Set II Three Kingdoms Mandate deck. Wei and Jin officials claim the Mandate as they arrive, removal keeps it, and the Dragon Banner and the Edict of Rightful Rule grow the board while it is held (owner ruling 2026-10-25: one Core Set II theme deck per roster). The converter's reserve read 84% at Hard against the 15 older shop decks (older theme decks read 32-71%), so its Warchest list trades three Dragon Banners, a Fallen Court Seal, a Strangle and a Sentence of Death for softer commons: 67.7% over 600 games. Jade River Pack read 72.0% and Sworn of Olympus 68.3% untuned (300 games each).
+    // The Wei Court: W/B Core Set II Three Kingdoms Mandate deck. Wei and Jin officials claim the Mandate as they arrive, removal keeps it, and the Dragon Banner and the Edict of Rightful Rule grow the board while it is held (owner ruling 2026-10-25: one Core Set II theme deck per roster). The converter's reserve read 84% at Hard against the 15 older shop decks (older theme decks read 32-71%), so its Warchest list trades three Dragon Banners, a Fallen Court Seal, a Strangle and a Sentence of Death for softer commons: 67.7% over 600 games. Jade River Pack read 72.0% and Sworn of Olympus 68.3% untuned (300 games each). Dragon Banner went to two mana for 2.1 (owner, 2026-12-26): this list then read 61.9% at Hard over 2,040 games against the 17 other shop decks, from 65.5%, and was left as it is.
     cards: expand([
       ['land-plains', 12],
       ['land-swamp', 12],
