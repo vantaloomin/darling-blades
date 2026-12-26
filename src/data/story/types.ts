@@ -116,11 +116,13 @@ export interface StoryLine {
   text: string;
 }
 
-export type StorySceneKind = 'opening' | 'boss-intro' | 'boss-defeat' | 'elite-intro' | 'event' | 'ending' | 'endless-intro';
+export type StorySceneKind = 'opening' | 'boss-intro' | 'boss-defeat' | 'elite-intro' | 'event' | 'ending' | 'endless-intro' | 'interlude';
 
 export interface StoryScene {
   /** Stable id from the script (`open-guanyu`, `ev-meng-ford-toll`). */
   id: string;
+  /** The act whose script it comes from; left out, Act 1. */
+  act?: number;
   kind: StorySceneKind;
   /** The script's heading, shown as the scene title; null where the script gives none. */
   title: string | null;
@@ -170,6 +172,8 @@ export interface StoryEventChoice {
 export interface StoryEvent {
   /** Same id as its scene. */
   id: string;
+  /** The first and last floor it may appear on; left out, any event floor of its act. */
+  floors?: readonly [number, number];
   /** The speaker who switches to their second expression once a choice resolves, if any. */
   reactingSpeakerId: string | null;
   /** The choice index after which that speaker switches (the script names one per event). */

@@ -15,9 +15,8 @@
  */
 
 import type { StoryCharacter, StoryEvent, StoryLine, StoryScene } from '../data/story/types';
-import { STORY_SPEAKERS } from '../data/story/script';
 import type { EventChoiceNeeds } from '../meta/story/storyEvents';
-import { endingSceneFor, storySpeakerById } from '../meta/story/storyEvents';
+import { ALL_STORY_SPEAKERS, endingSceneFor, storySpeakerById } from '../meta/story/storyEvents';
 import type { Rect } from './layout';
 import { menuLineHeight } from './mainMenuPresentation';
 import { shortName } from './storyPresentation';
@@ -49,7 +48,7 @@ export interface StoryLineView {
 export function heroineSpeakerId(character: Pick<StoryCharacter, 'name'> | null | undefined): string | null {
   if (!character) return null;
   const name = shortName(character);
-  return STORY_SPEAKERS.find((s) => s.name === name)?.id ?? null;
+  return ALL_STORY_SPEAKERS.find((s) => s.name === name)?.id ?? null;
 }
 
 /** The heroine stands on the left, everyone else on the right. */
@@ -135,7 +134,7 @@ const ENDING_BACKGROUND = { loop: 'bg-mandate-sky', lost: 'bg-trampled-road', ab
 export function storyEndingArt(kind: 'cleared' | 'loop' | 'lost' | 'abandoned', character: StoryCharacter | undefined, rival: { name: string } | null): StoryEndingArt {
   const won = kind === 'cleared' || kind === 'loop';
   const art = (name: string | undefined, winner: boolean): string | null => {
-    const speaker = STORY_SPEAKERS.find((s) => s.name === name);
+    const speaker = ALL_STORY_SPEAKERS.find((s) => s.name === name);
     return speaker ? portraitArtId(speaker.id, speaker.expressions[winner ? 0 : 1]) : null;
   };
   return {

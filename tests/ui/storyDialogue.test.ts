@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { AVATARS } from '../../src/data/opponents';
 import { STORY_CHARACTERS } from '../../src/data/story/characters';
 import { STORY_OPPONENTS } from '../../src/data/story/opponents';
+import { ENDLESS_EXCLUDED_AVATAR_IDS } from '../../src/data/story/endless';
 import { STORY_EVENTS, STORY_SCENES, STORY_SPEAKERS } from '../../src/data/story/script';
 import type { StoryLine } from '../../src/data/story/types';
 import { storySceneById } from '../../src/meta/story/storyEvents';
@@ -93,12 +94,14 @@ describe('Story dialogue: who shows on a line', () => {
   });
 
   it('names an art file that exists, full size and half, for every background and portrait the script and events draw', () => {
+    // Everyone a run can meet today. Act 2's captains join with its art (docs/art-bible/story-act-2.md).
+    const rivals = [...AVATARS.filter((avatar) => !ENDLESS_EXCLUDED_AVATAR_IDS.includes(avatar.id)), ...STORY_OPPONENTS];
     const ids = new Set<string>();
     for (const scene of STORY_SCENES) for (const id of storySceneArtIds(scene)) ids.add(id);
     for (const event of STORY_EVENTS) for (const id of storyEventArtIds(event, storySceneById(event.id)!)) ids.add(id);
     for (const kind of ['cleared', 'loop', 'lost', 'abandoned'] as const) {
       for (const character of STORY_CHARACTERS) {
-        for (const rival of [null, ...AVATARS, ...STORY_OPPONENTS]) {
+        for (const rival of [null, ...rivals]) {
           const art = storyEndingArt(kind, character, rival);
           expect(art.background, kind).not.toBeNull();
           expect(art.heroine, kind).not.toBeNull();

@@ -1,5 +1,5 @@
 /**
- * Story Mode events and scenes (the Act 1 script, src/data/story/script.ts):
+ * Story Mode events and scenes (the act scripts, src/data/story/script*.ts):
  * which event an event node plays, what each choice needs from the player,
  * and resolving a choice into the run. Same contract as StoryProgress: a
  * resolve checks everything first and mutates after, so a refused call changes
@@ -7,9 +7,10 @@
  * random pick derives from the run or node seed.
  *
  * Rules decided here:
- * - An event node's event: STORY_EVENTS shuffled by the run seed, indexed by
- *   how many event nodes the run entered before this one, so no event repeats
- *   within a run (an act has at most four event floors, nine events).
+ * - An event node's event: the act's events shuffled by the run seed, then the
+ *   first one that fits the node's floor (`floors`) and that no earlier event
+ *   node of the act took, so no event repeats within an act (every stretch of
+ *   an act has at least as many events as event floors).
  * - "Add a card of your choice from three" needs a pick: declining is not a
  *   choice the script offers.
  * - "Remove a card of your choice" removes exactly one (the player paid for
@@ -27,6 +28,7 @@ import { createRngState, rngInt, rngShuffle } from '../../engine/rng';
 import type { CardDb } from '../../engine/types';
 import { storyCharacterById } from '../../data/story/characters';
 import { STORY_EVENTS, STORY_SCENES, STORY_SPEAKERS } from '../../data/story/script';
+import { ACT2_EVENTS, ACT2_SCENES, ACT2_SPEAKERS } from '../../data/story/script-act2';
 import type {
   StoryAct,
   StoryCardFilter,
@@ -51,33 +53,37 @@ const TRANSFORM_SALT = 0x5d00;
 
 // ------------------------------------------------------------- scene lookups
 
+/** Every scene and speaker of every act. */
+const ALL_SCENES: readonly StoryScene[] = [...STORY_SCENES, ...ACT2_SCENES];
+export const ALL_STORY_SPEAKERS: readonly StorySpeaker[] = [...STORY_SPEAKERS, ...ACT2_SPEAKERS];
+
 export function storySceneById(id: string): StoryScene | undefined {
-  return STORY_SCENES.find((scene) => scene.id === id);
+  return ALL_SCENES.find((scene) => scene.id === id);
 }
 
 export function storySpeakerById(id: string): StorySpeaker | undefined {
-  return STORY_SPEAKERS.find((speaker) => speaker.id === id);
+  return ALL_STORY_SPEAKERS.find((speaker) => speaker.id === id);
 }
 
-function heroineScene(kind: StorySceneKind, characterId: string): StoryScene | undefined {
-  return STORY_SCENES.find((scene) => scene.kind === kind && scene.characterId === characterId);
+function heroineScene(kind: StorySceneKind, characterId: string, act: number): StoryScene | undefined {
+  return ALL_SCENES.find((scene) => scene.kind === kind && scene.characterId === characterId && (scene.act ?? 1) === act);
 }
 
-/** The heroine's opening (plays after the opening boon). */
-export function openingSceneFor(characterId: string): StoryScene | undefined {
-  return heroineScene('opening', characterId);
+/** The heroine's opening for an act (Act 1's plays after the opening boon). */
+export function openingSceneFor(characterId: string, act = 1): StoryScene | undefined {
+  return heroineScene('opening', characterId, act);
 }
 
-export function bossIntroSceneFor(characterId: string): StoryScene | undefined {
-  return heroineScene('boss-intro', characterId);
+export function bossIntroSceneFor(characterId: string, act = 1): StoryScene | undefined {
+  return heroineScene('boss-intro', characterId, act);
 }
 
-export function bossDefeatSceneFor(characterId: string): StoryScene | undefined {
-  return heroineScene('boss-defeat', characterId);
+export function bossDefeatSceneFor(characterId: string, act = 1): StoryScene | undefined {
+  return heroineScene('boss-defeat', characterId, act);
 }
 
-export function endingSceneFor(characterId: string): StoryScene | undefined {
-  return heroineScene('ending', characterId);
+export function endingSceneFor(characterId: string, act = 1): StoryScene | undefined {
+  return heroineScene('ending', characterId, act);
 }
 
 /**
@@ -85,20 +91,25 @@ export function endingSceneFor(characterId: string): StoryScene | undefined {
  * first time any run goes on into endless or starts there.
  */
 export function endlessIntroSceneDue(story: Pick<StoryState, 'seenSceneIds'>): StoryScene | undefined {
-  const scene = STORY_SCENES.find((s) => s.kind === 'endless-intro');
+  const scene = ALL_SCENES.find((s) => s.kind === 'endless-intro');
   return scene && !story.seenSceneIds.includes(scene.id) ? scene : undefined;
 }
 
 /** The elite intro for an elite node's avatar; undefined when that avatar has none. */
 export function eliteIntroSceneFor(avatarId: string): StoryScene | undefined {
-  return STORY_SCENES.find((scene) => scene.kind === 'elite-intro' && scene.avatarId === avatarId);
+  return ALL_SCENES.find((scene) => scene.kind === 'elite-intro' && scene.avatarId === avatarId);
 }
 
 // ------------------------------------------------------------ which event
 
+/** The events an act draws from. Endless keeps Act 1's (its runs carry act 1). */
+export function storyEventsOfAct(act: number): readonly StoryEvent[] {
+  return act === 2 ? ACT2_EVENTS : STORY_EVENTS;
+}
+
 /**
- * The event an event node plays: the run's seeded order of STORY_EVENTS,
- * indexed by the event nodes the run entered before this one. Throws for a
+ * The event an event node plays: the first in the run's seeded order that fits
+ * the node's floor and that no event node entered before it took. Throws for a
  * node that is not an event.
  */
 export function storyEventFor(run: StoryRun, node: StoryNode): StoryEvent {
@@ -106,9 +117,20 @@ export function storyEventFor(run: StoryRun, node: StoryNode): StoryEvent {
   const map = runMap(run);
   const at = run.visitedNodeIds.indexOf(node.id);
   const before = at >= 0 ? run.visitedNodeIds.slice(0, at) : run.visitedNodeIds;
-  const index = before.filter((id) => storyNodeById(map, id)?.kind === 'event').length;
-  const order = rngShuffle(createRngState(clampSeed(rungSeed(run.seed, EVENT_ORDER_SALT + run.act))), [...STORY_EVENTS]);
-  return order[index % order.length];
+  const order = rngShuffle(createRngState(clampSeed(rungSeed(run.seed, EVENT_ORDER_SALT + run.act))), [...storyEventsOfAct(run.act)]);
+  const taken = new Set<string>();
+  const take = (floor: number): StoryEvent => {
+    const fits = order.filter((event) => !event.floors || (floor >= event.floors[0] && floor <= event.floors[1]));
+    const event = fits.find((candidate) => !taken.has(candidate.id)) ?? fits[0];
+    if (!event) throw new Error(`Act ${run.act} has no event for floor ${floor}`);
+    taken.add(event.id);
+    return event;
+  };
+  for (const id of before) {
+    const earlier = storyNodeById(map, id);
+    if (earlier?.kind === 'event') take(earlier.floor);
+  }
+  return take(node.floor);
 }
 
 // ------------------------------------------------------------ card filters
