@@ -499,7 +499,10 @@ setInterval(()=>{ if(state) document.getElementById("upd").textContent = ago(sta
   db.collection("crops").onSnapshot(snap=>{ const m = {}; snap.docs.forEach(d=>{ if (d.exists) m[d.id] = d.data(); }); CROPS = m; cropStateText(); }, ()=>{});
   db.doc("run/state").onSnapshot(s=>{
     if(!s.exists){ document.getElementById("phase").textContent="Waiting for the run"; document.getElementById("note").textContent="No run data yet. Claude writes progress here as images are delivered."; return; }
-    state = s.data(); render();
+    // tracker.json may carry `cards` too, so a run can publish card rows beside the page; the database row wins field by field.
+    const d = s.data(), base = CFG.cards || {}, live = d.cards || {}, cards = {};
+    for (const id of new Set([...Object.keys(base), ...Object.keys(live)])) cards[id] = { ...base[id], ...live[id] };
+    state = { ...d, cards }; render();
   }, e=>{ document.getElementById("phase").textContent="Disconnected"; document.getElementById("note").textContent="Live updates stopped ("+e.code+"). Reload the page to reconnect."; });
 })();
 </script>
