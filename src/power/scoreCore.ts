@@ -917,15 +917,24 @@ export const COND_HOARD = 0.65;
 export const COND_PEARL_KIND = 0.2;
 // 2.2 The Brass Court (brief lab, 2,240 Medium games between random decks,
 // 2026-12-26): three artifacts were out on 32% of turns from turn 4 with 16
-// machines in the deck, 43% with 20, and 52% when six of those make a Servo.
-// The three rates below are provisional until the set's balance lab.
+// machines in the deck, 43% with 20, and 52% when six of those make a Wind-Up.
+// Balance lab (1,500 paired Medium games a row, four copies of a {2} 2/2 artifact
+// creature with one extra line, in random machine decks of the set where Full
+// Steam was on 48% of turns, 2026-12-26). Win points, give or take 0.9:
+//   always on: +1/+1 5.7, +2/+0 5.9, Skyborne 7.4, +2/+2 14.1
+//   Full Steam: +1/+1 3.1, +2/+0 3.1, Skyborne 5.3, so 0.53 to 0.72. A deck
+//     with fewer machines has it on less, so the rate stays at the low end.
+//   Salvage 1 on the same 2/2 7.9 and Salvage 2 18.1: 1.4 and 1.3 a Mark.
+//   Rig: +1/+1 0.5, +2/+0 1.3, +2/+2 (for {2}) 1.1, Skyborne 3.5, so 0.1 to 0.5
+//     of the bonus. The AI wears rigs carefully and a person will do better, so
+//     the share sits in the upper half of that.
 export const COND_FULL_STEAM = 0.5;
 /** Salvage: a Mark on the body it arrives with (1), plus what is left of it once it moves on. */
 export const SALVAGE_PER_MARK = 1.3;
 /** Twin Blades deals each Mark's damage twice. */
 const SALVAGE_TWIN_BLADES_MULT = 1.5;
 /** Rig: the share of its bonus kept after giving up the body, less a little for each mana it asks. */
-const RIG_BONUS_SHARE = 0.6;
+const RIG_BONUS_SHARE = 0.35;
 const RIG_COST_RATE = 0.1;
 const RIG_FLOOR = 0.2;
 // What one Pearl is worth when made (2.1 balance lab, 2026-12-25: 4,000 paired

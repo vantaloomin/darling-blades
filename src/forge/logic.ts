@@ -748,7 +748,6 @@ export function warningsFor(state: BuilderState, score: Score): ForgeWarning[] {
     if (!machine) add('salvage-carrier', 'illegal', `${salvage} goes on artifact creatures only.`);
     if (m.nineLives.enabled) add('salvage-with-nine-lives', 'illegal', `${salvage} can't share a card with ${MECHANIC_NAMES.nineLives}.`);
     if (m.rig.enabled) add('salvage-with-rig', 'illegal', `${salvage} can't share a card with ${rig}.`);
-    add('salvage-rate', 'estimate', `${salvage} uses a provisional rate.`);
   }
   if (m.rig.enabled) {
     if (!machine) add('rig-carrier', 'illegal', `${rig} goes on artifact creatures only.`);
@@ -759,7 +758,6 @@ export function warningsFor(state: BuilderState, score: Score): ForgeWarning[] {
       m.awakening.enabled || m.chapters.enabled || m.manaAbility.enabled || m.activated.enabled || m.manaActivated.enabled) {
       add('rig-with-abilities', 'illegal', `A card with ${rig} can't have other abilities, because they would stop while it is worn.`);
     }
-    add('rig-rate', 'estimate', `${rig} uses a provisional rate.`);
   }
   if (m.whispers.enabled) {
     if (m.retell.enabled) add('whispers-with-retell', 'illegal', `${whispers} can't share a card with ${retell}.`);

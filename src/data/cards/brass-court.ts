@@ -10,7 +10,7 @@ import { cost } from '../cardTypes';
  * aside), **Salvage** is `salvage` and **Rig** is `rig`. The rules are in
  * `src/engine/fullSteam.ts` and `src/engine/rigs.ts`.
  *
- * Costs and sizes are the design draft until the balance lab. Not live until
+ * Costs and sizes are from the balance lab (2026-12-26, docs/ai.md). Not live until
  * `FEATURES.brassCourtLive`.
  */
 export const BRASS_COURT: readonly CardDef[] = [
@@ -56,7 +56,7 @@ export const BRASS_COURT: readonly CardDef[] = [
     subtypes: [],
     cost: cost(2, 'W'),
     colors: ['W'],
-    chapters: [[{ op: 'createToken', token: 'tok-servo', count: 2 }], [{ op: 'foresee', n: 3 }], [{ op: 'boost', p: 2, t: 1, scope: 'allYours' }]],
+    chapters: [[{ op: 'createToken', token: 'tok-wind-up', count: 2 }], [{ op: 'foresee', n: 3 }], [{ op: 'boost', p: 2, t: 1, scope: 'allYours' }]],
     rarity: 'ssr',
   },
   {
@@ -128,13 +128,13 @@ export const BRASS_COURT: readonly CardDef[] = [
     colors: ['W'],
     abilities: [
       { when: 'arrives', ops: [{ op: 'claimMandate' }] },
-      { when: 'dawn', ops: [{ op: 'createToken', token: 'tok-servo', count: 1 }], condition: 'youHoldMandate' },
+      { when: 'dawn', ops: [{ op: 'createToken', token: 'tok-wind-up', count: 1 }], condition: 'youHoldMandate' },
     ],
     rarity: 'r',
   },
   {
-    id: 'bc-servo-line-foreman',
-    name: 'Servo Line Foreman',
+    id: 'bc-wind-up-line-foreman',
+    name: 'Wind-Up Line Foreman',
     types: ['creature'],
     subtypes: ['Human', 'Engineer'],
     cost: cost(3, 'W'),
@@ -142,7 +142,7 @@ export const BRASS_COURT: readonly CardDef[] = [
     attack: 2,
     defense: 3,
     abilities: [
-      { when: 'arrives', ops: [{ op: 'createToken', token: 'tok-servo', count: 1 }] },
+      { when: 'arrives', ops: [{ op: 'createToken', token: 'tok-wind-up', count: 1 }] },
       { when: 'static', static: { scope: 'filter', filter: { other: true, subtype: 'Construct' }, p: 1 } },
     ],
     rarity: 'r',
@@ -181,7 +181,7 @@ export const BRASS_COURT: readonly CardDef[] = [
     subtypes: ['Human', 'Judge'],
     cost: cost(2, 'W'),
     colors: ['W'],
-    attack: 2,
+    attack: 3,
     defense: 3,
     abilities: [
       { when: 'attacks', ops: [{ op: 'tap', to: 'target' }], targets: [{ what: 'opponentCreature' }] },
@@ -234,7 +234,7 @@ export const BRASS_COURT: readonly CardDef[] = [
     cost: cost(3, 'W'),
     colors: ['W'],
     abilities: [
-      { when: 'dawn', ops: [{ op: 'createToken', token: 'tok-servo', count: 1 }] },
+      { when: 'dawn', ops: [{ op: 'createToken', token: 'tok-wind-up', count: 1 }] },
     ],
     rarity: 'r',
   },
@@ -283,7 +283,7 @@ export const BRASS_COURT: readonly CardDef[] = [
     cost: cost(3, 'W'),
     colors: ['W'],
     abilities: [
-      { when: 'spell', ops: [{ op: 'createToken', token: 'tok-servo', count: 3 }] },
+      { when: 'spell', ops: [{ op: 'createToken', token: 'tok-wind-up', count: 3 }] },
     ],
     rarity: 'r',
   },
@@ -322,7 +322,7 @@ export const BRASS_COURT: readonly CardDef[] = [
     attack: 1,
     defense: 3,
     abilities: [
-      { when: 'arrives', ops: [{ op: 'createToken', token: 'tok-servo', count: 1 }] },
+      { when: 'arrives', ops: [{ op: 'createToken', token: 'tok-wind-up', count: 1 }] },
     ],
     rarity: 'c',
   },
@@ -464,7 +464,7 @@ export const BRASS_COURT: readonly CardDef[] = [
     cost: cost(2, 'W'),
     colors: ['W'],
     abilities: [
-      { when: 'spell', ops: [{ op: 'createToken', token: 'tok-servo', count: 2 }, { op: 'foresee', n: 1 }] },
+      { when: 'spell', ops: [{ op: 'createToken', token: 'tok-wind-up', count: 2 }, { op: 'foresee', n: 1 }] },
     ],
     rarity: 'c',
   },
@@ -493,8 +493,8 @@ export const BRASS_COURT: readonly CardDef[] = [
     rarity: 'c',
   },
   {
-    id: 'bc-failed-inspection',
-    name: 'Failed Inspection',
+    id: 'bc-condemned-machinery',
+    name: 'Condemned Machinery',
     types: ['charm'],
     subtypes: [],
     cost: cost(1, 'W'),
@@ -639,7 +639,7 @@ export const BRASS_COURT: readonly CardDef[] = [
     supertypes: ['legendary'],
     cost: cost(2, 'U'),
     colors: ['U'],
-    attack: 2,
+    attack: 3,
     defense: 3,
     abilities: [
       { when: 'youCastCharm', ops: [{ op: 'tap', to: 'target' }], targets: [{ what: 'opponentCreature' }] },
@@ -696,7 +696,7 @@ export const BRASS_COURT: readonly CardDef[] = [
     subtypes: ['Construct'],
     cost: cost(2, 'U'),
     colors: ['U'],
-    attack: 2,
+    attack: 3,
     defense: 3,
     rig: { cost: cost(2), linked: { t: 2, grantKeywords: ['untouchable'] } },
     rarity: 'r',
@@ -1087,7 +1087,7 @@ export const BRASS_COURT: readonly CardDef[] = [
     cost: cost(2, 'U'),
     colors: ['U'],
     abilities: [
-      { when: 'spell', ops: [{ op: 'createToken', token: 'tok-servo', count: 1 }, { op: 'draw', n: 1 }] },
+      { when: 'spell', ops: [{ op: 'createToken', token: 'tok-wind-up', count: 1 }, { op: 'draw', n: 1 }] },
     ],
     rarity: 'c',
   },
@@ -1171,7 +1171,7 @@ export const BRASS_COURT: readonly CardDef[] = [
     cost: cost(2, 'B'),
     colors: ['B'],
     abilities: [
-      { when: 'allyDies', ops: [{ op: 'createToken', token: 'tok-servo', count: 1 }], oncePerTurn: true, filter: { other: true } },
+      { when: 'allyDies', ops: [{ op: 'createToken', token: 'tok-wind-up', count: 1 }], oncePerTurn: true, filter: { other: true } },
       { when: 'dawn', ops: [{ op: 'loseLife', n: 1, who: 'opponent' }] },
     ],
     rarity: 'ssr',
@@ -1187,7 +1187,7 @@ export const BRASS_COURT: readonly CardDef[] = [
     attack: 2,
     defense: 3,
     abilities: [
-      { when: 'arrives', ops: [{ op: 'createToken', token: 'tok-servo', count: 1 }] },
+      { when: 'arrives', ops: [{ op: 'createToken', token: 'tok-wind-up', count: 1 }] },
       { when: 'allyDies', ops: [{ op: 'loseLife', n: 1, who: 'opponent' }], filter: { other: true, subtype: 'Construct' } },
     ],
     rarity: 'sr',
@@ -1514,7 +1514,7 @@ export const BRASS_COURT: readonly CardDef[] = [
     attack: 2,
     defense: 1,
     abilities: [
-      { when: 'dies', ops: [{ op: 'createToken', token: 'tok-servo', count: 1 }] },
+      { when: 'dies', ops: [{ op: 'createToken', token: 'tok-wind-up', count: 1 }] },
     ],
     rarity: 'c',
   },
@@ -1726,7 +1726,7 @@ export const BRASS_COURT: readonly CardDef[] = [
     cost: cost(4, 'RR'),
     colors: ['R'],
     abilities: [
-      { when: 'spell', ops: [{ op: 'damage', n: 4, to: 'eachOpponentCreature' }, { op: 'damage', n: 2, to: 'opponent' }] },
+      { when: 'spell', ops: [{ op: 'damage', n: 4, to: 'eachOpponentCreature' }] },
     ],
     rarity: 'ssr',
   },
@@ -2035,7 +2035,7 @@ export const BRASS_COURT: readonly CardDef[] = [
     subtypes: ['Construct', 'Beast'],
     cost: cost(4, 'R'),
     colors: ['R'],
-    attack: 4,
+    attack: 5,
     defense: 4,
     keywords: ['rage', 'overrun'],
     rarity: 'c',
@@ -2059,7 +2059,7 @@ export const BRASS_COURT: readonly CardDef[] = [
     name: 'Spring Boots',
     types: ['artifact', 'creature'],
     subtypes: ['Construct'],
-    cost: cost(3, 'R'),
+    cost: cost(2, 'R'),
     colors: ['R'],
     attack: 3,
     defense: 2,
@@ -2240,8 +2240,8 @@ export const BRASS_COURT: readonly CardDef[] = [
     supertypes: ['legendary'],
     cost: cost(4, 'GG'),
     colors: ['G'],
-    attack: 5,
-    defense: 5,
+    attack: 3,
+    defense: 3,
     keywords: ['overrun'],
     salvage: 2,
     abilities: [
@@ -2786,7 +2786,7 @@ export const BRASS_COURT: readonly CardDef[] = [
     defense: 5,
     keywords: ['firstBlade'],
     abilities: [
-      { when: 'dawn', ops: [{ op: 'createToken', token: 'tok-servo', count: 1 }] },
+      { when: 'dawn', ops: [{ op: 'createToken', token: 'tok-wind-up', count: 1 }] },
       { when: 'static', static: { scope: 'filter', filter: { other: true }, p: 1, t: 1, condition: 'fullSteam' } },
     ],
     rarity: 'ur',
@@ -2799,7 +2799,7 @@ export const BRASS_COURT: readonly CardDef[] = [
     supertypes: ['legendary'],
     cost: cost(1, 'WU'),
     colors: ['W', 'U'],
-    attack: 2,
+    attack: 3,
     defense: 4,
     abilities: [
       { when: 'dawn', ops: [{ op: 'foresee', n: 2 }] },
@@ -2982,7 +2982,7 @@ export const BRASS_COURT: readonly CardDef[] = [
     attack: 3,
     defense: 3,
     abilities: [
-      { when: 'arrives', ops: [{ op: 'createToken', token: 'tok-servo', count: 1 }] },
+      { when: 'arrives', ops: [{ op: 'createToken', token: 'tok-wind-up', count: 1 }] },
       { when: 'dawn', ops: [{ op: 'damage', n: 1, to: 'target' }], targets: [{ what: 'any' }], condition: 'fullSteam' },
     ],
     rarity: 'sr',
@@ -3204,7 +3204,7 @@ export const BRASS_COURT: readonly CardDef[] = [
     cost: cost(2, 'WR'),
     colors: ['W', 'R'],
     abilities: [
-      { when: 'spell', ops: [{ op: 'createToken', token: 'tok-servo', count: 2 }, { op: 'boost', p: 1, t: 0, scope: 'allYours', keywords: ['warcry'] }] },
+      { when: 'spell', ops: [{ op: 'createToken', token: 'tok-wind-up', count: 2 }, { op: 'boost', p: 1, t: 0, scope: 'allYours', keywords: ['warcry'] }] },
     ],
     rarity: 'r',
   },
@@ -3288,7 +3288,6 @@ export const BRASS_COURT: readonly CardDef[] = [
     cost: cost(3),
     colors: [],
     abilities: [
-      { when: 'arrives', ops: [{ op: 'createToken', token: 'tok-servo', count: 1 }] },
       { when: 'static', static: { scope: 'filter', filter: {}, p: 1, t: 1, condition: 'fullSteam' } },
     ],
     rarity: 'sr',
@@ -3341,13 +3340,13 @@ export const BRASS_COURT: readonly CardDef[] = [
     rarity: 'r',
   },
   {
-    id: 'bc-servo-vending-machine',
-    name: 'Servo Vending Machine',
+    id: 'bc-wind-up-vending-machine',
+    name: 'Wind-Up Vending Machine',
     types: ['artifact'],
     subtypes: [],
     cost: cost(3),
     colors: [],
-    activated: { cost: { tap: true, mana: cost(3) }, ops: [{ op: 'createToken', token: 'tok-servo', count: 1 }] },
+    activated: { cost: { tap: true, mana: cost(3) }, ops: [{ op: 'createToken', token: 'tok-wind-up', count: 1 }] },
     rarity: 'r',
   },
   {
@@ -3398,7 +3397,7 @@ export const BRASS_COURT: readonly CardDef[] = [
     attack: 2,
     defense: 2,
     abilities: [
-      { when: 'dies', ops: [{ op: 'createToken', token: 'tok-servo', count: 1 }] },
+      { when: 'dies', ops: [{ op: 'createToken', token: 'tok-wind-up', count: 1 }] },
     ],
     rarity: 'c',
   },
@@ -3515,15 +3514,15 @@ export const BRASS_COURT: readonly CardDef[] = [
     rarity: 'c',
   },
   {
-    id: 'bc-servo-factory',
-    name: 'Servo Factory',
+    id: 'bc-wind-up-factory',
+    name: 'Wind-Up Factory',
     types: ['artifact'],
     subtypes: [],
     cost: cost(5),
     colors: [],
     abilities: [
-      { when: 'arrives', ops: [{ op: 'createToken', token: 'tok-servo', count: 1 }] },
-      { when: 'dawn', ops: [{ op: 'createToken', token: 'tok-servo', count: 1 }] },
+      { when: 'arrives', ops: [{ op: 'createToken', token: 'tok-wind-up', count: 1 }] },
+      { when: 'dawn', ops: [{ op: 'createToken', token: 'tok-wind-up', count: 1 }] },
     ],
     rarity: 'r',
   },
