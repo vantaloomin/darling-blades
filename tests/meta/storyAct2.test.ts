@@ -107,13 +107,14 @@ describe('Story Act 2', () => {
     expect(normalizeStoryState(structuredClone(save.story)).activeRun).toEqual(save.story.activeRun);
   });
 
-  it('clears once with a keep of its own, adds no win, and does not lead to endless or a third act', () => {
+  it("clears once with a keep of its own, counts apart from Act 1's wins, and does not lead to endless or a third act", () => {
     const save = clearedAct1();
     const run = save.story.activeRun!;
     claimKeep(save, CARD_DB, run.deck[0]);
     enterNextAct(save.story);
     clearAct(save.story);
     expect(save.story.wins[GUAN_YU_ID]).toBe(1);
+    expect(save.story.act2Wins).toEqual({ [GUAN_YU_ID]: 1 });
     expect(storyScreen(save.story).kind).toBe('keep');
     expect(claimKeep(save, CARD_DB, run.deck[0]).ok).toBe(true);
     expect(claimKeep(save, CARD_DB, run.deck[0]).ok).toBe(false);

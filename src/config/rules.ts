@@ -104,6 +104,10 @@ export const ECONOMY = {
   shardFrameMult: { white: 1, blue: 1.5, red: 2, gold: 4, rainbow: 8, black: 15 } as const,
   shardHoloMult: { none: 1, shiny: 1.5, rainbow: 2, pearlescent: 3, fractal: 6, void: 12 } as const,
   shardFullArtMult: 25,
+  /** Paid once per Darling, for her first Practice win on Medium or above (src/meta/deckWins.ts). */
+  firstDarlingWinGold: 50,
+  /** A holographic finish for one card back (src/meta/cosmetics.ts): something for a full collection to spend on. */
+  cardBackFinishGold: { shiny: 3000, rainbow: 7500, pearlescent: 15000, fractal: 30000, void: 75000 } as const,
   // Avatar Gauntlet: gold per rung cleared (index 0 = rung 1), plus a bonus for
   // a full 30-rung clear. Full run = 50+70+...+630 (=10200) + 250 bonus =
   // 10450g before the daily first-win bonus.

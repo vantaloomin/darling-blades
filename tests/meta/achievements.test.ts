@@ -496,6 +496,17 @@ describe('achievements', () => {
     expect(save.cosmetics.owned).toEqual([CARD_BACKS[1].id]);
   });
 
+  it('gives the card back to a player who claimed the goal before it carried one', () => {
+    const save = freshSave(0);
+    save.achievements.unlocked = ['gauntlet-clear'];
+    save.achievements.claimed = ['gauntlet-clear'];
+    const gold = save.gold;
+    syncAchievements(save, CARD_DB);
+    syncAchievements(save, CARD_DB);
+    expect(save.cosmetics.owned).toEqual(['back-reward-gauntlet']);
+    expect(save.gold).toBe(gold);
+  });
+
   it('claimAll claims every unclaimed unlocked reward and leaves claimed rewards alone', () => {
     const save = freshSave(0);
     save.stats.wins = 10;

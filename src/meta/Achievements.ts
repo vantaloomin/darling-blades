@@ -8,12 +8,13 @@ import type { SaveData } from './SaveManager';
 import { isPlainVariant, parseVariantKey } from './variants';
 import { cosmeticById } from './cosmetics';
 import { FEATURES } from '../config/features';
+import { CARD_COUNT_GOALS, PACK_GOALS, PLAY_GOALS, SET_WIN_GOALS } from './moreGoals';
 
 export type AchievementBucket = 'collection' | 'variants' | 'theme' | 'mastery' | 'economy';
 
 export interface AchievementReward {
   gold: number;
-  /** Future Courts rewards can grant one account-level cosmetic. */
+  /** A card back or playmat the claim also gives (`src/meta/cosmetics.ts`, whose entry names this goal back). */
   cosmeticId?: string;
 }
 
@@ -219,6 +220,7 @@ function themedCollection(predicate: (card: CardDef) => boolean, fraction = 1): 
 
 const isSpecialVariant = (variant: ReturnType<typeof parseVariantKey>): boolean => !isPlainVariant(variant);
 const isRainbowBorder = (variant: ReturnType<typeof parseVariantKey>): boolean => variant.frame === 'rainbow';
+const isBaseSet = (card: CardDef): boolean => (card.set ?? 'base') === 'base';
 const isRagnarok = (card: CardDef): boolean => card.set === 'ragnarok';
 const isCelticFae = (card: CardDef): boolean => card.set === 'celtic-fae';
 const isArthurianCourt = (card: CardDef): boolean => card.set === 'arthurian-court';
@@ -317,9 +319,10 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     bucket: 'collection',
     title: 'Complete Gallery',
     description: 'Collect every card in the pool.',
-    reward: { gold: 750 },
+    reward: { gold: 750, cosmeticId: 'back-reward-every-card' },
     progress: ownedPct(1),
   },
+  ...CARD_COUNT_GOALS,
   {
     id: 'complete-white',
     bucket: 'collection',
@@ -1258,7 +1261,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     bucket: 'mastery',
     title: 'Gauntlet Cleared',
     description: 'Clear the full Avatar Gauntlet.',
-    reward: { gold: 400 },
+    reward: { gold: 400, cosmeticId: 'back-reward-gauntlet' },
     progress: (save) => ({ current: save.gauntlet.completions, target: 1 }),
   },
   // Limited run-history goals (1.2, reserved since road-to-1.0). Schema-free:
@@ -1333,6 +1336,32 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     progress: (save) => ({ current: Math.max(0, ...Object.values(save.story.endless.bestLoop)), target: loop }),
     live: () => FEATURES.storyLive,
   })),
+  ...PLAY_GOALS,
+  {
+    id: 'theme-base-25',
+    bucket: 'theme',
+    title: 'Base Set Begun',
+    description: 'Own 25% of Base Set cards.',
+    reward: { gold: 200 },
+    progress: themedCollection(isBaseSet, 0.25),
+  },
+  {
+    id: 'theme-base-50',
+    bucket: 'theme',
+    title: 'Half the Base Set',
+    description: 'Own 50% of Base Set cards.',
+    reward: { gold: 400 },
+    progress: themedCollection(isBaseSet, 0.5),
+  },
+  {
+    id: 'theme-base-complete',
+    bucket: 'theme',
+    title: 'Base Set Complete',
+    description: 'Own every Base Set card.',
+    reward: { gold: 2130 },
+    progress: themedCollection(isBaseSet),
+  },
+  ...SET_WIN_GOALS,
   {
     id: 'packs-10',
     bucket: 'economy',
@@ -1357,6 +1386,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     reward: { gold: 500 },
     progress: (save) => ({ current: save.stats.packsOpened, target: 100 }),
   },
+  ...PACK_GOALS,
 ] as const;
 
 const DEFS_BY_ID = new Map(ACHIEVEMENTS.map((def) => [def.id, def]));
@@ -1400,6 +1430,9 @@ export function syncAchievements(save: SaveData, db: CardDb): string[] {
     save.achievements.unlocked.includes(id),
   );
 
+  // A goal claimed before it carried a card back or playmat gives it now.
+  for (const id of save.achievements.claimed) grantCosmetic(save, DEFS_BY_ID.get(id)?.reward.cosmeticId);
+
   const before = new Set(save.achievements.unlocked);
   const newly: string[] = [];
   for (const status of evaluateAchievements(save, db)) {
@@ -1424,11 +1457,14 @@ export function claimAchievementDefinition(save: SaveData, def: AchievementDef):
   if (save.achievements.claimed.includes(def.id)) return { ok: false, gold: 0, reason: 'claimed' };
   save.achievements.claimed.push(def.id);
   save.gold += def.reward.gold;
-  const cosmeticId = def.reward.cosmeticId;
+  grantCosmetic(save, def.reward.cosmeticId);
+  return { ok: true, gold: def.reward.gold };
+}
+
+function grantCosmetic(save: SaveData, cosmeticId: string | undefined): void {
   if (cosmeticId && cosmeticById(cosmeticId) && !save.cosmetics.owned.includes(cosmeticId)) {
     save.cosmetics.owned.push(cosmeticId);
   }
-  return { ok: true, gold: def.reward.gold };
 }
 
 export function claimAllAchievements(save: SaveData): { ids: string[]; gold: number } {

@@ -208,6 +208,7 @@ export function saveDeck(
     // it carries landStyle. Rebuilding the record without these keys used to
     // reset every saved deck to the default card back and playmat.
     cardBack: previous?.cardBack ?? null,
+    cardBackFinish: previous?.cardBackFinish ?? null,
     playmat: previous?.playmat ?? null,
   };
   if (existing >= 0) save.decks[existing] = saved;
@@ -270,6 +271,7 @@ export function copyDeck(save: SaveData, deckId: string): string | null {
     landReserve: src.landReserve ? [...src.landReserve] : null,
     variantPins: cloneDeckSlots(src.cards, src.variantPins).variantPins,
     cardBack: src.cardBack ?? null,
+    cardBackFinish: src.cardBackFinish ?? null,
     playmat: src.playmat ?? null,
   });
   return id;

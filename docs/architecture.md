@@ -610,7 +610,9 @@ anywhere:
   and update the Premium Draft note and Hooves and Fire grant. Step v37 to
   v38 adds open duels, Story Mode and sound style, v38 -> v39 counts
   Practice's Expert and Master wins and losses apart from Hard, and v39 -> v40
-  gives the music its own level and adds `firstWinPack`. Decks with rules or
+  gives the music its own level and adds `firstWinPack`. v40 -> v41 adds
+  `deckWins` (wins by Darling and by set), Act 2 clears by heroine, owned
+  card back finishes and each deck's `cardBackFinish`. Decks with rules or
   ownership problems and their `activeDeckId` stay available for the Deck
   Builder repair flow. Tests inject a plain storage object.
 - **Saved duel** (`savedDuel.ts`): the one unfinished duel, in its own
@@ -692,7 +694,18 @@ anywhere:
   the Courts unlock seam. Card backs bake once per id as `cardback-<id>` while
   the violet default retains the legacy `cardback` texture. The deck's Style
   picker owns the choice, PackOpening snapshots the active deck's back, and
-  DuelScene snapshots the fielded deck's playmat. These choices never enter economy, engine, or replay data.
+  DuelScene snapshots the fielded deck's back and playmat. These choices never
+  enter engine or replay data. An `unlock` names the achievement that grants a
+  back or playmat; everything older than 2.2 is free. **Finishes**
+  (`CARD_BACK_FINISHES`, prices in `ECONOMY.cardBackFinishGold`) are bought with
+  gold for one card back at a time through `buyCardBackFinish`, and drawn by
+  `src/ui/fx/cardBackFinish.ts`. A back with no picture yet is drawn from
+  `src/ui/cardBackSigils.ts`.
+- **Deck wins** (`deckWins.ts`): counts a won duel for the deck's Darling and
+  for every set the deck holds at least 20 cards of, and pays
+  `ECONOMY.firstDarlingWinGold` on each Darling's first win. The goals that read
+  those counts are in `moreGoals.ts`, built from the set list, so a new set gets
+  its win goal by itself.
 - **`deckColorIdentity`** (`deckColorIdentity.ts`) — pure nonland deck-color
   classifier used by tower-clear achievements. Mana-fixing lands are ignored so
   a mono-color spell suite remains mono-color even with dual lands.

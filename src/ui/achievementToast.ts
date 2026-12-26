@@ -1,4 +1,5 @@
 import { ACHIEVEMENTS } from '../meta/Achievements';
+import { achievementRewardText, claimedStyle, isPlaymat } from './cosmeticPresentation';
 import { formatGold } from './goldFormat';
 import { queueToast } from './Toast';
 import type { ToastSummary } from './toastQueue';
@@ -25,10 +26,24 @@ export function queueAchievementUnlockToasts(ids: readonly string[]): void {
     queueToast({
       title: 'ACHIEVEMENT UNLOCKED',
       body: achievement.title,
-      detail: `Claim +${formatGold(achievement.reward.gold)} in Achievements`,
+      detail: `Claim ${achievementRewardText(achievement.reward)} in Achievements`,
       cue: 'seal',
       action: ACHIEVEMENTS_ROUTE,
       collapseSummary,
+    });
+  }
+}
+
+/** Say which card backs and playmats a claim just gave, and where they are put on. */
+export function queueClaimedStyleToasts(ids: readonly string[]): void {
+  for (const id of ids) {
+    const style = claimedStyle(id);
+    if (!style) continue;
+    queueToast({
+      title: isPlaymat(style) ? 'NEW PLAYMAT' : 'NEW CARD BACK',
+      body: style.name,
+      detail: 'Equip it in the Deck Builder, under Style.',
+      cue: 'seal',
     });
   }
 }

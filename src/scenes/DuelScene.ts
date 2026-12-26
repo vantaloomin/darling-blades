@@ -28,11 +28,14 @@ import {
   PLAYMATS,
   cardBackTextureKey,
   playmatForId,
+  resolveDeckCardBackFinish,
   resolveDeckCardBackId,
   resolveDeckPlaymatId,
+  type CardBackFinish,
   type PlaymatDefinition,
 } from '../meta/cosmetics';
 import { STARTER_DECKS } from '../data/starterDecks';
+import { addCardBackFinish } from '../ui/fx/cardBackFinish';
 import {
   applyGauntletResult,
   applyLimitedMatchResult,
@@ -76,6 +79,7 @@ import { applyStoryDuelResult, storyDuelSetupFor, type StoryDuelRef, type StoryD
 import { uncountedRunFights } from '../meta/story/storyFlow';
 import { storyCharacterById } from '../data/story/characters';
 import { checkpointAchievements } from '../meta/achievementCheckpoint';
+import { recordDarlingWin, recordSetWin } from '../meta/deckWins';
 import { deckColorStyle, type DeckColorStyle } from '../meta/deckColorIdentity';
 import { signals, type DuelSignalDeck } from '../net/signals';
 import { activatedBlockers, forcedAction, modalTargetSpecs, reasonUncastable, validateAction, type Action } from '../engine/actions';
@@ -450,6 +454,9 @@ const ROW_GUTTER = 6;
 const PERMANENT_BAND_SCALE = 0.55;
 const PERMANENT_BAND_TILE_W = TILE_W * PERMANENT_BAND_SCALE;
 const PERMANENT_BAND_MAX_SPACING = 98;
+/** A card of the library stack; the top one is a container when its back has a finish. */
+type LibraryPlate = Phaser.GameObjects.Image | Phaser.GameObjects.Container;
+
 type ViewableZone = 'deck' | 'graveyard' | 'severed';
 /** The phone's zone sheet tabs: a graveyard beside its severed pile, the Active Warchest beside its Reserves. */
 type PhoneZoneTab = ViewableZone | 'lands' | 'reserves' | 'hand' | 'pearls';
@@ -796,6 +803,7 @@ export class DuelScene extends Phaser.Scene {
   private foreseeBottomPicks = new Set<number>();
   /** Texture key for the deck's card back; the library renders face-down with it. */
   private humanCardBackKey = 'cardback';
+  private humanCardBackFinish: CardBackFinish | null = null;
   /**
    * Optional first-launch tutorial mode (src/data/tutorial.ts). When set, this
    * duel runs a scripted line (fixed decks + seed + `ScriptAI`) under a
@@ -1370,6 +1378,7 @@ export class DuelScene extends Phaser.Scene {
     const styleDeck = this.replayMode || data.deckOverride !== undefined ? null : myDeckEntry;
     this.playmat = playmatForId(resolveDeckPlaymatId(styleDeck));
     this.humanCardBackKey = cardBackTextureKey(resolveDeckCardBackId(styleDeck));
+    this.humanCardBackFinish = resolveDeckCardBackFinish(styleDeck);
     this.humanLandStyle = !this.replayMode && data.deckOverride === undefined && myDeckEntry?.landStyle
       ? { ...myDeckEntry.landStyle }
       : null;
@@ -12425,6 +12434,8 @@ export class DuelScene extends Phaser.Scene {
     for (const { dx, dy } of libraryStackPlates(st.players[HUMAN].deck.length)) {
       c.add(this.add.image(stackX + dx * ratio, stackY + dy * ratio, backKey).setDisplaySize(stackW, stackH));
     }
+    const topBack = c.list[c.list.length - 1] as Phaser.GameObjects.Image;
+    addCardBackFinish(this, c, topBack, this.humanCardBackFinish);
     c.add(this.add.text(stackX, stackY + stackH / 2 + 14, `Deck · ${st.players[HUMAN].deck.length}`, {
       fontFamily: theme.fonts.ui, fontSize: `${theme.type.label}px`, color: theme.colors.muted,
     }).setOrigin(0.5, 0));
@@ -12542,15 +12553,22 @@ export class DuelScene extends Phaser.Scene {
     c: Phaser.GameObjects.Container,
     x: number,
     y: number,
-  ): Phaser.GameObjects.Image[] {
+  ): LibraryPlate[] {
     const deckSize = this.duel.state.players[HUMAN].deck.length;
     const key = this.textures.exists(this.humanCardBackKey) ? this.humanCardBackKey : 'cardback';
-    const plates: Phaser.GameObjects.Image[] = [];
-    for (const { dx, dy } of libraryStackPlates(deckSize)) {
-      const plate = this.add.image(x + dx, y + dy, key).setDisplaySize(124, 172);
+    const plates: LibraryPlate[] = [];
+    const offsets = libraryStackPlates(deckSize);
+    offsets.forEach(({ dx, dy }, i) => {
+      const image = this.add.image(0, 0, key).setDisplaySize(124, 172);
+      let plate: LibraryPlate = image.setPosition(x + dx, y + dy);
+      if (i === offsets.length - 1 && this.humanCardBackFinish) {
+        // The top card wears the finish, and carries it along in the shuffle.
+        plate = this.add.container(x + dx, y + dy, [image.setPosition(0, 0)]);
+        addCardBackFinish(this, plate, image, this.humanCardBackFinish);
+      }
       c.add(plate);
       plates.push(plate);
-    }
+    });
     const label = this.add
       .text(x, y + 108, `Deck · ${deckSize}`, {
         fontFamily: theme.fonts.ui,
@@ -12565,7 +12583,7 @@ export class DuelScene extends Phaser.Scene {
   /** Gather the hand into the stack, riffle it, then hand control back. */
   private playMulliganShuffle(
     cards: readonly CardView[],
-    plates: readonly Phaser.GameObjects.Image[],
+    plates: readonly LibraryPlate[],
     onDone: () => void,
   ): void {
     const motion = riffleShuffleMotion(this.motionLevel());
@@ -12884,8 +12902,12 @@ export class DuelScene extends Phaser.Scene {
     }
     const save = Services.save.data;
     const today = todayString();
-    const reward = applyMatchResult(save, this.difficulty, won, today, this.duel.state.turn, this.practiceLevel ?? this.difficulty);
+    const level = this.practiceLevel ?? this.difficulty;
+    const reward = applyMatchResult(save, this.difficulty, won, today, this.duel.state.turn, level);
     const streak = won ? recordDailyWin(save, today) : { advanced: false, count: save.daily.streak.count, gold: 0 };
+    const darlingId = this.signalDeck?.darlingId ?? null;
+    const darlingGold = won ? recordDarlingWin(save, darlingId, level) : 0;
+    if (won) this.countSetWin(save);
     const checkpoint = checkpointAchievements(save, CARD_DB);
     Services.save.flush();
     if (checkpoint.changed) queueAchievementUnlockToasts(checkpoint.ids);
@@ -12893,13 +12915,19 @@ export class DuelScene extends Phaser.Scene {
     Sfx.play(won ? 'win' : 'loss');
 
     this.showPracticeResultPanel(won, reason, reward.tooEarly ? 'No reward: the match ended too early'
-      : this.rewardLine(reward.gold + streak.gold, reward.firstWinBonus, streak.advanced ? streak.count : 0),
+      : this.rewardLine(reward.gold + streak.gold + darlingGold, reward.firstWinBonus, streak.advanced ? streak.count : 0),
     reward.tooEarly ? null : rewardBreakdown({
       label: this.practiceRewardLabel(won),
       gold: reward.gold,
       firstWinBonus: reward.firstWinBonus ? ECONOMY.firstWinOfDayBonus : null,
       streak: streak.advanced ? streak : null,
+      firstDarlingWin: darlingId && darlingGold > 0 ? { name: shortCardName(def(CARD_DB, darlingId).name), gold: darlingGold } : null,
     }));
+  }
+
+  /** Count a won duel for the sets its deck leans on (src/meta/deckWins.ts). */
+  private countSetWin(save: SaveData): void {
+    if (this.signalDeck) recordSetWin(save, this.signalDeck.cards, CARD_DB);
   }
 
   /** What a practice result's own pay is for on the phone's reward list ("Win · Medium", "Loss"). */
@@ -13152,6 +13180,7 @@ export class DuelScene extends Phaser.Scene {
     const today = todayString();
     const reward = applyLimitedMatchResult(save, this.difficulty, won, today, this.myDeckColorStyle);
     const streak = won ? recordDailyWin(save, today) : { advanced: false, count: save.daily.streak.count, gold: 0 };
+    if (won) this.countSetWin(save);
     const checkpoint = checkpointAchievements(save, CARD_DB);
     Services.save.flush();
     if (checkpoint.changed) queueAchievementUnlockToasts(checkpoint.ids);
@@ -13201,6 +13230,7 @@ export class DuelScene extends Phaser.Scene {
     const streak = applied.ok && won
       ? recordDailyWin(save, today)
       : { advanced: false, count: save.daily.streak.count, gold: 0 };
+    if (applied.ok && won) this.countSetWin(save);
     const checkpoint = checkpointAchievements(save, CARD_DB);
     Services.save.flush();
     if (checkpoint.changed) queueAchievementUnlockToasts(checkpoint.ids);
@@ -13259,6 +13289,7 @@ export class DuelScene extends Phaser.Scene {
       this.myDeckColorStyle === 'mono' ? 'monoColor' : this.myDeckColorStyle === 'dual' ? 'dualColor' : undefined,
     );
     const streak = won ? recordDailyWin(save, today) : { advanced: false, count: save.daily.streak.count, gold: 0 };
+    if (won) this.countSetWin(save);
     const checkpoint = checkpointAchievements(save, CARD_DB);
     Services.save.flush();
     if (checkpoint.changed) queueAchievementUnlockToasts(checkpoint.ids);
