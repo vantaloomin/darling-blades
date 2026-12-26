@@ -12,6 +12,7 @@ const SHIPPED_DB = { ...CARD_DB, ...TEST_DB };
 
 const db = dbOf(
   card('bell', { abilities: [{ when: 'youCastCharm', ops: [{ op: 'foresee', n: 1 }] }] }),
+  card('sleuth', { abilities: [{ when: 'youCastCharm', ops: [{ op: 'draw', n: 1 }] }] }),
   card('drawCharm', { types: ['charm'], abilities: [{ when: 'spell', ops: [{ op: 'draw', n: 1 }] }] }),
   card('lootCharm', { types: ['charm'], abilities: [{ when: 'spell', ops: [{ op: 'draw', n: 1 }, { op: 'discard', who: 'self', n: 1 }] }] }),
   card('looter', { activated: { cost: { tap: true }, ops: [
@@ -62,6 +63,15 @@ describe('Drowned Deep: decision continuation and response order', () => {
     game.submit(1, { type: 'passResponse' });
     expect(game.instanceState.stack).toEqual([]);
     expect(game.instanceState.players[0].hand.map(cardIdOf)).toEqual(['forest']);
+  });
+
+  it('ends the game when a cast observer draws from an empty library, though the opponent could respond', () => {
+    const state = board([['drawCharm'], ['drawCharm']], [{ iid: 1, cardId: 'sleuth' }]);
+    state.players[0].deck = [];
+    const game = Game.restore(state, db);
+    const events = game.submit(0, { type: 'castSpell', handIndex: 0 });
+    expect(events.at(-1)).toEqual({ e: 'gameEnded', winner: 1, reason: 'deck' });
+    expect(game.awaiting.kind).toBe('gameOver');
   });
 
   it('drains every cast observer before offering a response and pins their order', () => {
