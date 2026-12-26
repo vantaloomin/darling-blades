@@ -586,6 +586,10 @@ export const RUNG_BANDS: Readonly<Record<number, RungBand>> = Object.freeze({
   26: { minAvg: 0.695 },
   27: { minAvg: 0.645 },
   28: { minAvg: 0.745 },
+  // Rungs 29-30 (Pearls and Plunder, live with 2.1.0): the winrate.test.ts
+  // floors. Re-read at the 2.1.0 cut, `--avatars --seeds 200`: 77 and 85.
+  29: { minAvg: 0.705 },
+  30: { minAvg: 0.785 },
 });
 
 // ---------------------------------------------------------------------------
@@ -1939,6 +1943,13 @@ export const FLOOR_BANDS: Readonly<Record<number, RungBand>> = Object.freeze({
   // a tier-dial retune is for 1.9.x or 2.0).
   27: { minAvg: 0.73 },
   28: { minAvg: 0.73 },
+  // Floors 29-30 gated 2026-12-26 (2.1.0; the roster reached 30 with Pearls
+  // and Plunder). Same T6 plateau band. Measured at the 2.1.0 cut, `--floors
+  // --seeds 80`, 12,000 games, 2 draws, no flags: T1 17.8-20.5 · T2 21.3-30.0
+  // · T3 43.2-45.3 · T4 54.0-59.0 · T5 62.8-68.2, and the T6 plateau F16-F30
+  // 76.7-82.0 (F28 the low row, F29 77.0, F30 79.5).
+  29: { minAvg: 0.73 },
+  30: { minAvg: 0.73 },
 });
 
 /**
