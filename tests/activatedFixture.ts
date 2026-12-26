@@ -10,8 +10,9 @@ export function activatedCatalogErrors(card: CardDef, db: CardDb): string[] {
   const candidates = (op: EffectOp): CardDef[] => {
     if (op.op === 'createToken') return db[op.token] ? [db[op.token]] : [];
     // These ops choose a card at runtime, so every matching definition in
-    // the pool must be safe. Reclaim returns to hand, not the battlefield.
-    if (op.op === 'raise') return Object.values(db).filter((d) => isType(d, 'creature'));
+    // the pool must be safe. Reclaim returns to hand, not the battlefield. A
+    // raise may bring back a targeted arrival (2.2, Victoria Frankenstein): the
+    // choice waits for the Duty to finish, as it does behind a spell.
     if (op.op === 'fetchLand') return Object.values(db).filter((d) => isType(d, 'land'));
     return [];
   };

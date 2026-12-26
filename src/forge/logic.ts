@@ -688,15 +688,11 @@ export function warningsFor(state: BuilderState, score: Score): ForgeWarning[] {
   } = MECHANIC_NAMES;
 
   if (score.isX) add('x-nominal', 'note', 'X is scored as if X were 3. Judge the rate per mana rather than the total.');
-  // 2.0 parts the scorer knows but has no measured rate for yet: provisional,
-  // so they read as estimates in plain words rather than as unknown vocabulary.
-  const provisional: Record<string, [id: string, text: string]> = {
-    modal: ['modal-rate', 'A modal spell has no measured rate yet, so its modes count as 0.'],
-  };
+  if (score.parts.some((part) => part.label.startsWith('modal'))) {
+    add('modal-rate', 'estimate', 'A modal spell has no measured rate yet. The Forge counts its best mode in full and the others at part of their price.');
+  }
   for (const unknown of score.unknowns) {
-    const known = provisional[unknown];
-    if (known) add(known[0], 'estimate', known[1]);
-    else add(`unknown:${unknown}`, 'note', `The Forge can't price "${plainVocabulary(unknown)}" yet, so it counts as 0.`);
+    add(`unknown:${unknown}`, 'note', `The Forge can't price "${plainVocabulary(unknown)}" yet, so it counts as 0.`);
   }
   if (m.empower.enabled) {
     const total = empowerTotalManaValue(state);

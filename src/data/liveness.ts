@@ -9,6 +9,7 @@ export const DROWNED_DEEP_SET = 'drowned-deep' as const;
 export const FIRST_DAWN_SET = 'first-dawn' as const;
 export const CORE_SET_2_SET = 'core-set-2' as const;
 export const PEARLS_AND_PLUNDER_SET = 'pearls-and-plunder' as const;
+export const BRASS_COURT_SET = 'brass-court' as const;
 const DT_COMPANION_IDS: ReadonlySet<string> = new Set(DARK_TALES_COMPANION.map((card) => card.id));
 
 /**
@@ -29,7 +30,7 @@ export function isLiveCollectible(card: CardDef): boolean {
  * above must be added here too.
  */
 export function livenessStamp(): string {
-  return `${FEATURES.duatLive ? 1 : 0}${FEATURES.dtCompanionLive ? 1 : 0}${FEATURES.coreSet2Live ? 1 : 0}${FEATURES.pearlsAndPlunderLive ? 1 : 0}`;
+  return `${FEATURES.duatLive ? 1 : 0}${FEATURES.dtCompanionLive ? 1 : 0}${FEATURES.coreSet2Live ? 1 : 0}${FEATURES.pearlsAndPlunderLive ? 1 : 0}${FEATURES.brassCourtLive ? 1 : 0}`;
 }
 
 /**
@@ -41,5 +42,6 @@ export function isLiveSet(id: string): boolean {
   if (id === DUAT_SET) return FEATURES.duatLive;
   if (id === CORE_SET_2_SET) return FEATURES.coreSet2Live;
   if (id === PEARLS_AND_PLUNDER_SET) return FEATURES.pearlsAndPlunderLive;
+  if (id === BRASS_COURT_SET) return FEATURES.brassCourtLive;
   return true;
 }

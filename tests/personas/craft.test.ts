@@ -52,17 +52,17 @@ describe('pool selection', () => {
   });
 
   it('adds a set that is switched off to the dev pool only', () => {
-    const previous = FEATURES.pearlsAndPlunderLive;
+    const previous = FEATURES.brassCourtLive;
     const counts = (): number[] => ['all', 'dev'].map((pool) =>
-      cardsForPool(pool).filter((card) => card.set === 'pearls-and-plunder').length);
+      cardsForPool(pool).filter((card) => card.set === 'brass-court').length);
     try {
-      FEATURES.pearlsAndPlunderLive = false;
-      expect(counts()).toEqual([0, 150]);
-      FEATURES.pearlsAndPlunderLive = true;
-      expect(counts()).toEqual([150, 150]);
+      FEATURES.brassCourtLive = false;
+      expect(counts()).toEqual([0, 264]);
+      FEATURES.brassCourtLive = true;
+      expect(counts()).toEqual([264, 264]);
       expect(cardsForPool('dev')).toEqual(cardsForPool('all'));
     } finally {
-      FEATURES.pearlsAndPlunderLive = previous;
+      FEATURES.brassCourtLive = previous;
     }
   });
 
