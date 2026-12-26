@@ -124,6 +124,8 @@ export interface StoryEndingArt {
 
 /** The paintings behind the endings that have no scene of their own. */
 const ENDING_BACKGROUND = { loop: 'bg-mandate-sky', lost: 'bg-trampled-road', abandoned: 'bg-night-camp' } as const;
+/** The same for a run that ends in Act 2, at sea. */
+const ACT2_ENDING_BACKGROUND = { ...ENDING_BACKGROUND, lost: 'bg-low-tide', abandoned: 'bg-ferry-dock' } as const;
 
 /**
  * The art behind a run's end: her ending's painting on a cleared act, the
@@ -131,14 +133,14 @@ const ENDING_BACKGROUND = { loop: 'bg-mandate-sky', lost: 'bg-trampled-road', ab
  * and whoever did not her second, as the defeat scenes leave Sima Yi. Only
  * the script's speakers have a portrait.
  */
-export function storyEndingArt(kind: 'cleared' | 'loop' | 'lost' | 'abandoned', character: StoryCharacter | undefined, rival: { name: string } | null): StoryEndingArt {
+export function storyEndingArt(kind: 'cleared' | 'loop' | 'lost' | 'abandoned', character: StoryCharacter | undefined, rival: { name: string } | null, act = 1): StoryEndingArt {
   const won = kind === 'cleared' || kind === 'loop';
   const art = (name: string | undefined, winner: boolean): string | null => {
     const speaker = ALL_STORY_SPEAKERS.find((s) => s.name === name);
     return speaker ? portraitArtId(speaker.id, speaker.expressions[winner ? 0 : 1]) : null;
   };
   return {
-    background: kind === 'cleared' ? (character ? endingSceneFor(character.id)?.backgroundId ?? null : null) : ENDING_BACKGROUND[kind],
+    background: kind === 'cleared' ? (character ? endingSceneFor(character.id, act)?.backgroundId ?? null : null) : (act === 2 ? ACT2_ENDING_BACKGROUND : ENDING_BACKGROUND)[kind],
     heroine: art(character && shortName(character), won),
     rival: art(rival?.name, !won),
   };

@@ -137,6 +137,10 @@ describe('Story dialogue: who shows on a line', () => {
     expect(lost.rival).toBe(portraitArtId('simayi', speaker('simayi')[0]));
     expect(storyEndingArt('loop', guanyu, { name: 'Nobody in the script' }).rival).toBeNull();
     expect(storyEndingArt('abandoned', guanyu, null).rival).toBeNull();
+    // The same end in Act 2 is painted at sea.
+    for (const how of ['cleared', 'lost', 'abandoned'] as const) {
+      expect(storyEndingArt(how, guanyu, null, 2).background, how).not.toBe(storyEndingArt(how, guanyu, null).background);
+    }
   });
 
   it('keeps an event speaker beside the choices and switches the reacting speaker to her second expression after her choice only', () => {
