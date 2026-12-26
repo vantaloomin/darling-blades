@@ -50,7 +50,7 @@ You play or skip a short tutorial, claim a free starter deck, crack booster pack
 ## What's new in 2.1
 
 - **Pearls and Plunder**, a 150-card set of pirates, islands and a dragon court. **Pearls** are one-use artifacts in five kinds, **Plunder** makes one when a creature deals combat damage to a player, and **Hoard** is a bonus while you hold one.
-- **Two new Gauntlet rivals**, Zheng Yi Sao and Ao Guang, at rungs 29 and 30, and a new theme deck, Red Flag Raiders.
+- **Two new Gauntlet rivals**, Zheng Yi Sao and Ao Guang, on a ladder that now has 30 rungs, and a new theme deck, Red Flag Raiders.
 - **Resume a duel**: leave a duel at any point and pick it up later.
 - **Suggest a deck**: a playable deck built from the cards you own.
 
