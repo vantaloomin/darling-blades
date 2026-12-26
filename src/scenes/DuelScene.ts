@@ -156,7 +156,8 @@ import {
 } from '../ui/coinFlipLayout';
 import { CommanderPortrait } from '../ui/CommanderPortrait';
 import { MandateSeal } from '../ui/MandateSeal';
-import { swornChip, type SwornChip } from '../ui/swornPresentation';
+import { swornChip } from '../ui/swornPresentation';
+import { conditionChip, type HandConditionChip } from '../ui/conditionPresentation';
 import { CARD_FACE } from '../config/cardFaceGeometry';
 import { castsForModes, modeChooserTitle, modeRows, toggleMode } from '../ui/modeChoice';
 import { MANDATE_REMINDER, MANDATE_SEAL_PHONE_SIZE, mandateCareRows, mandateClaimCards, mandateClaimDetail, mandateSealCenter, mandateSpot, type MandateClaim, type MandateSpot } from '../ui/mandatePresentation';
@@ -6865,11 +6866,11 @@ export class DuelScene extends Phaser.Scene {
   }
 
   /**
-   * The Sworn chip on a hand card: a filled check or an open ring, and the
-   * words. A child of the card, so it tilts and lifts with it; its sizes are
+   * The condition chip on a hand card (Sworn, Hoard, a Quest): a filled check
+   * or an open ring, and the words. A child of the card, so it tilts and lifts with it; its sizes are
    * divided by the card's scale so the words draw at the caption size.
    */
-  private addSwornChip(view: CardView, chip: SwornChip, scale: number): void {
+  private addConditionChip(view: CardView, chip: HandConditionChip, scale: number): void {
     const k = 1 / scale;
     const text = this.add.text(0, 0, chip.label, {
       fontFamily: theme.fonts.ui, fontSize: `${theme.type.caption * k}px`, fontStyle: theme.weight.w700,
@@ -7004,8 +7005,8 @@ export class DuelScene extends Phaser.Scene {
         landStyle,
       });
       view.setDepth(theme.depth.hand + pos);
-      const sworn = swornChip(d, swornNow);
-      if (sworn) this.addSwornChip(view, sworn, scale);
+      const chip = swornChip(d, swornNow) ?? conditionChip(d, this.duel.state, CARD_DB, HUMAN);
+      if (chip) this.addConditionChip(view, chip, scale);
       const playable = playableIdx.has(handIdx);
       const priorCount = previousRemaining.get(cardId) ?? 0;
       const entered = this.previousHand !== null && priorCount === 0;
@@ -7978,7 +7979,7 @@ export class DuelScene extends Phaser.Scene {
           reason: decision && !playable ? reasonUncastable(this.duel.state, CARD_DB, HUMAN, handIdx) : null,
           yourDecision: decision,
         }),
-        sworn: swornChip(d, swornNow),
+        condition: swornChip(d, swornNow) ?? conditionChip(d, this.duel.state, CARD_DB, HUMAN),
         onTap: () => this.onHandClick(handIdx),
         onInspect: () => {
           if (!this.pendingCasts) this.showInspect(d, variant, landStyle);
