@@ -139,14 +139,14 @@ Most artifacts have to be creatures because a player can only have four artifact
 | Item | Plan |
 | --- | --- |
 | Booster | Yes, with a painted pack front and a set icon |
-| Theme decks | Two at 500 gold: a white and red Full Steam deck, and a black and green Salvage deck |
+| Theme decks | Three at 500 gold: The Queen's Machines (white and red, Full Steam), Scrapyard Garden (black and green, Salvage), and Flying Machines (white, blue and red), which the owner added on 2026-12-26 |
 | Gauntlet | Rung 31 Captain Nemo, rung 32 the Brass Queen |
 | Achievements | Eight, listed below |
 | Card back and playmat | Yes to both |
 | Land style, shop Darlings deck, sweep persona | No |
 | Story Mode | None of these cards join the heroines' decks or rewards, because Act 2 is at sea. The two new rivals can appear in the endless run |
 
-**Achievements:** own 25%, 50% and all of the set; own all 12 URs; own every Full Steam card; own every Salvage card; own every rig; own Nellie Bly and Phileas Fogg. Names are still to come.
+**Achievements:** own 25%, 50% and all of the set; own all 13 URs; own every Full Steam card; own every Salvage card; own every rig; own Nellie Bly and Phileas Fogg.
 
 ## Art direction
 
@@ -179,7 +179,7 @@ Copied from [expansion-checklist.md](../../expansion-checklist.md) on 2026-12-26
 - [x] **in** · Color pie, tribes, legends and tokens. Every token needs a card in the set that makes it.
 - [ ] **in** · **(owner)** Theme decks: how many, which colors, which names. *Two: white and red Full Steam, black and green Salvage. Names to come.*
 - [x] **in** · **(owner)** Gauntlet rungs: how many, which bosses. *31 Captain Nemo, 32 the Brass Queen.*
-- [ ] **in** · **(owner)** Set achievements: names and goals (section 6). *Eight goals ruled, names to come.*
+- [x] **in** · **(owner)** Set achievements: names and goals (section 6). *Eight goals ruled, names on the owner's card.*
 - [x] **in** · **(owner)** Story Mode: whether the set's cards join the heroines' starter decks and reward pools, and whether a boss is held back for a later act. *No cards join the heroines. The two bosses can appear in the endless run.*
 - [x] **in** · **(owner)** Extras, each a yes or no: card back, playmat, basic land style, Darlings deck for the shop, new sweep personas. *Card back and playmat in. Land style, shop Darlings deck and sweep persona out.*
 - [x] **in** · **(owner)** The locked card list, plus the good cards that were cut, kept in reserve.
@@ -225,27 +225,27 @@ Art takes the longest. Start it the day the card list locks.
 
 ### 5. The shop
 
-- [ ] **in** · **(silent)** The booster, added at the end of `src/meta/boosterSkus.ts`. Price, the New chip and the drop to 450 gold for the fourth-newest set all follow from its place in that list.
-- [ ] **in** · **(silent)** The pack front in `src/scenes/ShopScene.ts` (tint, art entry, `packTextureForSku` and the bake call) and in `src/scenes/PackOpeningScene.ts`. A missed step shows the Base Set pack.
-- [ ] **in** · **(silent)** Theme decks in `src/data/starterDecks.ts`, at 500 gold, each with some SR or better cards, behind the set's switch.
-- [ ] **in** · Shop text and featured cards for each deck: `src/data/deckInfo.ts`.
+- [x] **in** · **(silent)** The booster, added at the end of `src/meta/boosterSkus.ts`. Price, the New chip and the drop to 450 gold for the fourth-newest set all follow from its place in that list.
+- [x] **in** · **(silent)** The pack front in `src/scenes/ShopScene.ts` (tint, art entry, `packTextureForSku` and the bake call) and in `src/scenes/PackOpeningScene.ts`. A missed step shows the Base Set pack.
+- [x] **in** · **(silent)** Theme decks in `src/data/starterDecks.ts`, at 500 gold, each with some SR or better cards, behind the set's switch.
+- [x] **in** · Shop text and featured cards for each deck: `src/data/deckInfo.ts`.
 - [ ] **in** · **(silent)** A seeded pack test: only this set's cards, all of them reachable, at the shown rates.
 
 ### 6. Things to win and play against
 
-- [ ] **in** · **(owner)** Set achievements in `src/meta/Achievements.ts`. A test fails when a live set has no goal for owning every card. Past sets have six to nine: own 25%, 50% and all of the set, own the headline legends or every UR, then one goal per new mechanic or main tribe. Rainbow and special versions are optional.
-- [ ] **in** · **(silent)** Gauntlet bosses in `src/data/opponents.ts`: a Warchest deck, a Darlings deck, a portrait, a personality and a title each. Players also meet them in Practice.
-- [ ] **in** · Gold for each new rung: `gauntletRungGold` in `src/config/rules.ts`.
-- [ ] **in** · The highest rung in `worker/src/schema.ts`, so play stats accept it. The Worker then needs a redeploy (section 8).
-- [ ] **in** · **(silent)** Story's endless run picks up new bosses by itself. Hold one back in `src/data/story/endless.ts`.
+- [x] **in** · **(owner)** Set achievements in `src/meta/Achievements.ts`. A test fails when a live set has no goal for owning every card. Past sets have six to nine: own 25%, 50% and all of the set, own the headline legends or every UR, then one goal per new mechanic or main tribe. Rainbow and special versions are optional.
+- [x] **in** · **(silent)** Gauntlet bosses in `src/data/opponents.ts`: a Warchest deck, a Darlings deck, a portrait, a personality and a title each. Players also meet them in Practice.
+- [x] **in** · Gold for each new rung: `gauntletRungGold` in `src/config/rules.ts`.
+- [x] **in** · The highest rung in `worker/src/schema.ts`, so play stats accept it. The Worker then needs a redeploy (section 8).
+- [x] **in** · **(silent)** Story's endless run picks up new bosses by itself. Hold one back in `src/data/story/endless.ts`.
 - [ ] **in** · **(silent)** Story starter decks and reward pools are fixed lists in `src/data/story/characters.ts`. New cards never join them by themselves. Run `npm run check-story` and the Story matrix after a change.
-- [ ] **in** · **(silent)** The extras the owner said yes to: card backs and playmats in `src/meta/cosmetics.ts` (name the `set`, so the pickers hide them until it is live; a card back also needs a style in `src/ui/CardFrameFactory.ts` and a picture brief in [scene-art.md](../../scene-art.md), a playmat is colors only), land styles in [land-art.md](../../land-art.md), Darlings decks in `src/data/darlingsPrecons.ts`.
+- [x] **in** · **(silent)** The extras the owner said yes to: card backs and playmats in `src/meta/cosmetics.ts` (name the `set`, so the pickers hide them until it is live; a card back also needs a style in `src/ui/CardFrameFactory.ts` and a picture brief in [scene-art.md](../../scene-art.md), a playmat is colors only), land styles in [land-art.md](../../land-art.md), Darlings decks in `src/data/darlingsPrecons.ts`.
 
 ### 7. Balance
 
-- [ ] **in** · **(silent)** Every card scored at the current starting life, then a balance lab with the set mixed into the live pool. **(owner)** approves card changes.
-- [ ] **in** · **(silent)** Each theme deck measured against the older shop decks.
-- [ ] **in** · **(silent)** Each new boss measured at 200 seeds, with her own floor in `tests/ai/winrate.test.ts`. The top rung should be the hardest.
+- [x] **in** · **(silent)** Every card scored at the current starting life, then a balance lab with the set mixed into the live pool. **(owner)** approves card changes.
+- [x] **in** · **(silent)** Each theme deck measured against the older shop decks.
+- [x] **in** · **(silent)** Each new boss measured at 200 seeds, with her own floor in `tests/ai/winrate.test.ts`. The top rung should be the hardest.
 - [ ] **in** · **(silent)** The quick sweep with the set in the pool, run on the release branch, about two hours a pass. First add hand-built decks for the set to `scripts/quick-sweep/decks.json`. It includes every set that is still switched off ([metagame-sweep.md](../../metagame-sweep.md#the-quick-sweep)). Plan for two passes. **(owner)** approves card changes.
 - [ ] **in** · **(silent)** The progression run at the new pool size (`scripts/progression-sim.ts`). It reads live cards only, so turn the set's switch on locally first. A bigger pool makes a full collection slower.
 

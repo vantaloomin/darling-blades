@@ -11,9 +11,9 @@ Two tokens go with the set: the **Wind-Up** (1/1 artifact creature) and the **Bo
 - **Galatea, the Living Statue** {3}{W}{W}, UR, Legendary Creature (Statue) 4/5. Sentinel / During your Dawn, Mark target creature you control. / Other creatures you control get +0/+1.
 - **The Silver Swan** {3}{W}{W}, SSR, Legendary Artifact Creature (Construct Bird) 3/3. Skyborne / During your Dawn, you gain 1 life. / Full Steam: during your Dawn, draw a card.
 - **Opening Day of the Exposition** {2}{W}, SSR, Enchantment. Chapter I: Create two 1/1 Wind-Up tokens. / Chapter II: Foresee 3. / Chapter III: Creatures you control get +2/+1 until Sunset.
-- **Phileas Fogg** {2}{W}, SR, Legendary Creature (Human Traveler) 2/3. Sentinel / Whenever this attacks, Foresee 1. / Sworn: this gets +1/+0, and gains Untouchable.
+- **Phileas Fogg** {2}{W}, SR, Legendary Creature (Human Traveler) 3/3. Sentinel, Untouchable / Whenever this attacks, Foresee 1.
 - **Sarah Guppy** {3}{W}, SR, Legendary Creature (Human Inventor) 1/5. Other creatures you control get +0/+2.
-- **Dr. Watson** {2}{W}, SR, Legendary Creature (Human Healer) 2/3. When this arrives, you gain 3 life. / Sworn: this gets +1/+1.
+- **Dr. Watson** {2}{W}, SR, Legendary Creature (Human Healer) 3/4. When this arrives, you gain 3 life.
 - **Judges' Final Decision** {2}{W}{W}, SR, Ritual. Deal 3 damage to each creature, then claim the Mandate.
 - **The Prize-Giving** {1}{W}, R, Enchantment. When this arrives, claim the Mandate. / During your Dawn: If you hold the Mandate, create one 1/1 Wind-Up token.
 - **Wind-Up Line Foreman** {3}{W}, R, Creature (Human Engineer) 2/3. When this arrives, create one 1/1 Wind-Up token. / Other Construct creatures you control get +1/+0.
@@ -33,7 +33,7 @@ Two tokens go with the set: the **Wind-Up** (1/1 artifact creature) and the **Bo
 - **Court Locksmith** {2}{W}, C, Creature (Human Engineer) 1/3. When this arrives, create one 1/1 Wind-Up token.
 - **Parade Drummer** {1}{W}, C, Creature (Human Musician) 2/1. Full Steam: this gets +1/+1.
 - **Wind-Up Lancer** {2}{W}, C, Artifact Creature (Construct Knight) 2/2. First Blade / Full Steam: this gets +1/+0.
-- **Brass Palace Guard** {3}{W}, C, Artifact Creature (Construct Guard) 3/4. Sentinel
+- **Brass Palace Guard** {3}{W}, C, Artifact Creature (Construct Guard) 3/3. Sentinel / Sworn: this gets +1/+1.
 - **Clockwork Tea Server** {1}{W}, C, Artifact Creature (Construct Attendant) 1/2. {1}, {T}: You gain 1 life.
 - **Brass Doorkeeper** {2}{W}, C, Artifact Creature (Construct Guard) 1/6. Bulwark, Warding Gaze
 - **Walking Scaffold** {2}{W}, C, Artifact Creature (Construct) 2/3. Rig {2}: the creature wearing this gets +0/+3.
@@ -146,7 +146,7 @@ Two tokens go with the set: the **Wind-Up** (1/1 artifact creature) and the **Bo
 - **Casey Jones, Engineer of the Cannonball** {4}{R}{R}, UR, Legendary Creature (Human Engineer) 6/4. Warcry, Overrun, Rage / Whenever this attacks, this deals 2 damage to your opponent. / When this dies, creatures you control get +2/+0 until Sunset.
 - **Coppélia** {2}{R}{R}, SSR, Legendary Artifact Creature (Construct Dancer) 3/3. First Blade, Warcry / Full Steam: this has Twin Blades.
 - **The Boiler Gives Way** {4}{R}{R}, SSR, Ritual. Deal 4 damage to each creature an opponent controls.
-- **Nellie Bly** {1}{R}{R}, SR, Legendary Creature (Human Reporter) 2/1. Warcry / Whenever this deals combat damage to a player, draw a card. / Sworn: this gets +1/+0.
+- **Nellie Bly** {1}{R}{R}, SR, Legendary Creature (Human Reporter) 3/1. Warcry / Whenever this deals combat damage to a player, draw a card.
 - **Icarus** {2}{R}, SR, Legendary Creature (Human Flier) 3/1. Skyborne, Rage / When this dies, deal 2 damage to target creature.
 - **Full Speed Ahead** {1}{R}{R}, SR, Charm. Creatures you control get +2/+0 and gain Overrun until Sunset. / Retell {3}{R}{R}: You may cast this from your graveyard, then sever it.
 - **Boiler Race Champion** {3}{R}, R, Creature (Human Racer) 3/3. Warcry / Awakening: +2/+1, Overrun / Whenever this deals combat damage to a player, Awaken this.
@@ -250,7 +250,7 @@ Two tokens go with the set: the **Wind-Up** (1/1 artifact creature) and the **Bo
 - **Trial by Exhibition** {1}{W}{B}, SR, Enchantment. Chapter I: Opponent sacrifices a creature. / Chapter II: Your opponent discards a card at random. / Chapter III: Your opponent loses 2 life, then you gain 2 life, then claim the Mandate.
 - **The Tin Woodman** {2}{R}{G}, SR, Legendary Artifact Creature (Construct Woodcutter) 3/4. Provoked: You gain 2 life. / Salvage 1.
 - **Caroline Herschel** {1}{W}{U}, SR, Legendary Creature (Human Astronomer) 1/3. {5}, {T}: Draw a card. / During your Dawn, Foresee 2.
-- **Jean Passepartout** {1}{W}{R}, SR, Legendary Creature (Human Attendant) 3/2. Warcry / Sworn: this gets +1/+1.
+- **Jean Passepartout** {1}{W}{R}, SR, Legendary Creature (Human Attendant) 4/3. Warcry, Sentinel
 - **Walking Lighthouse** {2}{W}{U}, R, Artifact Creature (Construct) 3/4. Sentinel, Warding Gaze / Full Steam: this gets +1/+1.
 - **Submarine Smuggler** {1}{U}{B}, R, Creature (Human Smuggler) 2/3. Dreaded / Whenever this deals combat damage to a player, your opponent discards a card at random.
 - **Scrapyard Hydra** {3}{B}{G}, R, Artifact Creature (Construct Beast) 3/3. Warding Gaze / Salvage 2.

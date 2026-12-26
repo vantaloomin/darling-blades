@@ -669,7 +669,7 @@ describe('Starborne, Drowned Deep, and First Dawn achievements', () => {
   }
 });
 
-describe('Core Set II and Pearls and Plunder achievements', () => {
+describe('Core Set II, Pearls and Plunder and Brass Court achievements', () => {
   // The owner approved each goal with the number of cards it asks for, and the
   // UR goals print theirs, so a card that joins or leaves a group fails here.
   const APPROVED = [
@@ -677,31 +677,35 @@ describe('Core Set II and Pearls and Plunder achievements', () => {
     ['theme-core-set-2-ur', 12], ['theme-core-set-2-mandate', 42], ['theme-core-set-2-sworn', 24],
     ['theme-pearls-and-plunder-25', 38], ['theme-pearls-and-plunder-50', 75], ['theme-pearls-and-plunder-complete', 150],
     ['theme-pearls-and-plunder-ur', 7], ['theme-pearls-and-plunder-pirates', 28], ['theme-pearls-and-plunder-draconic', 15],
+    ['theme-brass-court-25', 66], ['theme-brass-court-50', 132], ['theme-brass-court-complete', 264],
+    ['theme-brass-court-ur', 13], ['theme-brass-court-full-steam', 28], ['theme-brass-court-salvage', 20],
+    ['theme-brass-court-rigs', 12], ['theme-brass-court-around-the-world', 2],
   ] as const;
 
-  it.each([false, true])('lists the approved goals, Pearls and Plunder only while it is live (%s)', (live) => {
-    const previous = FEATURES.pearlsAndPlunderLive;
+  it.each([false, true])('lists the approved goals, each switched set only while it is live (%s)', (live) => {
+    const { pearlsAndPlunderLive, brassCourtLive } = FEATURES;
     FEATURES.pearlsAndPlunderLive = live;
+    FEATURES.brassCourtLive = live;
     try {
       const listed = evaluateAchievements(freshSave(0), CARD_DB)
-        .filter(({ def }) => /^theme-(core-set-2|pearls-and-plunder)-/.test(def.id))
+        .filter(({ def }) => /^theme-(core-set-2|pearls-and-plunder|brass-court)-/.test(def.id))
         .map(({ def, target }) => [def.id, target]);
-      expect(listed).toEqual(APPROVED.filter(([id]) => live || !id.startsWith('theme-pearls')));
+      expect(listed).toEqual(APPROVED.filter(([id]) => live || id.startsWith('theme-core')));
     } finally {
-      FEATURES.pearlsAndPlunderLive = previous;
+      Object.assign(FEATURES, { pearlsAndPlunderLive, brassCourtLive });
     }
   });
 });
 
 describe('every live set has achievements', () => {
   // The Base Set has no theme goals: the collection and color goals cover it. A
-  // set joins this list when its switch goes on; Pearls and Plunder is checked
+  // set joins this list when its switch goes on; The Brass Court is checked
   // ahead of that.
-  const sets = SET_IDS.filter((id) => id !== 'base' && (isLiveSet(id) || id === 'pearls-and-plunder'));
+  const sets = SET_IDS.filter((id) => id !== 'base' && (isLiveSet(id) || id === 'brass-court'));
 
   it.each(sets)('%s: owning every card of the set completes a goal of its own', (set) => {
-    const previous = FEATURES.pearlsAndPlunderLive;
-    if (set === 'pearls-and-plunder') FEATURES.pearlsAndPlunderLive = true;
+    const previous = FEATURES.brassCourtLive;
+    if (set === 'brass-court') FEATURES.brassCourtLive = true;
     try {
       const save = freshSave(0);
       const ids = collectiblePool(Object.values(CARD_DB)).filter((card) => card.set === set).map((card) => card.id);
@@ -710,7 +714,7 @@ describe('every live set has achievements', () => {
         .filter(({ def, target, unlocked }) => def.bucket === 'theme' && target === ids.length && unlocked);
       expect(whole.length, `${set} has no "own every card" achievement`).toBeGreaterThan(0);
     } finally {
-      FEATURES.pearlsAndPlunderLive = previous;
+      FEATURES.brassCourtLive = previous;
     }
   });
 });

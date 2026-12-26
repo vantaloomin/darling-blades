@@ -59,7 +59,9 @@ describe('avatar roster shape', () => {
     expect(avatarForRung(28).id).toBe('the-tyrant-queen');
     expect(avatarForRung(29).id).toBe('zheng-yi-sao');
     expect(avatarForRung(30).id).toBe('ao-guang');
-    expect(() => avatarForRung(31)).toThrow();
+    expect(avatarForRung(31).id).toBe('captain-nemo');
+    expect(avatarForRung(32).id).toBe('the-brass-queen');
+    expect(() => avatarForRung(33)).toThrow();
     expect(() => avatarById('nope')).toThrow();
   });
 });
@@ -355,6 +357,8 @@ describe.each([
   ['the-tyrant-queen', ['R', 'G'], 'fd-oru-tyrant-queen', 'first-dawn'],
   ['zheng-yi-sao', ['B', 'R'], 'pp-zheng-yi-sao', 'pearls-and-plunder'],
   ['ao-guang', ['U', 'R'], 'pp-ao-guang', 'pearls-and-plunder'],
+  ['captain-nemo', ['U', 'B'], 'bc-captain-nemo', 'brass-court'],
+  ['the-brass-queen', ['W', 'R'], 'bc-brass-queen', 'brass-court'],
 ] as const)('summit deck identity: %s', (id, colors, portrait, set) => {
   it('keeps its classic spells within its color pair and its legends singleton', () => {
     const avatar = avatarById(id);

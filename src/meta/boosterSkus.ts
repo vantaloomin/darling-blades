@@ -19,6 +19,7 @@ export const BOOSTER_SKUS: ReadonlyArray<{ label: string; textureKey: string; sk
   { label: SET_TITLES['first-dawn'], textureKey: 'packart-first-dawn', sku: 'first-dawn' },
   { label: SET_TITLES['core-set-2'], textureKey: 'packart-core-set-2', sku: 'core-set-2' },
   { label: SET_TITLES['pearls-and-plunder'], textureKey: 'packart-pearls-and-plunder', sku: 'pearls-and-plunder' },
+  { label: SET_TITLES['brass-court'], textureKey: 'packart-brass-court', sku: 'brass-court' },
 ];
 
 /**

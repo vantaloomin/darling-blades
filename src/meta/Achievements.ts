@@ -232,6 +232,8 @@ const isFirstDawn = (card: CardDef): boolean => card.set === 'first-dawn';
 const isCoreSet2 = (card: CardDef): boolean => card.set === 'core-set-2';
 const isPearlsAndPlunder = (card: CardDef): boolean => card.set === 'pearls-and-plunder';
 const pearlsAndPlunderLive = (): boolean => FEATURES.pearlsAndPlunderLive;
+const isBrassCourt = (card: CardDef): boolean => card.set === 'brass-court';
+const brassCourtLive = (): boolean => FEATURES.brassCourtLive;
 const YOKAI_NIGHTS_UR = [
   'yn-queen-of-the-lanterned-roof',
   'yn-hauntlink-apex',
@@ -1225,6 +1227,78 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     reward: { gold: 400 },
     progress: themedCollection((card) => isPearlsAndPlunder(card) && card.subtypes.includes('Draconic')),
     live: pearlsAndPlunderLive,
+  },
+  {
+    id: 'theme-brass-court-25',
+    bucket: 'theme',
+    title: 'Through the Main Gate',
+    description: 'Own 25% of The Brass Court cards.',
+    reward: { gold: 200 },
+    progress: themedCollection(isBrassCourt, 0.25),
+    live: brassCourtLive,
+  },
+  {
+    id: 'theme-brass-court-50',
+    bucket: 'theme',
+    title: 'Half the Exhibits',
+    description: 'Own 50% of The Brass Court cards.',
+    reward: { gold: 400 },
+    progress: themedCollection(isBrassCourt, 0.5),
+    live: brassCourtLive,
+  },
+  {
+    id: 'theme-brass-court-complete',
+    bucket: 'theme',
+    title: 'The Brass Court Complete',
+    description: 'Own every card in The Brass Court.',
+    reward: { gold: 2500 },
+    progress: themedCollection(isBrassCourt),
+    live: brassCourtLive,
+  },
+  {
+    id: 'theme-brass-court-ur',
+    bucket: 'theme',
+    title: 'The Thirteen Rarest',
+    description: 'Own all 13 UR cards in The Brass Court.',
+    reward: { gold: 1650 },
+    progress: themedCollection((card) => isBrassCourt(card) && card.rarity === 'ur'),
+    live: brassCourtLive,
+  },
+  {
+    id: 'theme-brass-court-full-steam',
+    bucket: 'theme',
+    title: 'Under Full Steam',
+    description: 'Own every Full Steam card in The Brass Court.',
+    reward: { gold: 500 },
+    progress: themedCollection((card) => isBrassCourt(card) && cardMechanics(card).includes('fullSteam')),
+    live: brassCourtLive,
+  },
+  {
+    id: 'theme-brass-court-salvage',
+    bucket: 'theme',
+    title: 'Nothing Wasted',
+    description: 'Own every Salvage card in The Brass Court.',
+    reward: { gold: 450 },
+    progress: themedCollection((card) => isBrassCourt(card) && cardMechanics(card).includes('salvage')),
+    live: brassCourtLive,
+  },
+  {
+    id: 'theme-brass-court-rigs',
+    bucket: 'theme',
+    title: 'Every Rig',
+    description: 'Own every rig in The Brass Court.',
+    reward: { gold: 400 },
+    progress: themedCollection((card) => isBrassCourt(card) && card.rig !== undefined),
+    live: brassCourtLive,
+  },
+  {
+    id: 'theme-brass-court-around-the-world',
+    bucket: 'theme',
+    title: 'Around the World',
+    description: 'Own Nellie Bly and Phileas Fogg.',
+    reward: { gold: 250 },
+    progress: themedCollection((card) => card.id === 'bc-nellie-bly' || card.id === 'bc-phileas-fogg'),
+    live: brassCourtLive,
   },
   {
     id: 'first-win',

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { FEATURES } from '../../src/config/features';
 import { ALL_CARDS, CARD_DB } from '../../src/data/catalog';
 import { BRASS_COURT } from '../../src/data/cards/brass-court';
@@ -28,6 +28,26 @@ describe('The Brass Court', () => {
       expect(livenessStamp()).not.toBe(stamp);
     } finally {
       FEATURES.brassCourtLive = was;
+    }
+  });
+
+  it('its rungs, their gold and its theme decks join the game with the switch', async () => {
+    const load = async (live: boolean) => {
+      vi.resetModules();
+      (await import('../../src/config/features')).FEATURES.brassCourtLive = live;
+      const { AVATARS } = await import('../../src/data/opponents');
+      const { THEME_DECKS } = await import('../../src/data/starterDecks');
+      const { ECONOMY } = await import('../../src/config/rules');
+      return {
+        rungs: Math.max(...AVATARS.map((a) => a.tier)), gold: ECONOMY.gauntletRungGold.length,
+        decks: THEME_DECKS.filter((d) => d.id.startsWith('theme-brass-court-')).length,
+      };
+    };
+    try {
+      expect(await load(false)).toEqual({ rungs: 30, gold: 30, decks: 0 });
+      expect(await load(true)).toEqual({ rungs: 32, gold: 32, decks: 3 });
+    } finally {
+      vi.resetModules();
     }
   });
 
