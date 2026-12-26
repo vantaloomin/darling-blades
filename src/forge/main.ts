@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import manifest from '../data/art-manifest.json';
-import { MECHANIC_DEFINITIONS, MECHANIC_NAMES, type MechanicId } from '../data/glossary';
+import { KEYWORD_NAMES, MECHANIC_DEFINITIONS, MECHANIC_NAMES, type MechanicId } from '../data/glossary';
 import { artKeyFor, artTextureKey } from '../art/artLoader';
 import { PEARL_KINDS } from '../engine/pearls';
 import { ICON_PATHS } from '../art/iconPaths';
@@ -138,7 +138,7 @@ function clampInt(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, whole));
 }
 
-const CONDITIONS = ['none', 'questActive', 'swornActive', 'youHoldMandate', 'youDontHoldMandate', 'youGainedLifeThisTurn', 'controlMarked', 'markedThreshold', 'creatureDiedThisTurn', 'controlsOther', 'hoard', 'controlsPearl'] as const satisfies readonly BuilderConditionKind[];
+const CONDITIONS = ['none', 'questActive', 'swornActive', 'youHoldMandate', 'youDontHoldMandate', 'youGainedLifeThisTurn', 'controlMarked', 'markedThreshold', 'creatureDiedThisTurn', 'controlsOther', 'hoard', 'controlsPearl', 'fullSteam'] as const satisfies readonly BuilderConditionKind[];
 const CONDITION_LABELS: Record<BuilderConditionKind, string> = {
   none: 'No condition',
   questActive: 'Quest active',
@@ -152,6 +152,7 @@ const CONDITION_LABELS: Record<BuilderConditionKind, string> = {
   controlsOther: 'Control another (subtype)',
   hoard: 'Hoard (control a Pearl)',
   controlsPearl: 'Control one kind of Pearl',
+  fullSteam: 'Full Steam (control three or more artifacts)',
 };
 const THRESHOLD_SUBJECTS = ['creatures', 'permanents'] as const satisfies readonly MarkedThresholdSubject[];
 
@@ -670,13 +671,13 @@ function costEditor(key: string, cost: CostState, note: string): string {
   </div>`;
 }
 
-function mechanicKeywordEditor(key: 'hauntlink' | 'awakening', keywords: Keyword[]): string {
+function mechanicKeywordEditor(key: 'hauntlink' | 'awakening' | 'rig', keywords: Keyword[]): string {
   return `<fieldset class="mini-keywords"><legend>Keywords</legend>${KEYWORD_OPTIONS.map((option) => (
     `<label title="${escapeHtml(option.reminder)}"><input type="checkbox" data-mechanic-keyword="${key}" value="${option.keyword}"${keywords.includes(option.keyword) ? ' checked' : ''} />${escapeHtml(option.name)}</label>`
   )).join('')}</fieldset>`;
 }
 
-function statInput(label: string, key: 'hauntlink' | 'awakening', stat: 'p' | 't', value: number): string {
+function statInput(label: string, key: 'hauntlink' | 'awakening' | 'rig', stat: 'p' | 't', value: number): string {
   return `<label>${label}<input type="number" ${STAT_RANGE} value="${value}" data-mechanic-stat="${key}" data-stat="${stat}" /></label>`;
 }
 
@@ -706,6 +707,8 @@ function renderMechanicMarkup(): void {
   if (mechanics.skim.enabled) panels.push(`<details open><summary>${names.skim}</summary>${costEditor('skim', mechanics.skim.cost, 'Counts a flat +0.35, whatever its cost.')}</details>`);
   if (mechanics.retell.enabled) panels.push(`<details open><summary>${names.retell}</summary>${costEditor('retell', mechanics.retell.cost, 'The recast counts at 0.40 of the effect\'s value. Its cost doesn\'t change that.')}<label class="check-row"><input type="checkbox" data-retell-override${mechanics.retell.overrideOps ? ' checked' : ''} /> Use different effects for the ${names.retell}</label>${mechanics.retell.overrideOps ? renderOpList(mechanics.retell.ops, 'retell') : ''}</details>`);
   if (mechanics.hauntlink.enabled) panels.push(`<details open><summary>${names.hauntlink}</summary>${costEditor('hauntlink', mechanics.hauntlink.cost, 'The value includes the linked bonus and the cost to relink.')}<div class="field-grid two-up">${statInput('Linked Attack', 'hauntlink', 'p', mechanics.hauntlink.p)}${statInput('Linked Defense', 'hauntlink', 't', mechanics.hauntlink.t)}</div>${mechanicKeywordEditor('hauntlink', mechanics.hauntlink.keywords)}</details>`);
+  if (mechanics.rig.enabled) panels.push(`<details open><summary>${names.rig}</summary>${costEditor('rig', mechanics.rig.cost, 'What it costs to attach. The value is 0.6 of the bonus, less 0.1 for each mana, and never below 0.2.')}<div class="field-grid two-up">${statInput('Attack Bonus', 'rig', 'p', mechanics.rig.p)}${statInput('Defense Bonus', 'rig', 't', mechanics.rig.t)}</div>${mechanicKeywordEditor('rig', mechanics.rig.keywords)}</details>`);
+  if (mechanics.salvage.enabled) panels.push(`<details open><summary>${names.salvage}</summary><label>Marks<input type="number" min="1" max="${FORGE_LIMITS.salvageMarks}" value="${mechanics.salvage.n}" data-mechanic-number="salvage" /></label>${note(`Each Mark counts 1.3, or 1.95 with ${KEYWORD_NAMES.twinBlades}.`)}</details>`);
   if (mechanics.awakening.enabled) panels.push(`<details open><summary>${names.championAwakening}</summary><div class="field-grid two-up">${statInput('Awakened Attack', 'awakening', 'p', mechanics.awakening.p)}${statInput('Awakened Defense', 'awakening', 't', mechanics.awakening.t)}</div>${mechanicKeywordEditor('awakening', mechanics.awakening.keywords)}</details>`);
   if (mechanics.chapters.enabled) {
     const full = mechanics.chapters.chapters.length >= FORGE_LIMITS.chapters;
@@ -879,6 +882,10 @@ document.addEventListener('input', (event) => {
     mutate((next) => { next.mechanics.rite.n = clampInt(Number(input.value), 1, FORGE_LIMITS.riteSacrifices); });
     return;
   }
+  if (mechanicNumber === 'salvage') {
+    mutate((next) => { next.mechanics.salvage.n = clampInt(Number(input.value), 1, FORGE_LIMITS.salvageMarks); });
+    return;
+  }
   if (mechanicNumber === 'duty-marks') {
     mutate((next) => { next.mechanics.activated.marks = clampInt(Number(input.value), 1, FORGE_LIMITS.markCost); });
     return;
@@ -887,7 +894,7 @@ document.addEventListener('input', (event) => {
     mutate((next) => { next.mechanics.tithe.marks = clampInt(Number(input.value), 0, FORGE_LIMITS.titheMarks); });
     return;
   }
-  const mechanicCost = input.dataset.mechanicCost as 'empower' | 'preserve' | 'skim' | 'retell' | 'hauntlink' | 'activated' | 'whispers' | undefined;
+  const mechanicCost = input.dataset.mechanicCost as 'empower' | 'preserve' | 'skim' | 'retell' | 'hauntlink' | 'activated' | 'whispers' | 'rig' | undefined;
   if (mechanicCost) {
     mutate((next) => {
       const cost = next.mechanics[mechanicCost].cost;
@@ -897,7 +904,7 @@ document.addEventListener('input', (event) => {
     });
     return;
   }
-  const mechanicStat = input.dataset.mechanicStat as 'hauntlink' | 'awakening' | undefined;
+  const mechanicStat = input.dataset.mechanicStat as 'hauntlink' | 'awakening' | 'rig' | undefined;
   if (mechanicStat) {
     mutate((next) => { next.mechanics[mechanicStat][input.dataset.stat as 'p' | 't'] = clampInt(Number(input.value), -STAT_LIMIT, STAT_LIMIT); });
   }
@@ -961,7 +968,7 @@ document.addEventListener('change', (event) => {
     mutate((next) => { next.mechanics.activated.target = input.value as BuilderMechanics['activated']['target']; });
     return;
   }
-  const mechanicKeyword = input.dataset.mechanicKeyword as 'hauntlink' | 'awakening' | undefined;
+  const mechanicKeyword = input.dataset.mechanicKeyword as 'hauntlink' | 'awakening' | 'rig' | undefined;
   if (mechanicKeyword) {
     const keyword = input.value as Keyword;
     mutate((next) => {

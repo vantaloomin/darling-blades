@@ -4,6 +4,7 @@ import type { CardDb, CombatState, Permanent, PlayerId } from '../engine/types';
 import { def, isType, opponentOf } from '../engine/types';
 import { plunderValue } from './pearls';
 import { DEFAULT_PERSONALITY, type Personality } from './personality';
+import { salvageKept } from './machines';
 import { createPermanentValuer, dawnSelfBleed, MANDATE_COMBAT_VALUE, provokedValue } from './value';
 
 /**
@@ -194,7 +195,8 @@ class BoardMemo {
       // One valuer for the memo's board: the Duty reads it shares are the
       // same pure function of the board as `permValue`'s own.
       this.valuer ??= createPermanentValuer(this.bf, this.db);
-      v = this.valuer(iid);
+      const perm = this.bf.find((p) => p.iid === iid);
+      v = this.valuer(iid) - (perm ? salvageKept(this.bf, this.db, perm) : 0);
       this.values.set(iid, v);
     }
     return v;

@@ -11,7 +11,7 @@ import {
  * scripts/darlingsDeckBuilder.ts), so the suggester marks a card down until
  * the list around it holds enough of what it asks for.
  */
-type Tag = `tribe:${string}` | `attack:${number}` | `pearl:${string}` | 'pearl' | 'quest' | 'legend' | 'mandate' | 'mark' | 'hurtsOwn';
+type Tag = `tribe:${string}` | `attack:${number}` | `pearl:${string}` | 'pearl' | 'machine' | 'quest' | 'legend' | 'mandate' | 'mark' | 'hurtsOwn';
 
 /** Each spell and ability of a card as its ops beside the targets they read. */
 function effects(card: CardDef): { ops: readonly EffectOp[]; targets: readonly TargetSpec[] }[] {
@@ -24,6 +24,9 @@ function effects(card: CardDef): { ops: readonly EffectOp[]; targets: readonly T
     ...(card.retell?.ops ? [{ ops: card.retell.ops, targets: card.retell.targets ?? [] }] : []),
   ].map((effect) => ({ ops: flatOps(effect.ops), targets: effect.targets }));
 }
+
+/** An artifact that Full Steam counts: a Pearl never does. */
+const isMachine = (card: CardDef): boolean => isType(card, 'artifact') && !isPearl(card);
 
 function conditionTags(condition: AbilityDef['condition'] | StaticDef['condition']): Tag[] {
   if (condition === undefined) return [];
@@ -38,6 +41,7 @@ function conditionTags(condition: AbilityDef['condition'] | StaticDef['condition
     case 'youHoldMandate': return ['mandate'];
     case 'controlMarked': return ['mark'];
     case 'hoard': return ['pearl'];
+    case 'fullSteam': return ['machine'];
     default: return [];
   }
 }
@@ -53,6 +57,8 @@ export function wants(card: CardDef): Tag[] {
     if (filter?.marked && filter.who !== 'opponent') tags.add('mark');
     if (ability.when === 'provoked') tags.add('hurtsOwn');
   }
+  // Salvage's Marks need another artifact creature to go to.
+  if (card.salvage) tags.add('machine');
   for (const { targets } of effects(card)) {
     for (const target of targets) {
       if (target.what === 'yourCreature' && target.minAttack !== undefined) tags.add(`attack:${target.minAttack}`);
@@ -72,6 +78,7 @@ export function supplies(db: CardDb, card: CardDef, tag: Tag): boolean {
     case 'tribe': return card.subtypes.includes(value) || makes((token) => token.subtypes.includes(value));
     case 'attack': return isType(card, 'creature') && (card.attack ?? 0) >= Number(value);
     case 'pearl': return makes((token) => isPearl(token) && (value === undefined || pearlKindOf(token) === value));
+    case 'machine': return isMachine(card) || makes(isMachine);
     case 'quest': return card.chapters !== undefined;
     case 'legend': return isType(card, 'creature') && (card.supertypes?.includes('legendary') ?? false);
     case 'mandate': return does((op) => op.op === 'claimMandate');

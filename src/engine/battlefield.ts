@@ -1,7 +1,7 @@
 import type { GameEvent } from './events';
 import { DARLING_TAX_STEP } from '../config/rules';
 import type { CardDb, CardEntry, CardInstance, GameState, Keyword, Permanent, PlayerId } from './types';
-import { cardIdOf, def, isCardInstance, isType, variantKeyOf } from './types';
+import { cardIdOf, def, isCardInstance, isType, isWornRigId, printedCardId, variantKeyOf } from './types';
 
 export type Emit = (e: GameEvent) => void;
 export type GraveyardEntry = (card: CardEntry, owner: PlayerId) => void;
@@ -58,7 +58,8 @@ export function enterBattlefield(
     severBranded: false,
     attachments: [],
     attachedTo: opts.attachedTo,
-    plusOneCounters: isType(d, 'creature') ? opts.plusOneCounters ?? 0 : 0,
+    // Salvage Marks are how the creature arrives, like Tithe's: nothing marks it.
+    plusOneCounters: isType(d, 'creature') ? (opts.plusOneCounters ?? 0) + (d.salvage ?? 0) : 0,
     untilEotMods: [],
     ...(opts.grantKeywords?.length ? { grantedKeywords: [...opts.grantKeywords] } : {}),
   };
@@ -99,6 +100,25 @@ export function attachPermanent(state: GameState, perm: Permanent, host: Permane
   return previousHost;
 }
 
+/** Is this permanent a rig another creature is wearing (2.2, src/engine/rigs.ts)? */
+export function isWornRig(perm: Permanent): boolean {
+  return isWornRigId(perm.cardId);
+}
+
+/**
+ * The rigs `wearer` had on stay on the battlefield as creatures again. Called
+ * as the wearer leaves, before anything triggers, and when it is itself put on
+ * another creature.
+ */
+export function releaseRigsFrom(state: GameState, wearer: Permanent, emit: Emit): void {
+  for (const rig of state.battlefield) {
+    if (rig.attachedTo !== wearer.iid || !isWornRig(rig)) continue;
+    unlinkPermanent(state, rig);
+    rig.cardId = printedCardId(rig.cardId);
+    emit({ e: 'rigReleased', rigIid: rig.iid, hostIid: wearer.iid, cardId: rig.cardId, controller: rig.controller });
+  }
+}
+
 function basicReturnsToReserve(state: GameState, db: CardDb, perm: Permanent): boolean {
   const d = def(db, perm.cardId);
   return (
@@ -127,7 +147,7 @@ function returnDarlingToZone(
   pushMovedCard(state, perm, 'darlingZone');
   const owner = state.players[perm.owner];
   if (reason !== 'recalled') owner.darlingTax = (owner.darlingTax ?? 0) + DARLING_TAX_STEP;
-  emit({ e: 'darlingReturned', player: perm.owner, cardId: perm.cardId, tax: owner.darlingTax ?? 0, reason });
+  emit({ e: 'darlingReturned', player: perm.owner, cardId: printedCardId(perm.cardId), tax: owner.darlingTax ?? 0, reason });
 }
 
 /** Whether a destroy exit is a real death for triggers and accounting. */
@@ -164,6 +184,7 @@ export function destroyPermanent(
   }
   state.battlefield.splice(idx, 1);
   detachFromHost(state, perm);
+  releaseRigsFrom(state, perm, emit);
   const isToken = isTokenPermanent(db, perm);
   if (!isToken && isDarlingPermanent(state, perm)) returnDarlingToZone(state, perm, emit, 'died');
   else if (!isToken) {
@@ -188,6 +209,7 @@ export function severPermanent(
   if (idx < 0) return false;
   state.battlefield.splice(idx, 1);
   detachFromHost(state, perm);
+  releaseRigsFrom(state, perm, emit);
   const isToken = isTokenPermanent(db, perm);
   if (!isToken && isDarlingPermanent(state, perm)) returnDarlingToZone(state, perm, emit, 'severed');
   else if (!isToken) pushMovedCard(state, perm, 'severed');
@@ -212,6 +234,7 @@ export function recallPermanent(
   if (idx < 0) return false;
   state.battlefield.splice(idx, 1);
   detachFromHost(state, perm);
+  releaseRigsFrom(state, perm, emit);
   const d = def(db, perm.cardId);
   const isToken = isTokenPermanent(db, perm);
   const basicToReserve = basicReturnsToReserve(state, db, perm);
@@ -236,12 +259,14 @@ function pushMovedCard(
   perm: Permanent,
   zone: 'hand' | 'graveyard' | 'severed' | 'landReserve' | 'darlingZone',
 ): CardEntry {
+  // A worn rig leaves as the card it is printed as.
+  const cardId = printedCardId(perm.cardId);
   const card: CardEntry =
     state.nextInstanceId === undefined
-      ? perm.cardId
+      ? cardId
       : ({
           instanceId: perm.instanceId ?? perm.iid,
-          cardId: perm.cardId,
+          cardId,
           variantKey: perm.variantKey ?? null,
         } satisfies CardInstance);
   if (zone === 'landReserve') {

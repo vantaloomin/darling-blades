@@ -2,6 +2,8 @@
 
 # The Brass Court: Overplan
 
+**Superseded on 2026-12-26.** The set was started again from a fresh card list: see the [brief](brass-court-brief.md) and [the 262 cards](brass-court-cards.md). This July draft is kept as a record.
+
 ## Set Identity
 
 The Brass Court is a cathedral of gears in a coal-dark slate world: inventor queens hold court above airship docks, brass automata kneel beneath stained glass, and every warm plate of metal carries a little of the maker who hammered it. The set's WUBRG spread moves from white civic duty and blue patent culture to black furnace debts, red dockside revolt, and green living machinery. The visual and emotional register is warm brass against coal dark, with steam, rivets, velvet uniforms, copper gardens, and dangerous altitude.

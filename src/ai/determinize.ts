@@ -1,7 +1,7 @@
 import { Game } from '../engine/Game';
 import { createRngState, rngShuffle, type RngState } from '../engine/rng';
 import type { CardDb, CardDef, GameState, PlayerId, PlayerState } from '../engine/types';
-import { cardIdOf, def, isType, opponentOf } from '../engine/types';
+import { cardIdOf, def, isType, opponentOf, printedCardId } from '../engine/types';
 import type { PlayerView } from '../engine/view';
 
 /**
@@ -258,7 +258,7 @@ function ownLibrary(view: PlayerView, db: CardDb, ownDeck: readonly string[], rn
   const left = new Map<string, number>();
   for (const id of ownDeck) left.set(id, (left.get(id) ?? 0) + 1);
   const seen = [
-    ...view.battlefield.filter((perm) => perm.owner === view.myId).map((perm) => perm.cardId),
+    ...view.battlefield.filter((perm) => perm.owner === view.myId).map((perm) => printedCardId(perm.cardId)),
     ...view.you.graveyard,
     ...view.you.hand,
     ...view.you.severed,

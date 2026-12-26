@@ -85,7 +85,10 @@ export type MechanicId =
   | 'sworn'
   | 'pearl'
   | 'plunder'
-  | 'hoard';
+  | 'hoard'
+  | 'fullSteam'
+  | 'salvage'
+  | 'rig';
 
 export const MECHANIC_NAMES: Record<MechanicId, string> = {
   sever: 'Sever',
@@ -111,6 +114,9 @@ export const MECHANIC_NAMES: Record<MechanicId, string> = {
   pearl: 'Pearls',
   plunder: 'Plunder',
   hoard: 'Hoard',
+  fullSteam: 'Full Steam',
+  salvage: 'Salvage',
+  rig: 'Rig',
 };
 
 /**
@@ -148,6 +154,9 @@ export const MECHANIC_DEFINITIONS: Record<MechanicId, string> = {
   pearl: `artifact tokens with one use each; you control at most one of each kind, and a second one is sold for ${RULES.pearlSaleLife} life`,
   plunder: 'when this deals combat damage to a player, create the named Pearl',
   hoard: 'active while you control a Pearl of any kind; a Hoard ability works only while it is active',
+  fullSteam: `active while you control ${RULES.fullSteamArtifacts} or more artifacts; Pearls don't count; a Full Steam ability works only while it is active`,
+  salvage: 'arrives with this many Marks; when it dies, its Marks move to another artifact creature you control',
+  rig: 'pay the listed cost during your Morning or Afternoon to attach this to another creature you control; that creature gets the listed bonus; if it leaves, this stays behind as a creature',
 };
 
 /** Mechanic definitions the owner ruled as full sentences rather than the fragment house style. */
@@ -327,6 +336,7 @@ export function cardMechanics(d: CardDef): MechanicId[] {
   if (
     teachesPropagate ||
     d.nineLives ||
+    d.salvage !== undefined ||
     ops.some(opNamesMark) ||
     activatedAbilitiesOf(d).some((ability) => markCostOf(ability) > 0) ||
     (d.tithe?.marks ?? 0) > 0 ||
@@ -385,6 +395,9 @@ export function cardMechanics(d: CardDef): MechanicId[] {
     if (!present.includes('pearl')) present.push('pearl');
     present.push('hoard');
   }
+  if (conditions.includes('fullSteam')) present.push('fullSteam');
+  if (d.salvage) present.push('salvage');
+  if (d.rig) present.push('rig');
   return present;
 }
 
@@ -589,10 +602,15 @@ const MECHANIC_ORDER: MechanicId[] = [
   'pearl',
   'plunder',
   'hoard',
+  'fullSteam',
+  'salvage',
+  'rig',
 ];
 
 /** Taught by Pearls and Plunder alone, so hidden until the set is live. */
 const PEARL_TERMS: ReadonlySet<string> = new Set([MECHANIC_NAMES.pearl, MECHANIC_NAMES.plunder, MECHANIC_NAMES.hoard]);
+/** Taught by The Brass Court alone, so hidden until the set is live. */
+const BRASS_COURT_TERMS: ReadonlySet<string> = new Set([MECHANIC_NAMES.fullSteam, MECHANIC_NAMES.salvage, MECHANIC_NAMES.rig]);
 
 export const GLOSSARY_SECTIONS: readonly GlossarySection[] = [
   {
@@ -694,15 +712,17 @@ export const GLOSSARY_SECTIONS: readonly GlossarySection[] = [
 
 /**
  * The sections the Glossary shows: the Story Map tab only while Story Mode is
- * live, and the Pearl rows only while their set is (read per call: dev boot
+ * live, and the rows a set brings only while that set is (read per call: dev boot
  * flips the switches).
  */
 export function glossarySections(): readonly GlossarySection[] {
   return GLOSSARY_SECTIONS
     .filter((section) => section.id !== 'storyMap' || FEATURES.storyLive)
-    .map((section) => section.id !== 'mechanics' || FEATURES.pearlsAndPlunderLive
+    .map((section) => section.id !== 'mechanics'
       ? section
-      : { ...section, terms: section.terms.filter((term) => !PEARL_TERMS.has(term.name)) });
+      : { ...section, terms: section.terms.filter((term) =>
+        (FEATURES.pearlsAndPlunderLive || !PEARL_TERMS.has(term.name)) &&
+        (FEATURES.brassCourtLive || !BRASS_COURT_TERMS.has(term.name))) });
 }
 
 export function glossarySection(id: GlossarySectionId): GlossarySection {

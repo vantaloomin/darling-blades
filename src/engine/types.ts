@@ -106,6 +106,8 @@ export interface TargetSpec {
    * permanent and not attacking.
    */
   attacking?: true;
+  /** Restricts legal targets to artifacts: with a creature `what`, artifact creatures (2.2, Salvage). */
+  artifact?: true;
 }
 
 /**
@@ -179,7 +181,7 @@ export type PearlKind = 'Tide' | 'Ember' | 'Jade' | 'Mist' | 'Night';
 
 export interface StaticDef {
   /** Read from the source controller's public board. */
-  condition?: 'questActive' | 'swornActive' | 'youHoldMandate' | 'hoard' | { kind: 'controlsPearl'; pearl: PearlKind };
+  condition?: 'questActive' | 'swornActive' | 'youHoldMandate' | 'hoard' | 'fullSteam' | { kind: 'controlsPearl'; pearl: PearlKind };
   scope: 'self' | 'attached' | 'filter';
   /** filter scope: your creatures matching; `other` excludes the source. */
   filter?: {
@@ -213,6 +215,8 @@ export interface AbilityDef {
     | { kind: 'controlsOther'; subtype: string }
     /** Hoard (2.1): the source's controller controls a Pearl of any kind. */
     | 'hoard'
+    /** Full Steam (2.2): the source's controller controls three or more artifacts, Pearls not counted. */
+    | 'fullSteam'
     /** The source's controller controls this kind of Pearl (2.1, the Festival Dragon). */
     | { kind: 'controlsPearl'; pearl: PearlKind }
     // `permanents` remains a replay-compatible legacy value. Mark conditions
@@ -327,6 +331,21 @@ export interface ManaActivatedDef {
 export interface HauntlinkDef {
   cost: ManaCost;
   /** The printed Linked rider, applied as an attached static to the host. */
+  linked: {
+    p?: number;
+    t?: number;
+    grantKeywords?: Keyword[];
+  };
+}
+
+/**
+ * Rig (2.2, The Brass Court): an artifact creature another of your creatures
+ * can wear. Paying `cost` in your Morning or Afternoon, with an empty stack,
+ * attaches it (src/engine/rigs.ts).
+ */
+export interface RigDef {
+  cost: ManaCost;
+  /** What the creature wearing this gets. */
   linked: {
     p?: number;
     t?: number;
@@ -724,6 +743,10 @@ export interface CardDef {
   manaActivated?: ManaActivatedDef[];
   /** Optional alternative-cost cast that enters attached to a friendly creature. */
   hauntlink?: HauntlinkDef;
+  /** Salvage N (2.2): arrives with N Marks, and its Marks move to another artifact creature when it dies. */
+  salvage?: number;
+  /** Optional main-phase ability that attaches this artifact creature to another creature you control (2.2). */
+  rig?: RigDef;
   manaAbility?: (Color | 'C')[]; // lands & mana creatures
   entersTapped?: boolean; // dual taplands
   rarity: Rarity;
@@ -773,9 +796,63 @@ export function variantKeyOf(card: CardEntry): string | null {
 
 export function def(db: CardDb, card: CardEntry): CardDef {
   const cardId = cardIdOf(card);
-  const d = db[cardId];
+  const d = db[cardId] ?? wornRigDef(db, cardId);
   if (!d) throw new Error(`Unknown card id: ${cardId}`);
   return d;
+}
+
+const WORN_RIG_SUFFIX = '~rig';
+
+/** The id a rig's permanent carries while another creature wears it (2.2). */
+export function wornRigId(cardId: string): string {
+  return isWornRigId(cardId) ? cardId : cardId + WORN_RIG_SUFFIX;
+}
+
+export function isWornRigId(cardId: string): boolean {
+  return cardId.endsWith(WORN_RIG_SUFFIX);
+}
+
+/** The printed card behind a permanent's `cardId`: a worn rig's own card, or the id itself. */
+export function printedCardId(cardId: string): string {
+  return isWornRigId(cardId) ? cardId.slice(0, -WORN_RIG_SUFFIX.length) : cardId;
+}
+
+const wornRigDefs = new WeakMap<CardDb, Map<string, CardDef>>();
+
+/**
+ * A worn rig's card: the printed rig as an artifact that is not a creature,
+ * with its rig bonus as an ordinary attached static. So every rule that asks
+ * what a permanent is (blocks, damage, removal, lords, stats) reads a worn rig
+ * correctly with no rule of its own. It is derived on a lookup the database
+ * misses and never enters the database, so no collection, deck or pack sees it.
+ */
+function wornRigDef(db: CardDb, cardId: string): CardDef | undefined {
+  if (!isWornRigId(cardId)) return undefined;
+  const printed = db[printedCardId(cardId)];
+  if (!printed?.rig) return undefined;
+  let defs = wornRigDefs.get(db);
+  if (!defs) wornRigDefs.set(db, defs = new Map());
+  let worn = defs.get(cardId);
+  if (!worn) {
+    worn = {
+      id: cardId,
+      name: printed.name,
+      types: ['artifact'],
+      subtypes: printed.subtypes,
+      ...(printed.supertypes ? { supertypes: printed.supertypes } : {}),
+      ...(printed.crownless ? { crownless: true as const } : {}),
+      ...(printed.cost ? { cost: printed.cost } : {}),
+      colors: printed.colors,
+      abilities: [{ when: 'static', static: { scope: 'attached', ...printed.rig.linked } }],
+      rig: printed.rig,
+      rarity: printed.rarity,
+      ...(printed.artRef ? { artRef: printed.artRef } : {}),
+      ...(printed.token ? { token: true } : {}),
+      ...(printed.set ? { set: printed.set } : {}),
+    };
+    defs.set(cardId, worn);
+  }
+  return worn;
 }
 
 export function isType(d: CardDef, t: CardType): boolean {
@@ -808,6 +885,41 @@ export function validateHauntlinkDef(d: CardDef): string[] {
   ) {
     errors.push('Hauntlink carrier needs a Linked rider');
   }
+  return errors;
+}
+
+/**
+ * Catalog-facing Salvage validation (2.2). The Marks are the whole point, so
+ * the carrier must be an artifact creature that can hold them, and it never
+ * shares a card with Nine Lives, which only returns a creature with no Marks.
+ */
+export function validateSalvageDef(d: CardDef): string[] {
+  if (d.salvage === undefined) return [];
+  const errors: string[] = [];
+  if (!Number.isInteger(d.salvage) || d.salvage < 1) errors.push('Salvage needs a whole number of Marks, 1 or more');
+  if (!isType(d, 'artifact') || !isType(d, 'creature')) errors.push('Salvage carrier must be an artifact creature');
+  if (d.nineLives) errors.push('Salvage carrier cannot combine with Nine Lives');
+  if (d.rig) errors.push('Salvage carrier cannot combine with Rig');
+  return errors;
+}
+
+/**
+ * Catalog-facing Rig validation (2.2). A worn rig keeps only its rig bonus, so
+ * a rig prints stats, keywords and its Rig line and nothing else: any other
+ * ability would vanish while it is worn, with nothing on the card to say so.
+ */
+export function validateRigDef(d: CardDef): string[] {
+  if (!d.rig) return [];
+  const errors: string[] = [];
+  if (!isType(d, 'artifact') || !isType(d, 'creature')) errors.push('Rig carrier must be an artifact creature');
+  if (manaValue(d.rig.cost) < 1) errors.push('Rig needs a mana cost');
+  if ((d.abilities?.length ?? 0) > 0 || d.chapters || d.awakening || d.empower || d.activated || d.manaActivated ||
+    d.manaAbility || d.nineLives || d.preserve || d.hauntlink) {
+    errors.push('Rig carrier has no other abilities');
+  }
+  const { p, t, grantKeywords } = d.rig.linked;
+  if (!p && !t && !grantKeywords?.length) errors.push('Rig needs a bonus for the creature wearing it');
+  if ((p ?? 0) < 0 || (t ?? 0) < 0) errors.push('A rig never makes the creature wearing it smaller');
   return errors;
 }
 
@@ -1088,8 +1200,8 @@ export interface Permanent {
   damage: number; // marked damage, cleared at cleanup
   deathtouched: boolean; // took damage from a deathtouch source this turn
   severBranded: boolean; // Redline Supernova replacement brand, cleared at cleanup
-  attachments: number[]; // aura/Hauntlink iids attached to me
-  attachedTo?: number; // set if I am an attached aura or Hauntlink permanent
+  attachments: number[]; // aura/Hauntlink/worn rig iids attached to me
+  attachedTo?: number; // set if I am an attached aura, Hauntlink permanent or worn rig
   plusOneCounters: number;
   /**
    * Overcharges (1.9 A1.7): +1/+1 each, from same-name tokens refused at the

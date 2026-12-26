@@ -3,7 +3,7 @@
  * says whether that reading holds right now, by a mark and a word, never by
  * colour alone. The verdict is the engine's own `conditionSatisfied`, never
  * recomputed here; a Mark condition shows its count ("3/4 Marked")
- * instead of a yes or no, and so does a card that reads several Pearls.
+ * instead of a yes or no, and so do Full Steam and a card that reads several Pearls.
  *
  * Left out on purpose: Sworn (swornPresentation.ts has its chip), the Mandate
  * (its seal and care rows show who holds it), turn history ("a creature died
@@ -11,7 +11,9 @@
  * Marked": no target exists in hand).
  * Phaser-free; DuelScene and DuelPhoneChrome draw the chip.
  */
+import { RULES } from '../config/rules';
 import { conditionSatisfied } from '../engine/effects/EffectInterpreter';
+import { fullSteamCount } from '../engine/fullSteam';
 import { controlsPearl } from '../engine/pearls';
 import { def, isType, type AbilityDef, type CardDb, type CardDef, type GameState, type PearlKind, type PlayerId } from '../engine/types';
 
@@ -60,6 +62,10 @@ export function conditionChip(
   if (kinds.length > 1) {
     const held = kinds.filter((pearl) => controlsPearl(state.battlefield, db, controller, pearl)).length;
     return { active: held === kinds.length, label: `${held}/${kinds.length} Pearls` };
+  }
+  if (c === 'fullSteam') {
+    const held = Math.min(fullSteamCount(state.battlefield, db, controller), RULES.fullSteamArtifacts);
+    return { active, label: `${held}/${RULES.fullSteamArtifacts} artifacts` };
   }
   const need = c === 'controlMarked' ? 1 : typeof c === 'object' && c.kind === 'markedThreshold' ? c.n : null;
   if (need !== null) {

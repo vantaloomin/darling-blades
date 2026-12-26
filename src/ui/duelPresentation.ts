@@ -14,7 +14,7 @@ import { activatedAbilitiesOf, def, markCostOf, opponentOf } from '../engine/typ
 import { BOOST_CHIP_LABEL, cueIn, tileChipLabel, type BoardCueState, type CueContext, type TileChipInput } from './boardCuePresentation';
 import { foreseeRank } from './duelCompact';
 import { manaActivatedEffectText } from './manaPumpPresentation';
-import { activatedText, rulesText } from './rulesText';
+import { SALVAGE_MOVE_TEXT, activatedText, rulesText } from './rulesText';
 import { sameTargetRef } from './targetSelection';
 
 export type DuelSide = 'you' | 'opponent';
@@ -87,7 +87,8 @@ export function targetPromptTitle(cardName: string): string {
  */
 export function targetAbilityText(card: CardDef, abilityIndex: number): string {
   const ability = card.abilities?.[abilityIndex];
-  if (!ability) return '';
+  // Salvage is no printed ability, so its index is past the last one.
+  if (!ability) return card.salvage ? SALVAGE_MOVE_TEXT : '';
   return rulesText({
     id: card.id,
     name: card.name,
@@ -191,6 +192,11 @@ export function hauntlinkOverlap(side: DuelSide, slot = 0): { x: number; y: numb
   };
 }
 
+/** The chip of a permanent you can put on a creature now: a Hauntlink's Link or Relink, or a rig. */
+export function linkActionLabel(action: Action | undefined, linked: boolean): 'Link' | 'Relink' | 'Rig' | null {
+  return action?.type === 'attachRig' ? 'Rig' : hauntlinkActionLabel(action !== undefined, linked);
+}
+
 export function hauntlinkActionLabel(hasLegalAction: boolean, linked: boolean): 'Link' | 'Relink' | null {
   if (!hasLegalAction) return null;
   return linked ? 'Relink' : 'Link';
@@ -221,7 +227,7 @@ export const DUTY_BADGE_LABEL = 'Duty';
  * repeatable mana ability can be used now says "Boost" (1.9 A2.a), after a
  * Duty, as `TILE_CHIP_PRIORITY` orders them.
  */
-export function permanentActionLabel(link: 'Link' | 'Relink' | null, dutyUsable: boolean, boostUsable = false): string | null {
+export function permanentActionLabel(link: 'Link' | 'Relink' | 'Rig' | null, dutyUsable: boolean, boostUsable = false): string | null {
   return link ?? (dutyUsable ? DUTY_BADGE_LABEL : boostUsable ? BOOST_CHIP_LABEL : null);
 }
 

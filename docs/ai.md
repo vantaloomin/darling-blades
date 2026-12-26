@@ -592,6 +592,46 @@ as before. Pinned in `tests/ai/pearls.test.ts`.
   to four of each. Deck building uses the same term over the whole pool. The
   weights are untuned, like Provoked's. Pinned in `tests/meta/draftPearls.test.ts`.
 
+## Full Steam, Salvage and rigs (2.2)
+
+The terms for the first two live in `src/ai/machines.ts` and the third in
+`src/ai/rigPolicy.ts`. All of them are zero unless a card with one of the three is
+involved, so games between other decks play move for move as before. Pinned in
+`tests/ai/brassCourt.test.ts`.
+
+- **Full Steam.** Casting the artifact that reaches three is worth every Full
+  Steam line it turns on. The ones before it are worth 0.3 of that, shared out. A
+  Full Steam card is worth its line only if it will be on. Removal aims at the
+  artifact that keeps the other side at exactly three.
+- **Salvage.** Killing a creature with Marks and Salvage takes away 0.8 less for
+  each Mark while its controller has another artifact creature. Combat, removal,
+  Rite, Tithe and sacrifice choices all read that. Severing and recalling don't.
+- **Putting rigs on.** `scoredRigs` prices each attachment on three boards: what
+  the player's permanents are worth, this turn's attack and the opponent's attack
+  after it. Moving a worn rig also has to repay its mana. An attachment that makes
+  the attack lethal goes first; any other waits until nothing is worth casting.
+  Every brain uses it, and Hard takes the answer as it is, as it does for
+  Hauntlink.
+- **Drafting.** `machinePickScore` in `src/meta/draftPicker.ts` gives a card that
+  wants artifacts 0.4 for each artifact already drafted, and an artifact 0.4 for
+  each such card, up to ten. Untuned. Pinned in
+  `tests/meta/brassCourtDrafting.test.ts`.
+
+Measured on 2026-12-26 with the 262 locked cards in random two-color decks, both
+seats and the same seeds, one side's term switched off:
+
+| Term | Brain | Games | Wins for the side using it |
+| --- | --- | --- | --- |
+| Rigs, against never attaching | Medium | 560 | 52.7% ±4.1 |
+| Rigs, against attaching whenever it can pay | Medium | 560 | 57.3% ±4.1 |
+| Rigs, against never attaching | Easy | 560 | 50.4% ±4.1 |
+| Rigs, against never attaching | Hard | 96 | 51.0% ±10 |
+| Full Steam | Medium | 560 | 51.6% ±4.1 |
+| Salvage | Medium | 560 | 52.0% ±4.1 |
+
+Only the second row is clear of chance. Changing the policy's weights (attack,
+defence, the margin, a worn rig's body) moved Medium by less than the noise.
+
 ## Hunt and Provoked: Medium, Easy and the draft (1.9, A2.b)
 
 The shared reads above take a self-Hunt (an `any` or `yours` Hunt on your

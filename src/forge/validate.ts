@@ -70,6 +70,7 @@ export const FORGE_LIMITS = {
   markCost: 5,
   /** The most marks a Tithe may give the creature for the mana it saved (2.0). */
   titheMarks: 9,
+  salvageMarks: 9,
   /** A modal spell's modes (the game allows 2 to 5). */
   modes: 5,
   targets: 4,
@@ -341,7 +342,7 @@ function readPearlCondition(raw: Record<string, unknown>): Extract<ScorableCondi
 }
 
 function readCondition(value: unknown): ScorableCondition {
-  if (typeof value === 'string') return oneOf(value, ['questActive', 'swornActive', 'youHoldMandate', 'youDontHoldMandate', 'youGainedLifeThisTurn', 'controlMarked', 'creatureDiedThisTurn', 'hoard'] as const, 'trigger');
+  if (typeof value === 'string') return oneOf(value, ['questActive', 'swornActive', 'youHoldMandate', 'youDontHoldMandate', 'youGainedLifeThisTurn', 'controlMarked', 'creatureDiedThisTurn', 'hoard', 'fullSteam'] as const, 'trigger');
   const raw = object(value, ['kind', 'n', 'subject', 'subtype', 'pearl']);
   if (raw.kind === 'controlsPearl') return readPearlCondition(raw);
   if (raw.pearl !== undefined) fail('field');
@@ -366,7 +367,7 @@ function readStatic(value: unknown): StaticDef {
   if (raw.condition !== undefined) {
     out.condition = typeof raw.condition === 'object'
       ? readPearlCondition(object(raw.condition, ['kind', 'pearl']))
-      : oneOf(raw.condition, ['questActive', 'swornActive', 'youHoldMandate', 'hoard'] as const, 'trigger');
+      : oneOf(raw.condition, ['questActive', 'swornActive', 'youHoldMandate', 'hoard', 'fullSteam'] as const, 'trigger');
   }
   if (raw.filter !== undefined) {
     const filter = object(raw.filter, ['subtype', 'other', 'marked', 'token', 'who']);
@@ -469,7 +470,7 @@ function readModal(value: unknown): ModalDef {
 const CARD_FIELDS = [
   'id', 'name', 'types', 'subtypes', 'supertypes', 'cost', 'colors', 'attack', 'defense', 'keywords', 'x',
   'abilities', 'empower', 'rite', 'nineLives', 'preserve', 'skim', 'retell', 'hauntlink', 'awakening',
-  'chapters', 'manaAbility', 'entersTapped', 'activated', 'manaActivated', 'whispers', 'tithe', 'modal', 'crownless',
+  'chapters', 'manaAbility', 'entersTapped', 'activated', 'manaActivated', 'whispers', 'tithe', 'salvage', 'rig', 'modal', 'crownless',
   'rarity', 'set',
 ] as const satisfies readonly (keyof ScorableCardDef)[];
 
@@ -550,6 +551,11 @@ function readCard(value: unknown): ScorableCardDef {
       per: oneOf(tithe.per, [2] as const),
       ...(tithe.marks !== undefined ? { marks: int(tithe.marks, 1, FORGE_LIMITS.titheMarks) } : {}),
     };
+  }
+  if (raw.salvage !== undefined) card.salvage = int(raw.salvage, 1, FORGE_LIMITS.salvageMarks);
+  if (raw.rig !== undefined) {
+    const rig = object(raw.rig, ['cost', 'linked']);
+    card.rig = { cost: readCost(rig.cost), linked: readStatBlock(rig.linked, 'grantKeywords') };
   }
   if (raw.modal !== undefined) {
     card.modal = readModal(raw.modal);

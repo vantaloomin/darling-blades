@@ -14,6 +14,8 @@ import {
   validateProvokedDef,
   validateModalDef,
   validateRiteDef,
+  validateRigDef,
+  validateSalvageDef,
 } from '../../src/engine/types';
 import type { CardDef, EffectOp } from '../../src/engine/types';
 import { ALL_CARDS, CARD_DB } from '../../src/data/catalog';
@@ -58,6 +60,8 @@ describe('catalog integrity', () => {
         ...validateProvokedDef(card),
         ...validateHuntDef(card),
         ...validateA16Def(card),
+        ...validateSalvageDef(card),
+        ...validateRigDef(card),
       ];
       expect(errors, `${card.id} has invalid Starborne definition: ${errors.join('; ')}`).toEqual([]);
     }

@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import manifest from '../data/art-manifest.json';
 import type { CardDb } from '../engine/types';
+import { printedCardId } from '../engine/types';
 import { isBasic } from '../meta/Collection';
 import { theme } from '../ui/theme';
 import { artFileUrl, artTextureKey, liveArtStore } from './artLoader';
@@ -94,7 +95,9 @@ export class ArtResolver {
    * live card (full on desktop, half on `lite`), `half` for a thumbnail bake,
    * whose largest art window has no more pixels than the 320x400 file.
    */
-  getArt(cardId: string, landStyle?: string, tier: ArtTier = 'primary'): ArtRef {
+  getArt(id: string, landStyle?: string, tier: ArtTier = 'primary'): ArtRef {
+    // A rig keeps its own picture while it is worn.
+    const cardId = printedCardId(id);
     const d = this.db[cardId];
     const artKey = d?.artRef ?? cardId;
     const styledKey = landStyle && d && isBasic(this.db, cardId) ? landStyleArtKey(artKey, landStyle) : null;
