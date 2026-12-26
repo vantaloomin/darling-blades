@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { SwornChip } from './swornPresentation';
+import type { HandConditionChip } from './conditionPresentation';
 import { Art } from '../art/ArtResolver';
 import { holdArt } from '../art/artWatch';
 import type { CardDef, ManaCost } from '../engine/types';
@@ -48,8 +48,8 @@ export interface PhoneManaSlot {
 export interface PhoneHandRow {
   card: CardDef;
   look: HandRowLook;
-  /** "Sworn on" or "Sworn off" before the second line (N-19), with a check or an open ring. */
-  sworn?: SwornChip | null;
+  /** "Sworn on", "Hoard off" or "3/4 Marked" before the second line (N-19), with a check or an open ring. */
+  condition?: HandConditionChip | null;
   onTap: () => void;
   /** Right-click: the card read in full (a long press opens the sticky preview). */
   onInspect: () => void;
@@ -2240,9 +2240,9 @@ export class DuelPhoneChrome {
     name.setData('a11yReleaseFullText', row.card.name);
     const toneColor = row.look.tone === 'gold' ? theme.colors.gold : row.look.tone === 'danger' ? theme.colors.dangerArmed : theme.colors.muted;
     let dx = textX;
-    if (row.sworn) {
+    if (row.condition) {
       // N-19: the mark and the word, never colour alone; the usual line follows after a dot.
-      const on = row.sworn.active;
+      const on = row.condition.active;
       const size = Math.round(this.type.label * 0.95);
       const my = cy + 2 + this.type.label * 0.65;
       if (on) {
@@ -2253,7 +2253,7 @@ export class DuelPhoneChrome {
           .strokeCircle(dx + size / 2, my, size / 2 - 1).setAlpha(alpha).setDepth(theme.depth.hand));
       }
       dx += size + 4;
-      const chip = scene.add.text(dx, cy + 2, `${row.sworn.label} · `, {
+      const chip = scene.add.text(dx, cy + 2, `${row.condition.label} · `, {
         fontFamily: theme.fonts.ui, fontSize: `${this.type.label}px`, fontStyle: theme.weight.w600,
         color: on ? theme.colors.gold : theme.colors.muted,
       }).setOrigin(0, 0).setAlpha(alpha).setDepth(theme.depth.hand);

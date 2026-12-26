@@ -110,6 +110,7 @@ import { ellipsizeText, shortCardName } from '../ui/textFit';
 import { bakeUiIcon } from '../ui/uiIcons';
 import { COMPACT } from '../ui/compactLayout';
 import { CoachMark } from '../ui/CoachMark';
+import { keyboardInUse, setFocusSceneTraits, setFocusTraits } from '../ui/focusTargets';
 import { CombatFx } from '../ui/CombatFx';
 import { planCombat, sequencedBatchRoutes, type CombatHit, type CombatStep } from '../ui/combatSequence';
 import { BLOCK_CHIP_LABEL, PROVOKED_SPENT_NOTE, provokedSpent, pickBadgeLabel, type CueContext } from '../ui/boardCuePresentation';
@@ -156,7 +157,8 @@ import {
 } from '../ui/coinFlipLayout';
 import { CommanderPortrait } from '../ui/CommanderPortrait';
 import { MandateSeal } from '../ui/MandateSeal';
-import { swornChip, type SwornChip } from '../ui/swornPresentation';
+import { swornChip } from '../ui/swornPresentation';
+import { conditionChip, type HandConditionChip } from '../ui/conditionPresentation';
 import { CARD_FACE } from '../config/cardFaceGeometry';
 import { castsForModes, modeChooserTitle, modeRows, toggleMode } from '../ui/modeChoice';
 import { MANDATE_REMINDER, MANDATE_SEAL_PHONE_SIZE, mandateCareRows, mandateClaimCards, mandateClaimDetail, mandateSealCenter, mandateSpot, type MandateClaim, type MandateSpot } from '../ui/mandatePresentation';
@@ -581,7 +583,7 @@ export class DuelScene extends Phaser.Scene {
   private viewSides = new Map<number, PlayerId>();
   private handViews: CardView[] = [];
   /** Last rendered hand, retained briefly only so rebuild exits can read as motion. */
-  private renderedHand: { cardId: string; view: CardView }[] = [];
+  private renderedHand: { cardId: string; view: CardView; playable: boolean }[] = [];
   /** Previous canonical hand snapshot; reset on every DuelScene create/restart. */
   private previousHand: string[] | null = null;
   /** Last fan poses indexed by canonical hand slot, used if a live origin is unavailable. */
@@ -828,6 +830,8 @@ export class DuelScene extends Phaser.Scene {
    * Charm early and end the tutorial before its beat).
    */
   private tutorialGuard = new ModalGuard();
+  /** The one control the tutorial leaves live, where the keyboard's mark belongs. */
+  private tutorialSpot: Phaser.GameObjects.GameObject | null = null;
   private tutGoalShown = false;
   private tutWarchestInfoShown = false;
   private tutManaInfoShown = false;
@@ -1194,6 +1198,7 @@ export class DuelScene extends Phaser.Scene {
     this.coachInfoActive = false;
     this.coach = null;
     this.tutorialGuard = new ModalGuard();
+    this.tutorialSpot = null;
     this.views = new Map();
     this.viewSides = new Map();
     this.handViews = [];
@@ -1929,6 +1934,7 @@ export class DuelScene extends Phaser.Scene {
    */
   private lockTutorialInput(target: Phaser.GameObjects.GameObject | null): void {
     const exempt = target instanceof BoardCardView ? (target.inputZone ?? null) : target;
+    this.tutorialSpot = exempt;
     // Disabling a hovered object's input zone makes Phaser drop it from the
     // over-list WITHOUT firing pointerout, so any live hover-zoom preview would
     // stay stuck on screen. Clear it as we re-lock (the player can re-hover the
@@ -2854,6 +2860,7 @@ export class DuelScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
     // Release's edge-mounted menu is intentionally outside title-safe; keep
     // its anchor while still proving the complete label is inside the canvas.
+    setFocusTraits(this.menuBtn, { back: true });
     this.menuBtn.setData('a11yArea', { x: 1150, y: 660, width: 130, height: 60 });
     bindTapButton(this, this.menuBtn, (p) => {
       if (p.rightButtonReleased()) return; // right-click is inspect/cancel
@@ -2927,6 +2934,7 @@ export class DuelScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
     // Release's left-rail anchor is outside the menu title-safe inset.
     this.undoBtn.setData('a11yArea', { x: 0, y: this.L.undo.y - 45, width: 104, height: 90 });
+    setFocusTraits(this.undoBtn, { back: true });
     bindTapButton(this, this.undoBtn, (p) => {
       if (p.rightButtonReleased()) return;
       if (this.undoBlocked) {
@@ -6865,11 +6873,11 @@ export class DuelScene extends Phaser.Scene {
   }
 
   /**
-   * The Sworn chip on a hand card: a filled check or an open ring, and the
-   * words. A child of the card, so it tilts and lifts with it; its sizes are
+   * The condition chip on a hand card (Sworn, Hoard, a Quest): a filled check
+   * or an open ring, and the words. A child of the card, so it tilts and lifts with it; its sizes are
    * divided by the card's scale so the words draw at the caption size.
    */
-  private addSwornChip(view: CardView, chip: SwornChip, scale: number): void {
+  private addConditionChip(view: CardView, chip: HandConditionChip, scale: number): void {
     const k = 1 / scale;
     const text = this.add.text(0, 0, chip.label, {
       fontFamily: theme.fonts.ui, fontSize: `${theme.type.caption * k}px`, fontStyle: theme.weight.w700,
@@ -6924,7 +6932,10 @@ export class DuelScene extends Phaser.Scene {
         retained.set(cardId, count - 1);
         view.destroy();
       } else {
+        // A lesson's lock can wake this card again as it leaves. Unhooked, it
+        // can't be hovered out of its exit and left on the table, or played.
         view.disableInput();
+        for (const event of ['pointerover', 'pointerout', 'pointerdown', 'pointerup']) view.off(event);
         if (this.motionLevel() === 'full' && view.active) {
           this.tweens.killTweensOf(view);
           this.tweens.add({
@@ -7004,8 +7015,8 @@ export class DuelScene extends Phaser.Scene {
         landStyle,
       });
       view.setDepth(theme.depth.hand + pos);
-      const sworn = swornChip(d, swornNow);
-      if (sworn) this.addSwornChip(view, sworn, scale);
+      const chip = swornChip(d, swornNow) ?? conditionChip(d, this.duel.state, CARD_DB, HUMAN);
+      if (chip) this.addConditionChip(view, chip, scale);
       const playable = playableIdx.has(handIdx);
       const priorCount = previousRemaining.get(cardId) ?? 0;
       const entered = this.previousHand !== null && priorCount === 0;
@@ -7096,7 +7107,7 @@ export class DuelScene extends Phaser.Scene {
       });
       this.zoom.attach(view, d, ownedVariant, landStyle);
       this.handViews.push(view);
-      this.renderedHand.push({ cardId, view });
+      this.renderedHand.push({ cardId, view, playable });
       this.handPoses.set(handIdx, { x, y, scale, angle: slot.angleDeg });
       if (entered && this.motionLevel() === 'full') {
         view.setAlpha(CARD_TRAVEL_MOTION.drawToHand.destinationPreviewAlpha);
@@ -7971,14 +7982,16 @@ export class DuelScene extends Phaser.Scene {
       const playable = playableIdx.has(handIdx);
       const variant = displayVariantFor(Services.save.data, cardId);
       const landStyle = this.humanLandStyleFor(cardId);
+      const look = handRowLook(d, {
+        playable,
+        reason: decision && !playable ? reasonUncastable(this.duel.state, CARD_DB, HUMAN, handIdx) : null,
+        yourDecision: decision,
+      });
       return {
         card: d,
-        look: handRowLook(d, {
-          playable,
-          reason: decision && !playable ? reasonUncastable(this.duel.state, CARD_DB, HUMAN, handIdx) : null,
-          yourDecision: decision,
-        }),
-        sworn: swornChip(d, swornNow),
+        look,
+        // The line has room for one of them, and why the card can't be played now matters more.
+        condition: look.tone === 'danger' ? null : swornChip(d, swornNow) ?? conditionChip(d, this.duel.state, CARD_DB, HUMAN),
         onTap: () => this.onHandClick(handIdx),
         onInspect: () => {
           if (!this.pendingCasts) this.showInspect(d, variant, landStyle);
@@ -8361,6 +8374,17 @@ export class DuelScene extends Phaser.Scene {
    */
   private bindHotkeys(): void {
     const kb = this.input.keyboard;
+    setFocusSceneTraits(this, {
+      ownsKeys: () => this.walksChoicesByKey(),
+      // Space is the main button wherever the mark is, as it is with nothing marked.
+      ownsSpace: () => !(this.ended || this.replayMode || this.overlay || this.empowerChooser || this.gravePicker || this.landFan
+        || this.inspect || this.zoneModal || this.pauseOverlay),
+      lead: () => (this.tutorial ? this.tutorialSpot : null),
+      // A card that can be played, else the pile while a land drop waits.
+      start: () => this.renderedHand.find((card) => card.playable)?.view
+        ?? (this.landFanEligible() ? this.myReservePile.inputZone : null)
+        ?? this.renderedHand[0]?.view ?? null,
+    });
     kb?.on('keydown-SPACE', this.onConfirmKey, this);
     kb?.on('keydown-ENTER', this.onConfirmKey, this);
     kb?.on('keydown-ESC', this.onCancelKey, this);
@@ -8558,6 +8582,14 @@ export class DuelScene extends Phaser.Scene {
     const mark = this.add.graphics().setName('duel-picker-mark');
     drawFocusBrackets(mark, spot.x, spot.y, spot.halfW + 6, spot.halfH + 6);
     this.gravePicker.add(mark);
+  }
+
+  /** Whether the arrows walk a choice here (`onChoiceNavigate`), so the shared keyboard focus waits. */
+  private walksChoicesByKey(): boolean {
+    if (this.ended || this.replayMode || this.inspect || this.zoneModal || this.pauseOverlay) return false;
+    if (this.empowerChooser && this.pumpTickerStep) return true;
+    if ((this.dutyPicker ?? this.lootPicker)?.container.active) return true;
+    return !this.empowerChooser && !this.overlay && !this.tutorial && this.targetRefsForInput().length > 0;
   }
 
   private onChoiceNavigate(e: KeyboardEvent): void {
@@ -8783,7 +8815,8 @@ export class DuelScene extends Phaser.Scene {
       carryCastEligible({
         targeted: false,
         touch: this.touch,
-        instantCast: Services.save.data.settings.instantCast,
+        // A card lifted for a second click has nowhere to go without a mouse.
+        instantCast: Services.save.data.settings.instantCast || keyboardInUse(),
       })
     );
   }
@@ -9023,6 +9056,10 @@ export class DuelScene extends Phaser.Scene {
         }
         const origin = { x: v.x, y: v.y };
         this.closeLandFan();
+        if (keyboardInUse()) {
+          this.act(action);
+          return;
+        }
         this.beginLandCarry(action, d, variant, landStyle, origin);
       });
     });
@@ -10354,6 +10391,7 @@ export class DuelScene extends Phaser.Scene {
     const plate = panel(this, x, top, width, height);
     // A click on the list is not a click outside the menu.
     const blocker = this.add.zone(x + width / 2, theme.design.height / 2, width, height).setInteractive();
+    setFocusTraits(blocker, { skip: true });
     let y = top + pad;
     title.setY(y);
     y += title.height;

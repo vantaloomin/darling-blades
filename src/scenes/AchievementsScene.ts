@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { bakeUiIcon, uiIconSize } from '../ui/uiIcons';
 import { formatGold } from '../ui/goldFormat';
+import { listCells, setFocusTraits } from '../ui/focusTargets';
 import { Music } from '../audio/music';
 import { Sfx } from '../audio/sfx';
 import { ALL_CARDS, CARD_DB } from '../data/catalog';
@@ -1155,6 +1156,7 @@ export class AchievementsScene extends Phaser.Scene {
     // One tap target over the pane, fixed while the hall scrolls under it: the wing is the card under the tap,
     // so a card half out of view still opens, and nothing reaches past the pane into the top bar.
     const tap = this.add.zone(main.x + main.width / 2, main.y + main.height / 2, main.width, main.height).setInteractive({ useHandCursor: true });
+    setFocusTraits(tap, { cells: listCells(main, () => scroll?.offset() ?? 0, built.frames.map((f) => ({ ...f, x: f.x + main.x }))) });
     bindTapButton(this, tap, (pointer) => {
       if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP) return;
       const x = pointer.worldX - main.x;

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { bindTapButton, inflateHitArea } from '../platform/gestures';
 import { colorInt, theme } from './theme';
 import { fitMenuName } from './menuText';
+import { setFocusTraits } from './focusTargets';
 import { ellipsizeText } from './textFit';
 import {
   controlFontSize,
@@ -72,7 +73,7 @@ export interface ThemedButton {
   background: Phaser.GameObjects.Graphics;
   label: Phaser.GameObjects.Text;
   inputZone: Phaser.GameObjects.Zone;
-  /** Inert metadata for the future shared focus manager. */
+  /** Inert metadata: the keyboard's focus manager reads `focusTargets.ts` traits instead. */
   focus?: FocusMetadata;
   getMeasuredBounds(): ThemedButtonMeasurement;
   getMeasuredSize(): {
@@ -246,6 +247,7 @@ export function themedButton(
     redraw();
   };
 
+  setFocusTraits(inputZone, { primary: () => enabled && variant === 'primary' });
   bindTapButton(scene, inputZone, (pointer) => {
     if (enabled) opts.onTap?.(pointer);
   });
@@ -311,7 +313,7 @@ export interface RoundedTrigger {
   label: Phaser.GameObjects.Text;
   /** The only interactive object; the containing chrome stays unscaled. */
   inputZone: Phaser.GameObjects.Zone;
-  /** Inert metadata for the future shared focus manager. */
+  /** Inert metadata: the keyboard's focus manager reads `focusTargets.ts` traits instead. */
   focus?: FocusMetadata;
   getMeasuredBounds(): ThemedButtonMeasurement;
   getMeasuredSize(): {
@@ -619,7 +621,7 @@ export interface SceneHeaderFooter {
   currency: GoldBadge;
   footerActions: ThemedButton[];
   layout: HeaderFooterLayout;
-  /** Inert metadata for a future focus registration pass. */
+  /** Inert metadata: the keyboard's focus manager reads `focusTargets.ts` traits instead. */
   focus?: FocusMetadata;
 }
 
@@ -710,7 +712,7 @@ export interface ModalShell {
   interactiveChildren: Phaser.GameObjects.GameObject[];
   tracks: Pick<ModalShellLayout, 'titleTrack' | 'centredTitleTrack' | 'contentBounds' | 'footerTrack' | 'closeTrack'>;
   contentBounds: Rect;
-  /** Inert metadata for the future shared focus manager. */
+  /** Inert metadata: the keyboard's focus manager reads `focusTargets.ts` traits instead. */
   focus?: FocusMetadata;
   /** The coordinator lease when this shell was registered, if any. */
   overlayLease?: OverlayLease;
@@ -844,6 +846,7 @@ export function modalShell(scene: Phaser.Scene, opts: ModalShellOptions): ModalS
       minWidth: stage.compact ? COMPACT_CLOSE : 30,
       onTap: close,
     });
+    setFocusTraits(closeButton.inputZone, { back: true });
     container.add(closeButton.container);
     interactiveChildren.push(closeButton.inputZone);
   }
@@ -941,6 +944,7 @@ export function backButton(
     inflateHitArea(button, theme.control.minHitWidth, theme.control.minHitHeight,
       { biasX: (placement.hit.width - button.width) / 2 });
   };
+  setFocusTraits(button, { back: true });
   bindTapButton(scene, button, onTap);
   inflate();
   button.on('pointerover', (pointer: Phaser.Input.Pointer) => {

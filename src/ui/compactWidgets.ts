@@ -3,6 +3,7 @@ import { bindTapButton } from '../platform/gestures';
 import type { Rect } from './layout';
 import { COMPACT, type CompactShell } from './compactLayout';
 import { formatCount } from './goldFormat';
+import { setFocusTraits } from './focusTargets';
 import { ellipsizeText } from './textFit';
 import { menuNoticeLayout } from './mainMenuPresentation';
 import { sceneStage } from './SceneBackdrop';
@@ -129,6 +130,7 @@ export function compactButton(scene: Phaser.Scene, rect: Rect, text: string, opt
   };
   const inputZone = scene.add.zone(rect.width / 2, rect.height / 2, rect.width, rect.height)
     .setInteractive({ useHandCursor: true });
+  setFocusTraits(inputZone, { primary: () => enabled && variant === 'primary', disabled: () => !enabled });
   container.add([plate, ...(icon ? [icon] : []), label, tail, inputZone]);
   applyText(text);
   place();
@@ -285,6 +287,7 @@ export function compactHeader(
   const type = theme.compactType;
   const backRect = shell.back?.visual ?? { x: shell.title.x - COMPACT.touch - 12, y: shell.title.y, width: COMPACT.touch, height: COMPACT.touch };
   const back = compactIconButton(scene, backRect, 'back', opts.onBack);
+  setFocusTraits(back.inputZone, { back: true });
   // With nothing in the right slot the title's lines may run on across it.
   let titleRight = opts.gold === undefined ? shell.right.x + shell.right.width : shell.title.x + shell.title.width;
   if (opts.gold !== undefined) {
