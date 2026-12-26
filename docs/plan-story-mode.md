@@ -293,17 +293,22 @@ Act 2 is in the data and in the headless run, behind `FEATURES.storyAct2Live` (o
 - **What a clear gives.** One keep, as in Act 1. It is not a win for the unlock chain, which still counts Act 1 clears, so the save has no new field and its version stays 40. Endless does not follow Act 2.
 - **The map.** Nine floors as in Act 1: the harbor on floors 1 to 3, the islands on 4 to 7, the palace on 8 and 9. Each event names the floors it fits, and floor 8 can be an event.
 - **The screens.** Act 1's summary puts Go on to Act 2 in the main button, with Finish run and Endless beside each other over it. Act 2's summary only ends the run. Character select's switch reads Act 1, Act 2, Endless once an Act 1 clear opens them. Act 2's run screens stand on `bg-open-sea`. The `dive2` scene plays as the run enters its floor 8 stop.
-- **Opponents.** Easy fights (Hera, Zhurong, Yohime), Medium elites (Zheng Yi Sao, Teuta, Circe) and a Hard Ao Guang who starts her duel holding the Mandate. Teuta's and Circe's lists come from the themed builder over commons only, as Act 1's elites do.
+- **Opponents.** Easy fights (Hera, Abyssal Songstress, Yohime), Medium elites (Zheng Yi Sao, Teuta, Circe) and a Hard Ao Guang who starts her duel holding the Mandate. Teuta's and Circe's lists come from the themed builder over commons only, as Act 1's elites do.
 
-First reading, 2026-12-26 (`npx tsx scripts/balance-matrix.ts --story --act2 menu --seeds 200`, then `--act2 carry`; the headless run's fixed choices; a measurement, not a gate). No target is ruled for Act 2. Act 1's is 40 to 50% (W1). As D2 asks of Act 1, each heroine wins less often against the boss than against any elite, except Guan Yu against Circe on carried-on runs (64.5% against 69.7%, over 31 duels).
+Reading, 2026-12-26 (`npx tsx scripts/balance-matrix.ts --story --act2 menu --seeds 200`, then `--act2 carry`; the headless run's fixed choices; a measurement, not a gate). No target is ruled for Act 2. Act 1's is 40 to 50% (W1). As D2 asks of Act 1, each heroine wins less often against the boss than against any elite, except Guan Yu against Circe on carried-on runs (64.5% against 70.3%, over 31 duels).
 
 | Heroine | From the menu: clears | Carried on: clears of the runs that reached Act 2 | Carried on: fights | Elites | Boss |
 | --- | --- | --- | --- | --- | --- |
-| Guan Yu | 95 of 200 (47.5%) | 46 of 97 (47.4%) | 95.4% | 79.1% | 69.7% |
-| Persephone | 67 of 200 (33.5%) | 28 of 96 (29.2%) | 90.7% | 76.6% | 51.9% |
-| Yutu | 79 of 200 (39.5%) | 46 of 101 (45.5%) | 92.2% | 84.6% | 69.7% |
+| Guan Yu | 99 of 200 (49.5%) | 45 of 97 (46.4%) | 94.6% | 78.6% | 70.3% |
+| Persephone | 92 of 200 (46.0%) | 40 of 96 (41.7%) | 95.6% | 78.3% | 60.6% |
+| Yutu | 91 of 200 (45.5%) | 54 of 101 (53.5%) | 95.7% | 86.5% | 71.1% |
 
-Still to do: raise Persephone's clears without moving her Act 1 band, the pictures, and the starter and reward pools' Pearls and Plunder cards if the owner wants them.
+Two changes brought Persephone up from 33.5% and 29.2%, and neither touches Act 1:
+
+- **Abyssal Songstress fights in Zhurong's place.** Over 40 seeds each as the act's only fight, Zhurong lost to Guan Yu 92% of the time but to Persephone 79% and Yutu 81%; the Songstress reads 88%, 96% and 96%.
+- **Persephone has her own Act 2 reward pool (`act2Pool`).** It holds more of her removal, drops the walls and shades that did least, and adds Calypso, Black Spot and Poisoned Rum from Pearls and Plunder. Without it she clears 41.5% and 36.5%. Adding ten or so Pearls cards to all three pools, with nothing taken out, did not help anyone.
+
+Still to do: the pictures, and Pearls and Plunder cards in the starter and the other two reward pools if the owner wants them.
 
 ### Wave 4: release QA
 

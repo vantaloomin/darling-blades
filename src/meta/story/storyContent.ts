@@ -28,6 +28,7 @@ import { collectiblePool } from '../collectionFilter';
 import { isBasicLand, isDualLand, isUtilityTapland, LAND_RESERVE_SIZE, MAX_DUAL_LANDS, reserveColorIdentity } from '../warchest';
 import { ALL_STORY_SCENES, ALL_STORY_SPEAKERS, storyFilterCards } from './storyEvents';
 import { isStoryDeckCard } from './storyMap';
+import { storyRewardPool } from './storyState';
 import { actBrain, isStoryActLive } from './StoryProgress';
 
 /** Starter deck size (owner ruling 2026-10-12: 30, up from the planned 15 to 20, which decked out). */
@@ -76,8 +77,10 @@ export function validateStoryCharacter(db: CardDb, character: StoryCharacter): s
     problems.push(`${where}: starter deck has ${character.starterDeck.length} cards (${STARTER_DECK_SIZE})`);
   }
   checkList('starter', character.starterDeck);
-  checkList('reward', character.rewardPool);
-  if (new Set(character.rewardPool).size !== character.rewardPool.length) problems.push(`${where}: reward pool repeats a card`);
+  for (const [label, pool] of [['reward', character.rewardPool], ['Act 2 reward', character.act2Pool ?? []]] as const) {
+    checkList(label, pool);
+    if (new Set(pool).size !== pool.length) problems.push(`${where}: ${label} pool repeats a card`);
+  }
   if (!character.rewardPool.some((id) => db[id]?.rarity === 'sr')) problems.push(`${where}: reward pool has no SR card for the sr-card boon`);
 
   if (character.landReserve.length !== LAND_RESERVE_SIZE) {
@@ -367,7 +370,8 @@ export function checkStoryContent(db: CardDb, options: StoryContentOptions = {})
           continue;
         }
         for (const character of characters) {
-          if (storyFilterCards(effect.filter, character.rewardPool, db).length === 0) {
+          const pool = storyRewardPool({ characterId: character.id, phase: 'act', act: ACT2_EVENTS.includes(event) ? 2 : 1 });
+          if (storyFilterCards(effect.filter, pool, db).length === 0) {
             errors.push(`${at}: filter ${filter} matches no card in ${character.id}'s pool`);
           }
         }

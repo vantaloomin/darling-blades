@@ -43,7 +43,7 @@ import { collectiblePool } from '../collectionFilter';
 import { clampSeed, rungSeed } from '../gauntletSeed';
 import { isStoryDeckCard, storyNodeById, type StoryNode } from './storyMap';
 import type { StoryResult } from './StoryProgress';
-import { runMap, storyActByNumber, type StoryRun, type StoryState } from './storyState';
+import { runMap, storyActByNumber, storyRewardPool, type StoryRun, type StoryState } from './storyState';
 
 const EVENT_ORDER_SALT = 0x5900;
 const PICK_SALT = 0x5a00;
@@ -167,7 +167,7 @@ export function storyFilterCards(filter: StoryCardFilter, rewardPool: readonly s
 }
 
 function filterCards(run: StoryRun, filter: StoryCardFilter, db: CardDb): string[] {
-  return storyFilterCards(filter, characterOf(run).rewardPool, db);
+  return storyFilterCards(filter, storyRewardPool(run), db);
 }
 
 /** Pool cards a deck card could change into: same rarity, a different id. */

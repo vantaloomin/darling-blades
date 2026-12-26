@@ -49,6 +49,7 @@ import {
   runMap,
   runStageAct,
   storyActByNumber,
+  storyRewardPool,
   storyBoonOffers,
   type StoryRun,
   type StoryState,
@@ -246,7 +247,7 @@ function completeAct1(story: StoryState, run: StoryRun): void {
 }
 
 export function cardRewardOptions(run: StoryRun, node: StoryNode, salt = REWARD_SALT): string[] {
-  return seededPick(rungSeed(node.seed, salt), characterOf(run).rewardPool, actOf(run).economy.rewardChoices);
+  return seededPick(rungSeed(node.seed, salt), storyRewardPool(run), actOf(run).economy.rewardChoices);
 }
 
 export interface FightRecord {
@@ -331,7 +332,7 @@ export interface ShopOffer {
 
 export function shopStock(run: StoryRun, node: StoryNode, db: CardDb): ShopOffer[] {
   const economy = actOf(run).economy;
-  return seededPick(rungSeed(node.seed, SHOP_SALT), characterOf(run).rewardPool, economy.shopStock)
+  return seededPick(rungSeed(node.seed, SHOP_SALT), storyRewardPool(run), economy.shopStock)
     .map((cardId) => ({ cardId, price: economy.shopPrice[db[cardId].rarity] }));
 }
 
@@ -445,16 +446,14 @@ export function dailyEndlessSeed(dateKey: string): number {
 
 /** E3: the head-start card picks a menu-started endless run offers before loop 1. */
 export function endlessHeadStartOffers(run: Pick<StoryRun, 'seed' | 'characterId'>): string[][] {
-  return headStartOffers(run, ENDLESS_HEAD_START_PICKS);
+  return headStartOffers({ ...run, phase: 'endless', act: 1 }, ENDLESS_HEAD_START_PICKS);
 }
 
 /** The card picks a run started past Act 1 takes before its first node. */
-function headStartOffers(run: Pick<StoryRun, 'seed' | 'characterId'>, picks: number): string[][] {
-  const character = storyCharacterById(run.characterId);
-  if (!character) throw new Error(`Unknown story character ${run.characterId}`);
+function headStartOffers(run: Pick<StoryRun, 'seed' | 'characterId' | 'phase' | 'act'>, picks: number): string[][] {
   const choices = runStageAct({ act: 1, phase: 'act', endlessLoop: 0 }).economy.rewardChoices;
   return Array.from({ length: picks }, (_, i) =>
-    seededPick(rungSeed(run.seed, HEAD_START_SALT + i), character.rewardPool, choices));
+    seededPick(rungSeed(run.seed, HEAD_START_SALT + i), storyRewardPool(run), choices));
 }
 
 /**

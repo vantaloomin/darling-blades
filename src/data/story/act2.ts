@@ -7,7 +7,8 @@ import type { StoryAct } from './types';
  * can also be an event, since the script sets two events at the palace.
  *
  * The brains climb as in Act 1 (`brainCap`): Easy fights, Medium elites, a Hard
- * boss. Fights are Tower avatars. The elites are the three captains the script
+ * boss. Fights are Tower avatars; the Songstress stands where Zhurong first did,
+ * who beat Persephone and Yutu in one fight of five (measured 2026-12-26). The elites are the three captains the script
  * introduces: Zheng Yi Sao from the Tower, and Teuta and Circe, Story Mode's
  * own. Ao Guang starts her duel holding the Mandate, as the script has it.
  */
@@ -30,7 +31,7 @@ export const ACT2: StoryAct = {
     minWidth: 2,
     maxWidth: 3,
   },
-  fightAvatarIds: ['hera', 'zhurong', 'yohime'],
+  fightAvatarIds: ['hera', 'abyssal-songstress', 'yohime'],
   eliteAvatarIds: ['zheng-yi-sao', 'teuta', 'circe'],
   bossAvatarId: 'ao-guang',
   brainCap: { fight: 'easy', elite: 'medium' },

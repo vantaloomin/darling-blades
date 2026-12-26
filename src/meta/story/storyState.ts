@@ -98,6 +98,13 @@ export function storyActByNumber(act: number): StoryAct | undefined {
 /** The part of a run the map, duels, shops and rests read from (no phase: an act). */
 export type StoryRunStage = Pick<StoryRun, 'seed' | 'act'> & Partial<Pick<StoryRun, 'phase' | 'endlessLoop'>>;
 
+/** The cards a run's rewards, shops and events draw on: her pool, or her Act 2 pool there when she has one. */
+export function storyRewardPool(run: Pick<StoryRun, 'characterId' | 'phase' | 'act'>): readonly string[] {
+  const character = STORY_CHARACTERS.find((c) => c.id === run.characterId);
+  if (!character) throw new Error(`Unknown story character ${run.characterId}`);
+  return run.phase === 'act' && run.act === 2 ? character.act2Pool ?? character.rewardPool : character.rewardPool;
+}
+
 /**
  * The act a run is playing: its act, or in endless its current loop dressed as
  * an act (src/data/story/endless.ts). Throws for an act that does not exist.

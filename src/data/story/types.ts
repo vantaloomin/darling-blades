@@ -37,6 +37,8 @@ export interface StoryCharacter {
   landReserve: readonly string[];
   /** Card rewards, shop stock and boon cards draw from this list (its make-up is the weighting). */
   rewardPool: readonly string[];
+  /** The pool while the run is in Act 2, when it is not `rewardPool`. */
+  act2Pool?: readonly string[];
   /** null: open from the start (the first character). */
   unlock: StoryUnlockRule | null;
   /** True while the deck is a wave 1 stand-in awaiting the Core Set II starter pools (wave 3). */
