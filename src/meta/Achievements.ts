@@ -1258,7 +1258,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   {
     id: 'theme-brass-court-ur',
     bucket: 'theme',
-    title: 'The Thirteen Rarest',
+    title: 'Thirteen Grand Prizes',
     description: 'Own all 13 UR cards in The Brass Court.',
     reward: { gold: 1650 },
     progress: themedCollection((card) => isBrassCourt(card) && card.rarity === 'ur'),
