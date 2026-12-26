@@ -48,7 +48,7 @@ export interface PhoneManaSlot {
 export interface PhoneHandRow {
   card: CardDef;
   look: HandRowLook;
-  /** "Sworn on", "Hoard off" or "3 of 4 Marked" before the second line (N-19), with a check or an open ring. */
+  /** "Sworn on", "Hoard off" or "3/4 Marked" before the second line (N-19), with a check or an open ring. */
   condition?: HandConditionChip | null;
   onTap: () => void;
   /** Right-click: the card read in full (a long press opens the sticky preview). */

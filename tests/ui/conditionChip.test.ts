@@ -47,9 +47,9 @@ describe('the condition chip on a hand card', () => {
 
   it('counts one Marked creature for a card that needs any', () => {
     expect(conditionChip(markRider, board([[], []], [{ cardId: 'dino', controller: 0 }]), db, 0))
-      .toEqual({ active: false, label: '0 of 1 Marked' });
+      .toEqual({ active: false, label: '0/1 Marked' });
     expect(conditionChip(markRider, board([[], []], [{ cardId: 'dino', controller: 0, plusOneCounters: 1 }]), db, 0))
-      .toEqual({ active: true, label: '1 of 1 Marked' });
+      .toEqual({ active: true, label: '1/1 Marked' });
   });
 
   it('says on or off for Hoard (any Pearl you control) and for one kind of Pearl', () => {
@@ -62,14 +62,14 @@ describe('the condition chip on a hand card', () => {
 
   it('counts the Pearls held for a card that reads several kinds', () => {
     const held = board([[], []], [{ cardId: 'Tide-pearl', controller: 0 }, { cardId: 'Night-pearl', controller: 0 }]);
-    expect(conditionChip(threeReader, held, db, 0)).toEqual({ active: false, label: '2 of 3 Pearls' });
+    expect(conditionChip(threeReader, held, db, 0)).toEqual({ active: false, label: '2/3 Pearls' });
   });
 
   it('counts a threshold instead of a yes/no, and caps the count at the need', () => {
     const marked = (n: number) => Array.from({ length: n }, () => ({ cardId: 'dino', controller: 0 as const, plusOneCounters: 1 }));
-    expect(conditionChip(fourMarked, board([[], []], marked(3)), db, 0)).toEqual({ active: false, label: '3 of 4 Marked' });
-    expect(conditionChip(fourMarked, board([[], []], marked(4)), db, 0)).toEqual({ active: true, label: '4 of 4 Marked' });
-    expect(conditionChip(fourMarked, board([[], []], marked(6)), db, 0)).toEqual({ active: true, label: '4 of 4 Marked' });
+    expect(conditionChip(fourMarked, board([[], []], marked(3)), db, 0)).toEqual({ active: false, label: '3/4 Marked' });
+    expect(conditionChip(fourMarked, board([[], []], marked(4)), db, 0)).toEqual({ active: true, label: '4/4 Marked' });
+    expect(conditionChip(fourMarked, board([[], []], marked(6)), db, 0)).toEqual({ active: true, label: '4/4 Marked' });
   });
 
   it('leaves Sworn to its own chip, and skips turn history and plain cards', () => {

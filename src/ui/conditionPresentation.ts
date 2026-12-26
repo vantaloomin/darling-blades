@@ -2,7 +2,7 @@
  * Condition chips on the duel's hand (2.2): a card whose text reads the board
  * says whether that reading holds right now, by a mark and a word, never by
  * colour alone. The verdict is the engine's own `conditionSatisfied`, never
- * recomputed here; a Mark condition shows its count ("3 of 4 Marked")
+ * recomputed here; a Mark condition shows its count ("3/4 Marked")
  * instead of a yes or no, and so does a card that reads several Pearls.
  *
  * Left out on purpose: Sworn (swornPresentation.ts has its chip), the Mandate
@@ -59,11 +59,11 @@ export function conditionChip(
   const kinds = pearlKindsRead(card);
   if (kinds.length > 1) {
     const held = kinds.filter((pearl) => controlsPearl(state.battlefield, db, controller, pearl)).length;
-    return { active: held === kinds.length, label: `${held} of ${kinds.length} Pearls` };
+    return { active: held === kinds.length, label: `${held}/${kinds.length} Pearls` };
   }
   const need = c === 'controlMarked' ? 1 : typeof c === 'object' && c.kind === 'markedThreshold' ? c.n : null;
   if (need !== null) {
-    return { active, label: `${Math.min(markedCreatures(state, db, controller), need)} of ${need} Marked` };
+    return { active, label: `${Math.min(markedCreatures(state, db, controller), need)}/${need} Marked` };
   }
   const noun = conditionNoun(c);
   return noun === null ? null : { active, label: `${noun} ${active ? 'on' : 'off'}` };
