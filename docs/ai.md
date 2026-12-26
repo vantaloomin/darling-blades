@@ -638,7 +638,8 @@ cards of each deck: 0.5 points a card above it). In random decks of the set, Ful
 Steam was on for 29% of turns, and for 48% when machines were four times as
 likely. The most Marks on one creature was 2 in the median game and passed 16 in
 80 of the 67,000. Medium undervalues card draw, as in the Pearls lab, so low
-readings on draw cards are not a reason to change them. The rates the lab gave
+readings on draw cards are not a reason to change them. The owner approved nine
+card changes from it. The rates the lab gave
 the scorer are in `src/power/scoreCore.ts`.
 
 ## Hunt and Provoked: Medium, Easy and the draft (1.9, A2.b)

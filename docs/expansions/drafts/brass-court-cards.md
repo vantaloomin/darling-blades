@@ -2,7 +2,7 @@
 
 # The Brass Court: the 264 and the ones left out
 
-The owner locked 262 of these cards on 2026-12-26 and added Sherlock Holmes and Dr. Watson the same day. They are not in the game yet. Costs and numbers can still change in the balance lab, with the owner's approval. Five changed when the cards went into the game, because they broke older rulings: Commemorative Plate, Hot Metal Spill, Rope-Ladder Acrobat, Notes in the Margin and Read the Obituaries. The last section holds the 58 candidates that were left out. The set's brief is [brass-court-brief.md](brass-court-brief.md).
+The owner locked 262 of these cards on 2026-12-26 and added Sherlock Holmes and Dr. Watson the same day. They are in the game's files, switched off until 2.2. Nine took new numbers from the balance lab, approved by the owner the same day: Verdigris, The Boiler Gives Way, Automatic Orchestra, Ada Lovelace, Hertha Ayrton, Race Timekeeper, Spring Boots, Coal-Cart Bull and Armored Diving Bell. Five changed when the cards went into the game, because they broke older rulings: Commemorative Plate, Hot Metal Spill, Rope-Ladder Acrobat, Notes in the Margin and Read the Obituaries. The last section holds the 58 candidates that were left out. The set's brief is [brass-court-brief.md](brass-court-brief.md).
 
 Two tokens go with the set: the **Wind-Up** (1/1 artifact creature) and the **Boiler Hound** (2/1 artifact creature with Warcry).
 
@@ -19,7 +19,7 @@ Two tokens go with the set: the **Wind-Up** (1/1 artifact creature) and the **Bo
 - **Wind-Up Line Foreman** {3}{W}, R, Creature (Human Engineer) 2/3. When this arrives, create one 1/1 Wind-Up token. / Other Construct creatures you control get +1/+0.
 - **Winged Harness** {2}{W}, R, Artifact Creature (Construct) 2/1. Skyborne / Rig {3}: the creature wearing this gets +1/+1 and has Skyborne.
 - **Queen's Own Halberdier** {1}{W}{W}, R, Artifact Creature (Construct Guard) 3/3. Full Steam: this has First Blade and Sentinel.
-- **Race Timekeeper** {2}{W}, R, Creature (Human Judge) 2/3. Whenever this attacks, tap target creature an opponent controls.
+- **Race Timekeeper** {2}{W}, R, Creature (Human Judge) 3/3. Whenever this attacks, tap target creature an opponent controls.
 - **Glass-Harmonica Player** {1}{W}, R, Creature (Human Musician) 1/3. Whenever another Construct arrives under your control, you gain 1 life.
 - **Clockwork Pegasus** {4}{W}, R, Artifact Creature (Construct Horse) 3/4. Skyborne
 - **Exposition Fencing Master** {2}{W}{W}, R, Creature (Human Duelist) 2/3. Twin Blades
@@ -57,11 +57,11 @@ Two tokens go with the set: the **Wind-Up** (1/1 artifact creature) and the **Bo
 - **Sherlock Holmes** {2}{U}{U}, UR, Legendary Creature (Human Detective) 3/4. When this arrives, Foresee 3, then draw a card. / Whenever you cast a Charm, draw a card. This triggers only once each turn.
 - **Hadaly** {3}{U}{U}, SSR, Legendary Artifact Creature (Construct) 3/3. Untouchable / Awakening: +1/+1, Skyborne / During your Dawn, Awaken this.
 - **The Patent Office** {2}{U}, SSR, Enchantment. When this arrives, draw a card. / Full Steam: during your Dawn, draw a card.
-- **Hertha Ayrton** {2}{U}, SR, Legendary Creature (Human Scientist) 2/3. Whenever you cast a Charm, tap target creature an opponent controls. / When this arrives, Foresee 2.
+- **Hertha Ayrton** {2}{U}, SR, Legendary Creature (Human Scientist) 3/3. Whenever you cast a Charm, tap target creature an opponent controls. / When this arrives, Foresee 2.
 - **Aerial Mail Albatross** {5}{U}, SR, Artifact Creature (Construct Bird) 4/4. Skim {1}{U} / Skyborne / When this arrives, Foresee 2.
 - **Back to the Drawing Board** {1}{U}{U}, SR, Charm. Cancel target spell, then Foresee 2.
 - **Machine Archive Librarian** {3}{U}, R, Creature (Human Scholar) 2/4. Whenever another Construct arrives under your control, draw a card. This triggers only once each turn.
-- **Armored Diving Bell** {2}{U}, R, Artifact Creature (Construct) 2/3. Rig {2}: the creature wearing this gets +0/+2 and has Untouchable.
+- **Armored Diving Bell** {2}{U}, R, Artifact Creature (Construct) 3/3. Rig {2}: the creature wearing this gets +0/+2 and has Untouchable.
 - **Self-Steering Glider** {3}{U}, R, Artifact Creature (Construct) 2/4. When this arrives, Foresee 2. / Full Steam: this gets +1/+0 and has Skyborne.
 - **Air Route Surveyor** {2}{U}, R, Creature (Human Navigator) 1/2. Skyborne / Whenever this deals combat damage to a player, draw a card.
 - **Glass Eel** {1}{U}, R, Artifact Creature (Construct Fish) 2/2. Full Steam: this has Dreaded.
@@ -145,7 +145,7 @@ Two tokens go with the set: the **Wind-Up** (1/1 artifact creature) and the **Bo
 
 - **Casey Jones, Engineer of the Cannonball** {4}{R}{R}, UR, Legendary Creature (Human Engineer) 6/4. Warcry, Overrun, Rage / Whenever this attacks, this deals 2 damage to your opponent. / When this dies, creatures you control get +2/+0 until Sunset.
 - **Coppélia** {2}{R}{R}, SSR, Legendary Artifact Creature (Construct Dancer) 3/3. First Blade, Warcry / Full Steam: this has Twin Blades.
-- **The Boiler Gives Way** {4}{R}{R}, SSR, Ritual. Deal 4 damage to each creature an opponent controls, then this deals 2 damage to your opponent.
+- **The Boiler Gives Way** {4}{R}{R}, SSR, Ritual. Deal 4 damage to each creature an opponent controls.
 - **Nellie Bly** {1}{R}{R}, SR, Legendary Creature (Human Reporter) 2/1. Warcry / Whenever this deals combat damage to a player, draw a card. / Sworn: this gets +1/+0.
 - **Icarus** {2}{R}, SR, Legendary Creature (Human Flier) 3/1. Skyborne, Rage / When this dies, deal 2 damage to target creature.
 - **Full Speed Ahead** {1}{R}{R}, SR, Charm. Creatures you control get +2/+0 and gain Overrun until Sunset. / Retell {3}{R}{R}: You may cast this from your graveyard, then sever it.
@@ -168,9 +168,9 @@ Two tokens go with the set: the **Wind-Up** (1/1 artifact creature) and the **Bo
 - **Whistling Imp** {1}{R}, C, Artifact Creature (Construct Imp) 2/1. Rage, Warcry
 - **High Beam Riveter** {2}{R}, C, Creature (Human Laborer) 3/2. Skim {1}
 - **Piston Boxer** {2}{R}, C, Artifact Creature (Construct Boxer) 2/2. Full Steam: this gets +2/+0.
-- **Coal-Cart Bull** {4}{R}, C, Artifact Creature (Construct Beast) 4/4. Rage, Overrun
+- **Coal-Cart Bull** {4}{R}, C, Artifact Creature (Construct Beast) 5/4. Rage, Overrun
 - **Jack-in-the-Box Bomber** {2}{R}, C, Artifact Creature (Construct) 2/2. When this dies, deal 2 damage to target creature.
-- **Spring Boots** {3}{R}, C, Artifact Creature (Construct) 3/2. Warcry / Rig {2}: the creature wearing this gets +2/+0.
+- **Spring Boots** {2}{R}, C, Artifact Creature (Construct) 3/2. Warcry / Rig {2}: the creature wearing this gets +2/+0.
 - **Knife-Throwing Automaton** {3}{R}, C, Artifact Creature (Construct Performer) 3/2. First Blade
 - **Factory Agitator** {2}{R}, C, Creature (Human Laborer) 2/2. Whenever this attacks, creatures you control get +1/+0 until Sunset.
 - **Glider Stuntwoman** {3}{R}, C, Creature (Human Flier) 3/2. Skyborne
@@ -187,7 +187,7 @@ Two tokens go with the set: the **Wind-Up** (1/1 artifact creature) and the **Bo
 
 ## Green (42)
 
-- **Verdigris, the Overgrown Statue** {4}{G}{G}, UR, Legendary Artifact Creature (Construct Plant) 5/5. Overrun / During your Dawn, Propagate. / Salvage 2.
+- **Verdigris, the Overgrown Statue** {4}{G}{G}, UR, Legendary Artifact Creature (Construct Plant) 3/3. Overrun / During your Dawn, Propagate. / Salvage 2.
 - **Maria Sibylla Merian** {2}{G}{G}, SSR, Legendary Creature (Human Naturalist) 3/4. Whenever another creature arrives under your control, Mark it.
 - **The Great Palm House** {3}{G}, SSR, Enchantment. Creatures you control get +1/+1. / During your Dawn, you gain 1 life. / Full Steam: creatures you control have Overrun.
 - **Jeanne Baret** {1}{G}{G}, SR, Legendary Creature (Human Naturalist) 1/3. When this arrives, put the first land of your Warchest onto the battlefield tapped. / During your Dawn, Foresee 1.
@@ -233,7 +233,7 @@ Two tokens go with the set: the **Wind-Up** (1/1 artifact creature) and the **Bo
 ## Two colors (29)
 
 - **The Brass Queen** {4}{W}{R}, UR, Legendary Artifact Creature (Construct Queen) 4/5. First Blade / During your Dawn, create one 1/1 Wind-Up token. / Full Steam: other creatures you control get +1/+1.
-- **Ada Lovelace** {1}{W}{U}, UR, Legendary Creature (Human Inventor) 2/4. During your Dawn, Foresee 2. / Whenever another Construct arrives under your control, draw a card. This triggers only once each turn.
+- **Ada Lovelace** {1}{W}{U}, UR, Legendary Creature (Human Inventor) 3/4. During your Dawn, Foresee 2. / Whenever another Construct arrives under your control, draw a card. This triggers only once each turn.
 - **Captain Nemo** {3}{U}{B}, UR, Legendary Creature (Human Captain) 4/5. Untouchable / When this arrives, return target creature an opponent controls to its owner's hand. / Whenever this deals combat damage to a player, draw a card, then your opponent discards a card at random.
 - **Victoria Frankenstein** {2}{B}{G}, UR, Legendary Creature (Human Scientist) 3/4. {2}{B}{G}, {T}: Return target creature card from your graveyard to play. / When this arrives, put the top 3 cards of your deck into your graveyard.
 - **Robur the Conqueror** {3}{U}{R}, UR, Legendary Creature (Human Captain) 4/4. Skyborne, Warcry / Other creatures you control get +1/+0. / Full Steam: whenever this attacks, deal 2 damage to target creature an opponent controls.
@@ -269,7 +269,7 @@ Two tokens go with the set: the **Wind-Up** (1/1 artifact creature) and the **Bo
 - **Perpetual Motion Machine** {3}, SSR, Artifact. {2}, {T}: Foresee 2. / Full Steam: during your Dawn, draw a card.
 - **Grandmother Clock** {4}, SR, Artifact Creature (Construct) 2/6. During your Dawn, you gain 1 life.
 - **Giant Mechanical Hand** {5}, SR, Artifact Creature (Construct) 4/4. Sentinel / Rig {3}: the creature wearing this gets +3/+3.
-- **Automatic Orchestra** {3}, SR, Artifact. When this arrives, create one 1/1 Wind-Up token. / Full Steam: creatures you control get +1/+1.
+- **Automatic Orchestra** {3}, SR, Artifact. Full Steam: creatures you control get +1/+1.
 - **Universal Repair Unit** {3}, R, Artifact Creature (Construct) 1/2. {2}, {T}: Mark target creature you control. / Salvage 1.
 - **Suit of Armor** {3}, R, Artifact Creature (Construct Knight) 2/3. Rig {2}: the creature wearing this gets +1/+2 and has Sentinel.
 - **Haunted Piano** {4}, R, Artifact Creature (Construct Performer) 3/4. Preserve {5}.
