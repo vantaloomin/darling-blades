@@ -2,7 +2,7 @@ import { CARD_DB } from '../../src/data/catalog';
 import type { CardDef } from '../../src/engine/types';
 import { measureGamesAgainstField, recordFromOutcomes, type MeasureOptions } from '../personas/craft';
 import { runParallelGames, type MeasureGameJob } from '../personas/measure-worker';
-import { cardRoles } from '../personas/score';
+import { cardEffectOps, cardRoles } from '../personas/score';
 import { cardCost, copiesOf, deckNamed, opponentsOf, spellsFor, type QuickDeck, type QuickField } from './field';
 import type { Readings } from './polish';
 
@@ -79,6 +79,14 @@ export function keyCards(deck: QuickDeck): string[] {
   return [...copiesOf(deck.cards)].filter(([, count]) => count >= 3).map(([id]) => id).sort();
 }
 
+/** What a card is in a deck for. Anything that takes a creature off the table for good is one job, whatever its type. */
+function jobOf(card: CardDef): string | undefined {
+  const kills = cardEffectOps(card).some((effect) =>
+    effect.op === 'destroy' || effect.op === 'sever' || effect.op === 'massDestroy' ||
+    (effect.op === 'damage' && effect.to === 'target') || (effect.op === 'sacrifice' && effect.who === 'opponent'));
+  return kills ? 'kill' : cardRoles(card)[0];
+}
+
 /**
  * Cards that could take every copy of `cardId`'s place, near its cost: half of
  * them the best readings that do the same job, the rest the best readings of
@@ -88,11 +96,11 @@ export function keyCards(deck: QuickDeck): string[] {
 export function replacementsFor(deck: QuickDeck, cardId: string, pool: readonly CardDef[], readings: Readings, limit: number): string[] {
   const counts = copiesOf(deck.cards);
   const copies = counts.get(cardId) ?? 0;
-  const [job] = cardRoles(CARD_DB[cardId]);
+  const job = jobOf(CARD_DB[cardId]);
   const ranked = pool
     .filter((card) => card.id !== cardId && (counts.get(card.id) ?? 0) + copies <= 4 && Math.abs(cardCost(card.id) - cardCost(cardId)) <= 1)
     .sort((x, y) => (readings[y.id] ?? 0) - (readings[x.id] ?? 0) || x.id.localeCompare(y.id));
-  const sameJob = ranked.filter((card) => cardRoles(card)[0] === job).slice(0, Math.ceil(limit / 2));
+  const sameJob = ranked.filter((card) => jobOf(card) === job).slice(0, Math.ceil(limit / 2));
   return [...sameJob, ...ranked.filter((card) => !sameJob.includes(card))].slice(0, limit).map((card) => card.id);
 }
 

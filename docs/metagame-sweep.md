@@ -32,12 +32,14 @@ worst case, per round-0 craft, and 40 crafts in a four-round sweep.
 - Read the new cards and add a deck for each strong idea: at least one deck per color pair, and always a deck meant to beat the last winner.
 - Move the last run's best decks to `controls`. Controls play but are never changed, so they show whether the new cards raise the field.
 
-**To run it on GitHub**, dispatch "Quick sweep", or push a commit whose message contains `[quick-sweep]` and touches the workflow or `scripts/quick-sweep/`. GitHub only offers the dispatch once the workflow file is on `main`. It takes about two hours and twelve runner hours. The report is the run's summary page, and everything lands on `sweep-data` under `quick/`. Locally, `npx tsx scripts/quick-sweep/run.ts all --dir out/quick` runs every stage in a row; `--help` lists the options.
+**To run it on GitHub**, dispatch "Quick sweep", or push a commit whose message contains `[quick-sweep]` and touches the workflow or `scripts/quick-sweep/`. GitHub only offers the dispatch once the workflow file is on `main`. It takes about two hours and ten runner hours. The report is the run's summary page, and everything lands on `sweep-data` under `quick/`. Locally, `npx tsx scripts/quick-sweep/run.ts all --dir out/quick` runs every stage in a row; `--help` lists the options.
 
 **How to read it:**
 
 - **A deck at 70% or more**, or one that nothing beats, is worth a look. Look at its card checks first.
 - **A card worth 10 points or more** is the suspect. "Worth" compares it with the best single replacement, so a deck rebuilt without the card loses less than that.
+- **A negative number** means the deck is better with the replacement, so put it in before the next pass. Medium undersells card draw and cheap tricks, and the polish misses some of them.
+- **Check a flagged card by hand** before proposing a change: `run.ts cards --dir <data> --deck <name> --card <id>` replays one card against ten replacements.
 - A second pass is cheap and often changes the order. Copy the polished lists into `decks.json`, add decks that attack the leader, and run it again.
 - The AI plays both seats. A deck a human pilots better than Hard does reads too low here, as it does in the full sweep.
 

@@ -23,7 +23,7 @@ Stages, in order (all runs every one of them on this machine):
   rate     turn those games into card readings
   polish   improve one deck                     --deck, --iterations (120), --medium-seeds (60), --hard-seeds (30)
   rr       play every deck against every other  --shard, --shards, --seeds (40 a pair)
-  cards    check what one deck leans on         --deck, --seeds (60 a matchup)
+  cards    check what one deck leans on         --deck, --seeds (60 a matchup), --card (only this one, nothing saved)
   report   write report.md and report.json      --title
 Lists for the workflow, as JSON:
   decks    the decks to polish
@@ -33,7 +33,7 @@ Common: --decks <file> (scripts/quick-sweep/decks.json), --seed (24001), --worke
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    dir: { type: 'string' }, decks: { type: 'string', default: 'scripts/quick-sweep/decks.json' }, deck: { type: 'string' },
+    dir: { type: 'string' }, decks: { type: 'string', default: 'scripts/quick-sweep/decks.json' }, deck: { type: 'string' }, card: { type: 'string' },
     shard: { type: 'string', default: '0' }, shards: { type: 'string', default: '1' }, games: { type: 'string', default: '10000' },
     iterations: { type: 'string', default: '120' }, 'medium-seeds': { type: 'string', default: '60' }, 'hard-seeds': { type: 'string', default: '30' },
     seeds: { type: 'string' }, seed: { type: 'string', default: '24001' }, workers: { type: 'string' }, count: { type: 'string', default: '5' },
@@ -134,14 +134,14 @@ const stages = {
     const seeds = whole('seeds', values.seeds ?? '60');
     for (const name of names) {
       const checks: CardCheck[] = [];
-      for (const card of keyCards(deckNamed(field.decks, name))) {
+      for (const card of values.card ? [values.card] : keyCards(deckNamed(field.decks, name))) {
         const check = checkCard(field, name, card, readings, {
-          alternatives: 6, quickSeeds: Math.ceil(seeds / 4), fullSeeds: seeds, seed: seed + 2, workers,
+          alternatives: 10, quickSeeds: Math.ceil(seeds / 4), fullSeeds: seeds, seed: seed + 2, workers,
         });
         checks.push(check);
         console.log(`${name}: ${card} is worth ${((check.asIs - check.replaced) * 100).toFixed(1)} points over ${check.replacement}`);
       }
-      save(`cards-${name}.json`, checks);
+      if (!values.card) save(`cards-${name}.json`, checks);
     }
   },
   report(): void {
