@@ -63,7 +63,7 @@ type AttackForecast = { lethal: boolean; score: number };
 /** The brain's attack plan on a board, priced by the defender's block model.
  * `weightBoard` fixes the creature counts and opposing power the planner
  * weighs damage and holdback by (see `scoreAttack`). */
-function attackForecast(
+export function attackForecast(
   battlefield: Permanent[], db: CardDb, me: PlayerId, oppLife: number, myLife: number,
   context: PrecombatContext, weightBoard: readonly Permanent[] = battlefield,
 ): AttackForecast {

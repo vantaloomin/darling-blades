@@ -44,6 +44,9 @@ export const RULES = {
   // Pearls (2.1, the owner's rulings of 2026-12-24): a player controls at most
   // one Pearl of each kind. A duplicate is sold for this much life instead.
   pearlSaleLife: 1,
+  // Full Steam (2.2, the owner's ruling of 2026-12-26): on while a player
+  // controls this many artifacts, Pearls not counted.
+  fullSteamArtifacts: 3,
   // Raised 3 -> 4 (user decision 2026-07-31) with the cap now surfaced in the
   // duel UI (DuelScene shows a running count on gang-blocks and a decline
   // notice at the cap — before this it was enforced silently, which read as a

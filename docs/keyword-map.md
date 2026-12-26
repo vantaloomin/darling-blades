@@ -117,6 +117,9 @@ text swap.
 | **Pearl** | Treasure / Clue *(approx.; the one-use artifact token)* | "Artifact tokens with one use each; you control at most one of each kind, and a second one is sold for 1 life." | **SHIPPED in the engine (2.1, PR #745), live with 2.1.0:** five tokens in `src/data/cards/pearls.ts` made by the ordinary `createToken` op, each a `{2}, tap` Duty that severs itself; kind and limit in `src/engine/pearls.ts`. Rules in [rules.md](rules.md). |
 | **Plunder** | Raid / "whenever this deals combat damage to a player, create a Treasure" *(approx.)* | "Plunder a Tide Pearl." Glossary: "when this deals combat damage to a player, create the named Pearl." | **SHIPPED in the engine (2.1), live with 2.1.0:** no field of its own. It is a `combatDamageToPlayer` trigger whose op makes a Pearl (`isPlunder`), and the card text prints the word. |
 | **Hoard** | Ferocious / Metalcraft *(approx.; an ability word on a board condition)* | "Hoard: [effect]." Glossary: "active while you control a Pearl of any kind; a Hoard ability works only while it is active." | **SHIPPED in the engine (2.1), live with 2.1.0:** `condition: 'hoard'` on an ability or a static; the Festival Dragon alone reads one kind, `{ kind: 'controlsPearl', pearl }`. |
+| **Full Steam** | Metalcraft | "Full Steam: [effect]." Glossary: "active while you control 3 or more artifacts; Pearls don't count; a Full Steam ability works only while it is active." | **BUILT in the engine (2.2), waiting for The Brass Court:** `condition: 'fullSteam'` on an ability or a static; the count is in `src/engine/fullSteam.ts`. |
+| **Salvage** | Modular | "Salvage 2." Glossary: "arrives with this many Marks; when it dies, its Marks move to another artifact creature you control." | **BUILT in the engine (2.2), waiting for The Brass Court:** `CardDef.salvage`, artifact creatures only, never beside Nine Lives or Rig. The move is an ordinary trigger target choice. |
+| **Rig** | Equip / Reconfigure *(approx.)* | "Rig {2}: the creature wearing this gets +2/+2." Glossary: "pay the listed cost during your Morning or Afternoon to attach this to another creature you control; that creature gets the listed bonus; if it leaves, this stays behind as a creature." | **BUILT in the engine (2.2), waiting for The Brass Court:** `CardDef.rig {cost, linked}` and the `attachRig` action. A worn rig reads a second definition of its card (`wornRigId`), an artifact with one attached static, so nothing that asks for a creature finds it. Unlike Hauntlink it is a creature, moves only on your own turn and outlives its wearer. |
 
 ## Shipped format terms
 
@@ -173,6 +176,8 @@ text swap.
   it. Provoked has no reserved art tell.
 - **Pearl / Plunder / Hoard**, ruled 2026-12-24 for Pearls and Plunder. "Hoard"
   and "Plunder" appear in Magic card names but are not Magic keywords.
+- **Full Steam / Salvage / Rig**, ruled 2026-12-26 for The Brass Court. July's
+  draft called the first one Contraption, which is a card type in Magic.
 
 ## Cross-references
 

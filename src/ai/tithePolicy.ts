@@ -6,7 +6,7 @@ import type { PlayerView } from '../engine/view';
 import { chooseAttackers } from './combatPlans';
 import { determinize } from './determinize';
 import { DEFAULT_PERSONALITY, type Personality } from './personality';
-import { permValue } from './value';
+import { deathCost } from './value';
 
 /** A Tithe cast from hand (or a whispered one), or from the Darling zone (2.0). */
 type SpellCast = Extract<Action, { type: 'castSpell' | 'castDarling' }>;
@@ -107,7 +107,7 @@ export function chooseTitheSacrifices(
     if (perm.controller !== view.myId) return [];
     const bodyDef = def(db, perm.cardId);
     if (!isType(bodyDef, 'creature')) return [];
-    const value = permValue(view.battlefield, db, perm.iid);
+    const value = deathCost(view.battlefield, db, perm.iid);
     const defense = getEffectiveStats(view, db, perm.iid).defense;
     const token = perm.isToken === true || (perm.isToken === undefined && bodyDef.token === true);
     const fodderClass = token || defense <= 2 || isSummoningSick(view, db, perm);

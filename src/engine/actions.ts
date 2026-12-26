@@ -14,6 +14,7 @@ import { graveInstanceAt, graveRefMoved, sameGraveCard } from './graveyard';
 import { canPay, combineManaCosts, manaSources, maxPayableX, solveMana } from './mana';
 import { arrivalHuntIndex, conditionSatisfied } from './effects/EffectInterpreter';
 import { isPearl } from './pearls';
+import { creatureSpaces, rigBlockers } from './rigs';
 import { castTargetSpecs } from './resolve';
 import { getEffectiveStats } from './statics';
 import type { ActivatedDef, CardDb, CardDef, EffectOp, GameState, ManaActivatedDef, ManaCost, ModalDef, Permanent, PlayerId, TargetRef, TargetSpec } from './types';
@@ -128,6 +129,7 @@ export type Action =
     }
   /** Revision-3 Charm-speed action: pay Hauntlink to link or move a permanent. */
   | { type: 'linkHaunt'; iid: number; hostIid: number; manaPlan?: number[] }
+  | { type: 'attachRig'; iid: number; hostIid: number; manaPlan?: number[] }
   /** Main-phase graveyard action: pay Preserve, sever the card, and create a token copy. */
   | { type: 'preserveCard'; graveIndex: number; /** The card's identity; see castSpell. */ graveInstanceId?: number; manaPlan?: number[] }
   /** Main-phase tap-cost ability; targets are chosen inline, off-stack. */
@@ -204,6 +206,16 @@ function pushHauntlinkActions(
       if (host.iid !== link.attachedTo) {
         out.push({ type: 'linkHaunt', iid: link.iid, hostIid: host.iid });
       }
+    }
+  }
+}
+
+/** Rigs (2.2): every payable rig of `player`'s on every creature it could go on. */
+function pushRigActions(out: Action[], state: GameState, db: CardDb, player: PlayerId): void {
+  for (const rig of state.battlefield) {
+    if (rig.controller !== player || !def(db, rig.cardId).rig) continue;
+    for (const host of state.battlefield) {
+      if (rigBlockers(state, db, player, rig, host) === null) out.push({ type: 'attachRig', iid: rig.iid, hostIid: host.iid });
     }
   }
 }
@@ -668,7 +680,7 @@ function preserveBlockers(
 ): string | null {
   if (!d.preserve) return 'card has no Preserve option';
   if (validatePreserveDef(d).length > 0) return 'card has no valid Preserve option';
-  if (creatureCount(state, db, player) >= RULES.maxCreatures) {
+  if (creatureSpaces(state.battlefield, db, player) >= RULES.maxCreatures) {
     return 'creature battlefield cap reached';
   }
   return canPay(state, db, player, d.preserve.cost) ? null : 'cannot pay cost';
@@ -916,7 +928,7 @@ function darlingCastBlockers(
 ): string | null {
   if (!isType(d, 'creature') || !d.cost) return 'Darling has no creature mana cost';
   if (sacrifices && (!d.tithe || validateTitheDef(d).length > 0)) return 'invalid Tithe cast';
-  if (creatureCount(state, db, player) - (sacrifices?.length ?? 0) >= RULES.maxCreatures) return 'creature battlefield cap reached';
+  if (creatureSpaces(state.battlefield, db, player) - (sacrifices?.length ?? 0) >= RULES.maxCreatures) return 'creature battlefield cap reached';
   const cost = darlingCastCost(d, tax, sacrifices ? { tithe: true, sacrifices, state, db } : undefined)!;
   return canPay(state, db, player, cost, d.x ? x : 0) ? null : 'cannot pay cost';
 }
@@ -979,11 +991,10 @@ function castBlockers(
   if (hauntlinked && !isHauntlinkCarrier(d)) return 'invalid Hauntlink carrier';
   if (!retell && !options.whispers && !d.cost) return 'card has no mana cost';
   if (retell && !retellable(d)) return 'card cannot be Retold';
-  const creatures = creatureCount(state, db, player);
-  if (d.rite && creatures < d.rite.n) return 'not enough creatures for Rite';
+  if (d.rite && creatureCount(state, db, player) < d.rite.n) return 'not enough creatures for Rite';
   if (
     isType(d, 'creature') && !(retell && d.retell?.ops) &&
-    creatures - (options.tithe ? options.sacrifices?.length ?? 0 : d.rite?.n ?? 0) >= RULES.maxCreatures
+    creatureSpaces(state.battlefield, db, player) - (options.tithe ? options.sacrifices?.length ?? 0 : d.rite?.n ?? 0) >= RULES.maxCreatures
   )
     return 'creature battlefield cap reached';
   if (
@@ -1113,6 +1124,7 @@ export function legalActions(state: GameState, db: CardDb, player: PlayerId): Ac
         }
       }
       if (usesActivatedHauntlink(state)) pushHauntlinkActions(out, state, db, player);
+      pushRigActions(out, state, db, player);
       pushManaActivations(out, state, db, player);
       break;
     }
@@ -1492,6 +1504,14 @@ export function validateAction(
         if (err) return err;
       }
       return null;
+    }
+
+    case 'attachRig': {
+      const rig = state.battlefield.find((perm) => perm.iid === action.iid);
+      const blocked = rigBlockers(state, db, player, rig, state.battlefield.find((perm) => perm.iid === action.hostIid));
+      if (blocked) return blocked;
+      return action.manaPlan
+        ? validateManaPlanForCost(state, db, player, def(db, rig!.cardId).rig!.cost, action.manaPlan) : null;
     }
 
     case 'castDarling': {

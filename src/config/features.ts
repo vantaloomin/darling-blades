@@ -9,6 +9,8 @@ export const FEATURES = {
   coreSet2Live: true,
   /** Pearls and Plunder went live with 2.1.0; the gate stays as the pattern for the next unreleased set. */
   pearlsAndPlunderLive: true,
+  /** The Brass Court (docs/expansions/drafts/brass-court-brief.md): off until the 2.2 cut. */
+  brassCourtLive: false,
   /** Story Mode (docs/plan-story-mode.md) went live with 2.0.0. Gates the Play screen's Story entry. */
   storyLive: true,
   /**

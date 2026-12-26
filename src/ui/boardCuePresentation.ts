@@ -326,7 +326,7 @@ export function pickBadgeLabel(pickIndex: number | readonly number[] | null | un
  * copy for approval); so is "Boost" (1.9 A2.a): a repeatable mana ability
  * (A1.5's pump, "{R}: This gets +1/+0 until Sunset.") that can be used now.
  */
-export type TileChip = 'Link' | 'Relink' | 'Duty' | 'Boost' | 'Attack' | 'Block' | 'Blocks';
+export type TileChip = 'Link' | 'Relink' | 'Rig' | 'Duty' | 'Boost' | 'Attack' | 'Block' | 'Blocks';
 
 export const ATTACK_CHIP_LABEL = 'Attack';
 export const BLOCK_CHIP_LABEL = 'Block';
@@ -352,11 +352,11 @@ export const BOOST_CHIP_LABEL = 'Boost';
  * Blocks); the order is the answer if a later rule opens a window where they
  * overlap, and it keeps the chip truthful about the tap in that case.
  */
-export const TILE_CHIP_PRIORITY: readonly TileChip[] = ['Link', 'Relink', 'Duty', 'Boost', 'Attack', 'Block', 'Blocks'];
+export const TILE_CHIP_PRIORITY: readonly TileChip[] = ['Link', 'Relink', 'Rig', 'Duty', 'Boost', 'Attack', 'Block', 'Blocks'];
 
 export interface TileChipInput {
-  /** A legal Hauntlink move, as `hauntlinkActionLabel` names it. */
-  readonly link: 'Link' | 'Relink' | null;
+  /** A legal Hauntlink move or rig attachment, as `linkActionLabel` names it. */
+  readonly link: 'Link' | 'Relink' | 'Rig' | null;
   /** A Duty that can be performed now. */
   readonly dutyUsable: boolean;
   /** A repeatable mana ability that can be used now (1.9 A1.5; absent reads as false). */
@@ -374,6 +374,7 @@ export function tileChipLabel(input: TileChipInput): TileChip | null {
   const applies: Record<TileChip, boolean> = {
     Link: input.link === 'Link',
     Relink: input.link === 'Relink',
+    Rig: input.link === 'Rig',
     Duty: input.dutyUsable,
     Boost: input.boostUsable === true,
     Attack: input.canAttack,

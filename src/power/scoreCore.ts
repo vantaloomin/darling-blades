@@ -99,6 +99,7 @@ export type ScorableCondition =
   | 'creatureDiedThisTurn'
   | { kind: 'controlsOther'; subtype: string }
   | 'hoard'
+  | 'fullSteam'
   | { kind: 'controlsPearl'; pearl: PearlKind }
   | { kind: 'markedThreshold'; n: number; subject?: 'permanents' | 'creatures' };
 
@@ -911,6 +912,19 @@ export const COND_SWORN = 0.5;
 // One named kind was held on 10 to 37% of turns from turn 9 on, 19% on average.
 export const COND_HOARD = 0.65;
 export const COND_PEARL_KIND = 0.2;
+// 2.2 The Brass Court (brief lab, 2,240 Medium games between random decks,
+// 2026-12-26): three artifacts were out on 32% of turns from turn 4 with 16
+// machines in the deck, 43% with 20, and 52% when six of those make a Servo.
+// The three rates below are provisional until the set's balance lab.
+export const COND_FULL_STEAM = 0.5;
+/** Salvage: a Mark on the body it arrives with (1), plus what is left of it once it moves on. */
+export const SALVAGE_PER_MARK = 1.3;
+/** Twin Blades deals each Mark's damage twice. */
+const SALVAGE_TWIN_BLADES_MULT = 1.5;
+/** Rig: the share of its bonus kept after giving up the body, less a little for each mana it asks. */
+const RIG_BONUS_SHARE = 0.6;
+const RIG_COST_RATE = 0.1;
+const RIG_FLOOR = 0.2;
 // What one Pearl is worth when made (2.1 balance lab, 2026-12-25: 4,000 paired
 // Medium games a row, four copies of a {2} 2/2 with one extra arrival line in
 // random decks of the set). Win points: +1/+1 5.1, "gain 3 life" 5.3, Ember
@@ -1921,6 +1935,7 @@ export function scoreCard(card: ScorableCardDef): Score {
       else if (cond === 'youGainedLifeThisTurn') condMult = COND_CREATURE_DIED;
       else if (typeof cond === 'object' && cond.kind === 'controlsOther') condMult = COND_CONTROLS_OTHER;
       else if (cond === 'hoard') condMult = COND_HOARD;
+      else if (cond === 'fullSteam') condMult = COND_FULL_STEAM;
       else if (typeof cond === 'object' && cond.kind === 'controlsPearl') condMult = COND_PEARL_KIND;
       else if (typeof cond === 'object' && cond.kind === 'markedThreshold') {
         condMult = cond.n >= 4 ? 0.55 : cond.n === 3 ? 0.65 : 0.75;
@@ -1960,7 +1975,7 @@ export function scoreCard(card: ScorableCardDef): Score {
       // they keep that until the owner rules on moving the six shipped cards.
       const p = valueStatic(ab.static, card, unknowns);
       const v = p.v * (gate === 'swornActive' || gate === 'youHoldMandate' || gate === 'youDontHoldMandate' ||
-        gate === 'hoard' || (typeof gate === 'object' && gate.kind === 'controlsPearl') ? condMult : 1);
+        gate === 'hoard' || gate === 'fullSteam' || (typeof gate === 'object' && gate.kind === 'controlsPearl') ? condMult : 1);
       parts.push({ label: v === p.v ? p.label : `${p.label} (gated x${condMult})`, v });
       if (!isCreature) spellEffect += v;
       continue;
@@ -2090,6 +2105,20 @@ export function scoreCard(card: ScorableCardDef): Score {
     // through 2020 (the pre-2010 reading that they did was overturned).
     mechanics.push('nineLives');
     parts.push({ label: 'nine lives', v: 0.9 });
+  }
+
+  if (card.salvage) {
+    mechanics.push('salvage');
+    const rate = SALVAGE_PER_MARK * (card.keywords?.includes('twinBlades') ? SALVAGE_TWIN_BLADES_MULT : 1);
+    parts.push({ label: `salvage ${card.salvage}`, v: round(rate * card.salvage) });
+  }
+
+  if (card.rig) {
+    // A rig is a body first; wearing it trades that body for the bonus.
+    mechanics.push('rig');
+    const { p, t, grantKeywords } = card.rig.linked;
+    const bonus = statKwMagnitude(p, t, grantKeywords, unknowns);
+    parts.push({ label: 'rig option', v: round(Math.max(RIG_FLOOR, RIG_BONUS_SHARE * bonus - RIG_COST_RATE * manaValue(card.rig.cost))) });
   }
 
   if (card.preserve) {

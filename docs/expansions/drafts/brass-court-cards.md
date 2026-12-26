@@ -1,0 +1,351 @@
+<!-- source-of-truth: docs/expansions/drafts/brass-court-brief.md · last-verified: 2026-12-26 · the owner's locked list; a record, not a source: once src/data/cards/ holds the set, the card file is right where the two differ -->
+
+# The Brass Court: the 262 and the ones left out
+
+The owner locked these 262 cards on 2026-12-26. They are not in the game yet. Costs and numbers can still change in the balance lab, with the owner's approval. The last section holds the 58 candidates that were left out. The set's brief is [brass-court-brief.md](brass-court-brief.md).
+
+Two tokens go with the set: the **Servo** (1/1 artifact creature) and the **Boiler Hound** (2/1 artifact creature with Warcry).
+
+## White (41)
+
+- **Galatea, the Living Statue** {3}{W}{W}, UR, Legendary Creature (Statue) 4/5. Sentinel / During your Dawn, Mark target creature you control. / Other creatures you control get +0/+1.
+- **The Silver Swan** {3}{W}{W}, SSR, Legendary Artifact Creature (Construct Bird) 3/3. Skyborne / During your Dawn, you gain 1 life. / Full Steam: during your Dawn, draw a card.
+- **Opening Day of the Exposition** {2}{W}, SSR, Enchantment. Chapter I: Create two 1/1 Servo tokens. / Chapter II: Foresee 3. / Chapter III: Creatures you control get +2/+1 until Sunset.
+- **Phileas Fogg** {2}{W}, SR, Legendary Creature (Human Traveler) 2/3. Sentinel / Whenever this attacks, Foresee 1. / Sworn: this gets +1/+0, and gains Untouchable.
+- **Sarah Guppy** {3}{W}, SR, Legendary Creature (Human Inventor) 1/5. Other creatures you control get +0/+2.
+- **Judges' Final Decision** {2}{W}{W}, SR, Ritual. Deal 3 damage to each creature, then claim the Mandate.
+- **The Prize-Giving** {1}{W}, R, Enchantment. When this arrives, claim the Mandate. / During your Dawn: If you hold the Mandate, create one 1/1 Servo token.
+- **Servo Line Foreman** {3}{W}, R, Creature (Human Engineer) 2/3. When this arrives, create one 1/1 Servo token. / Other Construct creatures you control get +1/+0.
+- **Winged Harness** {2}{W}, R, Artifact Creature (Construct) 2/1. Skyborne / Rig {3}: the creature wearing this gets +1/+1 and has Skyborne.
+- **Queen's Own Halberdier** {1}{W}{W}, R, Artifact Creature (Construct Guard) 3/3. Full Steam: this has First Blade and Sentinel.
+- **Race Timekeeper** {2}{W}, R, Creature (Human Judge) 2/3. Whenever this attacks, tap target creature an opponent controls.
+- **Glass-Harmonica Player** {1}{W}, R, Creature (Human Musician) 1/3. Whenever another Construct arrives under your control, you gain 1 life.
+- **Clockwork Pegasus** {4}{W}, R, Artifact Creature (Construct Horse) 3/4. Skyborne
+- **Exposition Fencing Master** {2}{W}{W}, R, Creature (Human Duelist) 2/3. Twin Blades
+- **Toymaker's Window** {3}{W}, R, Enchantment. During your Dawn, create one 1/1 Servo token.
+- **Every Machine at Its Post** {1}{W}, R, Enchantment. Creatures you control get +0/+1. / Full Steam: creatures you control get +1/+0.
+- **Disqualified** {2}{W}, R, Charm. Destroy target creature with attack 4 or more.
+- **Crowd Control Barriers** {2}{W}, R, Charm. Prevent all combat damage that would be dealt this turn, then draw a card.
+- **The Guard Turns Out** {3}{W}, R, Ritual. Create three 1/1 Servo tokens.
+- **Main Gate Ticket Taker** {W}, C, Creature (Human Attendant) 1/1. When this arrives, you gain 2 life.
+- **Footman Automaton** {1}{W}, C, Artifact Creature (Construct Attendant) 2/2.
+- **Court Locksmith** {2}{W}, C, Creature (Human Engineer) 1/3. When this arrives, create one 1/1 Servo token.
+- **Parade Drummer** {1}{W}, C, Creature (Human Musician) 2/1. Full Steam: this gets +1/+1.
+- **Wind-Up Lancer** {2}{W}, C, Artifact Creature (Construct Knight) 2/2. First Blade / Full Steam: this gets +1/+0.
+- **Brass Palace Guard** {3}{W}, C, Artifact Creature (Construct Guard) 3/4. Sentinel
+- **Clockwork Tea Server** {1}{W}, C, Artifact Creature (Construct Attendant) 1/2. {1}, {T}: You gain 1 life.
+- **Brass Doorkeeper** {2}{W}, C, Artifact Creature (Construct Guard) 1/6. Bulwark, Warding Gaze
+- **Walking Scaffold** {2}{W}, C, Artifact Creature (Construct) 2/3. Rig {2}: the creature wearing this gets +0/+3.
+- **Knight in Borrowed Armor** {3}{W}, C, Artifact Creature (Construct Knight) 2/2. Sentinel / Salvage 1.
+- **Clock-Tower Gargoyle** {3}{W}, C, Artifact Creature (Construct Gargoyle) 2/3. Skyborne
+- **Crowd Marshal** {2}{W}, C, Creature (Human Guard) 2/2. When this arrives, tap target creature an opponent controls.
+- **First-Aid Nurse** {2}{W}, C, Creature (Human Healer) 2/4. Provoked: You gain 2 life.
+- **Unpack the Crates** {2}{W}, C, Ritual. Create two 1/1 Servo tokens, then Foresee 1.
+- **Second-Place Ribbon** {1}{W}, C, Ritual. Mark target creature you control, then you gain 3 life.
+- **Sent Home by the Judges** {3}{W}, C, Ritual. Sever target tapped creature, then you gain 1 life.
+- **Failed Inspection** {1}{W}, C, Charm. Destroy target artifact or sever target enchantment, then Foresee 1.
+- **Brace for the Charge** {1}{W}, C, Charm. Target creature you control gets +1/+3 until Sunset. / Full Steam: draw a card.
+- **The Queen's Umbrella** {W}, C, Charm. Target creature you control gets +0/+2 and gains Untouchable until Sunset.
+- **Tighten Every Bolt** {1}{W}, C, Charm. Creatures you control get +0/+2 until Sunset, then you gain 2 life.
+- **Clockmakers' Union** {1}{W}, C, Enchantment. Whenever another creature arrives under your control, you gain 1 life. / When this arrives, you gain 2 life.
+- **Commemorative Plate** {W}, C, Artifact. Skim {1} / When this arrives, you gain 2 life.
+
+## Blue (41)
+
+- **Leonardo da Vinci** {3}{U}{U}, UR, Legendary Creature (Human Inventor) 3/4. During your Dawn, draw a card. / Full Steam: other creatures you control have Skyborne.
+- **Hadaly** {3}{U}{U}, SSR, Legendary Artifact Creature (Construct) 3/3. Untouchable / Awakening: +1/+1, Skyborne / During your Dawn, Awaken this.
+- **The Patent Office** {2}{U}, SSR, Enchantment. When this arrives, draw a card. / Full Steam: during your Dawn, draw a card.
+- **Hertha Ayrton** {2}{U}, SR, Legendary Creature (Human Scientist) 2/3. Whenever you cast a Charm, tap target creature an opponent controls. / When this arrives, Foresee 2.
+- **Aerial Mail Albatross** {5}{U}, SR, Artifact Creature (Construct Bird) 4/4. Skim {1}{U} / Skyborne / When this arrives, Foresee 2.
+- **Back to the Drawing Board** {1}{U}{U}, SR, Charm. Cancel target spell, then Foresee 2.
+- **Machine Archive Librarian** {3}{U}, R, Creature (Human Scholar) 2/4. Whenever another Construct arrives under your control, draw a card. This triggers only once each turn.
+- **Armored Diving Bell** {2}{U}, R, Artifact Creature (Construct) 2/3. Rig {2}: the creature wearing this gets +0/+2 and has Untouchable.
+- **Self-Steering Glider** {3}{U}, R, Artifact Creature (Construct) 2/4. When this arrives, Foresee 2. / Full Steam: this gets +1/+0 and has Skyborne.
+- **Air Route Surveyor** {2}{U}, R, Creature (Human Navigator) 1/2. Skyborne / Whenever this deals combat damage to a player, draw a card.
+- **Glass Eel** {1}{U}, R, Artifact Creature (Construct Fish) 2/2. Full Steam: this has Dreaded.
+- **Night-Shift Drafter** {1}{U}, R, Creature (Human Inventor) 1/3. {2}, {T}: Draw a card, then discard a card.
+- **Cloud Pier Harbormaster** {3}{U}, R, Creature (Human Captain) 3/3. When this arrives, return target creature with cost 3 or less to its owner's hand.
+- **Product Recall** {2}{U}, R, Charm. Return target artifact to its owner's hand, then draw a card.
+- **Lecture Hall Lightning** {2}{U}, R, Charm. Tap up to two target creatures. / Draw a card.
+- **Late-Night Sketches** {3}{U}, R, Ritual. Draw 2 cards, then Foresee 2. / Whispers {2}{U}.
+- **Paper Airships** {2}{U}, R, Ritual. Creatures you control get +1/+0 and gain Skyborne until Sunset. / Retell {4}{U}: You may cast this from your graveyard, then sever it.
+- **Wind Tunnel** {2}{U}, R, Enchantment. Creatures you control get +0/+1, and gain Warding Gaze. / During your Dawn, Foresee 1.
+- **Difference Engine** {2}{U}, R, Artifact. {3}, {T}: Draw a card.
+- **Errand Automaton** {1}{U}, C, Artifact Creature (Construct Attendant) 1/3. When this arrives, Foresee 1.
+- **Mechanical Dragonfly** {2}{U}, C, Artifact Creature (Construct Insect) 2/1. Skyborne
+- **Brass Porter** {2}{U}, C, Artifact Creature (Construct Laborer) 2/3. Whenever this attacks, Foresee 1.
+- **Rope-Ladder Acrobat** {3}{U}, C, Creature (Human Acrobat) 2/3. Skyborne
+- **Wind-Up Pigeon** {U}, C, Artifact Creature (Construct Bird) 1/1. Skyborne
+- **Vaucanson's Duck** {2}{U}, C, Artifact Creature (Construct Bird) 1/3. Skim {1} / {1}, {T}: You gain 1 life.
+- **Stage Mannequin** {3}{U}, C, Artifact Creature (Construct) 2/4. Salvage 1.
+- **Copper-Helmet Diver** {2}{U}, C, Creature (Human Diver) 2/2. Plunder a Tide Pearl.
+- **Junior Patent Clerk** {1}{U}, C, Creature (Human Scholar) 1/2. Skim {1} / When this arrives, Foresee 2.
+- **Weather-Station Keeper** {2}{U}, C, Creature (Human Scholar) 1/3. {2}, {T}: Tap target creature an opponent controls.
+- **Rubber Diving Suit** {1}{U}, C, Artifact Creature (Construct Diver) 1/3. Rig {1}: the creature wearing this gets +0/+2.
+- **Music Hall Magician** {3}{U}, C, Creature (Human Performer) 3/3. When this arrives, tap target creature an opponent controls.
+- **Return to Sender** {U}, C, Charm. Skim {1} / Return target creature with cost 2 or less to its owner's hand.
+- **Failed Prototype** {2}{U}, C, Charm. Skim {1} / Cancel target spell.
+- **Blown Fuse** {1}{U}, C, Charm. Return target artifact to its owner's hand, then Foresee 1.
+- **Fogged Goggles** {1}{U}, C, Charm. Target creature gets -2/+0 until Sunset. / Draw a card.
+- **Hold That Pose** {1}{U}, C, Charm. Tap target creature. / Foresee 2. / Retell {2}{U}: You may cast this from your graveyard, then sever it.
+- **Notes in the Margin** {1}{U}, C, Ritual. Foresee 2, then draw a card.
+- **Workbench Prototype** {2}{U}, C, Ritual. Create one 1/1 Servo token, then draw a card.
+- **Jury's Report** {2}{U}, C, Ritual. Draw a card. / Full Steam: draw another card.
+- **Tangled in the Rigging** {1}{U}, C, Enchantment (Aura). Enchanted creature gets -4/+0.
+- **Spyglass Pendant** {U}, C, Artifact. Hauntlink {1}: At Charm speed, link this to a creature you control or move it to another. Linked: The linked creature gets +1/+0 and gains Warding Gaze. This dies with its host. / When this arrives, Foresee 1.
+
+## Black (42)
+
+- **Professor Moriarty** {2}{B}{B}, UR, Legendary Creature (Human Mastermind) 3/3. Whenever another creature you control dies, your opponent loses 1 life, then draw a card. This triggers only once each turn. / When this arrives, your opponent discards a card at random.
+- **Frankenstein's Creature** {4}{B}{B}, SSR, Legendary Creature (Construct Scholar) 6/6. Dreaded / When this arrives, your opponent discards a card at random. / Preserve {5}{B}{B}.
+- **The Undertaker's Workshop** {2}{B}, SSR, Enchantment. Whenever another creature you control dies, create one 1/1 Servo token. This triggers only once each turn. / During your Dawn, your opponent loses 1 life.
+- **Yan Shi** {2}{B}, SR, Legendary Creature (Human Inventor) 2/3. When this arrives, create one 1/1 Servo token. / Whenever another Construct you control dies, your opponent loses 1 life.
+- **Motor Hearse** {3}{B}{B}, SR, Artifact Creature (Construct Vehicle) 3/3. Deathblade / Salvage 2.
+- **Scrapyard Harvest** {3}{B}, SR, Ritual. Destroy target creature an opponent controls, then return target creature card from your graveyard to your hand.
+- **Rag Fair Queen** {3}{B}, SR, Creature (Human Merchant) 3/3. Whenever another creature you control dies, Mark this.
+- **Rust Widow** {1}{B}, R, Artifact Creature (Construct Spider) 1/1. Deathblade / Salvage 1.
+- **Boiler-Room Matron** {3}{B}, R, Creature (Human Laborer) 3/3. Whenever another creature you control dies, you gain 1 life. / When this dies, your opponent discards a card at random.
+- **Pickpocket Automaton** {2}{B}, R, Artifact Creature (Construct Rogue) 2/2. Dreaded / Whenever this deals combat damage to a player, your opponent discards a card at random.
+- **Iron Ward Nurse** {3}{B}, R, Creature (Human Healer) 1/4. {1}{B}, remove a Mark from this: Deal 2 damage to target creature. / When this arrives, Mark this.
+- **Smog Leviathan** {6}{B}, R, Creature (Horror) 6/6. Dreaded / Tithe.
+- **Tin Alley Cat** {1}{B}, R, Artifact Creature (Construct Cat) 2/1. Nine Lives.
+- **Pulled for Parts** {B}, R, Ritual. Rite 1. / Draw 2 cards.
+- **Grave Robbery** {3}{B}, R, Ritual. Skim {1} / Return target creature card with cost 4 or less from your graveyard to play.
+- **Condemned Building** {2}{B}, R, Charm. Destroy target creature with cost 4 or less.
+- **Gasworks Accident** {1}{B}, R, Charm. Target creature gets -2/-2 until Sunset. / Whispers {B}.
+- **Debts Come Due** {1}{B}, R, Enchantment. Whenever a creature you control dies, your opponent loses 1 life, then you gain 1 life.
+- **The Second Shift** {1}{B}, R, Enchantment. At Sunset, if a creature died this turn, your opponent loses 1 life. / When this arrives, draw a card.
+- **Soot-Winged Raven** {2}{B}, R, Artifact Creature (Construct Bird) 1/2. Skyborne / Salvage 1.
+- **Scrap Walker** {1}{B}, C, Artifact Creature (Construct) 1/1. Salvage 1.
+- **Dance Hall Partner** {2}{B}, C, Artifact Creature (Construct Dancer) 2/2. Salvage 1.
+- **Bone-Saw Automaton** {4}{B}, C, Artifact Creature (Construct) 2/3. Salvage 2.
+- **Spiked Exoskeleton** {2}{B}, C, Artifact Creature (Construct) 2/2. Rig {2}: the creature wearing this gets +1/+0 and has Dreaded.
+- **Rag-and-Bone Collector** {2}{B}, C, Creature (Human Merchant) 2/2. When this arrives, put the top 2 cards of your deck into your graveyard, then you gain 2 life.
+- **Crawling Leech Jar** {B}, C, Artifact Creature (Construct) 1/1. When this dies, your opponent loses 1 life.
+- **Night Coal Shoveler** {3}{B}, C, Creature (Human Laborer) 4/3. Skim {1}
+- **Plague-Doctor Automaton** {3}{B}, C, Artifact Creature (Construct Healer) 2/3. Blood Oath / Whispers {2}{B}.
+- **Furnace Hand** {1}{B}, C, Creature (Human Laborer) 2/1. When this dies, create one 1/1 Servo token.
+- **Poison-Ring Heiress** {2}{B}, C, Creature (Human Noble) 1/3. Deathblade
+- **Hired Mourner** {1}{B}, C, Creature (Human Performer) 1/2. Whenever another creature you control dies, you gain 1 life.
+- **Fake Medium** {2}{B}, C, Creature (Human Performer) 2/1. When this arrives, your opponent discards a card at random.
+- **Ghostly Night Guard** {3}{B}, C, Creature (Spirit) 2/2. Skyborne / Preserve {4}{B}.
+- **Cut Wires** {2}{B}, C, Ritual. Destroy target creature with attack 3 or less. / Whispers {1}{B}.
+- **Sold for Scrap** {1}{B}, C, Ritual. Rite 1. / Destroy target creature.
+- **Read the Obituaries** {1}{B}, C, Ritual. Return target creature card from your graveyard to your hand, then your opponent loses 1 life.
+- **Damages Owed** {2}{B}, C, Ritual. Your opponent discards a card at random, then your opponent loses 2 life.
+- **Loose Floorboard** {B}, C, Charm. Target creature gets -1/-1 until Sunset. / Retell {2}{B}: You may cast this from your graveyard, then sever it.
+- **Last of the Steam** {1}{B}, C, Charm. Target creature you control gets +2/+2 and gains Deathblade until Sunset.
+- **Corroded Joints** {2}{B}, C, Charm. Target creature gets -4/-4 until Sunset.
+- **Slow Leak** {1}{B}, C, Enchantment (Aura). Enchanted creature gets -2/-2.
+- **Funeral Music Box** {1}{B}, C, Artifact. Skim {1} / When this arrives, your opponent loses 1 life, then you gain 1 life. / When this dies, your opponent loses 1 life.
+
+## Red (41)
+
+- **Casey Jones, Engineer of the Cannonball** {4}{R}{R}, UR, Legendary Creature (Human Engineer) 6/4. Warcry, Overrun, Rage / Whenever this attacks, this deals 2 damage to your opponent. / When this dies, creatures you control get +2/+0 until Sunset.
+- **Coppélia** {2}{R}{R}, SSR, Legendary Artifact Creature (Construct Dancer) 3/3. First Blade, Warcry / Full Steam: this has Twin Blades.
+- **The Boiler Gives Way** {4}{R}{R}, SSR, Ritual. Deal 4 damage to each creature an opponent controls, then this deals 2 damage to your opponent.
+- **Nellie Bly** {1}{R}{R}, SR, Legendary Creature (Human Reporter) 2/1. Warcry / Whenever this deals combat damage to a player, draw a card. / Sworn: this gets +1/+0.
+- **Icarus** {2}{R}, SR, Legendary Creature (Human Flier) 3/1. Skyborne, Rage / When this dies, deal 2 damage to target creature.
+- **Full Speed Ahead** {1}{R}{R}, SR, Charm. Creatures you control get +2/+0 and gain Overrun until Sunset. / Retell {3}{R}{R}: You may cast this from your graveyard, then sever it.
+- **Boiler Race Champion** {3}{R}, R, Creature (Human Racer) 3/3. Warcry / Awakening: +2/+1, Overrun / Whenever this deals combat damage to a player, Awaken this.
+- **Runaway Traction Engine** {3}{R}, R, Artifact Creature (Construct Vehicle) 5/4. Rage / Full Steam: this has Overrun.
+- **Rocket Backpack** {2}{R}, R, Artifact Creature (Construct) 2/2. Warcry / Rig {2}: the creature wearing this gets +2/+0 and has Warcry.
+- **Foundry Kennel Keeper** {3}{R}, R, Creature (Human Keeper) 2/2. When this arrives, create one 2/1 Boiler Hound token with Warcry. / Full Steam: creatures you control have Warcry.
+- **Steam Drill** {4}{R}, R, Artifact Creature (Construct) 4/4. When this arrives, destroy your opponent's newest artifact or enchantment.
+- **Sky Pirate Boarder** {2}{R}, R, Creature (Human Pirate) 2/2. Dreaded / Plunder an Ember Pearl.
+- **Furnace Golem** {2}{R}, R, Artifact Creature (Construct Golem) 3/3. Provoked: This deals 2 damage to your opponent.
+- **Shift Whistle** {1}{R}, R, Enchantment. Construct creatures you control get +1/+0. / Full Steam: creatures you control have Warcry.
+- **Overheating Engine** {1}{R}, R, Charm. Deal 3 damage to target creature. / Full Steam: deal 2 damage to your opponent.
+- **Melted for Scrap** {1}{R}, R, Charm. Destroy target artifact, then create an Ember Pearl.
+- **Balloon Fireworks** {2}{R}, R, Ritual. Deal 1 damage to each creature an opponent controls. / Retell {4}{R}: You may cast this from your graveyard, then sever it.
+- **Unscheduled Demolition** {2}{R}, R, Ritual. Deal 4 damage to target creature. / Empower {2}{R}: This deals 3 damage to your opponent.
+- **Coal Catapult** {1}{R}, R, Artifact. {2}, {T}: Deal 1 damage to any target.
+- **Clockwork Terrier** {R}, C, Artifact Creature (Construct Hound) 1/1. Warcry
+- **Foundry Stoker** {1}{R}, C, Creature (Human Laborer) 2/1. When this dies, this deals 1 damage to your opponent.
+- **Penny-Farthing Racer** {1}{R}, C, Creature (Human Racer) 2/2. Rage
+- **Whistling Imp** {1}{R}, C, Artifact Creature (Construct Imp) 2/1. Rage, Warcry
+- **High Beam Riveter** {2}{R}, C, Creature (Human Laborer) 3/2. Skim {1}
+- **Piston Boxer** {2}{R}, C, Artifact Creature (Construct Boxer) 2/2. Full Steam: this gets +2/+0.
+- **Coal-Cart Bull** {4}{R}, C, Artifact Creature (Construct Beast) 4/4. Rage, Overrun
+- **Jack-in-the-Box Bomber** {2}{R}, C, Artifact Creature (Construct) 2/2. When this dies, deal 2 damage to target creature.
+- **Spring Boots** {3}{R}, C, Artifact Creature (Construct) 3/2. Warcry / Rig {2}: the creature wearing this gets +2/+0.
+- **Knife-Throwing Automaton** {3}{R}, C, Artifact Creature (Construct Performer) 3/2. First Blade
+- **Factory Agitator** {2}{R}, C, Creature (Human Laborer) 2/2. Whenever this attacks, creatures you control get +1/+0 until Sunset.
+- **Glider Stuntwoman** {3}{R}, C, Creature (Human Flier) 3/2. Skyborne
+- **Bare-Knuckle Boxer** {3}{R}, C, Creature (Human Boxer) 4/3. Provoked: This gets +2/+0 until Sunset.
+- **Loose Rivet** {R}, C, Charm. Deal 2 damage to target creature. / Full Steam: this deals 1 damage to your opponent.
+- **Wrench in the Works** {1}{R}, C, Charm. Destroy target artifact, then this deals 1 damage to your opponent.
+- **More Coal** {R}, C, Charm. Target creature you control gets +1/+0 and gains First Blade until Sunset. / Full Steam: it also gets +1/+0 and gains Overrun.
+- **Grinder Sparks** {1}{R}, C, Charm. Deal 2 damage to any target. / Whispers {R}.
+- **Hot Metal Spill** {2}{R}, C, Ritual. Deal 4 damage to target creature.
+- **Open the Kennels** {3}{R}, C, Ritual. Create two 2/1 Boiler Hound tokens with Warcry.
+- **Loading Bay Brawl** {1}{R}, C, Ritual. Target creature you control gets +2/+0 until Sunset, then it Hunts.
+- **Overheated Boiler** {1}{R}, C, Enchantment (Aura). Enchanted creature gets +2/+1, and gains Overrun.
+- **Branding Iron** {1}{R}, C, Artifact. Hauntlink {1}: At Charm speed, link this to a creature you control or move it to another. Linked: The linked creature gets +2/+0. This dies with its host. / When this arrives, this deals 1 damage to your opponent.
+
+## Green (42)
+
+- **Verdigris, the Overgrown Statue** {4}{G}{G}, UR, Legendary Artifact Creature (Construct Plant) 5/5. Overrun / During your Dawn, Propagate. / Salvage 2.
+- **Maria Sibylla Merian** {2}{G}{G}, SSR, Legendary Creature (Human Naturalist) 3/4. Whenever another creature arrives under your control, Mark it.
+- **The Great Palm House** {3}{G}, SSR, Enchantment. Creatures you control get +1/+1. / During your Dawn, you gain 1 life. / Full Steam: creatures you control have Overrun.
+- **Jeanne Baret** {1}{G}{G}, SR, Legendary Creature (Human Naturalist) 1/3. When this arrives, put the first land of your Warchest onto the battlefield tapped. / During your Dawn, Foresee 1.
+- **Brass Rhinoceros** {4}{G}, SR, Artifact Creature (Construct Beast) 4/4. Overrun / Salvage 1.
+- **Spring in the Iron Garden** {1}{G}{G}, SR, Ritual. Mark each creature you control, then Propagate.
+- **Hothouse Vine Mother** {2}{G}{G}, SR, Creature (Plant) 4/4. Warding Gaze / Provoked: Mark each other creature you control.
+- **Brass Hive Beekeeper** {2}{G}, R, Creature (Human Keeper) 2/3. Whenever this attacks, Propagate.
+- **Mechanical Elephant** {5}{G}, R, Artifact Creature (Construct Beast) 4/3. Overrun / Salvage 2.
+- **Rootbound Exosuit** {2}{G}, R, Artifact Creature (Construct Plant) 2/2. Rig {3}: the creature wearing this gets +3/+3.
+- **Snapping Orchid** {1}{G}, R, Creature (Plant) 2/1. Deathblade, Warding Gaze
+- **Conservatory Tiger** {4}{G}, R, Creature (Beast Cat) 3/4. When this arrives, Hunt.
+- **Head Gardener** {2}{G}, R, Creature (Human Gardener) 2/2. {1}, {T}: Mark target creature you control.
+- **Copper-Beech Dryad** {2}{G}{G}, R, Creature (Plant Spirit) 4/4. Provoked: Mark this.
+- **Vines in the Gears** {1}{G}, R, Charm. Destroy target artifact, then Mark target creature you control.
+- **Careful Watering** {1}{G}, R, Charm. Skim {1} / Mark target creature you control twice.
+- **Imported Seeds** {2}{G}, R, Ritual. Put the first land of your Warchest onto the battlefield tapped, then Foresee 3.
+- **Garden Season Ticket** {2}{G}, R, Enchantment. Chapter I: Put the first land of your Warchest onto the battlefield tapped. / Chapter II: Mark each creature you control. / Chapter III: Propagate.
+- **Warm Greenhouse** {1}{G}, R, Enchantment. During your Dawn, Mark target creature you control.
+- **Giant Venus Flytrap** {3}{G}, R, Creature (Plant) 4/4. Bulwark, Warding Gaze / Provoked: Deal 2 damage to target creature an opponent controls.
+- **Wind-Up Tortoise** {1}{G}, C, Artifact Creature (Construct Turtle) 1/1. Salvage 1.
+- **Bronze Garden Bear** {3}{G}, C, Artifact Creature (Construct Beast) 3/3. Salvage 1.
+- **Topiary Stag** {2}{G}, C, Creature (Plant Beast) 3/3.
+- **Steam Lawn Mower** {4}{G}, C, Artifact Creature (Construct) 4/4. Overrun
+- **Trellis Climber** {1}{G}, C, Creature (Human Gardener) 1/3. Warding Gaze / When this arrives, you gain 1 life.
+- **Potting-Shed Tinkerer** {1}{G}, C, Creature (Human Gardener) 1/2. {T}: Add {G}.
+- **Brass Snail** {3}{G}, C, Artifact Creature (Construct Beast) 2/5. Warding Gaze
+- **Suffragette Gardener** {2}{G}, C, Creature (Human Rebel) 2/2. When this arrives, Mark target creature you control.
+- **Runaway Hedge** {4}{G}, C, Creature (Plant) 5/4. Skim {G}
+- **Orangery Python** {2}{G}, C, Creature (Beast Snake) 2/2. Deathblade
+- **Garden Plow Horse** {3}{G}, C, Creature (Beast Horse) 3/4.
+- **Gorse Hedgehog** {G}, C, Creature (Beast) 1/1. Provoked: Mark this.
+- **Digging Harness** {2}{G}, C, Artifact Creature (Construct) 2/2. Rig {2}: the creature wearing this gets +2/+2.
+- **Lily Pond Frog** {1}{G}, C, Artifact Creature (Construct Frog) 2/1. When this dies, you gain 2 life.
+- **Creeping Rust** {1}{G}, C, Charm. Skim {1} / Destroy target artifact or sever target enchantment.
+- **Industrial Fertilizer** {G}, C, Charm. Target creature you control gets +3/+3 until Sunset.
+- **Sudden Growth Spurt** {1}{G}, C, Charm. Mark target creature you control, then that creature gets +1/+1 and gains Overrun until Sunset.
+- **Menagerie Escape** {1}{G}, C, Ritual. Target creature you control Hunts.
+- **Feed the Garden** {1}{G}, C, Ritual. Mark target creature you control. / Propagate.
+- **Botanist's Trunk** {1}{G}, C, Ritual. Put the first land of your Warchest onto the battlefield tapped, then you gain 1 life.
+- **Climbing Clematis** {1}{G}, C, Enchantment (Aura). Enchanted creature gets +2/+2.
+- **Pruning Shears** {G}, C, Artifact. Hauntlink {1}: At Charm speed, link this to a creature you control or move it to another. Linked: The linked creature gets +1/+1. This dies with its host. / When this arrives, you gain 1 life.
+
+## Two colors (29)
+
+- **The Brass Queen** {4}{W}{R}, UR, Legendary Artifact Creature (Construct Queen) 4/5. First Blade / During your Dawn, create one 1/1 Servo token. / Full Steam: other creatures you control get +1/+1.
+- **Ada Lovelace** {1}{W}{U}, UR, Legendary Creature (Human Inventor) 2/4. During your Dawn, Foresee 2. / Whenever another Construct arrives under your control, draw a card. This triggers only once each turn.
+- **Captain Nemo** {3}{U}{B}, UR, Legendary Creature (Human Captain) 4/5. Untouchable / When this arrives, return target creature an opponent controls to its owner's hand. / Whenever this deals combat damage to a player, draw a card, then your opponent discards a card at random.
+- **Victoria Frankenstein** {2}{B}{G}, UR, Legendary Creature (Human Scientist) 3/4. {2}{B}{G}, {T}: Return target creature card from your graveyard to play. / When this arrives, put the top 3 cards of your deck into your graveyard.
+- **Robur the Conqueror** {3}{U}{R}, UR, Legendary Creature (Human Captain) 4/4. Skyborne, Warcry / Other creatures you control get +1/+0. / Full Steam: whenever this attacks, deal 2 damage to target creature an opponent controls.
+- **Lady Ludd** {1}{B}{R}, SSR, Legendary Creature (Human Rebel) 3/2. Dreaded / When this arrives, destroy target artifact. / Whenever another creature you control dies, this deals 1 damage to your opponent.
+- **Polly Ann** {2}{R}{G}, SSR, Legendary Creature (Human Laborer) 4/4. Overrun / Whenever this attacks, this gets +2/+0 until Sunset. / Provoked: Mark this.
+- **Talos** {5}{W}{G}, SSR, Legendary Artifact Creature (Construct Giant) 6/6. Sentinel, Warding Gaze / Salvage 2.
+- **Sophie Blanchard** {1}{U}{R}, SSR, Legendary Creature (Human Flier) 2/3. Skyborne / Whenever you cast a Charm, this deals 2 damage to your opponent.
+- **Jeanne Villepreux-Power** {2}{U}{G}, SSR, Legendary Creature (Human Naturalist) 3/4. During your Dawn, Mark target creature you control. / Whenever you add a Mark to a creature, Foresee 1. This triggers only once each turn.
+- **The Chess Automaton** {3}{W}{B}, SSR, Legendary Artifact Creature (Construct Performer) 2/5. {3}, {T}: Tap target creature. / When this arrives, Sever target tapped creature. / When this dies, draw a card.
+- **The Emperor's Nightingale** {2}{W}{G}, SR, Legendary Artifact Creature (Construct Bird) 3/3. Skyborne / Whenever you gain life, Propagate. This triggers only once each turn. / When this arrives, you gain 2 life.
+- **Heron of Alexandria** {2}{U}{R}, SR, Legendary Creature (Human Inventor) 3/3. When this arrives, create one 1/1 Servo token. / Full Steam: at your Dawn, deal 1 damage to any target.
+- **Rag-Market Reanimator** {1}{B}{G}, SR, Creature (Human Scientist) 3/3. Whenever another Construct you control dies, Mark target creature you control.
+- **Racing Zeppelin Captain** {2}{W}{R}, SR, Creature (Human Captain) 3/3. Warcry / Whenever this attacks, creatures you control get +1/+0 until Sunset.
+- **Trial by Exhibition** {1}{W}{B}, SR, Enchantment. Chapter I: Opponent sacrifices a creature. / Chapter II: Your opponent discards a card at random. / Chapter III: Your opponent loses 2 life, then you gain 2 life, then claim the Mandate.
+- **The Tin Woodman** {2}{R}{G}, SR, Legendary Artifact Creature (Construct Woodcutter) 3/4. Provoked: You gain 2 life. / Salvage 1.
+- **Caroline Herschel** {1}{W}{U}, SR, Legendary Creature (Human Astronomer) 1/3. {5}, {T}: Draw a card. / During your Dawn, Foresee 2.
+- **Jean Passepartout** {1}{W}{R}, SR, Legendary Creature (Human Attendant) 3/2. Warcry / Sworn: this gets +1/+1.
+- **Walking Lighthouse** {2}{W}{U}, R, Artifact Creature (Construct) 3/4. Sentinel, Warding Gaze / Full Steam: this gets +1/+1.
+- **Submarine Smuggler** {1}{U}{B}, R, Creature (Human Smuggler) 2/3. Dreaded / Whenever this deals combat damage to a player, your opponent discards a card at random.
+- **Scrapyard Hydra** {3}{B}{G}, R, Artifact Creature (Construct Beast) 3/3. Warding Gaze / Salvage 2.
+- **Dueling Clockmaker** {1}{W}{R}, R, Creature (Human Duelist) 2/2. First Blade / Full Steam: this gets +1/+1.
+- **Steam Plow** {2}{R}{G}, R, Artifact Creature (Construct) 3/3. Overrun / Salvage 1.
+- **Botanical Balloonist** {1}{U}{G}, R, Creature (Human Naturalist) 1/3. Skyborne / When this arrives, Mark target creature you control.
+- **City Blackout** {U}{B}, R, Ritual. Return target creature an opponent controls to its owner's hand. / Your opponent discards a card at random.
+- **Machine Hall Riot** {2}{B}{R}, R, Ritual. Choose up to two — / • Deal 3 damage to target creature. / • Destroy target artifact. / • Your opponent discards a card at random.
+- **Feathered Encore** {W}{G}, R, Charm. Skim {1} / Mark target creature you control, then you gain 3 life.
+- **Parade of Machines** {2}{W}{R}, R, Ritual. Create two 1/1 Servo tokens, then creatures you control get +1/+0 and gain Warcry until Sunset.
+
+## Colorless (26)
+
+- **The First Engine** {7}, UR, Legendary Artifact Creature (Construct) 4/4. Other Construct creatures you control get +1/+1. / Salvage 2.
+- **The Brass Crown** {4}, UR, Legendary Artifact. When this arrives, claim the Mandate. / Creatures you control get +1/+1. / While you hold the Mandate, creatures you control gain First Blade, Sentinel.
+- **Perpetual Motion Machine** {3}, SSR, Artifact. {2}, {T}: Foresee 2. / Full Steam: during your Dawn, draw a card.
+- **Grandmother Clock** {4}, SR, Artifact Creature (Construct) 2/6. During your Dawn, you gain 1 life.
+- **Giant Mechanical Hand** {5}, SR, Artifact Creature (Construct) 4/4. Sentinel / Rig {3}: the creature wearing this gets +3/+3.
+- **Automatic Orchestra** {3}, SR, Artifact. When this arrives, create one 1/1 Servo token. / Full Steam: creatures you control get +1/+1.
+- **Universal Repair Unit** {3}, R, Artifact Creature (Construct) 1/2. {2}, {T}: Mark target creature you control. / Salvage 1.
+- **Suit of Armor** {3}, R, Artifact Creature (Construct Knight) 2/3. Rig {2}: the creature wearing this gets +1/+2 and has Sentinel.
+- **Haunted Piano** {4}, R, Artifact Creature (Construct Performer) 3/4. Preserve {5}.
+- **Magnetic Crane** {2}, R, Artifact. {2}, {T}: Tap target creature.
+- **Servo Vending Machine** {3}, R, Artifact. {3}, {T}: Create one 1/1 Servo token.
+- **Trophy Cabinet** {2}, R, Artifact. When this arrives, create a Jade Pearl. / Hoard: during your Dawn, you gain 1 life.
+- **Servo Factory** {5}, R, Artifact. When this arrives, create one 1/1 Servo token. / During your Dawn, create one 1/1 Servo token.
+- **Pocket-Watch Beetle** {1}, C, Artifact Creature (Construct Insect) 1/1.
+- **Coin-Operated Newsstand** {2}, C, Artifact Creature (Construct Merchant) 1/2. When this arrives, Foresee 1.
+- **Street Barrel Organ** {3}, C, Artifact Creature (Construct Performer) 2/2. When this dies, create one 1/1 Servo token.
+- **Loading-Dock Lifter** {4}, C, Artifact Creature (Construct) 2/3. Salvage 1.
+- **Powered Stilts** {2}, C, Artifact Creature (Construct) 1/2. Rig {2}: the creature wearing this gets +1/+1.
+- **Entrance Turnstile** {2}, C, Artifact Creature (Construct Guard) 1/4. Bulwark
+- **Winding Key** {1}, C, Artifact. {1}, {T}: Target creature you control gets +1/+0 until Sunset.
+- **Pressure Gauge** {2}, C, Artifact. {T}: Foresee 1.
+- **Fortune Teller Booth** {2}, C, Artifact. {3}, {T}: Draw a card, then sever this. / When this arrives, Foresee 1.
+- **Tin of Assorted Screws** {1}, C, Artifact. {1}, {T}: Mark target creature you control, then sever this.
+- **Portable Boiler** {2}, C, Artifact. {T}: Add {C}. / When this arrives, you gain 1 life.
+- **Leather Flying Coat** {1}, C, Artifact. Hauntlink {1}: At Charm speed, link this to a creature you control or move it to another. Linked: The linked creature gets +1/+1. This dies with its host.
+- **Exhibition Fireworks** {1}, C, Artifact. {2}, {T}: Deal 2 damage to target creature, then sever this.
+
+## Left out (58)
+
+- **Royal Coach and Four** {4}{W}, R, Artifact Creature (Construct) 4/5. Sentinel
+- **Clock Tower Bride** {2}{W}, R, Creature (Human Attendant) 2/3. Whenever you gain life, Mark this. This triggers only once each turn.
+- **Court of Appeal** {2}{W}, R, Ritual. Return target creature card with cost 3 or less from your graveyard to play.
+- **Tin Cavalry Horse** {4}{W}, C, Artifact Creature (Construct Horse) 3/5.
+- **Souvenir Seller** {1}{W}, C, Creature (Human Merchant) 1/2. When this dies, create one 1/1 Servo token.
+- **Stilt-Walking Lamplighter** {1}{W}, C, Creature (Human Attendant) 1/3. Warding Gaze / When this arrives, you gain 1 life.
+- **Exhibition Fencer** {1}{W}, C, Creature (Human Duelist) 2/1. First Blade
+- **Orderly Queue** {1}{W}, C, Charm. Tap up to two target creatures.
+- **Velvet Rope** {1}{W}, C, Enchantment (Aura). Enchanted creature gets -2/+0, and gains Bulwark.
+- **Novice Balloonist** {2}{U}, R, Creature (Human Navigator) 1/3. Skyborne / Whenever this attacks, Foresee 1.
+- **Mirrored Sentry** {3}{U}, R, Artifact Creature (Construct) 3/3. Provoked: Tap target creature an opponent controls.
+- **Prior Claim** {1}{U}, R, Charm. Cancel target spell with cost 3 or less.
+- **Stack of Blueprints** {2}{U}, R, Ritual. Foresee 4, then draw 2 cards.
+- **Dirigible Deckhand** {1}{U}, C, Creature (Human Sailor) 2/1. Whenever this attacks, Foresee 1.
+- **Observation Balloon** {4}{U}, C, Artifact Creature (Construct) 3/5. Skyborne, Bulwark
+- **Aquarium Mermaid** {3}{U}, C, Creature (Mermaid) 2/4. Provoked: Foresee 2.
+- **Lost Parcel** {3}{U}, C, Ritual. Return target creature to its owner's hand, then draw a card.
+- **Pier Signals** {1}{U}, C, Charm. Draw 2 cards, then discard a card.
+- **Repossession Agent** {3}{B}, R, Creature (Human Rogue) 3/3. When this arrives, your opponent discards a card at random.
+- **Morgue Fire** {2}{B}{B}, R, Ritual. Deal 2 damage to each creature, then you gain 2 life.
+- **Rat Catcher's Apprentice** {B}, C, Creature (Human Rogue) 1/1. Deathblade / When this arrives, put the top card of your deck into your graveyard.
+- **Iron Lung** {3}{B}, C, Artifact Creature (Construct) 1/5. Salvage 1.
+- **Rooftop Lurker** {2}{B}, C, Creature (Human Rogue) 2/2. Dreaded
+- **One Night Only** {B}, C, Ritual. Your opponent discards a card at random, then you gain 1 life.
+- **Burial Fees** {2}{B}, C, Charm. Your opponent loses 2 life, then you gain 2 life.
+- **Evening Smog** {2}{B}, C, Enchantment. At Sunset, if a creature died this turn, your opponent loses 1 life.
+- **Fairground Fire-Eater** {1}{R}, R, Creature (Human Performer) 2/2. Whenever this attacks, this deals 1 damage to your opponent.
+- **Rivet Thrower** {2}{R}, R, Creature (Human Laborer) 2/2. Whenever this attacks, deal 1 damage to target creature an opponent controls.
+- **Ironworks Strike** {1}{R}, R, Ritual. Creatures you control get +1/+0 and gain First Blade until Sunset.
+- **Bellows Apprentice** {1}{R}, C, Creature (Human Laborer) 1/2. {1}, {T}: Target creature you control gets +1/+0 until Sunset.
+- **Smokestack Drake** {4}{R}, C, Artifact Creature (Construct Draconic) 3/3. Skyborne
+- **Tightrope Walker** {2}{R}, C, Creature (Human Performer) 2/1. Dreaded
+- **Returned Fire** {3}{R}, C, Charm. This deals 2 damage to your opponent, then draw a card.
+- **Clear the Tracks** {2}{R}, C, Ritual. Creatures you control get +1/+0 and gain Warcry until Sunset.
+- **Cannonball Stuntwoman** {3}{R}, C, Creature (Human Performer) 4/1. Warcry, Overrun
+- **Mossy Steam Shovel** {4}{G}, R, Artifact Creature (Construct) 5/5.
+- **Prize Pumpkin** {1}{G}, R, Ritual. Mark target creature you control three times.
+- **Glasshouse Moth** {2}{G}, C, Creature (Beast Insect) 1/4. Warding Gaze
+- **Self-Propelled Wheelbarrow** {2}{G}, C, Artifact Creature (Construct) 2/2. Salvage 1.
+- **Hothouse Boar** {4}{G}, C, Creature (Beast) 5/3. Overrun
+- **Rest in the Fernery** {G}, C, Ritual. You gain 2 life, then Foresee 1.
+- **Tangled Tram Lines** {G}, C, Charm. Prevent all combat damage that would be dealt this turn, then you gain 1 life.
+- **Fern Collector** {3}{G}, C, Creature (Human Naturalist) 2/3. When this arrives, put the first land of your Warchest onto the battlefield tapped.
+- **Ticket Forger** {1}{U}{B}, R, Creature (Human Rogue) 2/2. When this arrives, Foresee 2, then your opponent loses 1 life.
+- **Foundry Berserker** {2}{B}{R}, R, Creature (Human Laborer) 4/3. Rage, Dreaded
+- **Orchid Hunter** {2}{U}{G}, R, Creature (Human Explorer) 3/3. When this arrives, Mark target creature you control.
+- **Rooftop Chase** {U}{R}, R, Charm. Deal 2 damage to target creature. / Foresee 2.
+- **Digging Machine** {2}{B}{G}, R, Artifact Creature (Construct) 3/3. When this arrives, return target creature card from your graveyard to your hand.
+- **Flower Show Judge** {1}{W}{G}, R, Creature (Human Judge) 2/3. When this arrives, Mark target creature you control.
+- **Clockwork Ringmaster** {5}, R, Artifact Creature (Construct Performer) 4/4. Whenever this attacks, tap target creature an opponent controls.
+- **Folding Tent** {3}, R, Artifact Creature (Construct) 1/5. Bulwark / Rig {1}: the creature wearing this gets +0/+4.
+- **Folding Camera** {2}, R, Artifact. {3}, {T}: Tap target creature an opponent controls.
+- **Gaslight Moth** {3}, C, Artifact Creature (Construct Insect) 2/1. Skyborne
+- **Penny-Arcade Boxer** {3}, C, Artifact Creature (Construct Boxer) 3/2.
+- **Steamroller** {6}, C, Artifact Creature (Construct Vehicle) 6/5.
+- **Folding Ladder** {1}, C, Artifact. Hauntlink {1}: At Charm speed, link this to a creature you control or move it to another. Linked: The linked creature gets +0/+1 and gains Warding Gaze. This dies with its host.
+- **Emergency Whistle** {1}, C, Artifact. {1}, {T}: You gain 4 life, then sever this.
+- **Canal Crab** {4}, C, Artifact Creature (Construct Beast) 2/5.

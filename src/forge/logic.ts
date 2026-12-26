@@ -45,7 +45,7 @@ export type TargetCount = 'upTo' | 'exactly';
  * both the older `Color[]` engine union and the newer one that adds 'C'. */
 export type ManaAbilityColor = NonNullable<CardDef['manaAbility']>[number];
 export type ObserverFilter = NonNullable<ScorableAbilityDef['filter']>;
-export type BuilderConditionKind = 'none' | 'questActive' | 'swornActive' | 'youHoldMandate' | 'youDontHoldMandate' | 'youGainedLifeThisTurn' | 'controlMarked' | 'markedThreshold' | 'creatureDiedThisTurn' | 'controlsOther' | 'hoard' | 'controlsPearl';
+export type BuilderConditionKind = 'none' | 'questActive' | 'swornActive' | 'youHoldMandate' | 'youDontHoldMandate' | 'youGainedLifeThisTurn' | 'controlMarked' | 'markedThreshold' | 'creatureDiedThisTurn' | 'controlsOther' | 'hoard' | 'controlsPearl' | 'fullSteam';
 export type MarkedThresholdSubject = NonNullable<
   Extract<ScorableCondition, { kind: 'markedThreshold' }>['subject']
 >;
@@ -124,6 +124,10 @@ export interface BuilderMechanics {
    * many; 0 prints no marks clause.
    */
   tithe: { enabled: boolean; marks: number };
+  /** Salvage (2.2): the Marks it arrives with and passes on. */
+  salvage: { enabled: boolean; n: number };
+  /** Rig (2.2): what attaching it costs, and what the creature wearing it gets. */
+  rig: { enabled: boolean; cost: CostState; p: number; t: number; keywords: Keyword[] };
 }
 
 export interface BuilderState {
@@ -252,6 +256,8 @@ export function createInitialBuilderState(): BuilderState {
       manaActivated: { enabled: false, abilities: [] },
       whispers: { enabled: false, cost: emptyCost(1) },
       tithe: { enabled: false, marks: 0 },
+      salvage: { enabled: false, n: 1 },
+      rig: { enabled: false, cost: emptyCost(2), p: 2, t: 2, keywords: [] },
     },
     modal: null,
     crownless: false,
@@ -320,7 +326,7 @@ function abilityToDef(ability: BuilderAbility): ScorableAbilityDef {
       condition,
       static: {
         ...ability.static,
-        condition: condition === 'questActive' || condition === 'swornActive' || condition === 'youHoldMandate' || condition === 'hoard' ||
+        condition: condition === 'questActive' || condition === 'swornActive' || condition === 'youHoldMandate' || condition === 'hoard' || condition === 'fullSteam' ||
           (typeof condition === 'object' && condition.kind === 'controlsPearl') ? condition : undefined,
         filter: ability.static.scope === 'filter' ? ability.static.filter : undefined,
         grantKeywords: ability.static.grantKeywords?.length ? ability.static.grantKeywords : undefined,
@@ -504,6 +510,16 @@ export function fromCardDef(card: ScorableCardDef): BuilderState {
     ? { enabled: true, cost: fromManaCost(card.whispers.cost) }
     : state.mechanics.whispers;
   state.mechanics.tithe = { enabled: card.tithe !== undefined, marks: card.tithe?.marks ?? 0 };
+  state.mechanics.salvage = card.salvage ? { enabled: true, n: card.salvage } : state.mechanics.salvage;
+  state.mechanics.rig = card.rig
+    ? {
+        enabled: true,
+        cost: fromManaCost(card.rig.cost),
+        p: card.rig.linked.p ?? 0,
+        t: card.rig.linked.t ?? 0,
+        keywords: [...(card.rig.linked.grantKeywords ?? [])],
+      }
+    : state.mechanics.rig;
   state.modal = card.modal ? structuredClone(card.modal) : null;
   state.crownless = card.crownless === true;
 
@@ -585,6 +601,17 @@ export function toCardDef(state: BuilderState): ScorableCardDef {
     whispers: mechanics.whispers.enabled ? { cost: toManaCost(mechanics.whispers.cost) } : undefined,
     tithe: mechanics.tithe.enabled
       ? { per: 2, ...(mechanics.tithe.marks > 0 ? { marks: mechanics.tithe.marks } : {}) }
+      : undefined,
+    salvage: mechanics.salvage.enabled ? mechanics.salvage.n : undefined,
+    rig: mechanics.rig.enabled
+      ? {
+          cost: toManaCost(mechanics.rig.cost),
+          linked: {
+            p: mechanics.rig.p,
+            t: mechanics.rig.t,
+            grantKeywords: mechanics.rig.keywords.length ? mechanics.rig.keywords : undefined,
+          },
+        }
       : undefined,
     modal: state.modal ? structuredClone(state.modal) : undefined,
     crownless: state.crownless || undefined,
@@ -718,6 +745,25 @@ export function warningsFor(state: BuilderState, score: Score): ForgeWarning[] {
     }
     if (marksPaid) add('duty-mark-cost', 'estimate', `An ability paid by removing marks shares one lab reading (Nüwa's stones, +0.58 in all), so its rate is provisional.`);
     if (activatedManaValue(state) > 0 && !marksPaid) add('duty-mana-discount', 'estimate', `The discount for mana spent on a ${duty} uses a provisional rate.`);
+  }
+  const { salvage, rig } = MECHANIC_NAMES;
+  const machine = builderHasType(state, 'artifact') && builderHasType(state, 'creature');
+  if (m.salvage.enabled) {
+    if (!machine) add('salvage-carrier', 'illegal', `${salvage} goes on artifact creatures only.`);
+    if (m.nineLives.enabled) add('salvage-with-nine-lives', 'illegal', `${salvage} can't share a card with ${MECHANIC_NAMES.nineLives}.`);
+    if (m.rig.enabled) add('salvage-with-rig', 'illegal', `${salvage} can't share a card with ${rig}.`);
+    add('salvage-rate', 'estimate', `${salvage} uses a provisional rate.`);
+  }
+  if (m.rig.enabled) {
+    if (!machine) add('rig-carrier', 'illegal', `${rig} goes on artifact creatures only.`);
+    if (manaValue(toManaCost(m.rig.cost)) < 1) add('rig-free', 'illegal', `${rig} needs a mana cost.`);
+    if (!m.rig.p && !m.rig.t && m.rig.keywords.length === 0) add('rig-no-bonus', 'illegal', `${rig} needs a bonus for the creature wearing it.`);
+    if (m.rig.p < 0 || m.rig.t < 0) add('rig-smaller', 'illegal', `${rig} can't make the creature wearing it smaller.`);
+    if (state.abilities.length > 0 || m.empower.enabled || m.nineLives.enabled || m.preserve.enabled || m.hauntlink.enabled ||
+      m.awakening.enabled || m.chapters.enabled || m.manaAbility.enabled || m.activated.enabled || m.manaActivated.enabled) {
+      add('rig-with-abilities', 'illegal', `A card with ${rig} can't have other abilities, because they would stop while it is worn.`);
+    }
+    add('rig-rate', 'estimate', `${rig} uses a provisional rate.`);
   }
   if (m.whispers.enabled) {
     if (m.retell.enabled) add('whispers-with-retell', 'illegal', `${whispers} can't share a card with ${retell}.`);

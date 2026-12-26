@@ -1,16 +1,19 @@
 import { castCost, type Action } from '../engine/actions';
 import { RULES } from '../config/rules';
+import { isWornRig } from '../engine/battlefield';
 import { cardHasProvoked } from '../engine/creatureDamage';
 import { arrivalHuntIndex } from '../engine/effects/EffectInterpreter';
 import { combineManaCosts, solveMana } from '../engine/mana';
+import { isFullSteam } from '../engine/fullSteam';
 import { controlsPearl, isPearl } from '../engine/pearls';
 import { castTargetSpecsFor } from '../engine/resolve';
 import { getEffectiveStats, isQuestActive, isSwornActive } from '../engine/statics';
 import type { AbilityDef, ActivatedDef, CardDb, EffectOp, Keyword, ManaCost, Permanent, PlayerId, TargetRef, TargetSpec } from '../engine/types';
-import { activatedAbilitiesOf, def, effectOpUsesTarget, isTargetBranchOp, isType, manaValue, markCostOf, opponentOf } from '../engine/types';
+import { activatedAbilitiesOf, def, effectOpUsesTarget, isTargetBranchOp, isType, manaValue, markCostOf, opponentOf, printedCardId } from '../engine/types';
 import type { PlayerView } from '../engine/view';
 import { extraManaByTurn, RAMP_ANCHOR, RAMP_DAWN_SHARE, RAMP_STACK, RAMP_TURN_DECAY } from '../power/scoreCore';
 import { determinize } from './determinize';
+import { salvageKept, steamCastGain, steamLossOf } from './machines';
 import { HOARD_HOLD_WEIGHT, isOneUse, PEARL_BOARD_SHARE, PEARL_SPEND_FLOOR, pearlHoldValue, pearlTokenGain } from './pearls';
 
 type ManaSpendAction = Extract<Action, { type: 'castSpell' | 'castDarling' | 'activate' }>;
@@ -281,6 +284,9 @@ export function abilityConditionMultiplier(condition: AbilityDef['condition'], q
   // A Pearl deck held at least one Pearl on 53% of its turns in the 2.1
   // sandbox (100 Medium games). One named kind is an estimate until the lab.
   if (condition === 'hoard') return 0.5;
+  // Three artifacts were out on 43 to 52% of turns from turn 4 on in decks of
+  // 20 machines (2.2 brief, 2,240 Medium games).
+  if (condition === 'fullSteam') return 0.5;
   if (typeof condition === 'object' && condition.kind === 'controlsPearl') return 0.35;
   if (condition === 'controlMarked') return 0.55;
   if (typeof condition === 'object' && condition.kind === 'markedThreshold') return 0.5;
@@ -1506,7 +1512,24 @@ export function removalTargetValue(
   const impact = isType(d, 'artifact') || isType(d, 'enchantment')
     ? nonCreatureAbilityImpact(battlefield, db, perm)
     : 0;
-  return permValue(battlefield, db, perm.iid, includeActivated) + impact;
+  return permValue(battlefield, db, perm.iid, includeActivated) + impact + steamLossOf(battlefield, db, perm, steamPricing);
+}
+
+/** Full Steam lines at the layer's own rates (`machines.ts`). */
+const steamPricing = {
+  keywords: (keywords: readonly Keyword[], attack: number): number => keywordScore(keywords, attack),
+  trigger: (ability: AbilityDef): number => (ability.ops ?? []).reduce((sum, op) => sum + opImpactValue(op), 0),
+};
+
+/** What its controller is out when this permanent dies: its board value, less the Marks Salvage hands on. */
+export function deathCost(battlefield: readonly Permanent[], db: CardDb, iid: number): number {
+  const perm = battlefield.find((p) => p.iid === iid);
+  return perm ? permValue(battlefield, db, iid) - salvageKept(battlefield, db, perm) : 0;
+}
+
+/** Removing it by killing it, for the player who would: `removalTargetValue` with Salvage's Marks left behind. */
+function killTargetValue(battlefield: readonly Permanent[], db: CardDb, perm: Permanent): number {
+  return Math.max(0, removalTargetValue(battlefield, db, perm) - salvageKept(battlefield, db, perm));
 }
 
 export type RemovalKind =
@@ -1555,6 +1578,7 @@ function publicCondition(view: PlayerView, db: CardDb, condition: AbilityDef['co
   if (condition === 'youDontHoldMandate') return view.mandateHolder !== view.myId;
   if (condition === 'youGainedLifeThisTurn') return view.gainedLifeThisTurn?.includes(view.myId) ?? false;
   if (condition === 'hoard') return controlsPearl(view.battlefield, db, view.myId);
+  if (condition === 'fullSteam') return isFullSteam(view.battlefield, db, view.myId);
   if (typeof condition === 'object' && condition.kind === 'controlsPearl') {
     return controlsPearl(view.battlefield, db, view.myId, condition.pearl);
   }
@@ -1796,7 +1820,8 @@ export function removalValueForCast(
         op.op === 'destroyArtifactOrSeverEnchantment') &&
       target?.controller === opponent && bound
     ) {
-      value += removalTargetValue(battlefield, db, target);
+      value += op.op === 'sever' || op.op === 'recall'
+        ? removalTargetValue(battlefield, db, target) : killTargetValue(battlefield, db, target);
     } else if (op.op === 'massDestroy') {
       const doomed = battlefield.filter((perm) => {
         if (perm.controller !== opponent && (mode === undefined || op.filter === 'allEnchantments')) return false;
@@ -1816,7 +1841,7 @@ export function removalValueForCast(
         const stats = getEffectiveStats(battlefield, db, target.iid);
         if (op.op === 'damage' && op.to === 'target') {
           const n = op.n === 'X' ? mode.x ?? 0 : op.n;
-          value += n >= stats.defense - target.damage ? removalTargetValue(battlefield, db, target) : n * 0.45;
+          value += n >= stats.defense - target.damage ? killTargetValue(battlefield, db, target) : n * 0.45;
         } else if (op.op === 'boost' && op.scope === 'target' && op.p + op.t <= 0) {
           value += stats.defense + op.t <= target.damage ? removalTargetValue(battlefield, db, target) : -(op.p + op.t) * 0.375;
         } else if (op.op === 'removeMarks') {
@@ -1868,7 +1893,7 @@ export function conditionalAbilityValue(db: CardDb, cardId: string, view?: Playe
     const vocabularyTrigger = ['allyDies', 'youGainLife', 'youCastCharm', 'youClaimMandate', 'allyAttacks', 'sunset'].includes(ab.when);
     const vocabularyCondition = ab.condition === 'creatureDiedThisTurn' || ab.condition === 'swornActive' ||
       ab.condition === 'youHoldMandate' || ab.condition === 'youDontHoldMandate' || ab.condition === 'youGainedLifeThisTurn' ||
-      ab.condition === 'hoard' ||
+      ab.condition === 'hoard' || ab.condition === 'fullSteam' ||
       typeof ab.condition === 'object' && (ab.condition.kind === 'controlsOther' || ab.condition.kind === 'controlsPearl');
     if (!markedOps && !markedCondition && !vocabularyTrigger && !vocabularyCondition &&
       !(view && ab.condition === 'questActive')) continue;
@@ -1917,6 +1942,11 @@ export function spellUntargetedBodyImpact(view: PlayerView, db: CardDb, cardId: 
     ? spellAbilityImpact(view, db, cardId, ab, mode, (op) => !effectOpUsesTarget(op)) : 0), 0);
 }
 
+/** What a rig in hand adds to its body, as a share of the bonus it can give. */
+const RIG_OPTION_SHARE = 0.25;
+/** A worn rig is a body in waiting: it stands up again when its wearer dies. */
+const WORN_BODY_SHARE = 0.5;
+
 export function cardValue(db: CardDb, cardId: string, view?: PlayerView, mode: SpellMode = {}): number {
   const d = def(db, cardId);
   if (view && emptyMarkPayoff(view, db, cardId, mode)) return 0;
@@ -1925,6 +1955,10 @@ export function cardValue(db: CardDb, cardId: string, view?: PlayerView, mode: S
     v += ((d.attack ?? 0) + (d.defense ?? 0)) / 2;
     v += keywordScore(d.keywords ?? [], d.attack ?? 0);
     v += nineLivesValue(d);
+    // Salvage's Marks are part of the body it arrives with; a rig can be worn later.
+    if (d.salvage) v += d.salvage + markedBodyValue(d.salvage);
+    if (d.rig) v += RIG_OPTION_SHARE * (((d.rig.linked.p ?? 0) + (d.rig.linked.t ?? 0)) / 2 +
+      keywordScore(d.rig.linked.grantKeywords ?? [], KEYWORD_REFERENCE_ATTACK));
   }
   if (isLordOrLegendary(db, cardId)) v += 1;
   if (hasTriggeredAbility(db, cardId, view)) v += 0.75;
@@ -1961,6 +1995,7 @@ export function cardValue(db: CardDb, cardId: string, view?: PlayerView, mode: S
       for (const target of targets) v += removalValueForCast(view.battlefield, db, view.myId, cardId, target, mode, view);
     }
   }
+  if (view) v += steamCastGain(view.battlefield, db, view.myId, d, steamPricing);
   if (d.chapters) v += d.chapters.length * 0.75;
   if (isType(d, 'creature') && d.awakening) v += 0.5 + awakeningValue(d, d.attack ?? 0);
   return v;
@@ -2511,6 +2546,10 @@ export function permValue(
     v += keywordScore(stats.keywords, stats.attack);
     v += nineLivesValue(d, perm.plusOneCounters);
     v += markedBodyValue(perm.plusOneCounters);
+  }
+  if (isWornRig(perm)) {
+    const body = def(db, printedCardId(perm.cardId));
+    v += WORN_BODY_SHARE * (((body.attack ?? 0) + (body.defense ?? 0)) / 2 + keywordScore(body.keywords ?? [], body.attack ?? 0));
   }
   if (isLordOrLegendary(db, perm.cardId)) v += 1;
   if (d.chapters) {

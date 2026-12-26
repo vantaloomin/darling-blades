@@ -11,8 +11,10 @@ import { applyCreatureDamage, markStruck, type CreatureDamageHit } from '../crea
 import { anyPayableHauntlink } from '../hauntlinkWindow';
 import { claimMandate, mandateHolderOf } from '../mandate';
 import { refuseTokenAtCap } from '../overcharge';
+import { isFullSteam } from '../fullSteam';
 import { controlsPearl, isPearl, pearlKindOf } from '../pearls';
 import { drawCards } from '../phases';
+import { creatureSpaces } from '../rigs';
 import { freshGraveyardCard, graveRefIndex } from '../graveyard';
 import { rngInt } from '../rng';
 import { getEffectiveStats, isQuestActive, isSwornActive } from '../statics';
@@ -256,6 +258,7 @@ export function conditionSatisfied(
   if (condition === 'youDontHoldMandate') return mandateHolderOf(state) !== controller;
   if (condition === 'youGainedLifeThisTurn') return state.gainedLifeThisTurn?.includes(controller) ?? false;
   if (condition === 'hoard') return controlsPearl(state.battlefield, db, controller);
+  if (condition === 'fullSteam') return isFullSteam(state.battlefield, db, controller);
   if (typeof condition === 'object' && condition.kind === 'controlsPearl') {
     return controlsPearl(state.battlefield, db, controller, condition.pearl);
   }
@@ -791,9 +794,7 @@ function runOp(state: GameState, db: CardDb, emit: Emit, ctx: EffectContext, op:
           gainLife(state, db, emit, maker, RULES.pearlSaleLife, ctx.markTriggerDepth);
           continue;
         }
-        const count = state.battlefield.filter(
-          (p) => p.controller === maker && isType(def(db, p.cardId), 'creature'),
-        ).length;
+        const count = creatureSpaces(state.battlefield, db, maker);
         // At the cap a creature token is not created. Each refused token in turn gives
         // a same-name token an Overcharge instead, if one is eligible (A1.7).
         if (isType(token, 'creature') && count >= RULES.maxCreatures) {
@@ -948,10 +949,7 @@ function runOp(state: GameState, db: CardDb, emit: Emit, ctx: EffectContext, op:
       }
       // Respect the creature cap like createToken — check BEFORE removing the
       // card, so a full board is a harmless no-op that leaves it in the yard.
-      const count = state.battlefield.filter(
-        (p) => p.controller === ctx.controller && isType(def(db, p.cardId), 'creature'),
-      ).length;
-      if (count >= RULES.maxCreatures) return;
+      if (creatureSpaces(state.battlefield, db, ctx.controller) >= RULES.maxCreatures) return;
       const [cardId] = grave.splice(index, 1);
       const plusOneCounters = op.to === 'top' ? op.withMarks : undefined;
       const perm = enterBattlefield(state, db, cardId, ctx.controller, emit, {
@@ -1230,6 +1228,33 @@ export function arrivalHuntIndex(d: CardDef): number {
   return cached;
 }
 
+/**
+ * Salvage (2.2): a creature with Salvage that died with Marks offers them to
+ * another artifact creature its controller controls. The choice is an ordinary
+ * targeted dies trigger, so it queues, resolves and is answered as one. All the
+ * Marks go to one creature, each as a Mark placed there. With no Marks or no
+ * other artifact creature nothing fires, and a sever or a recall is not a death.
+ */
+function queueSalvage(state: GameState, db: CardDb, emit: Emit, fallen: Permanent): boolean {
+  const d = def(db, fallen.cardId);
+  if (!d.salvage || fallen.plusOneCounters <= 0) return false;
+  const spec: TargetSpec = { what: 'yourCreature', artifact: true, other: true };
+  if (enumerateTargets(state, db, fallen.controller, spec, fallen.iid).length === 0) return false;
+  emit({ e: 'triggerFired', iid: fallen.iid, when: 'dies' });
+  state.pendingDecisions.push({
+    kind: 'chooseTarget',
+    player: fallen.controller,
+    sourceIid: fallen.iid,
+    sourceCardId: fallen.cardId,
+    // Past the card's printed abilities: Salvage is a keyword, not one of them.
+    abilityIndex: d.abilities?.length ?? 0,
+    spec,
+    triggerWhen: 'dies',
+    ops: [{ op: 'addCounters', n: fallen.plusOneCounters, to: 'target' }],
+  });
+  return true;
+}
+
 export function fireTriggers(
   state: GameState,
   db: CardDb,
@@ -1333,6 +1358,8 @@ export function fireTriggers(
       ab.ops,
     );
   }
+
+  if (when === 'dies' && queueSalvage(state, db, emit, perm)) fired = true;
 
   if (when === 'arrives') fireAllyCreatureArrivesTriggers(state, db, emit, perm, options.markTriggerDepth);
 
@@ -1499,10 +1526,7 @@ function returnWithNineLives(
 
   // Match raise: check the cap before splicing, so a blocked return leaves the
   // physical card in the graveyard and records no separate "used" state.
-  const creatureCount = state.battlefield.filter(
-    (perm) => perm.controller === fallen.owner && isType(def(db, perm.cardId), 'creature'),
-  ).length;
-  if (creatureCount >= RULES.maxCreatures) return;
+  if (creatureSpaces(state.battlefield, db, fallen.owner) >= RULES.maxCreatures) return;
 
   const [card] = grave.splice(graveIndex, 1);
   const returned = enterBattlefield(state, db, card, fallen.owner, emit, {

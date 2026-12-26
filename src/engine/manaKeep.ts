@@ -38,7 +38,7 @@ export interface HeldCost {
 export type ManaSpendingAction = Extract<Action, { manaPlan?: number[] }>;
 
 const SPENDING_TYPES: ReadonlySet<Action['type']> = new Set([
-  'castSpell', 'castDarling', 'activate', 'activateMana', 'linkHaunt', 'preserveCard', 'payDownDarlingTax', 'skim',
+  'castSpell', 'castDarling', 'activate', 'activateMana', 'linkHaunt', 'attachRig', 'preserveCard', 'payDownDarlingTax', 'skim',
 ]);
 
 export function spendsMana(action: Action): action is ManaSpendingAction {
@@ -78,6 +78,10 @@ export function actionManaPayment(
     case 'linkHaunt': {
       const perm = state.battlefield.find((p) => p.iid === action.iid);
       return priced(perm && def(db, perm.cardId).hauntlink?.cost);
+    }
+    case 'attachRig': {
+      const perm = state.battlefield.find((p) => p.iid === action.iid);
+      return priced(perm && def(db, perm.cardId).rig?.cost);
     }
     case 'preserveCard': {
       const card = me.graveyard[action.graveIndex];
@@ -131,6 +135,8 @@ export function heldCosts(state: GameState, db: CardDb, player: PlayerId, action
       if (canActivate(state, db, perm, player, index)) offer(2, false, ability.cost.mana);
     });
     for (const ability of manaActivationsOf(d)) offer(2, true, ability.cost);
+    // A rig still standing can be put on later this turn.
+    if (d.rig && isType(d, 'creature') && !(action.type === 'attachRig' && action.iid === perm.iid)) offer(2, false, d.rig.cost);
   }
 
   const spentGrave = fromGrave ? action.graveIndex ?? action.handIndex

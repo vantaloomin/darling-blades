@@ -29,6 +29,7 @@ explicitly in the appendix. All the numbers below come from `RULES` in
 | Max window reopens/step   | 8         | `RULES.maxWindowReopensPerStep`  |
 | Max Overcharges/creature  | 3         | `RULES.overchargeLimit`          |
 | Duplicate Pearl sale life | 1         | `RULES.pearlSaleLife`            |
+| Artifacts for Full Steam  | 3         | `RULES.fullSteamArtifacts`       |
 
 <!-- END GENERATED -->
 
@@ -1104,6 +1105,35 @@ window to look at them and use your own.
   is checked as the spell resolves.
 
 All three went live with the Pearls and Plunder set in 2.1.0.
+
+**Full Steam, Salvage and Rig (2.2; the owner's rulings, 2026-12-26).** The
+three mechanics of The Brass Court. The rules are in the engine; no card in the
+game prints them until the set goes live (`FEATURES.brassCourtLive`).
+
+- **Full Steam** marks an ability that works only while you control
+  `RULES.fullSteamArtifacts` (3) or more artifacts (`src/engine/fullSteam.ts`).
+  Pearls don't count. Artifact creatures and worn rigs do. A Full Steam line on a
+  Charm or Ritual is checked as the spell resolves.
+- **Salvage N** is on artifact creatures. The creature arrives with N Marks. When
+  it dies with any Marks on it, its controller picks another artifact creature
+  they control, and every Mark moves there, not only the N it came with. With
+  nobody to take them, the Marks are lost. Severing or recalling it gets around
+  Salvage. Moved Marks fire whatever watches for a creature getting a Mark.
+- **Rig {cost}** is on artifact creatures that have no other ability
+  (`src/engine/rigs.ts`). In your Morning or Afternoon, with an empty stack, pay
+  the cost to put the rig on another creature you control. While worn, it is an
+  artifact and not a creature: it can't attack, block or be hit by anything that
+  aims at creatures, and it gives its wearer the printed bonus. It can be put on
+  the turn it arrives, tapped or not, and pay again to move it.
+  - **When its wearer leaves**, however it leaves, the rig stays on the
+    battlefield as a creature again. This happens before anything that watches for
+    a death fires.
+  - **A worn rig still takes a creature space**, because it can stand up at any
+    time. So it counts toward the 8, and not toward the 4 noncreature permanents.
+  - **Putting on a rig that is itself wearing one** stands the inner rig up. Auras
+    on a rig fall off when it is put on.
+  - A rig that leaves the battlefield while worn goes where any card would, as its
+    printed self.
 
 Creating a creature token also respects the creature cap: `createToken` in
 `src/engine/effects/EffectInterpreter.ts` re-checks `RULES.maxCreatures` before

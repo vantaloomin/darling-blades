@@ -67,6 +67,7 @@ function targetNoun(spec: TargetSpec | undefined): string {
     spec?.tapped ? 'tapped' : undefined,
     // "target attacking creature" (A1.6); composes with the others.
     spec?.attacking ? 'attacking' : undefined,
+    spec?.artifact ? 'artifact' : undefined,
   ].filter((qualifier): qualifier is string => qualifier !== undefined);
   const restrictions = [
     spec?.maxCost !== undefined ? `cost ${spec.maxCost} or less` : undefined,
@@ -440,6 +441,23 @@ export function nineLivesText(d: CardDef): string | undefined {
   return 'Nine Lives.';
 }
 
+/** Salvage's second half, for the prompt that asks where the Marks go. */
+export const SALVAGE_MOVE_TEXT = 'When this dies, move its Marks to another artifact creature you control.';
+
+export function salvageText(d: CardDef): string | undefined {
+  return d.salvage ? `Salvage ${d.salvage}.` : undefined;
+}
+
+export function rigText(d: CardDef): string | undefined {
+  if (!d.rig) return undefined;
+  const { p = 0, t = 0, grantKeywords } = d.rig.linked;
+  const gains = [
+    p || t ? `gets +${p}/+${t}` : undefined,
+    grantKeywords?.length ? `has ${grantKeywords.map((keyword) => KEYWORD_NAMES[keyword]).join(', ')}` : undefined,
+  ].filter((part) => part !== undefined);
+  return `Rig ${manaCostText(d.rig.cost)}: the creature wearing this ${gains.join(' and ')}.`;
+}
+
 export function preserveText(d: CardDef): string | undefined {
   if (!d.preserve) return undefined;
   const cost = manaCostText(d.preserve.cost);
@@ -520,13 +538,13 @@ export function hauntlinkText(d: CardDef): string | undefined {
 }
 
 /** Conditions a card prints as one word and a colon; the glossary carries the rule. */
-const CONDITION_WORDS: Readonly<Record<string, string>> = { swornActive: 'Sworn', hoard: 'Hoard' };
+const CONDITION_WORDS: Readonly<Record<string, string>> = { swornActive: 'Sworn', hoard: 'Hoard', fullSteam: 'Full Steam' };
 
 function conditionPhrase(ab: AbilityDef, additionalDawn = false): string | undefined {
   const condition = ab.condition ?? ab.static?.condition;
   if (condition === undefined) return undefined;
   if (condition === 'questActive') return 'While a Quest is active';
-  if (condition === 'swornActive' || condition === 'hoard') return CONDITION_WORDS[condition];
+  if (condition === 'swornActive' || condition === 'hoard' || condition === 'fullSteam') return CONDITION_WORDS[condition];
   if (condition === 'youHoldMandate') return ab.when === 'static' ? 'While you hold the Mandate' : 'If you hold the Mandate';
   if (condition === 'youDontHoldMandate') return "If you don't hold the Mandate";
   if (condition === 'youGainedLifeThisTurn') return 'If you gained life this turn';
@@ -811,7 +829,8 @@ export function rulesText(d: CardDef, opts?: { reminders?: boolean }): string {
   // Non-land mana abilities are NOT part of the text: CardView composes an
   // icon line ([T]: Add [pip]) at the top of the rules box instead.
   let hasDawnAbility = false;
-  const abilities = inPrintedOrder(d.abilities ?? []);
+  // A worn rig's ability is its Rig line (below) at work, so it prints once.
+  const abilities = d.rig ? [] : inPrintedOrder(d.abilities ?? []);
   for (const [index, ab] of abilities.entries()) {
     const sentence = followOnText(ab, abilities[index - 1], d) ?? abilityText(ab, d, hasDawnAbility && ab.when === 'dawn');
     const limit = ab.oncePerTurn && ab.when !== 'spell' && ab.when !== 'static'
@@ -819,6 +838,10 @@ export function rulesText(d: CardDef, opts?: { reminders?: boolean }): string {
     lines.push(sentence + limit);
     hasDawnAbility ||= ab.when === 'dawn';
   }
+  const salvage = salvageText(d);
+  if (salvage) lines.push(salvage);
+  const rig = rigText(d);
+  if (rig) lines.push(rig);
   const modal = modalText(d);
   if (modal) lines.push(modal);
   const empower = empowerText(d);

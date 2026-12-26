@@ -81,7 +81,7 @@ export function scorePick(
 ): number {
   const d = def(db, cardId);
   let score = scoreBasePick(d, profile) + huntProvokedPickScore(db, d, picks, profile) +
-    pearlPickScore(db, d, picks, profile);
+    pearlPickScore(db, d, picks, profile) + machinePickScore(db, d, picks, profile);
   const committed = profile.forcedColors?.length ? profile.forcedColors : committedColors(db, picks);
 
   if (picks.length >= profile.commitAfter && d.colors.length > 0) {
@@ -166,8 +166,11 @@ export function scoreBasePick(d: CardDef, profile: PickerProfile): number {
     p: d.hauntlink.linked.p ?? 0, t: d.hauntlink.linked.t ?? 0,
     keywords: d.hauntlink.linked.grantKeywords });
 
+  if (d.rig) ops.push({ op: 'boost', scope: 'target',
+    p: d.rig.linked.p ?? 0, t: d.rig.linked.t ?? 0, keywords: d.rig.linked.grantKeywords });
+
   const mechanics = [d.empower, d.retell, d.whispers, d.tithe, d.preserve,
-    duties.length > 0, d.chapters, d.hauntlink, d.nineLives].filter(Boolean).length;
+    duties.length > 0, d.chapters, d.hauntlink, d.nineLives, d.salvage, d.rig].filter(Boolean).length;
 
   if (isType(d, 'creature')) {
     const attackWeight = 1.2 + profile.statBias * 0.8;
@@ -378,6 +381,40 @@ export function pearlPickScore(db: CardDb, d: CardDef, picks: readonly string[],
   }
   const partners = (n: number): number => Math.min(PEARL_PARTNER_CAP, n) * PEARL_PARTNER_STEP;
   return (roles.made + (roles.reads ? partners(makers) : 0) + (roles.made ? partners(readers) : 0)) * profile.mechanicWeight;
+}
+
+/** Each artifact, or card that wants artifacts, already drafted, and how many of them count. Untuned. */
+const MACHINE_PARTNER_STEP = 0.4;
+const MACHINE_PARTNER_CAP = 10;
+
+/** What a card is to Full Steam and Salvage (2.2): an artifact they count, or a card that wants artifacts. */
+function machineRoles(db: CardDb, d: CardDef): { machine: boolean; wants: boolean } {
+  const counts = (card: CardDef | undefined): boolean => card !== undefined && isType(card, 'artifact') && !isPearl(card);
+  return {
+    machine: counts(d) || (d.abilities ?? []).some((ability) =>
+      flatOps(ability.ops ?? []).some((op) => op.op === 'createToken' && op.for === undefined && counts(db[op.token]))),
+    wants: d.salvage !== undefined ||
+      (d.abilities ?? []).some((ability) => (ability.condition ?? ability.static?.condition) === 'fullSteam'),
+  };
+}
+
+/**
+ * The pick terms for Full Steam and Salvage: a card that wants artifacts is
+ * weighted by the artifacts already drafted, and an artifact by the cards that
+ * want them. 0 until a pool holds one of those cards.
+ */
+export function machinePickScore(db: CardDb, d: CardDef, picks: readonly string[], profile: PickerProfile): number {
+  const roles = machineRoles(db, d);
+  if (!roles.machine && !roles.wants) return 0;
+  let machines = 0;
+  let wanting = 0;
+  for (const id of picks) {
+    const picked = machineRoles(db, def(db, id));
+    if (picked.machine) machines++;
+    if (picked.wants) wanting++;
+  }
+  const partners = (n: number): number => Math.min(MACHINE_PARTNER_CAP, n) * MACHINE_PARTNER_STEP;
+  return ((roles.wants ? partners(machines) : 0) + (roles.machine ? partners(wanting) : 0)) * profile.mechanicWeight;
 }
 
 function committedColors(db: CardDb, picks: readonly string[]): Color[] {
