@@ -204,6 +204,7 @@ export function riderCosts(d: CardDef): string {
   if (d.whispers) parts.push(`Whispers ${costStr(d.whispers.cost)}`);
   if (d.preserve) parts.push(`Preserve ${costStr(d.preserve.cost)}`);
   if (d.hauntlink) parts.push(`Hauntlink ${costStr(d.hauntlink.cost)}`);
+  if (d.rig) parts.push(`Rig ${costStr(d.rig.cost)}`);
   for (const a of activatedAbilitiesOf(d)) parts.push(`Duty ${dutyCost(a)}`);
   return parts.join(', ');
 }
@@ -1042,6 +1043,8 @@ function textOf(d: CardDef): string {
   if (d.preserve) parts.push(`Preserve ${costStr(d.preserve.cost)}`);
   if (d.hauntlink) parts.push(`Hauntlink ${costStr(d.hauntlink.cost)} ${j(d.hauntlink.linked)}`);
   if (d.nineLives) parts.push('Nine Lives');
+  if (d.salvage) parts.push(`Salvage ${d.salvage}`);
+  if (d.rig) parts.push(`Rig ${costStr(d.rig.cost)} ${j(d.rig.linked)}`);
   if (d.rite) parts.push(`Rite ${d.rite.n}`);
   if (d.awakening) parts.push(`Awaken ${j(d.awakening)}`);
   if (d.chapters) parts.push(`Quest ${d.chapters.length} ch`);
@@ -1158,6 +1161,7 @@ function printOdd() {
       !d.empower &&
       !d.manaAbility &&
       !d.hauntlink &&
+      !d.modal &&
       !activatedAbilitiesOf(d).length
     )
       say('BLANK', d, 'no abilities, no chapters, no Empower, no Duty');

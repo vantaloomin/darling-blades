@@ -11,7 +11,7 @@
  * four-point star ("The Silver Veil"); arthurian-court = a five-point royal
  * crown. Tuned to read at ~21px on the card face and ~40px in the glossary.
  */
-export type CardSetId = 'base' | 'ragnarok' | 'celtic-fae' | 'arthurian-court' | 'gothic-monsters' | 'dark-tales' | 'yokai-nights' | 'sands-of-the-duat' | 'starborne' | 'drowned-deep' | 'first-dawn' | 'core-set-2' | 'pearls-and-plunder';
+export type CardSetId = 'base' | 'ragnarok' | 'celtic-fae' | 'arthurian-court' | 'gothic-monsters' | 'dark-tales' | 'yokai-nights' | 'sands-of-the-duat' | 'starborne' | 'drowned-deep' | 'first-dawn' | 'core-set-2' | 'pearls-and-plunder' | 'brass-court';
 
 export const SET_ICON_PATHS: Record<CardSetId, string> = {
   // Heart pierced by a blade: grip + crossguard above the cleft, a tapered
@@ -108,4 +108,9 @@ export const SET_ICON_PATHS: Record<CardSetId, string> = {
     'M 27.4 55.7 L 44.3 72.6 L 39.4 77.6 L 34.1 72.3 L 23.5 82.9 L 26.0 85.4 L 19.6 91.7 L 8.3 80.4 L 14.6 74.0 L 17.1 76.5 L 27.7 65.9 L 22.4 60.6 Z ' +
     'M35 50 A15 15 0 1 1 65 50 A15 15 0 1 1 35 50 Z ' +
     'M40.1 50 A9.9 9.9 0 0 1 50 40.1 L50 44.3 A5.7 5.7 0 0 0 44.3 50 Z',
+  // A cog (The Brass Court). Placeholder until the owner picks the set's icon.
+  'brass-court':
+    'M41.7 19.1 L42.4 6.7 L57.6 6.7 L58.3 19.1 L66.0 22.3 L75.2 14.0 L86.0 24.8 L77.7 34.0 L80.9 41.7 L93.3 42.4 L93.3 57.6 L80.9 58.3 L77.7 66.0 L86.0 75.2 L75.2 86.0 L66.0 77.7 L58.3 80.9 ' +
+    'L57.6 93.3 L42.4 93.3 L41.7 80.9 L34.0 77.7 L24.8 86.0 L14.0 75.2 L22.3 66.0 L19.1 58.3 L6.7 57.6 L6.7 42.4 L19.1 41.7 L22.3 34.0 L14.0 24.8 L24.8 14.0 L34.0 22.3 Z ' +
+    'M34 50 A16 16 0 1 1 66 50 A16 16 0 1 1 34 50 Z',
 };

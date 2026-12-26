@@ -31,7 +31,7 @@ Expansions alternate **Large / Small / Large**, with **Large on even patches**:
 | **1.9** | **First Dawn** (prehistoric) · Small ~150 | Provoked, Hunt | none | Accessibility (Mobile moved to 2.0, ruled 2026-09-25) |
 | **2.0** | **Core Set II** (RoTK / Greek / Beastkin) · Large 250+ | The Mandate | Shared game state | Story Mode + Mobile (both shipped); the itch.io launch, once a 2.0.x, was dropped 2026-12-24 |
 | **2.1** | **Pearls and Plunder** (pirates of the Eastern Sea) · Small 150 | Plunder, Hoard | none | Resume a duel, Suggest a deck |
-| **2.2** | **The Brass Court** (steampunk) · Large, 262 cards locked 2026-12-26 | Salvage, Full Steam, Rig | Rigs: a creature another creature can wear | Story Mode Act 2 |
+| **2.2** | **The Brass Court** (steampunk) · Large, 264 cards locked 2026-12-26 | Salvage, Full Steam, Rig | Rigs: a creature another creature can wear | Story Mode Act 2 |
 | **2.3** | Theme open · Small | — | none | Replay coaching |
 | **2.4** | Theme open · Large | — | not chosen | Story Mode Act 3, perhaps the first animated cards |
 | **2.5** | Open | — | — | Open |
@@ -77,7 +77,7 @@ pools as the two from that commit still ahead of their sets.
 - **2.1's set is Pearls and Plunder**, 150 cards with the mechanics Plunder and Hoard. The tone is "Fun Fantasy Adventure" in daylight. It ships before Story Mode's Act 2 on purpose. Its rules, cards, Red Flag Raiders theme deck and Gauntlet rungs 29-30 (Zheng Yi Sao, Ao Guang) went live with 2.1.0.
 - **2.1 can resume a duel.** This lifts the "no mid-duel saves" non-goal in [plan-story-mode.md](plan-story-mode.md). Shipped in 2.1.0 for every mode but the tutorial, on choices the owner confirmed the same day; how it works is in [architecture.md](architecture.md#the-meta-layer), under the saved duel.
 - **Act 2 (2.2) is a sea voyage** whose boss is Ao Guang, the Dragon Queen. **The Jin court moves to Act 3 (2.4).**
-- **2.2's scope (2026-12-26):** Act 2 of Story Mode; The Brass Court as the Large set, 262 cards ([locked the same day](expansions/drafts/brass-court-cards.md)) from a fresh card list rather than the July draft pool; and all three QOL items, which are the condition chips, playing with a keyboard, and choosing your own lands in Draft.
+- **2.2's scope (2026-12-26):** Act 2 of Story Mode; The Brass Court as the Large set, 264 cards ([locked the same day](expansions/drafts/brass-court-cards.md)) from a fresh card list rather than the July draft pool; and all three QOL items, which are the condition chips, playing with a keyboard, and choosing your own lands in Draft.
 - **Story runs carry on from Act 1 into Act 2 with the same deck** (2026-12-26). Once Act 1 has been cleared, the menu also offers a run that starts at Act 2.
 - **The Act 2 script is approved** (2026-12-26). Its art prompts are in [art-bible/story-act-2.md](art-bible/story-act-2.md).
 - **Replay coaching comes after Suggest a deck**, because it reuses that feature's scoring ([plan-suggested-decks.md](plan-suggested-decks.md)). Suggest a deck shipped in 2.1.0; the coach has not been started.

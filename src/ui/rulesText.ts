@@ -464,13 +464,13 @@ export function preserveText(d: CardDef): string | undefined {
   return `Preserve ${cost}.`;
 }
 
-/** A modal spell (2.0): "Choose up to two —", then one bulleted line per mode. */
+/** A modal spell (2.0): "Choose up to two:", then one bulleted line per mode. */
 export function modalText(d: CardDef): string | undefined {
   if (!d.modal) return undefined;
   const { upTo, modes } = d.modal;
-  const head = upTo === 1 ? 'Choose one —'
-    : upTo === modes.length ? modes.length === 2 ? 'Choose one or both —' : 'Choose one or more —'
-    : `Choose up to ${countWord(upTo)} —`;
+  const head = upTo === 1 ? 'Choose one:'
+    : upTo === modes.length ? modes.length === 2 ? 'Choose one or both:' : 'Choose one or more:'
+    : `Choose up to ${countWord(upTo)}:`;
   return [head, ...modes.map((mode) => `• ${abilityText({ when: 'spell', ops: mode.ops, targets: mode.targets }, d)}`)].join('\n');
 }
 
@@ -567,7 +567,11 @@ function abilityText(ab: AbilityDef, d: CardDef, additionalDawn = false): string
       condition: undefined,
       ...(ab.static ? { static: { ...ab.static, condition: undefined } } : {}),
     }, d, additionalDawn);
-    return bare ? `${word}: ${lowerFirst(bare)}` : '';
+    // A spell has one set of targets, so a later line about the same creature says "it".
+    const first = d.abilities?.find((other) => other.when === 'spell');
+    const sameTarget = ab.when === 'spell' && first !== ab && ab.targets?.length === 1 && first?.targets?.length === 1;
+    const line = sameTarget ? bare.replace(/^Target creature( you control| an opponent controls)? /, 'it also ') : bare;
+    return line ? `${word}: ${lowerFirst(line)}` : '';
   }
   const questCondition = (ab.condition ?? ab.static?.condition) === 'questActive';
   const conditionalArrival = questCondition && ab.when === 'arrives';

@@ -2,7 +2,7 @@
 
 # The Brass Court: set brief
 
-The large set for 2.2: 262 steampunk cards about a contest of inventions. Full Steam, Salvage and rigs are the three mechanics, and rigs are the rules feature a large set brings. The card list is in [brass-court-cards.md](brass-court-cards.md).
+The large set for 2.2: 264 steampunk cards about a contest of inventions. Full Steam, Salvage and rigs are the three mechanics, and rigs are the rules feature a large set brings. The card list is in [brass-court-cards.md](brass-court-cards.md).
 
 ## What the owner ruled
 
@@ -13,7 +13,7 @@ The large set for 2.2: 262 steampunk cards about a contest of inventions. Full S
 - **Rigs** are in, on 12 cards.
 - **Full Steam** is the name for the bonus at three or more artifacts, and Pearls don't count.
 - **What ships with it:** two theme decks, Captain Nemo and the Brass Queen as rungs 31 and 32, eight achievements, a card back and a playmat.
-- **262 cards** were locked, up from the planned 250.
+- **262 cards** were locked, up from the planned 250. Sherlock Holmes and Dr. Watson joined later that day, because Moriarty was already in, which makes 264.
 - **Names and descriptions** went through a check for stock and artificial wording. New names have not been compared with Magic's card list yet, and that has to happen before they are final.
 
 ## The world
@@ -31,7 +31,7 @@ The July draft ([brass-court-overplan.md](brass-court-overplan.md)) was a coal-d
 
 ## The cast
 
-These 21 legends were in the brief. The other seven came with the card list ([brass-court-cards.md](brass-court-cards.md)). As in Pearls, the cast mixes history, stories and a few inventions of our own, and everyone is an adult woman. The real women here all died more than 100 years ago.
+These 21 legends were in the brief. The others came with the card list ([brass-court-cards.md](brass-court-cards.md)). As in Pearls, the cast mixes history, stories and a few inventions of our own, and everyone is an adult woman. The real women here all died more than 100 years ago.
 
 | Legend | Colors | Rarity | Who she is |
 | --- | --- | --- | --- |
@@ -111,13 +111,13 @@ A large set carries every keyword and every older named mechanic, at least once 
 
 ## The cards
 
-262 cards, chosen from 320 candidates: the planned 250 plus the 12 best that had been held in reserve. The list, and the 58 that were left out, are in [brass-court-cards.md](brass-court-cards.md).
+264 cards: the planned 250, the 12 best that had been held in reserve, and Sherlock Holmes and Dr. Watson. The list, and the 58 that were left out, are in [brass-court-cards.md](brass-court-cards.md).
 
-- **Rarity:** 123 commons, 82 rares, 28 SR, 17 SSR, 12 UR.
-- **Type:** 159 creatures, 21 other artifacts, 32 charms, 31 rituals, 19 enchantments. No lands.
+- **Rarity:** 123 commons, 82 rares, 29 SR, 17 SSR, 13 UR.
+- **Type:** 161 creatures, 21 other artifacts, 33 charms, 30 rituals, 19 enchantments. No lands.
 - **Color:** 41 or 42 in each color, 29 with two colors, 26 colorless.
-- **Machines:** 77 of the 159 creatures are artifacts, so the set has 98 artifacts in all. Core Set II had 24.
-- **New mechanics:** 27 Full Steam cards, 20 with Salvage, 12 rigs and 18 that make a Servo token.
+- **Machines:** 77 of the 161 creatures are artifacts, so the set has 98 artifacts in all. Core Set II had 24.
+- **New mechanics:** 28 Full Steam cards, 20 with Salvage, 12 rigs and 18 that make a Servo token.
 
 Most artifacts have to be creatures because a player can only have four artifacts and enchantments that aren't creatures.
 
@@ -172,7 +172,7 @@ Copied from [expansion-checklist.md](../../expansion-checklist.md) on 2026-12-26
 
 ### 1. Decide in the brief
 
-- [x] **in** · **(owner)** Size and rarity counts. Small is about 150 cards, Large is 250 or more plus one engine feature ([cadence](../../plan-road-to-2.0.md#cadence)). *Done: 262 cards.*
+- [x] **in** · **(owner)** Size and rarity counts. Small is about 150 cards, Large is 250 or more plus one engine feature ([cadence](../../plan-road-to-2.0.md#cadence)). *Done: 264 cards.*
 - [ ] **in** · **(owner)** Name, one-line shop blurb, world and tone. Check them against the Story act the set sits beside. *Name, world and tone done. The shop blurb comes with the cards.*
 - [x] **in** · **(owner)** New mechanics. Original names, simple enough for the AI to play well ([house rules](../../plan-expansion-slate.md#house-rules-for-every-new-mechanic)).
 - [x] **in** · Keywords and returning mechanics. Every set carries all 13 keywords, and 2 or 3 older named mechanics at low rarity. A Large set carries every named mechanic.
@@ -202,13 +202,13 @@ This lands before any card data.
 
 ### 3. Cards and the set itself
 
-- [ ] **in** · **(silent)** An off switch first: a flag in `src/config/features.ts`, read by both `isLiveSet` and `livenessStamp` in `src/data/liveness.ts`. A set with no switch is live the moment it is merged.
-- [ ] **in** · The set's id, title and blurb in `src/data/setTitles.ts`. Follow the typecheck errors from there: `CardDef.set` in `src/engine/types.ts` and the drop rates window in `src/ui/OddsModal.ts`.
-- [ ] **in** · The card file in `src/data/cards/`, added to `src/data/catalog.ts`, with its own id prefix. Tokens go in `tokens.ts`.
-- [ ] **in** · **(silent)** A test file for the set that pins the owner's card count and rarity counts, and that the switch hides everything.
-- [ ] **in** · New tribes that a card's text names: `src/data/axes.ts`.
-- [ ] **in** · Attack effects for every creature: `src/data/attackFx.ts`.
-- [ ] **in** · **(silent)** The duplicate check against the whole pool, `npx tsx scripts/audit-overlap.ts all`, read against [the owner's rule](../../d8-near-duplicate-review.md#the-rule-approved-2026-09-28). It reads live cards only, so turn the set's switch on locally first. Also the local card database rebuilt with `terms --check` ([card-workbench](../../../.claude/skills/card-workbench/SKILL.md)).
+- [x] **in** · **(silent)** An off switch first: a flag in `src/config/features.ts`, read by both `isLiveSet` and `livenessStamp` in `src/data/liveness.ts`. A set with no switch is live the moment it is merged.
+- [x] **in** · The set's id, title and blurb in `src/data/setTitles.ts`. Follow the typecheck errors from there: `CardDef.set` in `src/engine/types.ts` and the drop rates window in `src/ui/OddsModal.ts`.
+- [x] **in** · The card file in `src/data/cards/`, added to `src/data/catalog.ts`, with its own id prefix. Tokens go in `tokens.ts`.
+- [x] **in** · **(silent)** A test file for the set that pins the owner's card count and rarity counts, and that the switch hides everything.
+- [x] **in** · New tribes that a card's text names: `src/data/axes.ts`. *None: only Construct is named, and it was there already.*
+- [x] **in** · Attack effects for every creature: `src/data/attackFx.ts`.
+- [x] **in** · **(silent)** The duplicate check against the whole pool, `npx tsx scripts/audit-overlap.ts all`, read against [the owner's rule](../../d8-near-duplicate-review.md#the-rule-approved-2026-09-28). It reads live cards only, so turn the set's switch on locally first. Also the local card database rebuilt with `terms --check` ([card-workbench](../../../.claude/skills/card-workbench/SKILL.md)). *Five cards changed for it and for the one-time effect rule.*
 
 ### 4. Art
 

@@ -1,18 +1,19 @@
 <!-- source-of-truth: docs/expansions/drafts/brass-court-brief.md · last-verified: 2026-12-26 · the owner's locked list; a record, not a source: once src/data/cards/ holds the set, the card file is right where the two differ -->
 
-# The Brass Court: the 262 and the ones left out
+# The Brass Court: the 264 and the ones left out
 
-The owner locked these 262 cards on 2026-12-26. They are not in the game yet. Costs and numbers can still change in the balance lab, with the owner's approval. The last section holds the 58 candidates that were left out. The set's brief is [brass-court-brief.md](brass-court-brief.md).
+The owner locked 262 of these cards on 2026-12-26 and added Sherlock Holmes and Dr. Watson the same day. They are not in the game yet. Costs and numbers can still change in the balance lab, with the owner's approval. Five changed when the cards went into the game, because they broke older rulings: Commemorative Plate, Hot Metal Spill, Rope-Ladder Acrobat, Notes in the Margin and Read the Obituaries. The last section holds the 58 candidates that were left out. The set's brief is [brass-court-brief.md](brass-court-brief.md).
 
 Two tokens go with the set: the **Servo** (1/1 artifact creature) and the **Boiler Hound** (2/1 artifact creature with Warcry).
 
-## White (41)
+## White (42)
 
 - **Galatea, the Living Statue** {3}{W}{W}, UR, Legendary Creature (Statue) 4/5. Sentinel / During your Dawn, Mark target creature you control. / Other creatures you control get +0/+1.
 - **The Silver Swan** {3}{W}{W}, SSR, Legendary Artifact Creature (Construct Bird) 3/3. Skyborne / During your Dawn, you gain 1 life. / Full Steam: during your Dawn, draw a card.
 - **Opening Day of the Exposition** {2}{W}, SSR, Enchantment. Chapter I: Create two 1/1 Servo tokens. / Chapter II: Foresee 3. / Chapter III: Creatures you control get +2/+1 until Sunset.
 - **Phileas Fogg** {2}{W}, SR, Legendary Creature (Human Traveler) 2/3. Sentinel / Whenever this attacks, Foresee 1. / Sworn: this gets +1/+0, and gains Untouchable.
 - **Sarah Guppy** {3}{W}, SR, Legendary Creature (Human Inventor) 1/5. Other creatures you control get +0/+2.
+- **Dr. Watson** {2}{W}, SR, Legendary Creature (Human Healer) 2/3. When this arrives, you gain 3 life. / Sworn: this gets +1/+1.
 - **Judges' Final Decision** {2}{W}{W}, SR, Ritual. Deal 3 damage to each creature, then claim the Mandate.
 - **The Prize-Giving** {1}{W}, R, Enchantment. When this arrives, claim the Mandate. / During your Dawn: If you hold the Mandate, create one 1/1 Servo token.
 - **Servo Line Foreman** {3}{W}, R, Creature (Human Engineer) 2/3. When this arrives, create one 1/1 Servo token. / Other Construct creatures you control get +1/+0.
@@ -48,11 +49,12 @@ Two tokens go with the set: the **Servo** (1/1 artifact creature) and the **Boil
 - **The Queen's Umbrella** {W}, C, Charm. Target creature you control gets +0/+2 and gains Untouchable until Sunset.
 - **Tighten Every Bolt** {1}{W}, C, Charm. Creatures you control get +0/+2 until Sunset, then you gain 2 life.
 - **Clockmakers' Union** {1}{W}, C, Enchantment. Whenever another creature arrives under your control, you gain 1 life. / When this arrives, you gain 2 life.
-- **Commemorative Plate** {W}, C, Artifact. Skim {1} / When this arrives, you gain 2 life.
+- **Commemorative Plate** {W}, C, Artifact. Skim {1} / When this arrives, you gain 2 life. / Full Steam: during your Dawn, you gain 1 life.
 
-## Blue (41)
+## Blue (42)
 
 - **Leonardo da Vinci** {3}{U}{U}, UR, Legendary Creature (Human Inventor) 3/4. During your Dawn, draw a card. / Full Steam: other creatures you control have Skyborne.
+- **Sherlock Holmes** {2}{U}{U}, UR, Legendary Creature (Human Detective) 3/4. When this arrives, Foresee 3, then draw a card. / Whenever you cast a Charm, draw a card. This triggers only once each turn.
 - **Hadaly** {3}{U}{U}, SSR, Legendary Artifact Creature (Construct) 3/3. Untouchable / Awakening: +1/+1, Skyborne / During your Dawn, Awaken this.
 - **The Patent Office** {2}{U}, SSR, Enchantment. When this arrives, draw a card. / Full Steam: during your Dawn, draw a card.
 - **Hertha Ayrton** {2}{U}, SR, Legendary Creature (Human Scientist) 2/3. Whenever you cast a Charm, tap target creature an opponent controls. / When this arrives, Foresee 2.
@@ -74,7 +76,7 @@ Two tokens go with the set: the **Servo** (1/1 artifact creature) and the **Boil
 - **Errand Automaton** {1}{U}, C, Artifact Creature (Construct Attendant) 1/3. When this arrives, Foresee 1.
 - **Mechanical Dragonfly** {2}{U}, C, Artifact Creature (Construct Insect) 2/1. Skyborne
 - **Brass Porter** {2}{U}, C, Artifact Creature (Construct Laborer) 2/3. Whenever this attacks, Foresee 1.
-- **Rope-Ladder Acrobat** {3}{U}, C, Creature (Human Acrobat) 2/3. Skyborne
+- **Rope-Ladder Acrobat** {3}{U}, C, Creature (Human Acrobat) 2/3. Skim {1} / Skyborne
 - **Wind-Up Pigeon** {U}, C, Artifact Creature (Construct Bird) 1/1. Skyborne
 - **Vaucanson's Duck** {2}{U}, C, Artifact Creature (Construct Bird) 1/3. Skim {1} / {1}, {T}: You gain 1 life.
 - **Stage Mannequin** {3}{U}, C, Artifact Creature (Construct) 2/4. Salvage 1.
@@ -88,7 +90,7 @@ Two tokens go with the set: the **Servo** (1/1 artifact creature) and the **Boil
 - **Blown Fuse** {1}{U}, C, Charm. Return target artifact to its owner's hand, then Foresee 1.
 - **Fogged Goggles** {1}{U}, C, Charm. Target creature gets -2/+0 until Sunset. / Draw a card.
 - **Hold That Pose** {1}{U}, C, Charm. Tap target creature. / Foresee 2. / Retell {2}{U}: You may cast this from your graveyard, then sever it.
-- **Notes in the Margin** {1}{U}, C, Ritual. Foresee 2, then draw a card.
+- **Notes in the Margin** {1}{U}, C, Charm. Foresee 2, then draw a card.
 - **Workbench Prototype** {2}{U}, C, Ritual. Create one 1/1 Servo token, then draw a card.
 - **Jury's Report** {2}{U}, C, Ritual. Draw a card. / Full Steam: draw another card.
 - **Tangled in the Rigging** {1}{U}, C, Enchantment (Aura). Enchanted creature gets -4/+0.
@@ -131,7 +133,7 @@ Two tokens go with the set: the **Servo** (1/1 artifact creature) and the **Boil
 - **Ghostly Night Guard** {3}{B}, C, Creature (Spirit) 2/2. Skyborne / Preserve {4}{B}.
 - **Cut Wires** {2}{B}, C, Ritual. Destroy target creature with attack 3 or less. / Whispers {1}{B}.
 - **Sold for Scrap** {1}{B}, C, Ritual. Rite 1. / Destroy target creature.
-- **Read the Obituaries** {1}{B}, C, Ritual. Return target creature card from your graveyard to your hand, then your opponent loses 1 life.
+- **Read the Obituaries** {1}{B}, C, Ritual. Return target creature card from your graveyard to your hand, then you gain 2 life.
 - **Damages Owed** {2}{B}, C, Ritual. Your opponent discards a card at random, then your opponent loses 2 life.
 - **Loose Floorboard** {B}, C, Charm. Target creature gets -1/-1 until Sunset. / Retell {2}{B}: You may cast this from your graveyard, then sever it.
 - **Last of the Steam** {1}{B}, C, Charm. Target creature you control gets +2/+2 and gains Deathblade until Sunset.
@@ -177,7 +179,7 @@ Two tokens go with the set: the **Servo** (1/1 artifact creature) and the **Boil
 - **Wrench in the Works** {1}{R}, C, Charm. Destroy target artifact, then this deals 1 damage to your opponent.
 - **More Coal** {R}, C, Charm. Target creature you control gets +1/+0 and gains First Blade until Sunset. / Full Steam: it also gets +1/+0 and gains Overrun.
 - **Grinder Sparks** {1}{R}, C, Charm. Deal 2 damage to any target. / Whispers {R}.
-- **Hot Metal Spill** {2}{R}, C, Ritual. Deal 4 damage to target creature.
+- **Hot Metal Spill** {2}{R}, C, Ritual. Deal 5 damage to target creature.
 - **Open the Kennels** {3}{R}, C, Ritual. Create two 2/1 Boiler Hound tokens with Warcry.
 - **Loading Bay Brawl** {1}{R}, C, Ritual. Target creature you control gets +2/+0 until Sunset, then it Hunts.
 - **Overheated Boiler** {1}{R}, C, Enchantment (Aura). Enchanted creature gets +2/+1, and gains Overrun.
@@ -256,7 +258,7 @@ Two tokens go with the set: the **Servo** (1/1 artifact creature) and the **Boil
 - **Steam Plow** {2}{R}{G}, R, Artifact Creature (Construct) 3/3. Overrun / Salvage 1.
 - **Botanical Balloonist** {1}{U}{G}, R, Creature (Human Naturalist) 1/3. Skyborne / When this arrives, Mark target creature you control.
 - **City Blackout** {U}{B}, R, Ritual. Return target creature an opponent controls to its owner's hand. / Your opponent discards a card at random.
-- **Machine Hall Riot** {2}{B}{R}, R, Ritual. Choose up to two — / • Deal 3 damage to target creature. / • Destroy target artifact. / • Your opponent discards a card at random.
+- **Machine Hall Riot** {2}{B}{R}, R, Ritual. Choose up to two: / • Deal 3 damage to target creature. / • Destroy target artifact. / • Your opponent discards a card at random.
 - **Feathered Encore** {W}{G}, R, Charm. Skim {1} / Mark target creature you control, then you gain 3 life.
 - **Parade of Machines** {2}{W}{R}, R, Ritual. Create two 1/1 Servo tokens, then creatures you control get +1/+0 and gain Warcry until Sunset.
 

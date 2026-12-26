@@ -102,12 +102,12 @@ describe('modal spells', () => {
 
   it('read as "Choose up to two" with one line per mode', () => {
     expect(rulesText(DB.stones)).toBe([
-      'Choose up to two —',
+      'Choose up to two:',
       '• You gain 3 life.',
       '• Deal 3 damage to target creature.',
       '• Mark target creature.',
     ].join('\n'));
-    expect(rulesText(DB.choice).split('\n')[0]).toBe('Choose one —');
+    expect(rulesText(DB.choice).split('\n')[0]).toBe('Choose one:');
   });
 
   it('are refused by the validator outside a plain Ritual or Charm, or with a target op and no target', () => {
