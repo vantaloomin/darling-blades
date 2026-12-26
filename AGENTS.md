@@ -65,6 +65,7 @@ Older roadmap snapshots describe their named releases. Private session memory
 | AI and balance | `src/ai/`, `src/data/opponents.ts` (baseline), `src/ai/determinize.ts` (past experiments) | `tests/ai/` |
 | Layout and controls | `src/scenes/`, `src/ui/`, [design system](docs/design-system.md) | `tests/ui/`, `npm run test:web` |
 | Cards and art | `src/data/catalog.ts`, `src/art/`, [art pipeline](docs/art-pipeline.md) | `tests/data/`, `tests/art/` |
+| A new expansion | [expansion checklist](docs/expansion-checklist.md): copy it into the set's brief before the owner approves it | listed per step in the checklist |
 
 New games start at 25 life. Replay logs before v17 retain 20. Save schema
 v38 and the replay log have separate version numbers. Regenerate the ignored

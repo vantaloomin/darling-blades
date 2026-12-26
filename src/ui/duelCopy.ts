@@ -107,7 +107,7 @@ export function resultReasonCopy(won: boolean, reason: string, drawn = false): s
 
 /**
  * The launch notice after a Gauntlet, Limited or story duel was left unfinished
- * and counted as a loss (settleAbandonedDuel). Its action opens the mode's hub.
+ * without being saved, and so counted as a loss (SavedDuelSlot.openSession). Its action opens the mode's hub.
  */
 export function abandonedDuelNotice(mode: 'gauntlet' | 'limited' | 'story'): ToastNotice {
   switch (mode) {
@@ -223,4 +223,47 @@ export function rewardBreakdown(input: {
   const streak = input.streak && input.streak.gold > 0 ? input.streak : null;
   if (streak) rows.push({ label: `Daily streak · ${streak.count} ${streak.count === 1 ? 'day' : 'days'}`, value: `+${formatCount(streak.gold)}` });
   return { rows, total: `+${formatGold(input.gold + (streak?.gold ?? 0))}` };
+}
+
+/** A saved duel this version of the game can't play on from: it is dropped with no result. */
+export function duelCalledOffNotice(): ToastNotice {
+  return {
+    title: 'Saved duel called off',
+    body: 'An update changed your saved duel, so it could not go on. It does not count as a loss.',
+    fitBody: true,
+    neverCollapse: true,
+  };
+}
+
+/** The mode a saved duel belongs to, as the player knows it. */
+export type SavedDuelMode = 'practice' | 'deckCode' | 'gauntlet' | 'limited' | 'story';
+
+const SAVED_DUEL_MODE: Readonly<Record<SavedDuelMode, { name: string; resume: string; cost: string }>> = {
+  practice: { name: 'Practice', resume: 'Resume Practice', cost: 'It will not count as a loss.' },
+  deckCode: { name: 'Duel any Deck', resume: 'Resume duel', cost: 'It will not count as a loss.' },
+  gauntlet: { name: 'the Gauntlet', resume: 'Resume Gauntlet', cost: 'It will count as a loss and end your Gauntlet run.' },
+  limited: { name: 'Draft', resume: 'Resume Draft', cost: 'It will count as a loss in your draft.' },
+  story: { name: 'Story', resume: 'Resume Story', cost: 'It will count as a loss and end your Story run.' },
+};
+
+/** The gold button back into a saved duel, named for its mode. */
+export function resumeLabel(mode: SavedDuelMode): string {
+  return SAVED_DUEL_MODE[mode].resume;
+}
+
+/** Where a saved duel stands: "vs Carmilla, turn 6". No number before the first turn. */
+export function savedDuelLine(opponentName: string, turn: number): string {
+  return turn > 0 ? `vs ${opponentName}, turn ${turn}` : `vs ${opponentName}`;
+}
+
+/** Asked before a new duel would take the saved one's place. */
+export function savedDuelInTheWayCopy(mode: SavedDuelMode, opponentName: string, turn: number): { title: string; message: string[] } {
+  const { name, cost } = SAVED_DUEL_MODE[mode];
+  return {
+    title: 'Duel in progress',
+    message: [
+      `You have a duel in progress in ${name} against ${opponentName}${turn > 0 ? `, on turn ${turn}` : ''}. If you start another duel, you will lose that progress.`,
+      cost,
+    ],
+  };
 }

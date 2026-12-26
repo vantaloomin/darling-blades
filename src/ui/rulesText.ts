@@ -5,9 +5,11 @@ import type {
   EffectOp,
   Keyword,
   ManaCost,
+  PearlKind,
   TargetSpec,
 } from '../engine/types';
 import { activatedAbilitiesOf, markCostOf } from '../engine/types';
+import { isPlunder, pearlMadeBy } from '../data/cards/pearls';
 import { CARD_DB } from '../data/catalog';
 import {
   cardMechanics,
@@ -286,6 +288,8 @@ function opText(
       // (user-reported 2026-07-12). The full catalog (expansion tokens
       // included) is the lookup, with the old wording as the fallback.
       const tok: CardDef | undefined = CARD_DB[op.token];
+      const pearl = pearlMadeBy(op);
+      if (pearl) return `${op.for === 'targetController' ? 'its controller creates' : 'create'} ${pearlPhrase(pearl)}`;
       const plural = op.count === 1 ? 'token' : 'tokens';
       const marks = op.marks !== undefined && op.marks > 0
         ? ` and put ${op.marks === 1 ? 'a Mark' : `${countWord(op.marks)} Marks`} on ${op.count === 1 ? 'it' : 'each of them'}`
@@ -377,6 +381,11 @@ function otherPlayerSubject(op: EffectOp): boolean {
   }
 }
 
+/** "a Tide Pearl", "an Ember Pearl". */
+function pearlPhrase(pearl: Pick<CardDef, 'name'>): string {
+  return `${/^[AEIOU]/.test(pearl.name) ? 'an' : 'a'} ${pearl.name}`;
+}
+
 /**
  * Join an effect's clauses with ", then ". Two exceptions: "If it survived"
  * opens its own sentence after the effect it reads (A1.6), and a token made
@@ -387,6 +396,9 @@ function joinOpTexts(ops: readonly EffectOp[], texts: readonly string[]): string
     if (index === 0) return text;
     const op = ops[index];
     if (op.op === 'ifTargetSurvives') return `${body}. ${capitalizeFirst(text)}`;
+    // "Create a Tide Pearl and a Jade Pearl": one verb for a run of Pearls.
+    const pearl = pearlMadeBy(op);
+    if (pearl && pearlMadeBy(ops[index - 1])) return `${body} and ${pearlPhrase(pearl)}`;
     const clause = op.op === 'createToken' && otherPlayerSubject(ops[index - 1]) ? `you ${text}` : text;
     return `${body}, then ${clause}`;
   }, '');
@@ -507,11 +519,14 @@ export function hauntlinkText(d: CardDef): string | undefined {
   return `Hauntlink ${manaCostText(d.hauntlink.cost)}: At Charm speed, link this to a creature you control or move it to another. Linked: The linked creature ${benefit}. This dies with its host.`;
 }
 
+/** Conditions a card prints as one word and a colon; the glossary carries the rule. */
+const CONDITION_WORDS: Readonly<Record<string, string>> = { swornActive: 'Sworn', hoard: 'Hoard' };
+
 function conditionPhrase(ab: AbilityDef, additionalDawn = false): string | undefined {
   const condition = ab.condition ?? ab.static?.condition;
   if (condition === undefined) return undefined;
   if (condition === 'questActive') return 'While a Quest is active';
-  if (condition === 'swornActive') return 'Sworn';
+  if (condition === 'swornActive' || condition === 'hoard') return CONDITION_WORDS[condition];
   if (condition === 'youHoldMandate') return ab.when === 'static' ? 'While you hold the Mandate' : 'If you hold the Mandate';
   if (condition === 'youDontHoldMandate') return "If you don't hold the Mandate";
   if (condition === 'youGainedLifeThisTurn') return 'If you gained life this turn';
@@ -521,18 +536,20 @@ function conditionPhrase(ab: AbilityDef, additionalDawn = false): string | undef
     return `If you ${also}control a Marked creature`;
   }
   if (condition.kind === 'controlsOther') return `If you ${also}control another ${condition.subtype}`;
+  if (condition.kind === 'controlsPearl') return `${ab.when === 'static' ? 'While' : 'If'} you ${also}control ${pearlPhrase({ name: `${condition.pearl} Pearl` })}`;
   return `If you ${also}control ${countWord(condition.n)} or more Marked creatures`;
 }
 
 function abilityText(ab: AbilityDef, d: CardDef, additionalDawn = false): string {
-  // Sworn is a condition word, not a clause: "Sworn: this gets +1/+1."
-  if ((ab.condition ?? ab.static?.condition) === 'swornActive') {
+  // Sworn and Hoard are condition words, not clauses: "Sworn: this gets +1/+1."
+  const word = CONDITION_WORDS[String(ab.condition ?? ab.static?.condition)];
+  if (word) {
     const bare = abilityText({
       ...ab,
       condition: undefined,
       ...(ab.static ? { static: { ...ab.static, condition: undefined } } : {}),
     }, d, additionalDawn);
-    return bare ? `Sworn: ${lowerFirst(bare)}` : '';
+    return bare ? `${word}: ${lowerFirst(bare)}` : '';
   }
   const questCondition = (ab.condition ?? ab.static?.condition) === 'questActive';
   const conditionalArrival = questCondition && ab.when === 'arrives';
@@ -640,7 +657,9 @@ function abilityText(ab: AbilityDef, d: CardDef, additionalDawn = false): string
     case 'sunset':
       return `At Sunset, ${condition ? `${lowerFirst(condition)}, ` : ''}${body}.`;
     case 'combatDamageToPlayer':
-      sentence = `Whenever this deals combat damage to a player, ${body}.`;
+      sentence = isPlunder(ab)
+        ? `${body.replace(/^create/, MECHANIC_NAMES.plunder)}.`
+        : `Whenever this deals combat damage to a player, ${body}.`;
       break;
     case 'attacks':
       sentence = `Whenever this attacks, ${body}.`;
@@ -718,6 +737,39 @@ function awakeningText(d: CardDef): string {
   return `Awakening: ${sign(awakening.p)}/${sign(awakening.t)}${keywords ? `, ${keywords}` : ''}`;
 }
 
+/** A Hoard line that Marks the hunter before the Hunt below it. */
+function marksTheHunter(ab: AbilityDef, next: AbilityDef | undefined): boolean {
+  const [mark, ...rest] = ab.ops ?? [];
+  return ab.when === 'spell' && ab.condition === 'hoard' && rest.length === 0 &&
+    mark?.op === 'addCounters' && mark.to === 'target' && mark.n === 1 &&
+    next?.when === 'spell' && next.ops?.[0]?.op === 'hunt' && next.ops[0].hunter === 'target';
+}
+
+/** The order a face prints its abilities in: a Mark that comes before a Hunt prints as a note under it. */
+function inPrintedOrder(abilities: readonly AbilityDef[]): AbilityDef[] {
+  const printed = [...abilities];
+  const at = printed.findIndex((ab, index) => marksTheHunter(ab, printed[index + 1]));
+  if (at >= 0) printed.splice(at, 2, printed[at + 1], printed[at]);
+  return printed;
+}
+
+/** Shorter wording for a line that leans on the one above it, or undefined when it stands alone. */
+function followOnText(ab: AbilityDef, above: AbilityDef | undefined, d: CardDef): string | undefined {
+  if (above === undefined) return undefined;
+  if (marksTheHunter(ab, above)) return `${CONDITION_WORDS.hoard}: Mark your creature first.`;
+  // A run of one-kind bonuses names the rule once, then only the kind:
+  // "While you control a Tide Pearl, this gains Skyborne. / Ember: this gets +2/+0."
+  const kind = pearlKindRead(ab);
+  if (kind === undefined || pearlKindRead(above) === undefined) return undefined;
+  const bare = abilityText({ ...ab, condition: undefined, static: { ...ab.static!, condition: undefined } }, d);
+  return `${kind}: ${lowerFirst(bare)}`;
+}
+
+function pearlKindRead(ab: AbilityDef): PearlKind | undefined {
+  const condition = ab.condition ?? ab.static?.condition;
+  return ab.when === 'static' && typeof condition === 'object' && condition.kind === 'controlsPearl' ? condition.pearl : undefined;
+}
+
 /**
  * Generated oracle text: keywords line + one line per ability. With
  * `opts.reminders` (the settings.keywordReminders toggle), each keyword expands
@@ -759,8 +811,9 @@ export function rulesText(d: CardDef, opts?: { reminders?: boolean }): string {
   // Non-land mana abilities are NOT part of the text: CardView composes an
   // icon line ([T]: Add [pip]) at the top of the rules box instead.
   let hasDawnAbility = false;
-  for (const ab of d.abilities ?? []) {
-    const sentence = abilityText(ab, d, hasDawnAbility && ab.when === 'dawn');
+  const abilities = inPrintedOrder(d.abilities ?? []);
+  for (const [index, ab] of abilities.entries()) {
+    const sentence = followOnText(ab, abilities[index - 1], d) ?? abilityText(ab, d, hasDawnAbility && ab.when === 'dawn');
     const limit = ab.oncePerTurn && ab.when !== 'spell' && ab.when !== 'static'
       ? ' This triggers only once each turn.' : '';
     lines.push(sentence + limit);
@@ -787,6 +840,13 @@ export function rulesText(d: CardDef, opts?: { reminders?: boolean }): string {
 export interface GlossaryEntry {
   name: string;
   reminder: string;
+}
+
+/** A Pearl's own Duty as a reminder: "pay 2 mana and tap it: draw a card, then sever it". */
+function pearlReminder(pearl: CardDef): string {
+  const [duty] = activatedAbilitiesOf(pearl);
+  const effect = abilityText({ when: 'spell', ops: duty.ops, targets: duty.targets }, pearl);
+  return `pay ${duty.cost.mana?.generic ?? 0} mana and tap it: ${effect.startsWith('Mark ') ? effect : lowerFirst(effect)}`.replace(/this\.$/, 'it');
 }
 
 /**
@@ -816,6 +876,13 @@ export function cardGlossaryEntries(d: CardDef): GlossaryEntry[] {
   }
   for (const mechanic of cardMechanics(d)) {
     push(MECHANIC_NAMES[mechanic], MECHANIC_DEFINITIONS[mechanic]);
+  }
+  // The face names a Pearl but not what it does, so the guide says.
+  for (const { ops } of [...(d.abilities ?? []), ...activatedAbilitiesOf(d)]) {
+    for (const op of ops ?? []) {
+      const pearl = pearlMadeBy(op);
+      if (pearl) push(pearl.name, pearlReminder(pearl));
+    }
   }
   return entries;
 }

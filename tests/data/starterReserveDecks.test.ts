@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CARD_DB } from '../../src/data/catalog';
-import { STARTER_DECKS, THEME_DECKS } from '../../src/data/starterDecks';
+import { ALL_THEME_DECKS, STARTER_DECKS } from '../../src/data/starterDecks';
 import { validateWarchestDeck } from '../../src/meta/darlings';
 import {
   isBasicLand,
@@ -64,7 +64,7 @@ describe('reserve-native starter builds (1.6 migration)', () => {
   });
 
   it('gives theme decks reserve builds too (2026-08-08: they are the extra ladder columns)', () => {
-    for (const theme of THEME_DECKS) {
+    for (const theme of ALL_THEME_DECKS) {
       expect(theme.reserveCards, `${theme.id} has no reserve build`).toHaveLength(WARCHEST_DECK_SIZE);
       expect(validateWarchestDeck(CARD_DB, save, theme.reserveCards!, theme.landReserve!)).toEqual([]);
     }

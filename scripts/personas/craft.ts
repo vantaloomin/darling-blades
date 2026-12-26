@@ -15,7 +15,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildAI } from '../../src/ai/personality';
 import { ALL_CARDS, CARD_DB } from '../../src/data/catalog';
-import { CORE_SET_2_SET, isLiveCollectible } from '../../src/data/liveness';
+import { isLiveCollectible, isLiveSet } from '../../src/data/liveness';
 import { STARTER_DECKS, THEME_DECKS, type DeckList } from '../../src/data/starterDecks';
 import { createRngState, rngInt, rngNext, type RngState } from '../../src/engine/rng';
 import { manaValue, type CardDef, type Color } from '../../src/engine/types';
@@ -37,7 +37,8 @@ import {
   type RacePlan,
   type ScreenConfig,
 } from './lever';
-import { playMeasureGame, runParallelGames, type MeasureGameJob } from './measure-worker';
+import { runParallelGames, runTracedGames, type MeasureGameJob } from './measure-worker';
+import { differingSlots, divergesAt, type GameTrace } from './replay';
 import { cardRoles, curveBand, rateCard, scoreCard, type PersonaDeckState } from './score';
 import {
   PERSONA_TEMPLATES,
@@ -61,8 +62,8 @@ export const CLI_HELP = `Persona deck-crafting harness
 Single-round mode (the v1 default):
   --persona <id> | --all     Craft against --field prefabs|starters
   --pool <id>                Card pool (default: all). all = the live public
-                             pool; dev = the dev build's pool, which adds
-                             Core Set II before its 2.0 flip; or one set id
+                             pool; dev = that plus every set not yet
+                             switched on; or one set id
   --seeds <n>                Games per matchup (default: 150)
   --iterations <n>           Hill-climb swaps (default: 80)
   --seed <n>                 Deterministic craft seed (default: 13003)
@@ -450,13 +451,33 @@ export interface MeasureCacheStats {
   hits: number;
   misses: number;
   entries: number;
+  /** Games asked for that no cache held: played in full, in part, or reused. */
   simulatedGames: number;
+  /** Of those, games another deck's recorded game answered outright (replay.ts). */
+  reusedGames: number;
 }
 
 const measuredCache = new Map<string, MeasuredRecord>();
 /** The levers' cache: per deck and brain, the longest prefix of games known per matchup. */
 const gameOutcomeCache = new Map<string, GameOutcomes>();
-let measureStats = { calls: 0, hits: 0, misses: 0, simulatedGames: 0 };
+
+/** One deck's recorded games against one field, by matchup and game index. */
+interface TracedDeck {
+  /** Everything a game depends on except the deck itself. */
+  setting: string;
+  deck: readonly string[];
+  games: (GameTrace | undefined)[][];
+}
+
+/**
+ * The decks whose games are held for reuse, most recently useful first. Two is
+ * what a climb needs: the incumbent and the candidate being measured. A deck
+ * that serves a measurement moves up, so a rejected candidate drops out and an
+ * accepted one stays. (A game's actions are some 15 KB, a deck's some 50 MB.)
+ */
+const TRACED_DECKS = 2;
+let tracedDecks: TracedDeck[] = [];
+let measureStats = { calls: 0, hits: 0, misses: 0, simulatedGames: 0, reusedGames: 0 };
 
 export function defaultMeasureWorkers(): number {
   return DEFAULT_MEASURE_WORKERS;
@@ -474,7 +495,8 @@ export function resolveMeasureWorkers(requested?: number): number {
 export function resetMeasureCache(): void {
   measuredCache.clear();
   gameOutcomeCache.clear();
-  measureStats = { calls: 0, hits: 0, misses: 0, simulatedGames: 0 };
+  tracedDecks = [];
+  measureStats = { calls: 0, hits: 0, misses: 0, simulatedGames: 0, reusedGames: 0 };
 }
 
 export function getMeasureCacheStats(): MeasureCacheStats {
@@ -560,11 +582,10 @@ const includesColors = (card: CardDef, required: readonly Color[]): boolean =>
   required.every((color) => card.colors.includes(color));
 
 /**
- * `dev` is the pool the dev build boots with (src/main.ts turns Core Set II on
- * there), so a sweep on the release branch can measure the set before the 2.0
- * cut flips `coreSet2Live`. After the flip it is the same pool as `all`. The
- * pool id enters the journal config, so a `dev` craft never merges or resumes
- * with an `all` one.
+ * `dev` is the live pool plus every set whose switch is still off, so a sweep
+ * on the release branch can measure a set before its cut. With no such set it
+ * is the same pool as `all`. The pool id enters the journal config, so a `dev`
+ * craft never merges or resumes with an `all` one.
  */
 export function cardsForPool(pool: string): CardDef[] {
   const knownSets = new Set(ALL_CARDS.map((card) => card.set).filter((set): set is NonNullable<CardDef['set']> => Boolean(set)));
@@ -572,7 +593,7 @@ export function cardsForPool(pool: string): CardDef[] {
     throw new Error(`Unknown pool: ${pool}. Expected all, dev or one of ${[...knownSets].sort().join(', ')}`);
   }
   const live = (card: CardDef): boolean =>
-    isLiveCollectible(card) || (pool === 'dev' && card.set === CORE_SET_2_SET);
+    isLiveCollectible(card) || (pool === 'dev' && !isLiveSet(card.set ?? 'base'));
   return ALL_CARDS.filter((card) =>
     !card.token && (isBasic(card) || (live(card) && (pool === 'all' || pool === 'dev' || card.set === pool))),
   );
@@ -927,8 +948,7 @@ export function measureGamesAgainstField(
   assertCraftedDeckLegal(deck, rowReserve);
   const workers = resolveMeasureWorkers(options.workers);
   measureStats.calls++;
-  const cacheKey = JSON.stringify({
-    deck: [...deck],
+  const setting = JSON.stringify({
     landReserve: [...rowReserve],
     field: options.field,
     seed: options.seed,
@@ -942,6 +962,7 @@ export function measureGamesAgainstField(
       landReserve: [...reference.landReserve],
     })),
   });
+  const cacheKey = `${deckSignature(deck)}|${setting}`;
   const memoize = options.memoize !== false;
   const known = memoize ? gameOutcomeCache.get(cacheKey) : undefined;
   const knownLength = known?.[0]?.length ?? 0;
@@ -974,7 +995,7 @@ export function measureGamesAgainstField(
     }
   }
   measureStats.simulatedGames += jobs.length;
-  const codes = workers === 1 ? jobs.map((job) => playMeasureGame(job)) : runParallelGames(jobs, workers);
+  const codes = memoize ? playReusingGames(jobs, setting, workers) : runParallelGames(jobs, workers);
   const played = fieldComposition.map(() => [] as string[]);
   for (const job of jobs) {
     const code = codes[job.resultIndex];
@@ -988,6 +1009,54 @@ export function measureGamesAgainstField(
   }
   if (memoize && from === 0) gameOutcomeCache.set(cacheKey, fresh);
   return fresh;
+}
+
+/**
+ * Play `jobs` (one deck's games in one setting), taking from the decks already
+ * measured there whatever the difference between the lists cannot have changed
+ * (replay.ts). The result codes are the ones `runParallelGames` would return.
+ */
+function playReusingGames(jobs: readonly MeasureGameJob[], setting: string, workers: number): number[] {
+  if (jobs.length === 0) return [];
+  const { rowDeck } = jobs[0];
+  const held = tracedDecks
+    .filter((entry) => entry.setting === setting && entry.deck.length === rowDeck.length)
+    .map((entry) => ({ entry, slots: differingSlots(entry.deck, rowDeck) }))
+    .sort((a, b) => a.slots.length - b.slots.length);
+  const own = held[0]?.slots.length === 0 ? held.shift()!.entry : { setting, deck: [...rowDeck], games: [] };
+  const record = (job: MeasureGameJob, trace: GameTrace): void => {
+    (own.games[job.matchupIndex] ??= [])[job.gameIndex] = trace;
+  };
+
+  const codes = new Array<number>(jobs.length);
+  const toPlay: MeasureGameJob[] = [];
+  for (const job of jobs) {
+    // The nearest list that holds this game shares the most of it.
+    const base = held.find(({ entry }) => entry.games[job.matchupIndex]?.[job.gameIndex] !== undefined);
+    const trace = base?.entry.games[job.matchupIndex][job.gameIndex];
+    const from = base && trace ? divergesAt(trace, base.slots) : 0;
+    if (trace && from < 0) {
+      codes[job.resultIndex] = trace.code;
+      record(job, trace);
+      measureStats.reusedGames++;
+      continue;
+    }
+    toPlay.push({
+      ...job,
+      resultIndex: toPlay.length,
+      ...(trace ? { prefix: { actions: trace.actions, from } } : {}),
+    });
+  }
+  const indexOf = new Map(jobs.map((job) => [`${job.matchupIndex}|${job.gameIndex}`, job.resultIndex]));
+  for (const [index, trace] of runTracedGames(toPlay, workers).entries()) {
+    const job = toPlay[index];
+    codes[indexOf.get(`${job.matchupIndex}|${job.gameIndex}`)!] = trace.code;
+    record(job, trace);
+  }
+
+  const useful = held.length > 0 ? [own, held[0].entry] : [own];
+  tracedDecks = [...useful, ...tracedDecks.filter((entry) => !useful.includes(entry))].slice(0, TRACED_DECKS);
+  return codes;
 }
 
 /**

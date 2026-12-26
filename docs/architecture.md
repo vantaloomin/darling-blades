@@ -166,6 +166,7 @@ The full `GameEvent` union (`src/engine/events.ts`):
 | `tokenCreated`          | `perm`                                                    | A token permanent entered.                                                                                                                                                                                            |
 | `overcharged`           | `player`, `iid`, `cardId`, `tokenCardId`, `total`         | A token refused at the creature cap gave `iid`, a same-name token `player` controls, one Overcharge (+1/+1, not a Mark) instead; `total` is its count now; nothing entered (1.9 A1.7)                                 |
 | `tokenRefused`          | `player`, `tokenCardId`                                   | A token was refused at the creature cap with no same-name token eligible for an Overcharge; nothing entered and no state changed (1.9 A1.7).                                                                          |
+| `pearlSold`             | `player`, `tokenCardId`, `life`                           | A Pearl its player already controls was sold for `life` instead of entering; the life gain follows as its own `lifeChanged` (2.1).                                                                                    |
 | `mandateChanged`        | `from`, `to`, `reason`                                    | The Mandate changed hands (2.0): `reason` is `effect` for a claim effect, `combat` for combat damage to its holder. `from` is null while it was unclaimed.                                                            |
 | `mandateDraw`           | `player`                                                  | The Mandate's holder is about to take its dawn draw (2.0); the `drew` follows, before any dawn trigger. The duel names that draw in its history.                                                                      |
 | `positionNote`          | `note`                                                    | Debug/log line only — never load-bearing.                                                                                                                                                                             |
@@ -610,6 +611,21 @@ anywhere:
   gives the music its own level and adds `firstWinPack`. Decks with rules or
   ownership problems and their `activeDeckId` stay available for the Deck
   Builder repair flow. Tests inject a plain storage object.
+- **Saved duel** (`savedDuel.ts`): the one unfinished duel, in its own
+  `localStorage` slot, `darlingblades.duel.v1`, so it never touches the save
+  schema and never travels in a save code. The record holds the launch data, the
+  deck the player brought, the action log (the `Replay.ts` shape), the AI's RNG
+  streams (`AIPlayer.rngStates`) and a digest of the state, and is written after
+  every action. Resuming replays the log into a fresh `Game` and compares the
+  digest. A record that no longer rebuilds the same state, after a card or rules
+  change, is called off with no loss (`SavedDuelSlot.openSession`), so an update
+  never needs to migrate one. A run duel marked `openDuel` in the save with no
+  usable slot (storage refused, or an older build) still counts as a loss, as it
+  did in 2.0. Every scene that starts a duel goes through `startDuel`
+  (`src/ui/startDuel.ts`), which asks about a saved one first; giving that up is
+  a loss in the Gauntlet, Draft and Story. Any new randomness an AI brain keeps
+  between decisions has to join `rngStates`, or a resumed opponent plays
+  differently.
 - **First-win pack** (`firstWinPack.ts`): `recordWin` is the one place a win is
   counted, so the first one in any mode unlocks a free Base Set pack that the Shop
   opens once.
@@ -658,6 +674,11 @@ anywhere:
   Unlocks are recomputed from the save, while claiming is explicit and
   idempotent. `collectionFilter.ts` owns the shared completion math used by
   both achievements and the Collection header.
+- **Suggest a deck** (`src/meta/deckTutor/suggest.ts`, `partners.ts`) — a legal
+  Standard or Darlings deck from owned cards, for the Deck Builder's sheet:
+  deterministic, no test games and no saved state. How its card values were set
+  and how strong its decks are:
+  [plan-suggested-decks.md](plan-suggested-decks.md#what-shipped-in-21).
 - **Cosmetics** (`src/meta/cosmetics.ts`) — pure account-style catalog for
   card backs and playmats. `CARD_BACKS` and `PLAYMATS` carry stable ids,
   player-facing names and blurbs, unlock metadata, and playmat recolor data.

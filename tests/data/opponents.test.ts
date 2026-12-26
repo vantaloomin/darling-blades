@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AVATARS, avatarForRung, avatarById } from '../../src/data/opponents';
+import { ALL_AVATARS, AVATARS, avatarForRung, avatarById } from '../../src/data/opponents';
 import { CARD_DB } from '../../src/data/catalog';
 import type { Color } from '../../src/engine/types';
 import { ECONOMY, RULES } from '../../src/config/rules';
@@ -13,23 +13,23 @@ import { ECONOMY, RULES } from '../../src/config/rules';
 
 describe('avatar roster shape', () => {
   it('covers every tower rung with a unique avatar and its gold reward', () => {
-    expect(AVATARS).toHaveLength(28);
+    expect(AVATARS).toHaveLength(30);
     const tiers = AVATARS.map((a) => a.tier).sort((x, y) => x - y);
-    expect(tiers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28]);
-    expect(new Set(AVATARS.map((a) => a.id)).size).toBe(28);
-    expect(ECONOMY.gauntletRungGold).toHaveLength(28);
-    expect(ECONOMY.gauntletRungGold.slice(14)).toEqual([330, 350, 370, 390, 410, 430, 450, 470, 490, 510, 530, 550, 570, 590]);
+    expect(tiers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]);
+    expect(new Set(AVATARS.map((a) => a.id)).size).toBe(30);
+    expect(ECONOMY.gauntletRungGold).toHaveLength(30);
+    expect(ECONOMY.gauntletRungGold.slice(14)).toEqual([330, 350, 370, 390, 410, 430, 450, 470, 490, 510, 530, 550, 570, 590, 610, 630]);
   });
 
-  it('assigns difficulty by tier band (1-3 easy, 4-6 medium, 7-28 hard)', () => {
-    for (const a of AVATARS) {
+  it('assigns difficulty by tier band (1-3 easy, 4-6 medium, the rest hard)', () => {
+    for (const a of ALL_AVATARS) {
       const expected = a.tier <= 3 ? 'easy' : a.tier <= 6 ? 'medium' : 'hard';
       expect(a.difficulty).toBe(expected);
     }
   });
 
   it('avatarForRung / avatarById resolve consistently', () => {
-    for (let rung = 1; rung <= 28; rung++) {
+    for (let rung = 1; rung <= 30; rung++) {
       const a = avatarForRung(rung);
       expect(a.tier).toBe(rung);
       expect(avatarById(a.id)).toBe(a);
@@ -57,7 +57,9 @@ describe('avatar roster shape', () => {
     expect(avatarForRung(26).name).toBe('The Marsh-Mother');
     expect(avatarForRung(27).id).toBe('the-shepherdess-of-giants');
     expect(avatarForRung(28).id).toBe('the-tyrant-queen');
-    expect(() => avatarForRung(29)).toThrow();
+    expect(avatarForRung(29).id).toBe('zheng-yi-sao');
+    expect(avatarForRung(30).id).toBe('ao-guang');
+    expect(() => avatarForRung(31)).toThrow();
     expect(() => avatarById('nope')).toThrow();
   });
 });
@@ -298,7 +300,7 @@ describe('The Marsh-Mother contract shape', () => {
   });
 });
 
-describe.each(AVATARS.map((a) => [a.name, a] as const))('avatar deck legality — %s', (_name, avatar) => {
+describe.each(ALL_AVATARS.map((a) => [a.name, a] as const))('avatar deck legality — %s', (_name, avatar) => {
   const counts = new Map<string, number>();
   for (const id of avatar.deck) counts.set(id, (counts.get(id) ?? 0) + 1);
 
@@ -349,9 +351,11 @@ describe.each(AVATARS.map((a) => [a.name, a] as const))('avatar deck legality �
 });
 
 describe.each([
-  ['the-shepherdess-of-giants', ['G', 'W'], 'fd-tahla-shepherdess'],
-  ['the-tyrant-queen', ['R', 'G'], 'fd-oru-tyrant-queen'],
-] as const)('First Dawn summit deck identity: %s', (id, colors, portrait) => {
+  ['the-shepherdess-of-giants', ['G', 'W'], 'fd-tahla-shepherdess', 'first-dawn'],
+  ['the-tyrant-queen', ['R', 'G'], 'fd-oru-tyrant-queen', 'first-dawn'],
+  ['zheng-yi-sao', ['B', 'R'], 'pp-zheng-yi-sao', 'pearls-and-plunder'],
+  ['ao-guang', ['U', 'R'], 'pp-ao-guang', 'pearls-and-plunder'],
+] as const)('summit deck identity: %s', (id, colors, portrait, set) => {
   it('keeps its classic spells within its color pair and its legends singleton', () => {
     const avatar = avatarById(id);
     const allowedColors = new Set<Color>(colors);
@@ -362,7 +366,7 @@ describe.each([
       if (card.types.includes('land')) {
         expect(card.manaAbility?.every((color) => color !== 'C' && allowedColors.has(color)), cardId).toBe(true);
       } else {
-        expect(card.set, cardId).toBe('first-dawn');
+        expect(card.set, cardId).toBe(set);
       }
       counts.set(cardId, (counts.get(cardId) ?? 0) + 1);
     }

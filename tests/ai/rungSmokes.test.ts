@@ -3,7 +3,7 @@ import type { AIPlayer } from '../../src/ai/AIPlayer';
 import { MediumAI } from '../../src/ai/MediumAI';
 import { buildAI } from '../../src/ai/personality';
 import { CARD_DB } from '../../src/data/catalog';
-import { AVATARS } from '../../src/data/opponents';
+import { ALL_AVATARS } from '../../src/data/opponents';
 import { DARLINGS_PRECONS } from '../../src/data/darlingsPrecons';
 import { STARTER_DECKS } from '../../src/data/starterDecks';
 import { WARCHEST_HAND_SIZE } from '../../src/meta/warchest';
@@ -60,14 +60,14 @@ describe('reserve-native gauntlet and Darlings termination proof', () => {
     const crimsonIndex = STARTER_DECKS.findIndex((deck) => deck.id === 'starter-crimson');
     const crimson = STARTER_DECKS[crimsonIndex];
     const proxy = DARLINGS_PRECONS.find((deck) => deck.id === 'darlings-zhou-yu')!;
-    expect(AVATARS.map((avatar) => avatar.tier).sort((a, b) => a - b))
-      .toEqual(Array.from({ length: 28 }, (_, i) => i + 1));
+    expect(ALL_AVATARS.map((avatar) => avatar.tier).sort((a, b) => a - b))
+      .toEqual(Array.from({ length: 30 }, (_, i) => i + 1));
     expect(crimson.reserveCards).toHaveLength(40);
     expect(crimson.landReserve).toHaveLength(10);
     expect(proxy).toBeDefined();
     expect(DARLINGS_PRECONS.length).toBeGreaterThan(0);
     try {
-      for (const avatar of [...AVATARS].sort((a, b) => a.tier - b.tier)) {
+      for (const avatar of [...ALL_AVATARS].sort((a, b) => a.tier - b.tier)) {
         smoke(`Warchest R${avatar.tier} ${avatar.name}`, avatar.difficulty, {
           rowAI: (seed) => buildAI(avatar.difficulty, CARD_DB, seed, avatar.personality),
           colAI: () => new MediumAI(CARD_DB),
@@ -76,7 +76,7 @@ describe('reserve-native gauntlet and Darlings termination proof', () => {
           format: 'warchest', startingHandSize: WARCHEST_HAND_SIZE,
         }, avatar.tier * 100 + crimsonIndex, avatar.tier >= 14);
       }
-      for (const avatar of [...AVATARS].sort((a, b) => a.tier - b.tier)) {
+      for (const avatar of [...ALL_AVATARS].sort((a, b) => a.tier - b.tier)) {
         smoke(`Darlings R${avatar.tier} ${avatar.name}`, avatar.difficulty, {
           rowAI: (seed) => buildAI(avatar.difficulty, CARD_DB, seed, avatar.personality),
           colAI: () => new MediumAI(CARD_DB),

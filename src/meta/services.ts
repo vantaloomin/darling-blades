@@ -1,4 +1,5 @@
-import { settleAbandonedDuel, todayString } from './Economy';
+import { todayString } from './Economy';
+import { SavedDuelSlot } from './savedDuel';
 import { SaveManager } from './SaveManager';
 import type { SaveData } from './SaveManager';
 
@@ -19,25 +20,38 @@ const memoryStorage = (): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> =>
 
 // Browsers can throw on the localStorage getter itself. Defer access until
 // SaveManager's guarded read, and reserve memory storage for headless tools.
-const save = new SaveManager(
-  !('window' in globalThis) && !('localStorage' in globalThis) ? memoryStorage() : {
-    getItem: (key) => localStorage.getItem(key),
-    setItem: (key, value) => localStorage.setItem(key, value),
-    removeItem: (key) => localStorage.removeItem(key),
-  },
-);
-// A Tower, Limited or Story duel left unfinished last session counts as a loss now,
-// before any scene can offer the same deal again.
-const abandonedDuel = save.readOnly ? null : settleAbandonedDuel(save.data, todayString());
-if (abandonedDuel) save.flush();
+const storage = !('window' in globalThis) && !('localStorage' in globalThis) ? memoryStorage() : {
+  getItem: (key: string) => localStorage.getItem(key),
+  setItem: (key: string, value: string) => localStorage.setItem(key, value),
+  removeItem: (key: string) => localStorage.removeItem(key),
+};
+const save = new SaveManager(storage);
+const savedDuel = new SavedDuelSlot(storage, save);
+// Settled before any scene can offer the same deal again.
+const leftDuel = savedDuel.openSession(todayString());
+if (leftDuel) save.flush();
 
 export const Services = {
   save,
-  /** The mode whose unfinished duel was just counted as a loss, for one notice. */
-  abandonedDuel,
+  /** The duel in progress, saved after every action (Resume a Duel, 2.1). */
+  savedDuel,
+  /** A duel the last session left that can't be resumed, for one notice. */
+  leftDuel,
   /** The Profile import boundary. Scenes never write or parse save payloads. */
   replaceSave(next: SaveData): boolean {
-    return replaceSave(next);
+    // A duel stays on the device it was played on. The profile that comes in
+    // starts its open rung, match or story node again, and this device's own
+    // saved duel goes with the profile it belonged to.
+    const arriving = { ...next };
+    delete arriving.openDuel;
+    if (!replaceSave(arriving)) return false;
+    savedDuel.clear();
+    return true;
+  },
+  /** Erase the profile and the duel in progress. */
+  resetSave(): void {
+    save.reset();
+    savedDuel.clear();
   },
 };
 

@@ -52,6 +52,9 @@ export const MECHANIC_ICON_KEY: Record<MechanicIconId, string> = {
   overcharge: 'mechanic-overcharge',
   mandate: 'mechanic-mandate',
   sworn: 'mechanic-sworn',
+  pearl: 'mechanic-pearl',
+  plunder: 'mechanic-plunder',
+  hoard: 'mechanic-hoard',
 };
 
 /** The phase glossary uses one shared day-cycle glyph for all five rows. */
@@ -191,6 +194,20 @@ const MECHANIC_ICON_PATH: Record<Exclude<MechanicIconId, 'duty'>, string> = {
     'M20 39 Q5 33 7 9 Q11 27 22 34 Z M24 39 Q39 33 37 9 Q33 27 22 34 Z ' +
     'M7 16 L2 13 L6 20 Z M37 16 L42 13 L38 20 Z M9 26 L3 25 L9 31 Z M35 26 L41 25 L35 31 Z ' +
     'M22 10 L26 16 L22 22 L18 16 Z',
+  // One pearl in its open shell.
+  pearl:
+    'M11 16 A11 11 0 1 1 33 16 A11 11 0 1 1 11 16 Z M15 16 A7 7 0 0 1 22 9 L22 11.5 A4.5 4.5 0 0 0 17.5 16 Z ' +
+    'M2 24 L8 20 Q22 40 36 20 L42 24 Q22 50 2 24 Z',
+  // A boarding hook: what a crew takes a ship with. Not a blade (First Blade,
+  // Twin Blades and Deathblade own those).
+  plunder:
+    'M13 3 L31 3 L29 13 L15 13 Z ' +
+    'M19 15 L25 15 L25 20 C36 22 41 31 36 37 C30 44 15 42 9 28 L18 32 C21 37 28 37 31 33 C33 29 29 25 19 25 Z',
+  // Three pearls kept together.
+  hoard:
+    'M13 14 A9 9 0 1 1 31 14 A9 9 0 1 1 13 14 Z M16 14 A6 6 0 0 1 22 8 L22 10.5 A3.5 3.5 0 0 0 18.5 14 Z ' +
+    'M3 31 A9 9 0 1 1 21 31 A9 9 0 1 1 3 31 Z M6 31 A6 6 0 0 1 12 25 L12 27.5 A3.5 3.5 0 0 0 8.5 31 Z ' +
+    'M23 31 A9 9 0 1 1 41 31 A9 9 0 1 1 23 31 Z M26 31 A6 6 0 0 1 32 25 L32 27.5 A3.5 3.5 0 0 0 28.5 31 Z',
 };
 
 /** A rising and setting sun marks the shared day-cycle phase vocabulary. */

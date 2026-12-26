@@ -55,6 +55,10 @@ export class EasyAI implements AIPlayer {
     this.rng = createRngState(seed);
   }
 
+  rngStates(): RngState[] {
+    return [this.rng];
+  }
+
   chooseAction(view: PlayerView, legal: Action[]): Action {
     legal = withoutSelfLethalCasts(view, this.db, legal);
     // Never hunt its own creature, or aim a friendly Provoked source, by

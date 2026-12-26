@@ -13,6 +13,7 @@ import { bindMenuScroll } from './menuScroll';
 import { ellipsizeText } from './textFit';
 import { colorInt, theme } from './theme';
 import { bakeUiIcon } from './uiIcons';
+import { ABSENT_ALPHA } from './ZoneContentsModal';
 
 /**
  * The phone Duel's windows (mocks W-Foresee, W-Loot, W-HandSize, and the
@@ -42,6 +43,8 @@ export interface SheetTileMarks {
   selected?: boolean;
   /** Cost pips and the spell glyph at the top (W-Loot); a zone tile leaves them out. */
   costs?: boolean;
+  /** Drawn faded: a kind of Pearl this side doesn't hold. */
+  absent?: boolean;
   /** The target picker's pick order ("1", "1, 2"), read by the layout probe. */
   pick?: string | null;
 }
@@ -162,7 +165,7 @@ function drawTiles(scene: Phaser.Scene, c: Phaser.GameObjects.Container, body: R
     try {
       const image = addPortraitArt(scene, art.x + art.width / 2, art.y + art.height / 2, tile.card.id, (img) => coverFitImage(img, art, 0.1),
         'half', tile.landStyle);
-      if (image) list.add(image);
+      if (image) list.add(image.setAlpha(tile.absent ? ABSENT_ALPHA : 1));
     } catch {
       // No art: the tile reads as its name and cost.
     }

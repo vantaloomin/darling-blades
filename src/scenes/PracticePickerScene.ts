@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { startDuel } from '../ui/startDuel';
 import { fitMenuName } from '../ui/menuText';
 import { practicePickerLayout, menuSelectionMark } from '../ui/playPresentation';
 import { ellipsizeText } from '../ui/textFit';
@@ -838,7 +839,8 @@ export class PracticePickerScene extends Phaser.Scene {
       return;
     }
     this.rememberPick();
-    this.scene.start('Duel', practiceDuelLaunchData(selected.id, difficulty));
+    const launch = practiceDuelLaunchData(selected.id, difficulty);
+    startDuel(this, launch, () => this.scene.start('Duel', launch));
   }
 
   private showLaunchNotice(

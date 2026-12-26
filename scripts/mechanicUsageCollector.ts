@@ -24,6 +24,7 @@
 import type { AIPlayer } from '../src/ai/AIPlayer';
 import { combatForecast } from '../src/ai/combatPlans';
 import type { Action } from '../src/engine/actions';
+import { isPearl } from '../src/engine/pearls';
 import { validateBlocks } from '../src/engine/combat/legality';
 import type { CardDb, Permanent } from '../src/engine/types';
 import { activatedAbilitiesOf, isType, markCostOf } from '../src/engine/types';
@@ -224,7 +225,7 @@ export class GameUsage {
     }
     if (chosen.type === 'activate') {
       const source = view.battlefield.find((body) => body.iid === chosen.iid);
-      if (source) {
+      if (source && !(this.db[source.cardId] && isPearl(this.db[source.cardId]))) {
         if (view.step === 'main1') this.tally(source.cardId).dutyMain1++;
         if (view.step === 'main2') {
           this.tally(source.cardId).dutyMain2++;

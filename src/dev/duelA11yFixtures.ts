@@ -4,6 +4,7 @@
  * Kept Phaser-free so the probe's decisions can be checked headlessly.
  */
 import { RULES } from '../config/rules';
+import { PEARLS } from '../data/cards/pearls';
 import { CARD_DB } from '../data/catalog';
 import { tutorialCue, type TutorialCueInput } from '../data/tutorial';
 import { Game } from '../engine/Game';
@@ -18,7 +19,7 @@ export type DuelA11yFixtureName =
   | 'portrait-pick' | 'two-target-picks' | 'graveyard-pick' | 'marks-boost-damage'
   | 'picked-attacker' | 'history' | 'stack' | 'graveyard' | 'darling' | 'duty'
   | 'coach-cue' | 'coach-info' | 'lethal-target-pick' | 'single-grave-pick' | 'repeated-target-picks'
-  | 'mandate-yours' | 'mandate-theirs';
+  | 'mandate-yours' | 'mandate-theirs' | 'pearls';
 
 export interface DuelA11yFixture {
   state: GameState;
@@ -226,6 +227,14 @@ export function wave2DDuelFixture(name: DuelA11yFixtureName): DuelA11yFixture {
   // The Mandate's seal beside each holder's life (2.0 lane B4).
   if (name === 'mandate-yours') state.mandateHolder = 0;
   if (name === 'mandate-theirs') state.mandateHolder = 1;
+  // The Pearl trays (2.1) beside a row of other permanents: some kinds held, one of them used this turn.
+  if (name === 'pearls') {
+    state.battlefield.push(permanent(300, 'pp-signal-flags', 0), permanent(301, 'pp-conch-trumpet', 0),
+      permanent(302, 'pp-glass-fishing-float', 1),
+      permanent(310, 'tok-tide-pearl', 0, { isToken: true }), permanent(311, 'tok-jade-pearl', 0, { isToken: true, tapped: true }),
+      permanent(312, 'tok-night-pearl', 0, { isToken: true }), permanent(313, 'tok-ember-pearl', 1, { isToken: true }),
+      permanent(314, 'tok-mist-pearl', 1, { isToken: true }));
+  }
   if (name === 'coach-cue' || name === 'coach-info') {
     fixture.panel = name;
     fixture.coachText = name === 'coach-cue' ? WAVE_2D_COACH_CUE : WAVE_2D_COACH_INFO;
@@ -238,5 +247,6 @@ export function wave2DArtIds(): string[] {
   return [...new Set([...creatures.slice(0, 60).map((card: CardDef) => card.id), ...basics,
     'bk-mousekin-pantry-guard', 'tok-militia', 'tok-bloom', ONE_TARGET, OWN_TARGET, TWO_TARGETS,
     GRAVE_TARGET, SINGLE_GRAVE_TARGET, REPEATED_TARGETS,
-    'in-blessed-respite', 'rg-twice-chosen-shieldmaiden', duty.card.id])];
+    'in-blessed-respite', 'rg-twice-chosen-shieldmaiden', duty.card.id,
+    'pp-signal-flags', 'pp-conch-trumpet', 'pp-glass-fishing-float', ...PEARLS.map((card) => card.id)])];
 }

@@ -58,6 +58,7 @@
  * cited beside each rate below.
  */
 import { ALL_CARDS } from '../data/catalog';
+import { isPearl, pearlKindOf } from '../engine/pearls';
 import type {
   AbilityDef,
   ActivatedDef,
@@ -66,6 +67,7 @@ import type {
   Keyword,
   ManaCost,
   Rarity,
+  PearlKind,
   StaticDef,
   TargetSpec,
   TriggerWhen,
@@ -96,6 +98,8 @@ export type ScorableCondition =
   | 'controlMarked'
   | 'creatureDiedThisTurn'
   | { kind: 'controlsOther'; subtype: string }
+  | 'hoard'
+  | { kind: 'controlsPearl'; pearl: PearlKind }
   | { kind: 'markedThreshold'; n: number; subject?: 'permanents' | 'creatures' };
 
 type BaseBoostOp = Extract<EffectOp, { op: 'boost' }>;
@@ -901,6 +905,21 @@ export const COND_CONTROLS_OTHER = 0.6;
 //     23% of all its dawns.
 //   youDontHoldMandate x0.75: the complement of that 23-27% overall hold share.
 export const COND_SWORN = 0.5;
+// 2.1 Pearls (balance lab, 700 Medium games between random decks of the set,
+// 2026-12-25): with a Hoard card out, its player held a Pearl on 57% of turns
+// with under 9 Pearl makers in the deck, 67% with 9 to 12, and 75% above that.
+// One named kind was held on 10 to 37% of turns from turn 9 on, 19% on average.
+export const COND_HOARD = 0.65;
+export const COND_PEARL_KIND = 0.2;
+// What one Pearl is worth when made (2.1 balance lab, 2026-12-25: 4,000 paired
+// Medium games a row, four copies of a {2} 2/2 with one extra arrival line in
+// random decks of the set). Win points: +1/+1 5.1, "gain 3 life" 5.3, Ember
+// 6.9, Night 6.6, Jade 6.0, Tide and Mist 3.5. At the 5.9 points a unit of the
+// first two, and through the 0.75 arrival rate, that is 1.6, 1.5, 1.4, 0.8 and
+// 0.8. The set's own Hoard cards are part of that, so the rates sit a little
+// lower; Tide sits higher, because Medium reads "draw a card" at only 1.6
+// points, a quarter of its price here.
+export const PEARL_VALUE: Record<PearlKind, number> = { Tide: 1.0, Ember: 1.4, Jade: 1.2, Mist: 0.7, Night: 1.3 };
 const isLegendaryCreature = (card: ScorableCardDef): boolean =>
   card.types.includes('creature') && (card.supertypes ?? []).includes('legendary');
 export const COND_HOLD_MANDATE = 0.45;
@@ -1483,6 +1502,9 @@ export function valueOp(
       // Command). A token's starting Marks were unpriced; D6 prices them like
       // a counter, 0.7 each (Net Full of Stars' one Mark measured +0.47).
       {
+        const token = TOKEN_DEFS.get(op.token);
+        const pearl = token && isPearl(token) ? pearlKindOf(token) : undefined;
+        if (pearl) return { label: `${pearl} Pearl ×${op.count}`, v: op.count * PEARL_VALUE[pearl] };
         const v = op.count * (tokenBody(op.token, unknowns) + TOKEN_FLOOR + 0.7 * (op.marks ?? 0));
         // 2.0 (Circe): a token for the target's controller is the opponent's
         // body, priced as its negation.
@@ -1815,6 +1837,11 @@ function valueDuty(ability: ScorableActivated, card: ScorableCardDef, unknowns: 
     perTrigger += (op.op === 'tap' ? 1.0 : p.v) * (isPerTargetOp(op) ? fan : 1);
   }
   const creatureCarrier = card.types.includes('creature');
+  // A Duty that severs its own artifact fires once (2.1): its effect at the
+  // one-shot price less the activation discount, never the repeatable rate.
+  if (!creatureCarrier && ability.ops.some((op) => op.op === 'severSelf')) {
+    return { label: 'duty (one use, severs this)', v: Math.max(0, perTrigger - dutyDiscount(ability)) };
+  }
   const topBand = creatureCarrier && perTrigger >= 2.0;
   const expected = (topBand ? perTrigger + 1.0 : dawnMult(card) * perTrigger) + hunt;
   const activationMana = manaValue(ability.cost.mana);
@@ -1893,6 +1920,8 @@ export function scoreCard(card: ScorableCardDef): Score {
       // once a life-gain shell is labbed.
       else if (cond === 'youGainedLifeThisTurn') condMult = COND_CREATURE_DIED;
       else if (typeof cond === 'object' && cond.kind === 'controlsOther') condMult = COND_CONTROLS_OTHER;
+      else if (cond === 'hoard') condMult = COND_HOARD;
+      else if (typeof cond === 'object' && cond.kind === 'controlsPearl') condMult = COND_PEARL_KIND;
       else if (typeof cond === 'object' && cond.kind === 'markedThreshold') {
         condMult = cond.n >= 4 ? 0.55 : cond.n === 3 ? 0.65 : 0.75;
       } else {
@@ -1930,7 +1959,8 @@ export function scoreCard(card: ScorableCardDef): Score {
       // on statics (a quest, another of a tribe) have always scored at full;
       // they keep that until the owner rules on moving the six shipped cards.
       const p = valueStatic(ab.static, card, unknowns);
-      const v = p.v * (gate === 'swornActive' || gate === 'youHoldMandate' || gate === 'youDontHoldMandate' ? condMult : 1);
+      const v = p.v * (gate === 'swornActive' || gate === 'youHoldMandate' || gate === 'youDontHoldMandate' ||
+        gate === 'hoard' || (typeof gate === 'object' && gate.kind === 'controlsPearl') ? condMult : 1);
       parts.push({ label: v === p.v ? p.label : `${p.label} (gated x${condMult})`, v });
       if (!isCreature) spellEffect += v;
       continue;

@@ -1,5 +1,6 @@
 import type { Difficulty } from '../meta/Economy';
 import { makePersonality, type Personality } from '../ai/personality';
+import { FEATURES } from '../config/features';
 import { expand } from './starterDecks';
 
 /**
@@ -9,8 +10,8 @@ import { expand } from './starterDecks';
  * `portraitCardId` is a real creature in the deck whose placeholder bust is
  * already baked into the atlas after Preload.
  *
- * Gauntlet ordering is by `tier` (1..28 currently landed). Difficulty follows the plan:
- * tiers 1-3 Easy, 4-6 Medium, 7-28 Hard (9-10 are the Ragnarök bosses,
+ * Gauntlet ordering is by `tier` (1..28 live, 29-30 with Pearls and Plunder). Difficulty follows the plan:
+ * tiers 1-3 Easy, 4-6 Medium, 7-30 Hard (9-10 are the Ragnarök bosses,
  * 11-12 are the Celtic Fae bosses, 13-14 are the Arthurian Court pair, and
  * 15-16 are the Gothic Monsters pair, 17-18 are the Dark Tales summit pair,
  * and 19-20 are the Yokai Nights summit pair, and 21-22 are the Sands of the
@@ -20,7 +21,8 @@ import { expand } from './starterDecks';
  * Queen at 24. Rungs 25-26 are the Drowned Deep summit pair: The Drowned
  * Deacon at 25, The Marsh-Mother at 26. Rungs 27-28 are the First Dawn
  * summit pair: The Shepherdess of Giants at 27, The Tyrant Queen as the
- * final rung at 28.
+ * final rung at 28. Rungs 29-30 are the Pearls and Plunder summit pair, Zheng
+ * Yi Sao at 29 and Ao Guang at 30; they join the climb when the set goes live.
  */
 export interface Avatar {
   id: string;
@@ -28,7 +30,7 @@ export interface Avatar {
   title: string;
   blurb: string;
   theme: string;
-  tier: number; // 1..28 (unique)
+  tier: number; // 1..30 (unique)
   difficulty: Difficulty;
   deck: string[]; // 60 real cardIds — classic; the Tower and Draft still pilot this
   personality: Personality;
@@ -776,7 +778,8 @@ export interface Avatar {
  * 40`, same seeds before and after: Hel 66 -> 79, the Deacon 69 -> 72, the
  * other 26 rungs identical to the cell.
  */
-export const AVATARS: readonly Avatar[] = [
+/** Every rung in the code, a set still behind its switch included. Players meet `AVATARS`. */
+export const ALL_AVATARS: readonly Avatar[] = [
   // ---------------------------------------------------------------------
   // Rung 1 — Meng Huo: mono-G stompy midrange bruiser. (Easy)
   {
@@ -5423,18 +5426,323 @@ export const AVATARS: readonly Avatar[] = [
     ],
     darlingId: 'fd-oru-tyrant-queen',
   },
+  // Rung 29 - Zheng Yi Sao.
+  {
+    id: 'zheng-yi-sao',
+    name: 'Zheng Yi Sao',
+    title: 'Admiral of the Red Flag Fleet',
+    blurb: "Every captain on this coast pays her a toll or answers to her. Her boarders are over the rail in the first few minutes, and each one that gets past you leaves with a Pearl.",
+    theme: 'Black-Red Pirates (Plunder, Hoard, Dreaded)',
+    tier: 29,
+    difficulty: 'hard',
+    portraitCardId: 'pp-zheng-yi-sao',
+    personality: makePersonality({
+      aggression: 1.2,
+      holdback: 0.8,
+      attackThreshold: 0.2,
+      removalBias: 0.5,
+      subtypeBias: 0.6,
+      preferredSubtypes: ['Pirate'],
+    }),
+    deck: expand([
+      ['land-swamp', 12],
+      ['land-mountain', 12],
+      ['pp-ghost-crew-rower', 2],
+      ['pp-powder-deck-runner', 2],
+      ['pp-boarding-rope-swinger', 3],
+      ['pp-knife-in-teeth-boarder', 4],
+      ['pp-first-over-the-rail', 4],
+      ['pp-raider-of-the-moonless-cove', 2],
+      ['pp-veiled-corsair-of-the-straits', 2],
+      ['pp-red-flag-bosun', 2],
+      ['pp-anne-bonny', 1],
+      ['pp-jeanne-de-clisson', 1],
+      ['pp-lady-of-seven-daggers', 2],
+      ['pp-cannon-riding-daredevil', 2],
+      ['pp-zheng-yi-sao', 1],
+      ['pp-across-the-bow', 4],
+      ['pp-walk-the-plank', 3],
+      ['pp-flagship-of-eight-hundred-sails', 1],
+    ]),
+    // HAND-TUNED 2026-12-25 against the five Medium starters, own Hard
+    // brain. Four of each best card read 87.2 with
+    // three Zheng and three Jeanne, over the summit; this list keeps one copy of
+    // most legends. Gate 77.4 (59/88/82/72/88, 200 seeds/cell), 0 draws, under
+    // rung 30. Measured and not taken (80 seeds): Red-Sash Duelists and Loose the
+    // Deck Guns for Veiled Corsairs 74.8 against this list's 78.8.
+    reserveDeck: expand([
+      ['pp-ghost-crew-rower', 2],
+      ['pp-powder-deck-runner', 3],
+      ['pp-boarding-rope-swinger', 3],
+      ['pp-knife-in-teeth-boarder', 4],
+      ['pp-first-over-the-rail', 4],
+      ['pp-raider-of-the-moonless-cove', 3],
+      ['pp-veiled-corsair-of-the-straits', 3],
+      ['pp-red-flag-bosun', 2],
+      ['pp-anne-bonny', 1],
+      ['pp-jeanne-de-clisson', 1],
+      ['pp-lady-of-seven-daggers', 2],
+      ['pp-cannon-riding-daredevil', 2],
+      ['pp-zheng-yi-sao', 2],
+      ['pp-across-the-bow', 4],
+      ['pp-walk-the-plank', 3],
+      ['pp-flagship-of-eight-hundred-sails', 1],
+    ]),
+    landReserve: expand([
+      ['land-swamp', 5],
+      ['land-mountain', 5],
+    ]),
+    // 2026-12-25: the themed builder gave her about 16 cards of her own set, so this
+    // list is the set's black and red cards, filled from the builder's picks.
+    // Darlings precons, Medium: builder 69.5 (40 seeds/cell), this list 64.2
+    // (52/56/98/52/64, 200 seeds/cell), 0 draws. Kept for who she is.
+    darlingsDeck: [
+      'pp-boarding-rope-swinger',
+      'pp-powder-deck-runner',
+      'pp-red-sash-duelist',
+      'pp-topsail-jumper',
+      'pp-dockside-arm-wrestler',
+      'pp-moonlight-raid-rower',
+      'pp-smoke-pot-thrower',
+      'pp-rocket-smuggler',
+      'pp-brass-cannon-crew',
+      'pp-scarlet-macaw-lookout',
+      'pp-ember-scaled-courtier',
+      'pp-thunderhead-dragon',
+      'pp-across-the-bow',
+      'pp-loose-the-deck-guns',
+      'pp-all-hands',
+      'pp-buried-powder-keg',
+      'pp-red-flag-bosun',
+      'pp-first-over-the-rail',
+      'pp-cannon-riding-daredevil',
+      'pp-climber-of-the-diamond-valley',
+      'pp-storm-drum-dragon',
+      'pp-red-sails-at-sunrise',
+      'pp-whole-fleet-answers',
+      'pp-gunners-lucky-match',
+      'pp-anne-bonny',
+      'pp-ao-bing',
+      'pp-twin-cutlass-captain',
+      'pp-dragon-of-the-breaking-storm',
+      'pp-moonlit-smuggler',
+      'pp-lucky-black-ships-cat',
+      'pp-knife-in-teeth-boarder',
+      'pp-dockside-cutthroat',
+      'pp-friendly-cabin-ghost',
+      'pp-ghost-crew-rower',
+      'pp-crows-nest-phantom',
+      'pp-black-sail-raider',
+      'pp-eel-poisoner-of-the-court',
+      'pp-walk-the-plank',
+      'pp-cut-the-purse-strings',
+      'pp-poisoned-rum',
+      'pp-black-spot',
+      'pp-false-bottomed-chest',
+      'pp-paymaster-of-the-ghost-ship',
+      'pp-raider-of-the-moonless-cove',
+      'pp-ghost-of-the-kind-captain',
+      'pp-veiled-corsair-of-the-straits',
+      'pp-every-port-has-a-price',
+      'pp-ghost-ship-gives-one-back',
+      'pp-sold-twice',
+      'pp-night-market-on-the-water',
+      'pp-lady-of-seven-daggers',
+      'pp-jeanne-de-clisson',
+      'pp-flagship-of-eight-hundred-sails',
+      'pp-box-that-must-stay-shut',
+      'pp-pearl-on-a-bamboo-pole',
+      'pp-sea-chest',
+      'fdc-nirra-bo',
+      'sd-two-for-the-ferrywoman',
+      'sd-gatekeeper-judge',
+      'fd-ember-crest-tyrant',
+      'dd-breakwater-brute',
+      'ac-fall-of-camelot',
+      'dd-wreckfire',
+      'dd-storm-tide-horror',
+      'dd-salt-marsh-horror',
+      'dd-salt-fire-witch',
+      'cs2-hero-of-the-shore',
+      'dd-gale-rider',
+      'dt-sandstorm-carpet-rider',
+      'cs2-wu-marine',
+      'sb-solar-thruster-herald',
+      'fd-rage-horn',
+      'cs2-heavens-edict',
+      'fd-rise-from-tar',
+      'sb-signal-cathedral',
+      'dt-storybook-of-ashes',
+      'sb-starborne-relay',
+      'dt-ash-maiden',
+      'dd-reach-fire-witch',
+    ],
+    darlingId: 'pp-zheng-yi-sao',
+  },
+  // Rung 30 - Ao Guang.
+  {
+    id: 'ao-guang',
+    name: 'Ao Guang',
+    title: 'Dragon Queen of the Eastern Sea',
+    blurb: "The Dragon Queen counted her Pearls this morning, and some are missing. Her children hold the sky while she decides whether you took them, and her court throws back whatever you put in the way.",
+    theme: 'Blue-Red Dragons (Hoard, Skyborne, damage)',
+    tier: 30,
+    difficulty: 'hard',
+    portraitCardId: 'pp-ao-guang',
+    personality: makePersonality({
+      removalBias: 0.5,
+      subtypeBias: 0.6,
+      preferredSubtypes: ['Draconic'],
+    }),
+    deck: expand([
+      ['land-island', 12],
+      ['land-mountain', 12],
+      ['pp-ember-scaled-courtier', 4],
+      ['pp-storm-glass-navigator', 2],
+      ['pp-artemisia-of-halicarnassus', 1],
+      ['pp-otter-rope-thief', 3],
+      ['pp-pearl-tray-attendant', 1],
+      ['pp-ao-bing', 1],
+      ['pp-coral-gallery-dragon', 2],
+      ['pp-rain-general-of-the-southern-palace', 4],
+      ['pp-storm-drum-dragon', 3],
+      ['pp-dragon-of-the-breaking-storm', 2],
+      ['pp-ao-guang', 1],
+      ['pp-across-the-bow', 4],
+      ['pp-loose-the-deck-guns', 4],
+      ['pp-carried-out-with-the-tide', 4],
+    ]),
+    // HAND-TUNED 2026-12-25 against the five Medium starters, own Hard
+    // brain. Gate 85.0 (78/84/80/86/97, 200
+    // seeds/cell), 0 draws: the top of the ladder, over rung 28's 81.2. What
+    // carried it is Artemisia, Ao Bing and Carried Out with the Tide at four, and
+    // Otter Rope-Thief to hold the ground. Measured and not taken (80 seeds): the
+    // Pearl makers and one of each legend 62.2 to 75.5, a third Ao Guang 79.2.
+    reserveDeck: expand([
+      ['pp-ember-scaled-courtier', 4],
+      ['pp-storm-glass-navigator', 2],
+      ['pp-artemisia-of-halicarnassus', 4],
+      ['pp-otter-rope-thief', 3],
+      ['pp-ao-bing', 4],
+      ['pp-rain-general-of-the-southern-palace', 4],
+      ['pp-storm-drum-dragon', 3],
+      ['pp-dragon-of-the-breaking-storm', 2],
+      ['pp-ao-guang', 2],
+      ['pp-across-the-bow', 4],
+      ['pp-loose-the-deck-guns', 4],
+      ['pp-carried-out-with-the-tide', 4],
+    ]),
+    landReserve: expand([
+      ['land-island', 5],
+      ['land-mountain', 5],
+    ]),
+    // 2026-12-25: her set's dragons, courtiers and storms without the pirates,
+    // filled from the themed builder's picks. Darlings precons, Medium: builder
+    // 73.0 and every blue and red card of the set 56.0 (40 seeds/cell), this list
+    // 67.9 (48/67/94/64/66, 200 seeds/cell), 0 draws.
+    darlingsDeck: [
+      'pp-scarlet-macaw-lookout',
+      'pp-ember-scaled-courtier',
+      'pp-thunderhead-dragon',
+      'pp-across-the-bow',
+      'pp-loose-the-deck-guns',
+      'pp-storm-drum-dragon',
+      'pp-whole-fleet-answers',
+      'pp-ao-bing',
+      'pp-dragon-of-the-breaking-storm',
+      'pp-fog-bell-navigator',
+      'pp-otter-rope-thief',
+      'pp-coral-gallery-dragon',
+      'pp-carried-out-with-the-tide',
+      'pp-storm-glass-navigator',
+      'pp-dragon-of-the-lantern-reef',
+      'pp-rain-general-of-the-southern-palace',
+      'pp-island-was-a-whale',
+      'pp-artemisia-of-halicarnassus',
+      'pp-dragon-palace',
+      'pp-storm-in-a-glass-jar',
+      'pp-flagship-of-eight-hundred-sails',
+      'pp-gate-crab-of-the-coral-wall',
+      'fd-ember-crest-tyrant',
+      'pp-first-over-the-rail',
+      'pp-turtle-envoy-of-the-eastern-sea',
+      'sd-keeper-of-the-fifth-channel',
+      'gm-moon-doll-orchestra',
+      'fd-kree-wind-crest',
+      'cs2-tiger-hills-wolf',
+      'dd-breakwater-brute',
+      'cs2-jin-chronicler',
+      'gm-stitchwork-guardian',
+      'dd-wreckfire',
+      'cs2-tiger-stripe-reaver',
+      'cs2-hero-of-the-shore',
+      'cs2-wu-marine',
+      'sb-solar-thruster-herald',
+      'sd-heart-scale-reliquary',
+      'yn-oni-neon-marshal',
+      'fd-rage-horn',
+      'fd-ice-keeper',
+      'cs2-red-cliffs-strategist',
+      'dd-reach-fire-witch',
+      'pp-refused-at-the-palace-gate',
+      'gm-stormglass-golem',
+      'cs2-tiger-cub',
+      'dd-breakwater-brawler',
+      'dt-briar-rose-lullaby',
+      'in-dream-fracture',
+      'sd-the-map-argues-back',
+      'dt-tower-braid-escape',
+      'cs2-empty-fort',
+      'fd-kesh-raptor-rider',
+      'pp-twin-cutlass-captain',
+      'dd-wreck-runner',
+      'bk-dragonmaid',
+      'dd-storm-choir',
+      'dd-drowned-scholar',
+      'yn-rainflash-duelist',
+      'dd-false-lamp-bearer',
+      'cs2-bronze-automaton',
+      'cs2-veiled-oracle',
+      'bk-harpy-skirmisher',
+      'cs2-ares-berserker',
+      'sd-chart-keeper-of-the-two-ways',
+      'ar-siege-juggernaut',
+      'fd-sea-lizard',
+      'yn-network-sprite',
+      'cs2-moon-palace-cat',
+      'pp-red-flag-bosun',
+      'tk-wu-sunce',
+      'cs2-dragon-banner',
+      'cs2-talos-sentry',
+      'dd-net-mender',
+      'sd-sun-rope-hauler',
+      'dd-wrecker',
+      'dt-woodcutters-daughter',
+      'ac-tournament-favorite',
+      'pp-powder-deck-runner',
+    ],
+    darlingId: 'pp-ao-guang',
+  },
 ];
+
+/** The last rung before Pearls and Plunder. */
+const LAST_RUNG_BEFORE_PEARLS = 28;
+
+/** The rungs players climb. */
+export const AVATARS: readonly Avatar[] = ALL_AVATARS.filter(
+  (avatar) => avatar.tier <= LAST_RUNG_BEFORE_PEARLS || FEATURES.pearlsAndPlunderLive,
+);
 
 /** Look up an avatar by id (throws on unknown — callers pass validated ids). */
 export function avatarById(id: string): Avatar {
-  const a = AVATARS.find((x) => x.id === id);
+  const a = ALL_AVATARS.find((x) => x.id === id);
   if (!a) throw new Error(`Unknown avatar id: ${id}`);
   return a;
 }
 
-/** The avatar at a 1-based gauntlet rung (1..28 currently landed). */
+/** The avatar at a 1-based gauntlet rung (1..28 live, 29-30 with Pearls and Plunder). */
 export function avatarForRung(rung: number): Avatar {
-  const a = AVATARS.find((x) => x.tier === rung);
+  const a = ALL_AVATARS.find((x) => x.tier === rung);
   if (!a) throw new Error(`No avatar for rung ${rung}`);
   return a;
 }

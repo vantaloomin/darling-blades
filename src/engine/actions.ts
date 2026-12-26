@@ -13,6 +13,7 @@ import { enumerateTargets, isLegalTarget } from './effects/targeting';
 import { graveInstanceAt, graveRefMoved, sameGraveCard } from './graveyard';
 import { canPay, combineManaCosts, manaSources, maxPayableX, solveMana } from './mana';
 import { arrivalHuntIndex, conditionSatisfied } from './effects/EffectInterpreter';
+import { isPearl } from './pearls';
 import { castTargetSpecs } from './resolve';
 import { getEffectiveStats } from './statics';
 import type { ActivatedDef, CardDb, CardDef, EffectOp, GameState, ManaActivatedDef, ManaCost, ModalDef, Permanent, PlayerId, TargetRef, TargetSpec } from './types';
@@ -859,7 +860,7 @@ function noncreaturePermCount(state: GameState, db: CardDb, player: PlayerId): n
     if (p.controller !== player || p.attachedTo !== undefined) return false;
     const d = def(db, p.cardId);
     return (
-      !isType(d, 'creature') && !isType(d, 'land') && !isAura(d)
+      !isType(d, 'creature') && !isType(d, 'land') && !isAura(d) && !isPearl(d)
     );
   }).length;
 }

@@ -455,7 +455,7 @@ export const CORE_SET_2: readonly CardDef[] = [
     name: 'Dragon Banner of the Mandate',
     types: ['artifact'],
     subtypes: [],
-    cost: cost(1),
+    cost: cost(2),
     colors: [],
     abilities: [{ when: 'arrives', ops: [{ op: 'claimMandate' }] }, { when: 'static', static: { scope: 'filter', filter: {}, p: 1, t: 0, grantKeywords: ['warcry'], condition: 'youHoldMandate' } }],
     rarity: 'ssr',

@@ -678,6 +678,13 @@ export const CANONICAL_FINE_BASELINE_SAMPLE = '10 personas x 8 seeds x 60 days, 
  * high-skill-veteran 502.1 -> 595.9 525..720
  * completionist 612.9 -> 718.3   693..827
  *
+ * READ AGAIN 2026-12-25 on release/2.1, bands unchanged. With Pearls and
+ * Plunder switched on (2,048 collectible) nine of ten personas are inside
+ * their bands. The tenth, hardcore-optimizer, owns 621.0 against a floor of
+ * 653, and 631.1 with the set off (1,898), so the set is not the cause. The
+ * other four read both ways moved by 0 to 19 cards. What a bigger pool changes
+ * is the share: limited-fan owns 44.6% of it, down from 47.2%.
+ *
  * Retained history (bands as they stood before 2026-10-05, measured 2026-07-31):
  * new-casual 18.77 -> 18..26, 0.45 -> 0.09..1.08, 0 -> 0..1, 42.50 -> 25..64
  * daily-grinder 52.88 -> 46..66, 1.49 -> 0.86..2.28, 0 -> 0..1, 73.82 -> 54..94

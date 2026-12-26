@@ -22,6 +22,7 @@ import { shopPackLayout } from '../../src/ui/shopPresentation';
 const SKU_ORDER = [
   'base', 'ragnarok', 'celtic-fae', 'arthurian-court', 'gothic-monsters',
   'dark-tales', 'yokai-nights', 'sands-of-the-duat', 'starborne', 'drowned-deep', 'first-dawn', 'core-set-2',
+  'pearls-and-plunder',
 ] as const;
 type Sku = typeof SKU_ORDER[number];
 type RetailRow = { label: string; textureKey: string; sku: Sku };
@@ -74,7 +75,7 @@ interface RetailDeclarations {
     tint: Record<string, string>;
     trimY: number;
   };
-  NEWEST_SKU: Sku;
+  newestSku: () => Sku;
   packTextureForSku: (sku: Sku) => string;
   packSetForSku: (sku: Sku) => string;
   visibleBoosterSkus: () => RetailRow[];
@@ -82,7 +83,7 @@ interface RetailDeclarations {
 
 function retail(duatLive = false): RetailDeclarations {
   return isolatedDeclarations<RetailDeclarations>(shopSource, [
-    'FIRST_DAWN_PACK_TINT', 'FIRST_DAWN_PACK_ART', 'NEWEST_SKU',
+    'FIRST_DAWN_PACK_TINT', 'FIRST_DAWN_PACK_ART', 'newestSku',
     'packTextureForSku', 'packSetForSku', 'visibleBoosterSkus',
   ], { BOOSTER_SKUS, SET_TITLES, isLiveSet: (sku: string) => (sku === 'sands-of-the-duat' ? duatLive : isLiveSet(sku)) });
 }
@@ -117,7 +118,7 @@ function displayObject(x = 0, y = 0) {
 }
 
 describe('Expansion shop retail', () => {
-  it.each([['ragnarok', 450], ['drowned-deep', 525], ['first-dawn', 525]] as const)(
+  it.each([['ragnarok', 450], ['drowned-deep', 450], ['first-dawn', 525], ['pearls-and-plunder', 525]] as const)(
     'sells %s at its tier price, keeps its pool, and rejects an unaffordable purchase', (sku, price) => {
       const shop = retail();
       const save = freshSave(0);
@@ -189,11 +190,11 @@ describe('Expansion shop retail', () => {
     },
   );
 
-  it('leads the visible strip with Core Set II and gives only that tile the New chip', () => {
+  it('leads the visible strip with Pearls and Plunder and gives only that tile the New chip', () => {
     for (const duatLive of [false, true]) {
       const shop = retail(duatLive);
       const visible = shop.visibleBoosterSkus();
-      expect(visible[0]?.sku).toBe('core-set-2');
+      expect(visible[0]?.sku).toBe('pearls-and-plunder');
       const releaseRank = visible.map(({ sku }) => SKU_ORDER.indexOf(sku));
       expect(releaseRank).toEqual([...releaseRank].sort((a, b) => b - a));
       expect(visible.some(({ sku }) => sku === 'sands-of-the-duat')).toBe(duatLive);
@@ -204,7 +205,7 @@ describe('Expansion shop retail', () => {
         group: { add: ReturnType<typeof vi.fn> }, x: number, label: string,
         textureKey: string, price: number, sku: Sku, onBuy: () => void,
       ) => void>('buildPackSku', {
-        NEWEST_SKU: shop.NEWEST_SKU, SET_BLURBS, theme, colorInt, CARD_DB, fitMenuName, shopPackLayout, goldPrice,
+        newestSku: shop.newestSku, SET_BLURBS, theme, colorInt, CARD_DB, fitMenuName, shopPackLayout, goldPrice,
         Services: { save: { data: freshSave(0) } }, packPoolSummary,
         packSetForSku: shop.packSetForSku, fxPolicy: () => ({ shine: false }),
         themedButton: () => ({ container: {}, inputZone: {}, label: displayObject() }),
@@ -220,7 +221,7 @@ describe('Expansion shop retail', () => {
         tile.call(scene, { add: vi.fn() }, 0, row.label, row.textureKey,
           packPriceForSku(row.sku), row.sku, vi.fn());
         expect(text.mock.calls.filter(([, , label]) => label === 'New')).toHaveLength(
-          row.sku === 'core-set-2' ? 1 : 0,
+          row.sku === 'pearls-and-plunder' ? 1 : 0,
         );
       }
     }

@@ -24,7 +24,7 @@ import { AVATARS } from '../data/opponents';
 import { STARTER_DECKS, THEME_DECKS } from '../data/starterDecks';
 import { ACHIEVEMENTS } from '../meta/Achievements';
 import { collectiblePool } from '../meta/collectionFilter';
-import { CARD_BACKS, PLAYMATS } from '../meta/cosmetics';
+import { liveCardBacks, livePlaymats } from '../meta/cosmetics';
 import { freshSave } from '../meta/SaveManager';
 import { STATS_NOTICE_VERSION } from '../meta/statsNotice';
 import { queueAchievementUnlockToasts } from '../ui/achievementToast';
@@ -111,7 +111,7 @@ const privacyPanel = (end: boolean): Open => (scene) => {
 };
 
 const cosmetics = (kind: 'cardBack' | 'playmat'): Open => (scene) => {
-  const entries = kind === 'cardBack' ? CARD_BACKS : PLAYMATS;
+  const entries = kind === 'cardBack' ? liveCardBacks() : livePlaymats();
   openCosmeticPicker(scene, {
     kind,
     currentId: entries[entries.length - 1].id,

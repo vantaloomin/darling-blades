@@ -305,6 +305,19 @@ export function dutyBlockedCopy(reason: string | null): string | null {
     : 'Duty: you cannot use it right now.';
 }
 
+const DUTY_BLOCKED_LABEL: Readonly<Record<string, string>> = {
+  [DUTY_STACK_REASON]: 'Wait',
+  'Activated source is tapped': 'Tapped',
+  'Activated source cannot tap the turn it arrives unless it has Warcry': 'Next turn',
+  'cannot pay cost': 'Needs mana',
+  'no legal targets for activated ability': 'No target',
+};
+
+/** The same reasons in a word or two, for the button that can't be pressed. */
+export function dutyBlockedLabel(reason: string | null): string {
+  return reason !== null && Object.hasOwn(DUTY_BLOCKED_LABEL, reason) ? DUTY_BLOCKED_LABEL[reason] : 'Not now';
+}
+
 export type DutyAction = Extract<Action, { type: 'activate' }>;
 
 /** Lands and ordinary attached Auras have no board tile, so they need a picker. */
@@ -789,6 +802,7 @@ function whose(side: DuelSide, leading: boolean): string {
  *   until Sunset.”" ("once" for one use), the effect quoted as a Duty's is.
  * - `overcharged`: the approved Overcharge line.
  * - `tokenRefused`: the approved board-full explanation when no Overcharge is possible.
+ * - `pearlSold` (2.1): a duplicate Pearl became life instead of entering.
  * - `mandateChanged` (2.0): "You claim the Mandate", or "Your opponent takes the
  *   Mandate in combat" when combat damage took it.
  * - `mandateDraw` (2.0): the holder's extra dawn draw, said once before it.
@@ -820,6 +834,10 @@ export function eventHistoryLine(e: GameEvent, lookup: EventLineLookup): string 
     case 'tokenRefused': {
       const side = lookup.sideOf(e.player) === 'you' ? 'your' : "the opponent's";
       return `Board full: no room for ${side} ${lookup.cardRef(e.tokenCardId)}`;
+    }
+    case 'pearlSold': {
+      const you = lookup.sideOf(e.player) === 'you';
+      return `${you ? 'You sell' : 'Your opponent sells'} a second ${lookup.cardRef(e.tokenCardId)} for ${e.life} life`;
     }
     case 'mandateChanged': {
       const you = lookup.sideOf(e.to) === 'you';

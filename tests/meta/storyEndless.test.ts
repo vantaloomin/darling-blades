@@ -6,6 +6,7 @@ import {
   ENDLESS_HEAD_START_GOLD,
   ENDLESS_HARD_FROM_LOOP,
   ENDLESS_HEAD_START_PICKS,
+  ENDLESS_EXCLUDED_AVATAR_IDS,
   ENDLESS_ROSTER,
   endlessBands,
   endlessBrain,
@@ -100,7 +101,7 @@ function walkToClaimant(story: StoryState): void {
 describe('endless data (E1, E2)', () => {
   it('climbs the Tower roster without Sima Yi, and every band is full and in roster order', () => {
     expect(ENDLESS_ROSTER).not.toContain('simayi');
-    expect(ENDLESS_ROSTER.length).toBe(AVATARS.length - 1);
+    expect(ENDLESS_ROSTER).toHaveLength(AVATARS.filter((avatar) => !ENDLESS_EXCLUDED_AVATAR_IDS.includes(avatar.id)).length);
     let previous = -1;
     for (let loop = 1; loop <= 12; loop++) {
       const { fights, elites, claimants } = endlessBands(loop);

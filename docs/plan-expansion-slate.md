@@ -8,6 +8,8 @@ mechanics fit each, and which mechanics are **tabled** (good ideas, wrong
 time). Each set still gets its own engine-first concretion pass at planning
 time — nothing here is a commitment to a rules implementation.
 
+**Starting a set?** Copy [expansion-checklist.md](expansion-checklist.md) into its brief first.
+
 ## House rules for every new mechanic
 
 1. **Original names only.** Real MTG/Yugioh keyword names are never used
@@ -37,7 +39,8 @@ time — nothing here is a commitment to a rules implementation.
 | 1.8 | **Cosmic Horror** | Assigned — **Drowned Deep**, Large (250+), Whispers, with activated tap abilities as the engine feature |
 | 1.9 | **Prehistoric cavewomen + dinosaurs** | Assigned — **First Dawn**, Small (~150), Provoked + Hunt |
 | 2.0 | **Core Set II** — return to the Three Kingdoms / Greek base rosters and flesh them out | Committed (anniversary slot), Large (250+), The Mandate |
-| 2.1+ | **Steampunk** | **Brass Court** — the concept that falls past 2.0, as this doc anticipated. Union rigs want the 1.8 tap-ability work to exist first |
+| 2.1 | **Pirates of the Eastern Sea** | Shipped in 2.1.0 — **Pearls and Plunder**, Small (150), Plunder + Hoard |
+| 2.2, proposed | **Steampunk** | **Brass Court** — the concept that falls past 2.0, as this doc anticipated. Union rigs want the 1.8 tap-ability work to exist first |
 
 Passed on 2026-07-24: Slavic folklore, Mesoamerican, Hindu epic.
 

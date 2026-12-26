@@ -9,6 +9,7 @@ import { storyCharacterById } from '../data/story/characters';
 import type { StoryBoonId, StoryCharacter, StoryEvent, StoryScene as StoryScriptScene } from '../data/story/types';
 import { def, type CardDef } from '../engine/types';
 import type { SaveData } from '../meta/SaveManager';
+import { resumeDuelLabel, savedStoryDuel, startDuel } from '../ui/startDuel';
 import { Services } from '../meta/services';
 import {
   abandonRun,
@@ -183,6 +184,11 @@ const keptThisSession = new Map<string, string>();
  * character select, with the notice that the duel was forfeited.
  */
 let dueling: { story: StoryState; run: StoryRun } | null = null;
+
+/** The duel screen calls this as a story duel opens, whether from the map or resumed. */
+export function noteStoryDuel(story: StoryState, run: StoryRun): void {
+  dueling = { story, run };
+}
 
 /** The run lost in the duel just left, once. */
 function lostRun(story: StoryState): StoryRunEnd | null {
@@ -521,8 +527,9 @@ export class StoryScene extends Phaser.Scene {
     if (this.fixtureSave) return this.commit();
     // Saved at the node boundary first, so the run resumes here if the duel never starts.
     Services.save.flush();
-    dueling = { story: this.story, run };
-    this.scene.start('Duel', { story: { runId: run.runId, nodeId: node.id } });
+    const story = { runId: run.runId, nodeId: node.id };
+    // Staying redraws the map, where the stop just entered now waits as the open duel.
+    startDuel(this, { story }, () => this.scene.start('Duel', { story }), () => this.commit());
   }
 
   /** The back button's hit band, which a scene title centres clear of. */
@@ -1565,7 +1572,7 @@ export class StoryScene extends Phaser.Scene {
       }
       detailBody.setY(detailName.y + detailName.height + theme.space(1));
       go.setEnabled(!!selected);
-      go.setLabel(selected ? nodeActionLabel(selected.kind) : 'Choose a Stop');
+      go.setLabel(savedStoryDuel(run, openDuel) ? resumeDuelLabel() : selected ? nodeActionLabel(selected.kind) : 'Choose a Stop');
     };
     refreshPanel();
     // The first map the player ever sees opens the key by itself, once.

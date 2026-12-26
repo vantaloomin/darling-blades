@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_CARDS, CARD_DB } from '../../src/data/catalog';
 import type { CardDef } from '../../src/engine/types';
-import { MECHANIC_DEFINITIONS, rulesText, typeLine } from '../../src/ui/rulesText';
+import { cardGlossaryEntries, MECHANIC_DEFINITIONS, rulesText, typeLine } from '../../src/ui/rulesText';
+import { pearlDb } from '../pearlFixture';
 
 const AURA_KEYWORD_TEXT = {
   'en-wings-of-dawn': 'Enchanted Creature gets +2/+2, and gains Skyborne, Sentinel.',
@@ -257,5 +258,37 @@ describe('raise rules text names the top of the graveyard', () => {
     for (const card of ALL_CARDS) {
       expect(rulesText(card)).not.toContain('another creature card from your graveyard');
     }
+  });
+});
+
+describe('Pearl conditions', () => {
+  it('prints Hoard as a condition word', () => {
+    expect(rulesText(pearlDb.hoarder)).toBe('Hoard: this gets +3/+3, and gains Skyborne.');
+    expect(rulesText(pearlDb['hoard-dawn'])).toBe('Hoard: during your Dawn, you gain 2 life.');
+  });
+
+  it('names the rule once in a run of one-kind bonuses', () => {
+    expect(rulesText(pearlDb.festival)).toBe(
+      'While you control a Tide Pearl, this gains Skyborne.\nEmber: this gets +2/+0.');
+    const [, ember] = pearlDb.festival.abilities!;
+    expect(rulesText({ ...pearlDb.festival, abilities: [ember] })).toBe('While you control an Ember Pearl, this gets +2/+0.');
+  });
+
+  it('names the Pearl a card makes, and calls a combat maker Plunder', () => {
+    expect(rulesText(CARD_DB['pp-knife-in-teeth-boarder'])).toBe('Plunder a Night Pearl.');
+    expect(rulesText(CARD_DB['pp-rocket-smuggler'])).toBe('When this arrives, create an Ember Pearl.');
+    expect(rulesText(CARD_DB['pp-xu-fu'])).toBe('When this arrives, create a Tide Pearl and a Jade Pearl.');
+  });
+
+  it('prints a Mark that comes before a Hunt as a note under the Hunt', () => {
+    expect(rulesText(CARD_DB['pp-trouble-at-the-watering-hole'])).toBe(
+      'Target creature you control Hunts.\nHoard: Mark your creature first.');
+  });
+
+  it('tells the Keyword Guide what each named Pearl does', () => {
+    const guide = new Map(cardGlossaryEntries(CARD_DB['pp-xu-fu']).map((entry) => [entry.name, entry.reminder]));
+    expect(guide.get('Tide Pearl')).toBe('pay 2 mana and tap it: draw a card, then sever it');
+    expect(guide.get('Jade Pearl')).toBe('pay 2 mana and tap it: Mark target creature you control twice, then sever it');
+    expect(guide.has('Ember Pearl')).toBe(false);
   });
 });

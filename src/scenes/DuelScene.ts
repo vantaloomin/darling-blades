@@ -21,6 +21,7 @@ import type {
   BasicLandId,
   LandStyleId,
   LandStyleMap,
+  SavedDeck,
   SaveData,
 } from '../meta/SaveManager';
 import {
@@ -69,6 +70,7 @@ import {
   type ReplayLog,
   type StoryReplayContext,
 } from '../meta/Replay';
+import { rebuildSavedDuel, restoreAiStreams, saveDuelRecord, type SavedDuel, type SavedDuelLaunch } from '../meta/savedDuel';
 import { Services } from '../meta/services';
 import { applyStoryDuelResult, storyDuelSetupFor, type StoryDuelRef, type StoryDuelSetup } from '../meta/story/StoryProgress';
 import { uncountedRunFights } from '../meta/story/storyFlow';
@@ -84,6 +86,7 @@ import type { GameEvent } from '../engine/events';
 import { Game } from '../engine/Game';
 import { combineManaCosts, manaSources, solveMana } from '../engine/mana';
 import { keepingManaPlan } from '../engine/manaKeep';
+import { isPearl, PEARL_KINDS, pearlKindOf } from '../engine/pearls';
 import { ensureSplitPip } from '../ui/ManaSymbols';
 import { ensureNumeralBadgeInk, INTER_FIGURE_HEIGHT } from '../ui/NumeralGlyphs';
 import { getEffectiveStats, isSummoningSick, isSwornActive } from '../engine/statics';
@@ -171,6 +174,7 @@ import {
   concededCopy,
   defeatReasonCopy,
   duelOutcome,
+  duelCalledOffNotice,
   practiceResultHeadline,
   resultMatchupCopy,
   resultReasonCopy,
@@ -191,6 +195,7 @@ import {
   DUTY_CANCEL_LABEL,
   DUTY_PLAYER_LABELS,
   dutyBlockedCopy,
+  dutyBlockedLabel,
   dutyEffectText,
   dutyNarration,
   dutyTargetsNeedPicker,
@@ -239,7 +244,7 @@ import { backGuard } from '../platform/backGuard';
 import { isTauri } from '../platform/desktopWindow';
 import { compactSceneMetrics } from '../platform/compactScenes';
 import { readingHoldDelay } from '../platform/animPolicy';
-import { CLUSTER_BUTTON, clusterControlX, DUEL_LAYOUT, duelHudType, foeLifeBadgeCenter, LIFE_BADGE_SIZE, LIFE_TARGET_RING, manaStripPitch, MY_CREATURES_OVER_BAND, myCreatureBand, pickerGrid, SEVERED_PILE_HIT } from '../ui/duelLayout';
+import { CLUSTER_BUTTON, clusterControlX, DUEL_LAYOUT, duelHudType, foeLifeBadgeCenter, LIFE_BADGE_SIZE, LIFE_TARGET_RING, manaStripPitch, MY_CREATURES_OVER_BAND, myCreatureBand, PEARL_PILE, pickerGrid, SEVERED_PILE_HIT, UNDO_HIT } from '../ui/duelLayout';
 import { shouldPlayVersusBumper, versusLeitmotifPitch } from '../ui/versusBumperPresentation';
 import { activeVisibleSavedDeck } from '../ui/deckBuilderHelpers';
 import { ModalGuard } from '../ui/Modal';
@@ -277,6 +282,9 @@ import {
 } from '../ui/mulliganRitualPresentation';
 import { groupReserveSlots, landFanSlots } from '../ui/reserveModalPresentation';
 import { packRow, type RowPacking } from '../ui/rowPacking';
+import { PearlWheel } from '../ui/PearlWheel';
+import { cardMechanics } from '../data/glossary';
+import { PEARLS } from '../data/cards/pearls';
 import { gateOnArt } from '../ui/artGate';
 import { duelArtIds, nextDuelArt, prefetchDuelArt } from '../ui/duelArt';
 import { applyBackdrop, sceneStage } from '../ui/SceneBackdrop';
@@ -289,6 +297,7 @@ import { backButton, modalShell, pager, panel, themedButton, type ModalShell, ty
 import { duelPanelAlpha } from '../ui/duelPanelPresentation';
 import { pileTip, type PileZone } from '../ui/zoneContentsPresentation';
 import { showZoneContents, type ZoneContentsAction, type ZoneContentsEntry, type ZoneContentsModal } from '../ui/ZoneContentsModal';
+import { noteStoryDuel } from './StoryScene';
 
 const HUMAN: PlayerId = 0;
 const AI: PlayerId = 1;
@@ -328,8 +337,19 @@ export interface DuelSceneData {
   /** A Duel any Deck duel; `name` is set when the player picked one of their own decks. */
   deckCode?: { code: string; level: DeckCodeLevel; name?: string };
   replay?: ReplayLog;
+  /** Pick up the duel in progress (src/meta/savedDuel.ts); its launch comes from the save, so nothing else is read. */
+  resume?: true;
   /** Dev-only, with `replay`: trailer footage, no replay chrome (src/dev/showcase.ts). */
   showcase?: { speed: number; deckName: string };
+}
+
+/** A saved duel played back to where it was left. */
+interface ResumedDuel {
+  saved: SavedDuel;
+  game: Game;
+  log: ReplayDraft;
+  /** The end of a duel the game closed on before it could show the result. */
+  ending: GameEvent | null;
 }
 
 /**
@@ -404,6 +424,8 @@ const RESULT_BUTTONS_DEAF_MS = 400;
 const SHARED_DECK_RIVAL = 'the shared deck';
 const CHOOSE_TARGET_FIRST = 'Choose a target first.';
 const LEAVING_COUNTS_AS_LOSS = 'Closing the game counts as a loss.';
+const LEAVE_DUEL_LABEL = 'Save and quit';
+const DUEL_NOT_SAVED = 'Your browser refused to save this duel, so it stays open.';
 const CARRY_HINT = 'Click the board to play this card. Click your hand to put it back.';
 /** The tutorial steps that teach the main button, where Space and Enter may press it. */
 const TUTORIAL_BUTTON_CUES: ReadonlySet<TutorialCueKind> = new Set(['advance', 'confirmAttack', 'confirmBlock']);
@@ -427,7 +449,7 @@ const PERMANENT_BAND_TILE_W = TILE_W * PERMANENT_BAND_SCALE;
 const PERMANENT_BAND_MAX_SPACING = 98;
 type ViewableZone = 'deck' | 'graveyard' | 'severed';
 /** The phone's zone sheet tabs: a graveyard beside its severed pile, the Active Warchest beside its Reserves. */
-type PhoneZoneTab = ViewableZone | 'lands' | 'reserves' | 'hand';
+type PhoneZoneTab = ViewableZone | 'lands' | 'reserves' | 'hand' | 'pearls';
 type DarlingCastAction = Extract<Action, { type: 'castDarling' }>;
 type PendingCastAction = Extract<Action, { type: 'castSpell' }> | DarlingCastAction;
 type LinkHauntAction = Extract<Action, { type: 'linkHaunt' }>;
@@ -507,6 +529,14 @@ export class DuelScene extends Phaser.Scene {
   private undoBlocked: string | null = null;
   /** Replay recording for this duel (src/meta/Replay.ts); null = not recorded (tutorial). */
   private replayDraft: ReplayDraft | null = null;
+  /** The launch this duel can be saved and restarted with. */
+  private launch: SavedDuelLaunch = {};
+  /** The saved deck this duel was launched with; null where the mode supplies the deck. */
+  private launchDeck: SavedDeck | null = null;
+  /** The duel being picked up, until `beginDuel` has put it on the table. */
+  private resumed: ResumedDuel | null = null;
+  /** The last save reached storage, so closing the game loses nothing. */
+  private duelSaved = false;
   /** Read-only playback state. A replay never shares the recorder draft. */
   private replayLog: ReplayLog | null = null;
   private replayMode = false;
@@ -607,6 +637,13 @@ export class DuelScene extends Phaser.Scene {
   private phoneResultBand: Phaser.GameObjects.Container | null = null;
   /** "Board full" on each side's strip (N-09), made on first need. */
   private phoneBoardFull: Record<PlayerId, Phaser.GameObjects.Container | null> = { 0: null, 1: null };
+  /** Each side's Pearls (2.1): the circle in the pile columns, or on the phone at the strip's far end. */
+  private pearlPiles!: Record<PlayerId, PileView>;
+  private phonePearls: Record<PlayerId, { wheel: PearlWheel; zone: Phaser.GameObjects.Zone } | null> = { 0: null, 1: null };
+  /** Whether that side's Pearls are drawn: yours from the start if your deck reads them, the foe's from their first Pearl. */
+  private pearlsShown: Record<PlayerId, boolean> = { 0: false, 1: false };
+  /** What each side held at the last sync, so an arrival is announced once; null before the first. */
+  private pearlsHeld: Record<PlayerId, readonly string[] | null> = { 0: null, 1: null };
   /** The Mandate's sheet is open on the phone (N-04). */
   private phoneMandate = false;
   /** This duel's Mandate claims, oldest first, for that sheet's column. */
@@ -908,10 +945,84 @@ export class DuelScene extends Phaser.Scene {
       });
       return;
     }
+    this.resumed = null;
+    if (data.resume) {
+      const resumed = this.openSavedDuel();
+      if (!resumed) {
+        this.scene.start('MainMenu');
+        return;
+      }
+      this.resumed = resumed;
+      data = { ...resumed.saved.launch };
+    }
+    this.launch = {
+      difficulty: data.difficulty, practiceLevel: data.practiceLevel, opponentId: data.opponentId, gauntletRung: data.gauntletRung,
+      deckOverride: data.deckOverride, oppDeckOverride: data.oppDeckOverride, landReserveOverride: data.landReserveOverride,
+      seedOverride: data.seedOverride, limited: data.limited, story: data.story, deckCode: data.deckCode,
+    };
     // The gate's lease takes over the prefetch made when this opponent was chosen.
     nextDuelArt.handOver(() =>
       gateOnArt(this, this.duelArtFor(data), () => this.build(data)),
     );
+  }
+
+  /**
+   * Play the saved duel back to where it was left. When this version of the
+   * game can't, the duel is called off: no loss, and its rung, match or story
+   * stop is still to play.
+   */
+  private openSavedDuel(): ResumedDuel | null {
+    const saved = Services.savedDuel.current;
+    if (!saved) return null;
+    const { story, deckCode, opponentId } = saved.launch;
+    const known = (!opponentId || AVATARS.some((avatar) => avatar.id === opponentId))
+      && (!story || storyDuelSetupFor(Services.save.data.story, CARD_DB, story).ok)
+      && (!deckCode || deckCodeOpponent(deckCode.code, CARD_DB, DUEL_CARD_IDS).ok);
+    const rebuilt = known ? rebuildSavedDuel(saved, CARD_DB) : null;
+    if (!rebuilt) {
+      Services.savedDuel.callOff();
+      Services.save.flush();
+      queueToast(duelCalledOffNotice());
+      return null;
+    }
+    const { game, log, eventLog } = rebuilt;
+    return { saved, game, log, ending: eventLog.find((e) => e.e === 'gameEnded') ?? null };
+  }
+
+  /**
+   * Save the duel as it stands. Called after every action and again once its
+   * events are on the board, so closing the game at any moment loses nothing.
+   */
+  private saveDuel(): boolean {
+    if (!this.replayDraft || this.ended) return false;
+    this.duelSaved = Services.savedDuel.write(saveDuelRecord({
+      launch: this.launch,
+      deck: this.launchDeck,
+      log: this.replayDraft,
+      ai: this.ai,
+      game: this.duel,
+      told: {
+        history: this.history.lines.map(({ text, cardId, heading }) => ({ text, cardId, heading })),
+        claims: this.mandateClaims,
+        lifeGained: this.lifeGainedThisTurn,
+      },
+    }));
+    return this.duelSaved;
+  }
+
+  /** Save and quit, from the Duel menu. */
+  private leaveDuel(): void {
+    if (!this.saveDuel()) {
+      if (this.phoneMenu) this.closePhoneMenu();
+      else {
+        this.tearDownPauseMenu();
+        this.maybeAutoSkip();
+      }
+      this.showTransientNotice(DUEL_NOT_SAVED);
+      return;
+    }
+    Services.save.flush();
+    this.scene.start('MainMenu');
   }
 
   /**
@@ -920,6 +1031,15 @@ export class DuelScene extends Phaser.Scene {
    */
   private duelArtFor(data: DuelSceneData): string[] {
     const save = Services.save.data;
+    if (this.resumed) {
+      // The decks as they were dealt, whatever has happened to the saved deck since.
+      const { decks, landReserves, darlings } = this.resumed.log;
+      const ids = duelArtIds({
+        ...data, deckOverride: decks[0], oppDeckOverride: decks[1], ...(landReserves ? { landReserveOverride: landReserves } : {}),
+      }, save, FEATURES.reserveFormats);
+      for (const darling of darlings ?? []) if (darling) ids.push(darling);
+      return ids;
+    }
     const code = data.deckCode && !data.replay ? deckCodeOpponent(data.deckCode.code, CARD_DB, DUEL_CARD_IDS) : null;
     if (code?.ok) {
       const ids = duelArtIds({ ...data, oppDeckOverride: code.deck.cards }, save, FEATURES.reserveFormats);
@@ -958,6 +1078,7 @@ export class DuelScene extends Phaser.Scene {
     }
     this.story = { runId: data.story.runId, nodeId: data.story.nodeId };
     this.storySetup = resolved.setup;
+    noteStoryDuel(Services.save.data.story, Services.save.data.story.activeRun!);
     return true;
   }
 
@@ -1016,6 +1137,7 @@ export class DuelScene extends Phaser.Scene {
     if (!this.resolveStoryLaunch(data)) return;
     const story = this.storySetup;
     if (!this.resolveCodeLaunch(data)) return;
+    const resumed = this.resumed;
     const codeDuel = this.codeDuel;
     // storyDuelSetup builds plain card-id lists (GameConfig types them wider).
     const storyDecks = story ? [story.config.decks[0] as string[], story.config.decks[1] as string[]] : null;
@@ -1218,6 +1340,7 @@ export class DuelScene extends Phaser.Scene {
     // headless runner plays.
     const seed =
       data.replay?.seed ??
+      resumed?.log.seed ??
       story?.config.seed ??
       data.seedOverride ??
       (this.gauntletRung != null && save.gauntlet.run
@@ -1225,9 +1348,13 @@ export class DuelScene extends Phaser.Scene {
         : Math.floor(Math.random() * 2 ** 31));
     // A story duel plays the run deck, never a saved deck, so no saved-deck
     // style, format, hero or legality gate applies to it.
-    const myDeckEntry = story
+    // A resumed duel keeps the deck it was launched with, name and style too.
+    const myDeckEntry = resumed
+      ? resumed.saved.deck
+      : story
       ? null
       : activeVisibleSavedDeck(save.decks, save.activeDeckId, this.reserveFormatsEnabled);
+    this.launchDeck = myDeckEntry ?? null;
     // Style follows the deck you brought (v33), falling back to the account
     // pick for decks that never chose. A replay or an overridden deck is not
     // "your deck", so those use the account values.
@@ -1238,6 +1365,7 @@ export class DuelScene extends Phaser.Scene {
       ? { ...myDeckEntry.landStyle }
       : null;
     const myDeck = data.replay?.decks[0].slice() ??
+      resumed?.log.decks[0].slice() ??
       storyDecks?.[0].slice() ??
       data.deckOverride ?? myDeckEntry?.cards ?? STARTER_DECKS[0].cards;
     this.myDeckColorStyle = deckColorStyle(myDeck, CARD_DB);
@@ -1264,14 +1392,14 @@ export class DuelScene extends Phaser.Scene {
     // from the setup.
     const storyReserveFormat: ReserveFormat | undefined = story && !this.replayMode ? 'darlings' : undefined;
     const reserveFormat: ReserveFormat | undefined =
-      data.replay?.format ?? savedReserveFormat ?? limitedReserveFormat ?? tutorialReserveFormat ?? storyReserveFormat;
+      data.replay?.format ?? resumed?.log.format ?? savedReserveFormat ?? limitedReserveFormat ?? tutorialReserveFormat ?? storyReserveFormat;
     // Stage 3 of the 1.6 migration, extended to the Tower by classic
     // retirement: a reserve-format duel fields the selected avatar's own
     // designed deck (Warchest) or Darlings variant. The old player-deck
     // mirror survives only when no avatar is selected (dev overrides);
     // replays keep their recorded seats.
     const aiReserveSide =
-      reserveFormat && !this.replayMode && !data.oppDeckOverride && !story && !codeDuel
+      reserveFormat && !this.replayMode && !resumed && !data.oppDeckOverride && !story && !codeDuel
         ? avatarReserveSide(
             this.opponent ?? null,
             reserveFormat,
@@ -1282,6 +1410,7 @@ export class DuelScene extends Phaser.Scene {
         : null;
     const aiDeck =
       data.replay?.decks[1].slice() ??
+      resumed?.log.decks[1].slice() ??
       storyDecks?.[1].slice() ??
       codeDuel?.deck.cards.slice() ??
       data.oppDeckOverride ??
@@ -1291,7 +1420,9 @@ export class DuelScene extends Phaser.Scene {
         ? this.opponent.deck
         : (STARTER_DECKS.find((d) => d.id !== save.activeDeckId)?.cards ?? STARTER_DECKS[1].cards));
     const storyReserves = story?.config.landReserves as [string[], string[]] | undefined;
-    const landReserves: [string[], string[]] | undefined = storyReserveFormat && storyReserves
+    const landReserves: [string[], string[]] | undefined = resumed
+      ? resumed.log.landReserves
+      : storyReserveFormat && storyReserves
       ? [[...storyReserves[0]], [...storyReserves[1]]]
       : reserveFormat
       ? [
@@ -1313,7 +1444,9 @@ export class DuelScene extends Phaser.Scene {
                 : codeDuel?.deck.landReserve.slice() ?? aiReserveSide?.reserve ?? buildAiLandReserve(aiDeck, CARD_DB),
         ]
       : undefined;
-    const darlings: [string | null, string | null] | undefined = storyReserveFormat && story?.config.darlings
+    const darlings: [string | null, string | null] | undefined = resumed
+      ? resumed.log.darlings
+      : storyReserveFormat && story?.config.darlings
       ? [story.config.darlings[0], story.config.darlings[1]]
       : reserveFormat === 'darlings'
       ? this.replayMode
@@ -1323,7 +1456,7 @@ export class DuelScene extends Phaser.Scene {
     // Limited and the tutorial play fixed lists, not a SavedDeck, so the
     // saved-deck legality gate does not apply to them; both reserve payloads
     // are still validated.
-    const launchIssue = (codeDuel ? deckCodeSeatIssue(codeDuel.deck, myDeckEntry ?? null) : null) ?? (reserveFormat
+    const launchIssue = resumed ? null : (codeDuel ? deckCodeSeatIssue(codeDuel.deck, myDeckEntry ?? null) : null) ?? (reserveFormat
       ? (this.replayMode || limitedReserveFormat || tutorialReserveFormat || storyReserveFormat
           ? null
           : firstDuelLaunchIssue(CARD_DB, save, myDeckEntry ?? null)) ??
@@ -1421,7 +1554,7 @@ export class DuelScene extends Phaser.Scene {
     // (game setup from storyDuelSetup); a replay restores what it recorded.
     const lifeBonus = this.replayLog ? this.replayLog.lifeBonus : story?.config.lifeBonus;
     const startingMandateHolder = this.replayLog ? this.replayLog.mandateHolder : story?.config.startingMandateHolder;
-    this.duel = new Game({
+    this.duel = resumed ? resumed.game : new Game({
       decks: [myDeck, aiDeck],
       seed,
       db: CARD_DB,
@@ -1446,9 +1579,10 @@ export class DuelScene extends Phaser.Scene {
     // because the results path can no longer reconstruct it. Read only to
     // derive colours, curve and precon-ness; no card id from it is ever sent.
     // Tower rungs and Limited matches deal a fixed seed, so from here the
-    // player has seen a deal they could replay. Mark the duel open so leaving
-    // it by closing the app counts as a loss on the next launch rather than a
-    // free retry of the same deal (settleAbandonedDuel). The result clears it.
+    // player has seen a deal they could replay. Mark the duel open: the saved
+    // duel below is what resumes it, and a marked duel that was never saved
+    // counts as a loss on the next launch rather than a free retry of the same
+    // deal (SavedDuelSlot.openSession). The result clears it.
     if (!this.replayMode && !this.a11yFixture && !data.a11yOverlay) {
       const save = Services.save.data;
       if (this.opponent && this.gauntletRung !== null) {
@@ -1496,12 +1630,16 @@ export class DuelScene extends Phaser.Scene {
           // Practice's Expert and Master: the rival's own temperament on the wider search.
           ? buildDialAI('hard', 0, CARD_DB, aiSeed, personality, LADDER_SEARCH[this.practiceLevel])
           : buildAI(this.difficulty, CARD_DB, aiSeed, personality));
+    if (resumed) restoreAiStreams(this.ai, resumed.saved.ai);
     // Deterministic replay recording (1.2): every non-tutorial duel records
     // its inputs (seed + decks + every successful submit); the log persists
     // only when the duel completes (showResults). The tutorial is scripted
     // teaching, not a game worth reliving.
+    this.duelSaved = false;
     this.replayDraft = this.replayMode || data.tutorial
       ? null
+      : resumed
+      ? resumed.log
       : startReplayDraft({
           dbStamp: replayDbStamp(CARD_DB),
           seed,
@@ -1546,6 +1684,8 @@ export class DuelScene extends Phaser.Scene {
     // A cardId'd history row taps through to the full-card inspect overlay.
     this.history = new HistoryPanel(this, (cardId) => this.showInspect(def(CARD_DB, cardId)));
     this.combatFx = new CombatFx(this);
+    // From here the player has seen the deal, so it is saved before the versus card plays.
+    if (!resumed) this.saveDuel();
     // No-op on gauntlet rung-to-rung restarts — the duel bed keeps flowing.
     Music.setMood('duel');
     // Soft click on any interactive object — cards, buttons, targets alike.
@@ -1606,7 +1746,7 @@ export class DuelScene extends Phaser.Scene {
       animations: this.motionLevel(),
       tutorial: this.tutorial,
       replay: this.replayMode,
-      internalRestart,
+      internalRestart: internalRestart || resumed !== null,
     });
     if (showVersusBumper) {
       const opponentName = this.opponentName() ?? `${this.difficulty} AI`;
@@ -1667,12 +1807,28 @@ export class DuelScene extends Phaser.Scene {
 
   /** Keep the deterministic game idle until the entry presentation releases it. */
   private beginDuel(): void {
+    if (this.resumed) {
+      this.rejoinDuel(this.resumed);
+      return;
+    }
     this.processEvents(this.duel.initialEvents);
+    this.saveDuel();
     if (this.tutorial) this.autoKeepTutorialMulligans();
     this.sync();
     this.maybeRunAI();
     this.maybeAutoSkip();
     if (this.replayMode) this.startReplayPlayback();
+  }
+
+  /** Put a resumed duel on the table: its History and board, then whoever was to act. */
+  private rejoinDuel({ saved, ending }: ResumedDuel): void {
+    this.resumed = null;
+    this.lifeGainedThisTurn = [...saved.told.lifeGained];
+    this.mandateClaims = [...saved.told.claims];
+    for (const line of [...saved.told.history].reverse()) this.history.push(line.text, line.cardId, line.heading);
+    this.whispersSpellIds = new Set(this.duel.state.stack.filter((item) => item.whispered).map((item) => item.sid));
+    this.duelSaved = true;
+    this.finishStep(ending ?? undefined);
   }
 
   private replayReserveAt(payload: unknown, player: 0 | 1): string[] {
@@ -2139,6 +2295,9 @@ export class DuelScene extends Phaser.Scene {
     this.phoneResultBand = null;
     this.phoneMandate = false;
     this.phoneBoardFull = { 0: null, 1: null };
+    this.phonePearls = { 0: null, 1: null };
+    this.pearlsShown = { 0: false, 1: false };
+    this.pearlsHeld = { 0: null, 1: null };
     this.mandateClaims = [];
     this.lifeGainedThisTurn = [0, 0];
     this.spellCards = new Map();
@@ -2176,9 +2335,12 @@ export class DuelScene extends Phaser.Scene {
 
     // A restrained stage light keeps the midfield from reading as a flat dim.
     // It is inserted after the backdrop but before the zone plates, so no
-    // geometry or display-depth contract changes.
+    // geometry or display-depth contract changes. It centers on the plates,
+    // like the creature rows, not on the screen: the right sidebar pushes the
+    // two apart.
+    const matCenterX = (this.L.myZone.x0 + this.L.myZone.x1) / 2;
     this.add
-      .ellipse(BOARD_CENTER_X, 300, 760, 430, colors.stageLight, colors.stageLightAlpha)
+      .ellipse(matCenterX, 300, 760, 430, colors.stageLight, colors.stageLightAlpha)
       .setBlendMode(Phaser.BlendModes.SCREEN);
 
     const g = this.add.graphics();
@@ -2487,6 +2649,16 @@ export class DuelScene extends Phaser.Scene {
         if (p.button === 2 && !this.carry && !this.landFan) this.showReserveModal(HUMAN);
       });
     }
+    const pearlPile = (player: PlayerId): PileView => {
+      const { x, y } = player === HUMAN ? this.L.pearls.human : this.L.pearls.opponent;
+      const pile: PileView = new PileView(this, x, y, 'pearls', {
+        iconSize: PEARL_PILE.icon,
+        onTap: (p) => { if (!p.rightButtonReleased()) this.onPileTap(pile, () => this.showPearlModal(player)); },
+        tip: () => this.pileTipText(player, 'pearls'),
+      });
+      return pile.setVisible(false);
+    };
+    this.pearlPiles = { [HUMAN]: pearlPile(HUMAN), [AI]: pearlPile(AI) } as Record<PlayerId, PileView>;
     // --- Commander portrait (1a): your deck's face card, reacts to the game ---
     this.portrait = new CommanderPortrait(this, this.L.portrait.x, this.L.portrait.y, {
       width: this.L.portrait.w,
@@ -2766,7 +2938,7 @@ export class DuelScene extends Phaser.Scene {
     this.undoBtn.on('pointerover', (p: Phaser.Input.Pointer) => {
       if (!p.wasTouch && this.undoBlocked && this.undoBtn.visible) this.showTransientNotice(this.undoBlocked);
     });
-    inflateHitArea(this.undoBtn, 90, 90);
+    inflateHitArea(this.undoBtn, UNDO_HIT.width, UNDO_HIT.height);
 
     // Always-on combat ledger: the 12px caption plus 4px total vertical
     // padding is centered in the 34px gap between the creature tile bounds.
@@ -2814,6 +2986,7 @@ export class DuelScene extends Phaser.Scene {
     for (const pile of [
       this.oppHandPile, this.oppGravePile, this.oppDeckPile, this.oppSeveredPile, this.oppReservePile,
       this.mySeveredPile, this.myDeckPile, this.myGravePile, this.myReservePile,
+      this.pearlPiles[HUMAN], this.pearlPiles[AI],
     ]) {
       pile.setVisible(false);
       pile.inputZone?.disableInteractive();
@@ -3153,6 +3326,7 @@ export class DuelScene extends Phaser.Scene {
       if (playedCardId && action.type !== 'skim' && !this.tutorial && !this.a11yFixture) signals.cardsPlayed([playedCardId]);
       this.rememberRetellAction(action, events);
       if (this.replayDraft) recordReplayAction(this.replayDraft, HUMAN, action);
+      this.saveDuel();
       if (this.tutorial && action.type === 'declareBlockers' && action.blocks.length > 0) {
         this.tutBlocked = true;
       }
@@ -3600,6 +3774,7 @@ export class DuelScene extends Phaser.Scene {
     // The undone submit must leave the replay too — the tail is that action
     // by contract (undo dies the moment priority reaches the AI).
     if (this.replayDraft) undoReplayAction(this.replayDraft, HUMAN);
+    this.saveDuel();
     // Mirror the scene-side state act() clears, so no stale selection survives.
     this.selectedAttackers.clear();
     this.blockAssignments = [];
@@ -3762,6 +3937,7 @@ export class DuelScene extends Phaser.Scene {
     this.flushHuntFx();
     this.flushPlayReveals();
     if (ended) this.narrateEvent(ended);
+    this.saveDuel();
     if (this.replayMode) {
       this.scheduleReplayAction();
       return;
@@ -3868,6 +4044,7 @@ export class DuelScene extends Phaser.Scene {
       const action = this.ai.chooseAction(this.duel.viewFor(AI), this.duel.legalActions(AI));
       const events = this.duel.submit(AI, action);
       if (this.replayDraft) recordReplayAction(this.replayDraft, AI, action);
+      this.saveDuel();
       this.rememberRetellAction(action, events);
       this.processEvents(events);
       // Deferred through afterEvents so the AI's combat damage animates before
@@ -4151,7 +4328,7 @@ export class DuelScene extends Phaser.Scene {
           // departing underlap can visibly sever instead of using the normal
           // generic board-card fade.
           this.log(`${who} ${this.cardRef(e.cardId)} lost its host and went to its owner's graveyard`, e.cardId);
-        } else if (v || tookPartInHunt(batch, e.iid)) {
+        } else if (v || tookPartInHunt(batch, e.iid) || isPearl(def(CARD_DB, e.cardId))) {
           // A hunter that died in its own arrival Hunt never had a tile; its death is still said.
           this.log(`${who} ${this.cardRef(e.cardId)} died`, e.cardId);
         }
@@ -4379,9 +4556,13 @@ export class DuelScene extends Phaser.Scene {
         if (line) this.log(line, e.cardId);
         break;
       }
+      case 'pearlSold':
       case 'tokenRefused': {
         const line = eventHistoryLine(e, this.eventLineLookup(batch));
         if (line) this.log(line, e.tokenCardId);
+        if (e.e === 'pearlSold') {
+          this.sayAtPearls(e.player, `${def(CARD_DB, e.tokenCardId).name} sold`);
+        }
         break;
       }
       case 'mandateDraw': {
@@ -5209,6 +5390,8 @@ export class DuelScene extends Phaser.Scene {
     if (ref.kind === 'permanent') {
       const v = this.views.get(ref.iid);
       if (v) return { x: v.x, y: v.y };
+      const pearl = this.duel.state.battlefield.find((perm) => perm.iid === ref.iid);
+      if (pearl && isPearl(def(CARD_DB, pearl.cardId))) return this.pearlSpot(pearl.controller);
     }
     if (ref.kind === 'player') {
       // Face damage detonates ON the targetable portrait-corner life total.
@@ -5319,14 +5502,14 @@ export class DuelScene extends Phaser.Scene {
     for (const player of [AI, HUMAN] as const) {
       const playerPermanents = visiblePermanents.filter((p) => p.controller === player);
       const creatures = playerPermanents.filter((p) => isType(def(CARD_DB, p.cardId), 'creature'));
-      const nonCreatures = playerPermanents.filter(
-        (p) => !isType(def(CARD_DB, p.cardId), 'creature'),
-      );
+      const nonCreatures = playerPermanents.filter((p) => this.inPermanentBand(p));
+      this.syncPearls(player, playerPermanents.filter((p) => isPearl(def(CARD_DB, p.cardId))));
 
       if (this.phone) {
         // Two rows of medallions and the outer strip (src/ui/duelCompact.ts).
         const board = sideBoard(player === AI ? this.phone.oppHalf : this.phone.myHalf,
-          player === AI ? 'opp' : 'mine', creatures.length, nonCreatures.length, this.phone.short);
+          player === AI ? 'opp' : 'mine', creatures.length, nonCreatures.length, this.phone.short,
+          this.phoneStripReserve(player, creatures.length >= RULES.maxCreatures));
         this.syncPermanentRow(creatures, seen, { align: 'spots', spots: board.creatures, round: board.d, depth: 5, liftSelected: true });
         this.syncPermanentRow(nonCreatures, seen, { align: 'spots', spots: board.strip, round: board.stripD, depth: 4, liftSelected: false });
         this.syncBoardFullChip(player, creatures.length >= RULES.maxCreatures, board);
@@ -5418,6 +5601,80 @@ export class DuelScene extends Phaser.Scene {
     if (this.tutorial) this.tutorialTick();
   }
 
+  /** Whether a shown permanent stands in the row of others: not a creature, and not a Pearl, which its own circle holds. */
+  private inPermanentBand(perm: Permanent): boolean {
+    const d = def(CARD_DB, perm.cardId);
+    return !isType(d, 'creature') && !isPearl(d);
+  }
+
+  /** What the phone strip's other permanents leave free for that side's Pearls, its Darling and "Board full". */
+  private phoneStripReserve(player: PlayerId, boardFull: boolean): number {
+    if (!this.pearlsShown[player]) return 0;
+    return DUEL_PHONE.pearlSlot + this.darlingSlot(player) + (boardFull ? DUEL_PHONE.boardFullSlot : 0);
+  }
+
+  private darlingSlot(player: PlayerId): number {
+    return this.duel.state.players[player].darlingZone === undefined ? 0 : DUEL_PHONE.darlingSlot;
+  }
+
+  /** Where that side's Pearls stand on screen. */
+  private pearlSpot(player: PlayerId): { x: number; y: number } {
+    const { x, y } = player === HUMAN ? this.L.pearls.human : this.L.pearls.opponent;
+    return this.phone ? { x: x - this.darlingSlot(player), y } : { x, y: y - 10 };
+  }
+
+  /** A few words beside that side's Pearls: one arrived, or a second of its kind was sold. */
+  private sayAtPearls(player: PlayerId, message: string): void {
+    if (!this.pearlsShown[player]) return;
+    if (!this.phone) {
+      this.pearlPiles[player].say(message);
+      return;
+    }
+    const { x, y } = this.pearlSpot(player);
+    this.float(x - 60, y, message, theme.colors.gold);
+  }
+
+  private pearlWheel(player: PlayerId): PearlWheel | null {
+    return this.phone ? this.phonePearls[player]?.wheel ?? null : this.pearlPiles[player].wheel;
+  }
+
+  /**
+   * One side's Pearls (2.1; the owner's design, 2026-12-25): never tiles on
+   * the board, but a five-colour circle that opens a window, as the graveyard
+   * does. A Pearl still has a place for whatever aims at it: the circle.
+   */
+  private syncPearls(player: PlayerId, held: readonly Permanent[]): void {
+    const spot = this.pearlSpot(player);
+    for (const perm of held) this.boardTargets.set(perm.iid, { ...spot, scale: PERMANENT_BAND_SCALE });
+    const reads = (cardId: string): boolean => cardMechanics(def(CARD_DB, cardId)).includes('pearl');
+    const { hand, deck } = this.duel.state.players[HUMAN];
+    this.pearlsShown[player] ||= held.length > 0 ||
+      (player === HUMAN && this.pearlsHeld[player] === null && [...hand, ...deck].some(reads));
+    const before = this.pearlsHeld[player];
+    this.pearlsHeld[player] = held.map((perm) => perm.cardId);
+    if (!this.pearlsShown[player]) return;
+    if (!this.phone && player === AI) {
+      const { height, biasY } = UNDO_HIT.besidePearls;
+      inflateHitArea(this.undoBtn, UNDO_HIT.width, height, { biasY });
+    }
+    if (this.phone && !this.phonePearls[player]) {
+      const d = DUEL_PHONE.stripD;
+      const wheel = this.add.existing(new PearlWheel(this, spot.x, spot.y, d)).setDepth(4);
+      const zone = this.add.zone(spot.x, spot.y, 44, 44).setDepth(4).setInteractive();
+      bindTapButton(this, zone, () => this.showPearlModal(player));
+      this.phonePearls[player] = { wheel, zone };
+    }
+    const cards = held.map((perm) => def(CARD_DB, perm.cardId));
+    const kinds = new Set(PEARL_KINDS.filter((kind) => cards.some((card) => pearlKindOf(card) === kind)));
+    const wheel = this.pearlWheel(player);
+    wheel?.setHeld(kinds, player === HUMAN && held.some((perm) => this.activateActionsFor(perm.iid).length > 0));
+    if (!this.phone) this.pearlPiles[player].setCount(held.length).setVisible(true);
+    if (!before) return;
+    const came = cards.filter((card) => !before.includes(card.id));
+    if (came.length > 0) this.sayAtPearls(player, came.map((card) => card.name).join(', '));
+    if (came.length > 0 && this.motionLevel() === 'full') wheel?.pop();
+  }
+
   /**
    * Your creature row for `count` tiles: centred, or kept off your Warchest
    * when long, and a little smaller while the row below it is in use.
@@ -5425,7 +5682,7 @@ export class DuelScene extends Phaser.Scene {
   private myCreatureRowLayout(count: number): PermanentRowLayout {
     const bandInUse = !this.phone && this.duel.state.battlefield.some((perm) => {
       const d = def(CARD_DB, perm.cardId);
-      return perm.controller === HUMAN && !isType(d, 'creature') && !isType(d, 'land') &&
+      return perm.controller === HUMAN && this.inPermanentBand(perm) && !isType(d, 'land') &&
         (perm.attachedTo === undefined || d.activated !== undefined);
     });
     const { cy, scale } = bandInUse ? MY_CREATURES_OVER_BAND : { cy: this.L.myCreatures.cy, scale: 1 };
@@ -6040,6 +6297,11 @@ export class DuelScene extends Phaser.Scene {
    * click another meaning, so they stay silent.
    */
   private dutyBlockedReason(iid: number): string | null {
+    return dutyBlockedCopy(this.dutyBlocker(iid));
+  }
+
+  /** The engine's own words for why this Duty can't be used in your decision now, or null. */
+  private dutyBlocker(iid: number): string | null {
     const state = this.duel.state;
     const awaiting = state.awaiting;
     if (!('player' in awaiting) || awaiting.player !== HUMAN) return null;
@@ -6048,7 +6310,7 @@ export class DuelScene extends Phaser.Scene {
     const source = state.battlefield.find((perm) => perm.iid === iid);
     if (!source || source.controller !== HUMAN || !def(CARD_DB, source.cardId).activated) return null;
     const ownMainPhase = state.activePlayer === HUMAN && (state.step === 'main1' || state.step === 'main2');
-    return dutyBlockedCopy(dutyWindowReason(activatedBlockers(state, CARD_DB, HUMAN, source), ownMainPhase));
+    return dutyWindowReason(activatedBlockers(state, CARD_DB, HUMAN, source), ownMainPhase);
   }
 
   private previewDuty(iid: number): void {
@@ -8131,9 +8393,9 @@ export class DuelScene extends Phaser.Scene {
     return true;
   }
 
-  /** A Gauntlet, Draft or Story duel left by closing the game is a loss at the next launch (settleAbandonedDuel). */
+  /** A Gauntlet, Draft or Story duel the browser wouldn't save is a loss at the next launch (settleAbandonedDuel). */
   private leavingCostsTheDuel(): boolean {
-    return !this.replayMode && !this.ended && (this.gauntletRung !== null || this.limited !== null || this.story !== null);
+    return !this.replayMode && !this.ended && !this.duelSaved && (this.gauntletRung !== null || this.limited !== null || this.story !== null);
   }
 
   /** Redraw the targeting arrow as the mouse moves (desktop only — no touch hover). */
@@ -8573,7 +8835,7 @@ export class DuelScene extends Phaser.Scene {
         perm.controller === HUMAN &&
         (perm.attachedTo === undefined || def(CARD_DB, perm.cardId).activated !== undefined) &&
         !isType(def(CARD_DB, perm.cardId), 'land') &&
-        isType(def(CARD_DB, perm.cardId), 'creature') === creature,
+        (creature ? isType(def(CARD_DB, perm.cardId), 'creature') : this.inPermanentBand(perm)),
     );
     const layout: PermanentRowLayout = creature
       ? this.myCreatureRowLayout(row.length + 1)
@@ -9042,7 +9304,7 @@ export class DuelScene extends Phaser.Scene {
     const side = player === HUMAN ? this.duel.viewFor(HUMAN).you : this.duel.viewFor(HUMAN).opp;
     const { hand, deck, graveyard } = this.duel.state.players[player];
     const count = zone === 'hand' ? hand.length : zone === 'deck' ? deck.length : zone === 'graveyard' ? graveyard.length
-      : zone === 'severed' ? side.severed.length : side.landReserve?.length ?? 0;
+      : zone === 'severed' ? side.severed.length : zone === 'pearls' ? this.heldPearls(player).length : side.landReserve?.length ?? 0;
     const opens = count > 0 && this.canOpenZoneModal() && zone !== 'hand' && (zone !== 'deck' || player === HUMAN);
     const click = !opens ? null
       : zone === 'warchest' && player === HUMAN && this.landFanEligible() ? 'Click to play one.' : 'Click to look.';
@@ -9139,6 +9401,58 @@ export class DuelScene extends Phaser.Scene {
     this.zoneGuard.open(this.overlayGuardTargets());
   }
 
+  private heldPearls(player: PlayerId): Permanent[] {
+    return this.duel.state.battlefield.filter((perm) => perm.controller === player && isPearl(def(CARD_DB, perm.cardId)));
+  }
+
+  /** All five kinds in their one order, the ones this side lacks faded; yours can be used from here. */
+  private pearlEntries(player: PlayerId): ZoneContentsEntry[] {
+    const held = this.heldPearls(player);
+    return PEARLS.map((card) => {
+      const perm = held.find((entry) => entry.cardId === card.id);
+      if (!perm) return { card, count: 0, badge: null, absent: true };
+      if (player !== HUMAN) return { card, count: 1, badge: null };
+      const usable = this.activateActionsFor(perm.iid).length > 0;
+      return {
+        card,
+        count: 1,
+        badge: null,
+        action: usable
+          ? { label: 'Use', cost: card.activated.cost.mana, onSelect: () => { this.beginActivate(perm.iid); } }
+          : { label: dutyBlockedLabel(this.dutyBlocker(perm.iid)), enabled: false, onSelect: () => {} },
+      };
+    });
+  }
+
+  private pearlTitle(player: PlayerId): string {
+    return `${player === HUMAN ? 'Your' : "Opponent's"} Pearls · ${this.heldPearls(player).length} of ${PEARLS.length}`;
+  }
+
+  /** The Pearl window: look at a side's Pearls, and use your own. */
+  private showPearlModal(player: PlayerId): void {
+    if (!this.canOpenZoneModal()) return;
+    if (this.phoneChrome) {
+      this.openPhoneZone(player, 'pearls');
+      return;
+    }
+    this.zoneModal = showZoneContents(this, {
+      title: this.pearlTitle(player),
+      entries: this.pearlEntries(player),
+      ...(player === HUMAN ? { subtitle: this.untappedManaSubtitle() } : {}),
+      dimAlpha: 0.62,
+      escToClose: true,
+      tapDimToClose: true,
+      depth: theme.depth.overlay,
+      attachZoom: (tile, entry) => this.zoom.attach(tile, entry.card),
+      onClose: () => this.closeZoneModal(),
+      onInspect: (card) => {
+        this.zoneModalReturn = () => this.showPearlModal(player);
+        this.showInspect(card);
+      },
+    });
+    this.zoneGuard.open(this.overlayGuardTargets());
+  }
+
   private showLandsModal(player: PlayerId): void {
     if (!this.canOpenZoneModal()) return;
     if (this.phoneChrome) {
@@ -9181,7 +9495,11 @@ export class DuelScene extends Phaser.Scene {
   private openPhoneZone(player: PlayerId, tab: PhoneZoneTab): void {
     // In the tutorial a folded hand opens on the card the lesson asks for.
     const lesson = this.tutorial && tab === 'hand' ? this.tutorialHandIndex(tutorialCue(this.buildTutorialInput()).kind) : null;
-    const pick = lesson === null ? 0 : handDisplayOrder(this.duel.state.players[HUMAN].hand, CARD_DB).indexOf(lesson);
+    // The Pearls open on one you can use, or at least hold.
+    const pearls = tab === 'pearls' ? this.pearlEntries(player) : [];
+    const usable = pearls.findIndex((entry) => entry.action !== undefined && entry.action.enabled !== false);
+    const pearl = Math.max(0, usable >= 0 ? usable : pearls.findIndex((entry) => !entry.absent));
+    const pick = lesson === null ? pearl : handDisplayOrder(this.duel.state.players[HUMAN].hand, CARD_DB).indexOf(lesson);
     this.phoneZone = { player, tab, pick };
     this.phoneHistoryOpen = false;
     this.drawPhoneZone();
@@ -9195,6 +9513,7 @@ export class DuelScene extends Phaser.Scene {
     if (tab === 'severed') return this.zoneEntries(side.severed, player === HUMAN);
     if (tab === 'deck') return this.zoneEntries(this.duel.state.players[HUMAN].deck, true);
     if (tab === 'hand') return this.handZoneEntries();
+    if (tab === 'pearls') return this.pearlEntries(player);
     if (tab === 'reserves') return this.reserveZoneEntries(side.landReserve ?? [], player);
     return this.landZoneEntries(this.battlefieldLands(player), player === HUMAN);
   }
@@ -9212,6 +9531,7 @@ export class DuelScene extends Phaser.Scene {
       case 'severed': return `${owner} severed cards · ${count}`;
       case 'deck': return `Your deck · ${cardsLabel(count)} left`;
       case 'hand': return `Your hand · ${count}`;
+      case 'pearls': return this.pearlTitle(zone.player);
       case 'reserves': return `${owner} Warchest Reserves · ${count}`;
       case 'lands': {
         const lands = this.battlefieldLands(zone.player);
@@ -9250,6 +9570,7 @@ export class DuelScene extends Phaser.Scene {
         // A Warchest stack always says how many; elsewhere only a pile of copies does.
         badge: entry.badge !== undefined ? entry.badge : zone.tab === 'reserves' || entry.count > 1 ? `x${entry.count}` : null,
         chip,
+        absent: entry.absent,
         selected: i === zone.pick,
         onTap: () => {
           if (this.phoneZone !== zone) return;
@@ -9286,9 +9607,9 @@ export class DuelScene extends Phaser.Scene {
       this.drawPhoneZone();
     };
     const tab = (label: string, count: number, to: PhoneZoneTab) => ({ label: `${label} · ${count}`, active: zone.tab === to, onTap: swap(to) });
-    // The hand's sheet stands alone; every other zone you may look at is a tab
+    // The hand's sheet and the Pearls' stand alone; every other zone you may look at is a tab
     // of one sheet. Your deck is a sorted list of what is left, never its order.
-    const tabs = zone.tab === 'hand' ? [] : [
+    const tabs = zone.tab === 'hand' || zone.tab === 'pearls' ? [] : [
       tab('Graveyard', this.duel.state.players[zone.player].graveyard.length, 'graveyard'),
       ...(SEVER_ENABLED ? [tab('Severed', side.severed.length, 'severed')] : []),
       tab('Lands', this.battlefieldLands(zone.player).length, 'lands'),
@@ -9866,9 +10187,13 @@ export class DuelScene extends Phaser.Scene {
     const onOff = (v: boolean): string => (v ? 'On' : 'Off');
     const s = Services.save.data.settings;
 
+    // The lesson has one way out; a duel has two, so its menu is a row taller.
+    const lesson = this.tutorial || this.a11yTutorialChrome;
+    const height = lesson ? 430 : 480;
+    const at = (y: number): number => y - (height - 430) / 2;
     const shell = modalShell(this, {
       width: 420,
-      height: 430,
+      height,
       dimAlpha: 0.82,
       dismissal: 'esc-and-dim',
       depth: theme.depth.modal,
@@ -9878,7 +10203,7 @@ export class DuelScene extends Phaser.Scene {
 
     c.add(
       this.add
-        .text(640, 190, 'Menu', {
+        .text(640, at(190), 'Menu', {
           fontFamily: theme.fonts.display,
           fontSize: `${theme.type.h1}px`,
           fontStyle: theme.weight.w700,
@@ -9888,7 +10213,7 @@ export class DuelScene extends Phaser.Scene {
     );
     c.add(
       this.add
-        .text(640, 226, this.leavingCostsTheDuel() ? `${this.matchupLabel()}\n${LEAVING_COUNTS_AS_LOSS}` : this.matchupLabel(), {
+        .text(640, at(226), this.leavingCostsTheDuel() ? `${this.matchupLabel()}\n${LEAVING_COUNTS_AS_LOSS}` : this.matchupLabel(), {
           fontFamily: theme.fonts.ui,
           fontSize: `${theme.type.caption}px`,
           color: theme.colors.muted,
@@ -9899,7 +10224,7 @@ export class DuelScene extends Phaser.Scene {
         .setOrigin(0.5),
     );
 
-    const resume = themedButton(this, 640, 276, 'Resume', {
+    const resume = themedButton(this, 640, at(276), 'Resume', {
       variant: 'primary',
       minWidth: 220,
       onTap: (p) => {
@@ -9911,7 +10236,7 @@ export class DuelScene extends Phaser.Scene {
 
     // Toggles fill when on, but never in gold: Resume is the menu's one
     // primary action (the selection language ruled 2026-10-08).
-    const autoSkip = themedButton(this, 640, 326, `Auto-skip: ${onOff(s.autoSkip)}`, {
+    const autoSkip = themedButton(this, 640, at(326), `Auto-skip: ${onOff(s.autoSkip)}`, {
       variant: s.autoSkip ? 'selected' : 'ghost',
       minWidth: 220,
       onTap: (p) => {
@@ -9925,7 +10250,7 @@ export class DuelScene extends Phaser.Scene {
     });
     c.add(autoSkip.container);
 
-    const sfx = themedButton(this, 640, 376, `Sound: ${onOff(s.sfxOn)}`, {
+    const sfx = themedButton(this, 640, at(376), `Sound: ${onOff(s.sfxOn)}`, {
       variant: s.sfxOn ? 'selected' : 'ghost',
       minWidth: 220,
       onTap: (p) => {
@@ -9939,7 +10264,7 @@ export class DuelScene extends Phaser.Scene {
     });
     c.add(sfx.container);
 
-    const music = themedButton(this, 640, 426, `Music: ${onOff(Music.enabled)}`, {
+    const music = themedButton(this, 640, at(426), `Music: ${onOff(Music.enabled)}`, {
       variant: Music.enabled ? 'selected' : 'ghost',
       minWidth: 220,
       onTap: (p) => {
@@ -9951,7 +10276,7 @@ export class DuelScene extends Phaser.Scene {
     });
     c.add(music.container);
 
-    if (this.tutorial || this.a11yTutorialChrome) {
+    if (lesson) {
       // Leaving the lesson loses nothing (no result is recorded and it stays
       // replayable from How to Play), so it is a quiet, single-tap exit.
       c.add(themedButton(this, 640, 500, 'Leave tutorial', {
@@ -9968,7 +10293,15 @@ export class DuelScene extends Phaser.Scene {
       return;
     }
 
-    const concede = themedButton(this, 640, 500, 'Concede', {
+    c.add(themedButton(this, 640, at(476), LEAVE_DUEL_LABEL, {
+      variant: 'ghost',
+      minWidth: 220,
+      onTap: (p) => {
+        if (!p.rightButtonReleased()) this.leaveDuel();
+      },
+    }).container);
+
+    const concede = themedButton(this, 640, at(550), 'Concede', {
       variant: 'danger',
       minWidth: 220,
       maxTextWidth: 340,
@@ -9998,8 +10331,8 @@ export class DuelScene extends Phaser.Scene {
     });
     c.add(concede.container);
 
-    fitDuelModal(this, shell, { width: 420, height: 430, rows: [{ y: 190 }, { y: 226, wrapWidth: 340 },
-      { y: 276 }, { y: 326 }, { y: 376 }, { y: 426 }, { y: 500 }] });
+    fitDuelModal(this, shell, { width: 420, height, rows: [{ y: at(190) }, { y: at(226), wrapWidth: 340 },
+      { y: at(276) }, { y: at(326) }, { y: at(376) }, { y: at(426) }, { y: at(476) }, { y: at(550) }] });
     if (!this.touch) this.addKeysPlate(c);
     this.pauseOverlay = c;
     this.pauseGuard.open(this.overlayGuardTargets());
@@ -10126,7 +10459,9 @@ export class DuelScene extends Phaser.Scene {
           ? { label: 'Leave tutorial', danger: false, onTap: () => this.leaveTutorial() }
           : { label: 'Concede', danger: true, onTap: () => this.phoneMenuConcede() },
       },
-      foot: { left: null, primary: { label: 'Resume', onTap: () => this.closePhoneMenu() }, wide: true },
+      foot: this.replayMode || tutorial
+        ? { left: null, primary: { label: 'Resume', onTap: () => this.closePhoneMenu() }, wide: true }
+        : { left: { label: LEAVE_DUEL_LABEL, onTap: () => this.leaveDuel() }, primary: { label: 'Resume', onTap: () => this.closePhoneMenu() } },
     };
   }
 
@@ -10246,12 +10581,11 @@ export class DuelScene extends Phaser.Scene {
       source.setCard(def(CARD_DB, (deferred ?? edict)!.sourceCardId), { fx: 'none' });
       c.add(source);
     }
-    // A list from more than one zone says where each card is.
-    const zones = options.map((ref) => this.pickerZoneLabel(ref));
-    const mixed = new Set(zones.filter((zone) => zone !== null)).size > 1;
+    const labels = this.pickerLabels(options);
+    const labelled = labels.some((label) => label !== null);
     const top = heading.bottom + 24;
     this.gravePickerSpots = [];
-    const grid = pickerGrid(options.length, { x: 64, y: top, width: 1152, height: 544 - top }, { below: mixed ? theme.type.label + 14 : 0 });
+    const grid = pickerGrid(options.length, { x: 64, y: top, width: 1152, height: 544 - top }, { below: labelled ? theme.type.label + 14 : 0 });
     options.forEach((ref, i) => {
       const { x, y } = grid.spots[i];
       const pick = (): void => {
@@ -10280,8 +10614,8 @@ export class DuelScene extends Phaser.Scene {
         : this.pickIndices(ref, this.targetPicks);
       if (pickBadgeLabel(picked) !== null) this.addPickBadge(c, x, y, picked);
       v.setData('a11yPickBadge', pickBadgeLabel(picked));
-      if (mixed && zones[i]) {
-        c.add(this.add.text(x, y + (CARD_H * grid.scale) / 2 + 8, zones[i], {
+      if (labels[i]) {
+        c.add(this.add.text(x, y + (CARD_H * grid.scale) / 2 + 8, labels[i], {
           fontFamily: theme.fonts.ui, fontSize: `${theme.type.label}px`, fontStyle: theme.weight.w600, color: theme.colors.heading, resolution: 2,
         }).setOrigin(0.5, 0));
       }
@@ -10341,6 +10675,26 @@ export class DuelScene extends Phaser.Scene {
     return ref.kind === 'grave' ? 'Graveyard' : ref.kind === 'permanent' ? 'In play' : ref.kind === 'stackItem' ? 'On the stack' : null;
   }
 
+  /** Whose card a picker option is, or null for a player or a spell. */
+  private pickerOwnerLabel(ref: TargetRef): string | null {
+    const owner = ref.kind === 'grave' ? ref.player
+      : ref.kind === 'permanent' ? this.duel.state.battlefield.find((perm) => perm.iid === ref.iid)?.controller : undefined;
+    return owner === undefined ? null : owner === HUMAN ? 'Yours' : "Opponent's";
+  }
+
+  /**
+   * What stands under a picker's cards: where each one is when they come from
+   * more than one zone, or else whose it is when both sides have some (two
+   * Ember Pearls look alike).
+   */
+  private pickerLabels(options: readonly TargetRef[]): (string | null)[] {
+    for (const read of [this.pickerZoneLabel, this.pickerOwnerLabel]) {
+      const labels = options.map((ref) => read.call(this, ref));
+      if (new Set(labels.filter((label) => label !== null)).size > 1) return labels;
+    }
+    return options.map(() => null);
+  }
+
   /** The card a picker option shows: the graveyard card, the permanent, or the spell on the stack. */
   private pickerCardId(ref: TargetRef): string | undefined {
     return ref.kind === 'grave'
@@ -10358,7 +10712,8 @@ export class DuelScene extends Phaser.Scene {
    */
   private showPhoneGravePicker(options: TargetRef[], title: string, mandatory: boolean, edict: boolean): void {
     const tiles: SheetArtTile[] = [];
-    for (const ref of options) {
+    const labels = this.pickerLabels(options);
+    for (const [i, ref] of options.entries()) {
       const cardId = ref.kind === 'player'
         ? (ref.player === HUMAN ? this.myFaceCardId : this.oppFaceCardId) ?? undefined
         : this.pickerCardId(ref);
@@ -10374,7 +10729,8 @@ export class DuelScene extends Phaser.Scene {
         badge,
         pick: badge,
         chip: ref.kind === 'player' ? { label: ref.player === HUMAN ? 'You' : this.opponentShortName(), live: true }
-          : ref.kind === 'stackItem' ? { label: 'On the stack', live: true } : null,
+          : ref.kind === 'stackItem' ? { label: 'On the stack', live: true }
+            : labels[i] ? { label: labels[i], live: true } : null,
         selected: badge !== null,
         onTap: () => {
           this.closeGravePicker(false);
@@ -11301,6 +11657,7 @@ export class DuelScene extends Phaser.Scene {
       ...this.darlingZoneViews.map((view) => view.inputZone).filter((zone): zone is Phaser.GameObjects.Zone => !!zone),
       ...this.darlingZoneControls,
       ...this.manaStripZones,
+      ...([HUMAN, AI] as const).flatMap((player) => this.phonePearls[player]?.zone ?? []),
       ...this.handViews,
       ...[
         this.oppReservePile.inputZone,
@@ -11310,6 +11667,8 @@ export class DuelScene extends Phaser.Scene {
         this.mySeveredPile.inputZone,
         this.myDeckPile.inputZone,
         this.myGravePile.inputZone,
+        this.pearlPiles[HUMAN].inputZone,
+        this.pearlPiles[AI].inputZone,
       ].filter((zone): zone is Phaser.GameObjects.Zone => !!zone),
       this.passArc, // the smart button's input carrier (its label Text never is)
       ...this.stackDisplay.interactiveTargets(),
@@ -11509,6 +11868,7 @@ export class DuelScene extends Phaser.Scene {
   private submitAiCoinChoice(choice: Extract<Action, { type: 'choosePlayDraw' }>): void {
     const events = this.duel.submit(AI, choice);
     if (this.replayDraft) recordReplayAction(this.replayDraft, AI, choice);
+    this.saveDuel();
     this.processEvents(events);
     this.afterEvents();
   }
@@ -12413,6 +12773,8 @@ export class DuelScene extends Phaser.Scene {
       );
       this.replayDraft = null;
     }
+    // The branches below record the result, so there is nothing left to resume.
+    Services.savedDuel.clear();
     // The one anonymous duel digest, reported here so a single call covers
     // every mode, and BEFORE the branches pay out: a Limited run is still open
     // in the save at this point, which is how `deckSource` measures `drafted`
@@ -12875,7 +13237,8 @@ export class DuelScene extends Phaser.Scene {
   /** Scene reuse is continuation, not a fresh duel entry, so consume one bumper skip. */
   private restartDuel(data?: object): void {
     this.internalRestartPending = true;
-    this.scene.restart(data);
+    // A resumed duel was started with `resume`, so name the launch it stands for.
+    this.scene.restart(data ?? this.launch);
   }
 
   private showGauntletRunRecap(

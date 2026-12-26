@@ -101,6 +101,7 @@ import { ellipsizeText } from '../ui/textFit';
 import { backlogEntries, nextLineIndex, portraitArtId, storyEndingArt, storyLineView, type StoryEndingArt, type StoryLineView, type StoryPortrait } from '../ui/storyDialogue';
 import { DEPTH, storyTextureKey, type ChoiceRowSpec, type DialogueOptions, type StoryStage } from './StoryDialogue';
 import { bakeUiIcon, type UiIconName } from '../ui/uiIcons';
+import { resumeDuelLabel, savedStoryDuel } from '../ui/startDuel';
 
 /** What the scene keeps of a compact dialogue: Continue, Skip, and putting it away. */
 export interface StoryDialogueHandle {
@@ -1791,7 +1792,7 @@ export class StoryCompact {
           return head.y + block;
         }, [{ copy: abandonNote(run, false), color: theme.colors.muted, size: type.caption, spare: true }], { fill: true });
       go.setEnabled(!!selected);
-      go.setLabel(selected ? nodeActionLabel(selected.kind) : 'Choose a stop');
+      go.setLabel(savedStoryDuel(run, openDuel) ? resumeDuelLabel() : selected ? nodeActionLabel(selected.kind) : 'Choose a stop');
     };
     refreshPanel();
     if (mapKeyDue(this.host.story)) this.mapKey(bossName, true);

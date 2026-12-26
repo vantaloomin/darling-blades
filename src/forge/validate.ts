@@ -18,6 +18,7 @@
  * Headless: no Phaser, no DOM, no Node built-ins.
  */
 import { ALL_CARDS } from '../data/catalog';
+import { PEARL_KINDS } from '../engine/pearls';
 import type { CardDef, Color, Keyword, ManaActivatedDef, ManaCost, ModalDef, StaticDef, TargetSpec } from '../engine/types';
 import { validateModalDef, validateTriggerTargetsDef } from '../engine/types';
 import type {
@@ -334,9 +335,16 @@ function readTargets(value: unknown): TargetSpec[] {
   });
 }
 
+function readPearlCondition(raw: Record<string, unknown>): Extract<ScorableCondition, { kind: 'controlsPearl' }> {
+  if (raw.n !== undefined || raw.subject !== undefined || raw.subtype !== undefined) fail('field');
+  return { kind: 'controlsPearl', pearl: oneOf(raw.pearl, PEARL_KINDS) };
+}
+
 function readCondition(value: unknown): ScorableCondition {
-  if (typeof value === 'string') return oneOf(value, ['questActive', 'swornActive', 'youHoldMandate', 'youDontHoldMandate', 'youGainedLifeThisTurn', 'controlMarked', 'creatureDiedThisTurn'] as const, 'trigger');
-  const raw = object(value, ['kind', 'n', 'subject', 'subtype']);
+  if (typeof value === 'string') return oneOf(value, ['questActive', 'swornActive', 'youHoldMandate', 'youDontHoldMandate', 'youGainedLifeThisTurn', 'controlMarked', 'creatureDiedThisTurn', 'hoard'] as const, 'trigger');
+  const raw = object(value, ['kind', 'n', 'subject', 'subtype', 'pearl']);
+  if (raw.kind === 'controlsPearl') return readPearlCondition(raw);
+  if (raw.pearl !== undefined) fail('field');
   if (raw.kind === 'markedThreshold') {
     if (raw.subtype !== undefined) fail('field');
     return {
@@ -355,7 +363,11 @@ function readCondition(value: unknown): ScorableCondition {
 function readStatic(value: unknown): StaticDef {
   const raw = object(value, ['scope', 'condition', 'filter', 'p', 't', 'grantKeywords']);
   const out: StaticDef = { scope: oneOf(raw.scope, ['self', 'attached', 'filter'] as const) };
-  if (raw.condition !== undefined) out.condition = oneOf(raw.condition, ['questActive', 'swornActive', 'youHoldMandate'] as const, 'trigger');
+  if (raw.condition !== undefined) {
+    out.condition = typeof raw.condition === 'object'
+      ? readPearlCondition(object(raw.condition, ['kind', 'pearl']))
+      : oneOf(raw.condition, ['questActive', 'swornActive', 'youHoldMandate', 'hoard'] as const, 'trigger');
+  }
   if (raw.filter !== undefined) {
     const filter = object(raw.filter, ['subtype', 'other', 'marked', 'token', 'who']);
     out.filter = {

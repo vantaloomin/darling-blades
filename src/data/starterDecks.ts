@@ -1,3 +1,5 @@
+import { FEATURES } from '../config/features';
+
 export interface DeckList {
   id: string;
   name: string;
@@ -504,7 +506,7 @@ export const STARTER_DECKS: DeckList[] = [
  * to keep the street manageable. Measured 60.4% at 300 seeds/cell 2026-07-30
  * (the dated block on its list below carries the full record).
  */
-export const THEME_DECKS: DeckList[] = [
+export const ALL_THEME_DECKS: DeckList[] = [
   {
     id: 'theme-ragnarok',
     name: "Valhalla's Muster",
@@ -1333,7 +1335,7 @@ export const THEME_DECKS: DeckList[] = [
   {
     id: 'theme-core-set-2-tk',
     name: 'The Wei Court',
-    // The Wei Court: W/B Core Set II Three Kingdoms Mandate deck. Wei and Jin officials claim the Mandate as they arrive, removal keeps it, and the Dragon Banner and the Edict of Rightful Rule grow the board while it is held (owner ruling 2026-10-25: one Core Set II theme deck per roster). The converter's reserve read 84% at Hard against the 15 older shop decks (older theme decks read 32-71%), so its Warchest list trades three Dragon Banners, a Fallen Court Seal, a Strangle and a Sentence of Death for softer commons: 67.7% over 600 games. Jade River Pack read 72.0% and Sworn of Olympus 68.3% untuned (300 games each).
+    // The Wei Court: W/B Core Set II Three Kingdoms Mandate deck. Wei and Jin officials claim the Mandate as they arrive, removal keeps it, and the Dragon Banner and the Edict of Rightful Rule grow the board while it is held (owner ruling 2026-10-25: one Core Set II theme deck per roster). The converter's reserve read 84% at Hard against the 15 older shop decks (older theme decks read 32-71%), so its Warchest list trades three Dragon Banners, a Fallen Court Seal, a Strangle and a Sentence of Death for softer commons: 67.7% over 600 games. Jade River Pack read 72.0% and Sworn of Olympus 68.3% untuned (300 games each). Dragon Banner went to two mana for 2.1 (owner, 2026-12-26): this list then read 61.9% at Hard over 2,040 games against the 17 other shop decks, from 65.5%, and was left as it is.
     cards: expand([
       ['land-plains', 12],
       ['land-swamp', 12],
@@ -1514,4 +1516,62 @@ export const THEME_DECKS: DeckList[] = [
       ['land-mountain', 5],
     ]),
   },
+  {
+    id: 'theme-pearls-and-plunder',
+    name: 'Red Flag Raiders',
+    // Red Flag Raiders: B/R Pearls and Plunder pirates. Cheap Plunder creatures attack from turn two, burn and Walk the Plank keep the way clear, and Red Flag Bosun and Zheng Yi Sao lift the crew; every legend is a one-of (owner ruling 2026-12-24: one B/R Plunder theme deck). The Warchest list is tuned by hand: 53.9% at Hard over 720 games against the 18 older shop decks (Hooves and Fire 45.1%, Sworn of Olympus 56.4% on 12 seeds a matchup); a first list with more one-toughness raiders and less removal read 42.6%.
+    cards: expand([
+      ['land-swamp', 12],
+      ['land-mountain', 12],
+      ['pp-ghost-crew-rower', 1],
+      ['pp-powder-deck-runner', 1],
+      ['pp-boarding-rope-swinger', 3],
+      ['pp-knife-in-teeth-boarder', 3],
+      ['pp-first-over-the-rail', 3],
+      ['pp-raider-of-the-moonless-cove', 3],
+      ['pp-veiled-corsair-of-the-straits', 2],
+      ['pp-dockside-cutthroat', 2],
+      ['pp-red-flag-bosun', 2],
+      ['pp-anne-bonny', 1],
+      ['pp-lady-of-seven-daggers', 1],
+      ['pp-jeanne-de-clisson', 1],
+      ['pp-cannon-riding-daredevil', 2],
+      ['pp-zheng-yi-sao', 1],
+      ['pp-brass-cannon-crew', 1],
+      ['pp-across-the-bow', 3],
+      ['pp-walk-the-plank', 3],
+      ['pp-loose-the-deck-guns', 2],
+      ['pp-whole-fleet-answers', 1],
+    ]),
+    reserveCards: expand([
+      ['pp-ghost-crew-rower', 2],
+      ['pp-powder-deck-runner', 2],
+      ['pp-boarding-rope-swinger', 3],
+      ['pp-knife-in-teeth-boarder', 3],
+      ['pp-first-over-the-rail', 3],
+      ['pp-raider-of-the-moonless-cove', 3],
+      ['pp-veiled-corsair-of-the-straits', 2],
+      ['pp-dockside-cutthroat', 2],
+      ['pp-red-flag-bosun', 2],
+      ['pp-anne-bonny', 1],
+      ['pp-lady-of-seven-daggers', 1],
+      ['pp-jeanne-de-clisson', 1],
+      ['pp-cannon-riding-daredevil', 2],
+      ['pp-zheng-yi-sao', 1],
+      ['pp-brass-cannon-crew', 1],
+      ['pp-across-the-bow', 4],
+      ['pp-walk-the-plank', 3],
+      ['pp-loose-the-deck-guns', 3],
+      ['pp-whole-fleet-answers', 1],
+    ]),
+    landReserve: expand([
+      ['land-swamp', 5],
+      ['land-mountain', 5],
+    ]),
+  },
 ];
+
+/** The theme decks the shop sells. Red Flag Raiders joins them when Pearls and Plunder goes live. */
+export const THEME_DECKS: DeckList[] = ALL_THEME_DECKS.filter(
+  (deck) => deck.id !== 'theme-pearls-and-plunder' || FEATURES.pearlsAndPlunderLive,
+);

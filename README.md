@@ -1,4 +1,4 @@
-<!-- source-of-truth: package.json, src/config/rules.ts, src/data/cards/*.ts, src/data/starterDecks.ts, src/data/opponents.ts, src/scenes/, docs/rules.md, docs/ai.md, docs/roadmap.md, docs/release-notes/ · last-verified: 2026-10-25
+<!-- source-of-truth: package.json, src/config/rules.ts, src/data/cards/*.ts, src/data/starterDecks.ts, src/data/opponents.ts, src/scenes/, docs/rules.md, docs/ai.md, docs/roadmap.md, docs/release-notes/ · last-verified: 2026-12-26
      If you change those files, update this doc or re-verify the date.
      Writing rules for this file: no em-dashes or en-dashes (use period/comma/colon/semicolon/parentheses; plain hyphens in numeric ranges), no emojis, and avoid formulaic AI prose patterns (no "X is here" openers, no anthropomorphized marketing lines, no rhetorical triads or dramatic reveal colons). Section order: What is Darling Blades, Features, the latest release, then everything else. This file is the front door, not the manual: card lists, boss rosters, exact odds and mechanic definitions belong in docs/ and docs/release-notes/, and this file links to them. -->
 
@@ -24,37 +24,37 @@
 
 Darling Blades is a single-player trading card game in the style of Magic: the Gathering, specifically the 8th/9th/10th-edition era: five colors of mana, creatures and combat, instants and sorceries resolving off a stack, and the familiar rhythm of curving out and then racing or grinding to a win. If you played that era of Magic, you already know most of the rules.
 
-The cast is what's different. The **1,898 collectible cards across twelve sets** draw on the officers of the Three Kingdoms, the Greek pantheon, tribal Beastkin, Norse Ragnarök, the Celtic Fae courts, Arthurian knights, Gothic Monsters, storybook Dark Tales, cyberpunk Yokai, the Egyptian Duat, living starships, a drowned fishing town, the five clans of a valley where the sun rose for the first time this morning, and a return to the Three Kingdoms, Olympus and the Beastkin in the race for the fallen Mandate of Heaven. Every card carries finished cel-shaded gacha-anime art; nothing in the shipped game is programmer-art or a placeholder.
+The cast is what's different. The **2,048 collectible cards across thirteen sets** draw on the officers of the Three Kingdoms, the Greek pantheon, tribal Beastkin, Norse Ragnarök, the Celtic Fae courts, Arthurian knights, Gothic Monsters, storybook Dark Tales, cyberpunk Yokai, the Egyptian Duat, living starships, a drowned fishing town, the five clans of a valley where the sun rose for the first time this morning, a return to the Three Kingdoms, Olympus and the Beastkin in the race for the fallen Mandate of Heaven, and the pirates, islands and dragon court of an eastern sea. Every card carries finished cel-shaded gacha-anime art; nothing in the shipped game is programmer-art or a placeholder.
 
-You play or skip a short tutorial, claim a free starter deck, crack booster packs, and build a 40-spell deck with its ten-land Warchest. Then you duel: a **Story Mode** run with one of three heroines, Practice matches against any tower boss, the 28-rung **Avatar Gauntlet** of named bosses reshuffled daily, or a seat at the **Draft** table against seven AI rivals.
+You play or skip a short tutorial, claim a free starter deck, crack booster packs, and build a 40-spell deck with its ten-land Warchest. Then you duel: a **Story Mode** run with one of three heroines, Practice matches against any tower boss, the 30-rung **Avatar Gauntlet** of named bosses reshuffled daily, or a seat at the **Draft** table against seven AI rivals.
 
 ## Features
 
-- **A 1,898-card pool across twelve sets**, each with its own booster and its own mechanics. The newest, Core Set II, adds 250 cards built around the Mandate and Sworn.
+- **A 2,048-card pool across thirteen sets**, each with its own booster and its own mechanics. The newest, Pearls and Plunder, adds 150 cards built around Pearls, Plunder and Hoard.
 - **Five two-color starter decks**, one per archetype, and every color in exactly two of them.
 - **MTG-style deckbuilding with one departure:** your lands live in a ten-land **Warchest** beside a 40-spell deck, and an auto-tap mana solver pays your costs.
 - **Two formats.** **Warchest** is the standard constructed game. **Darlings** is the EDH-style one, where your Darling waits in her own zone over a 79-card singleton deck.
 - **Gacha-style boosters.** Every slot rolls a rarity, a frame, a holo finish, and a slim chance at Full Art; every pack tile shows its exact odds.
 - **Story Mode**, a run of duels across a map with a story told between them: Act 1 of *The Fallen Mandate* for three heroines, then an endless run with a daily seed.
-- **The Avatar Gauntlet**, a 28-rung ladder of named bosses, each with her own deck and personality. The roster reshuffles daily, and the floor you reach sets the AI's strength.
+- **The Avatar Gauntlet**, a 30-rung ladder of named bosses, each with her own deck and personality. The roster reshuffles daily, and the floor you reach sets the AI's strength.
 - **Draft mode**, an eight-seat persona draft: 45 picks over three passed packs, then three matches. A free tier pays gold on your record; Premium keeps every pick.
 - **Daily quests, achievements, and a win streak** with claimable gold, all rolled from a date seed so every player sees the same day.
+- **Suggest a deck** builds a playable deck from the cards you own, by color, theme or creature type.
+- **Duels you can leave.** The game saves after every action, so you can close it and resume later.
 - **Deck share codes and save codes.** Paste a deck straight into another player's builder, or carry your whole profile to another machine.
 - **Deterministic replays.** Your last ten duels replay as byte-exact re-simulations with play, pause, step, and speed controls.
 - **AI that never cheats.** Every difficulty plays through the same redacted view you do, and the gap between difficulties is measured in seeded AI-vs-AI games, not assumed.
 - **Fully illustrated, nothing placeholder,** with painted backdrops for every scene and a procedural soundtrack synthesized live over WebAudio, with no audio files at all.
 - **Accessibility settings** for text size, high contrast, audio, animation level, render size, and phase auto-skip, cues that never rely on colour alone, and a **phone layout** for every screen, in landscape, in the browser.
 
-## What's new in 2.0
+## What's new in 2.1
 
-- **Core Set II**, a 250-card return to the Three Kingdoms, Greek and Beastkin casts, with two new mechanics: **the Mandate**, a seal one player holds at a time that draws a card at Dawn and changes hands on combat damage, and **Sworn**, lines that work while you control a legendary creature.
-- **Story Mode**: Act 1 of *The Fallen Mandate* for Guan Yu, Persephone and Yutu, then an endless run.
-- **Starting life is 25** in every duel, and the tower was retuned for it.
-- **A phone layout** for every screen, and desktop menus built from the same layouts.
-- **Duel any Deck**: paste a deck code and play against it, up to a new Master AI.
-- **A New sound style** of recorded CC0 sounds and music, beside the Classic one.
+- **Pearls and Plunder**, a 150-card set of pirates, islands and a dragon court. **Pearls** are one-use artifacts in five kinds, **Plunder** makes one when a creature deals combat damage to a player, and **Hoard** is a bonus while you hold one.
+- **Two new Gauntlet rivals**, Zheng Yi Sao and Ao Guang, on a ladder that now has 30 rungs, and a new theme deck, Red Flag Raiders.
+- **Resume a duel**: leave a duel at any point and pick it up later.
+- **Suggest a deck**: a playable deck built from the cards you own.
 
-The full release notes, with the cards, are in [docs/release-notes/v2.0.0.md](docs/release-notes/v2.0.0.md). Earlier releases: [1.9.0](docs/release-notes/v1.9.0.md), [1.9.1](docs/release-notes/v1.9.1.md), [1.9.2](docs/release-notes/v1.9.2.md), [1.8.0](docs/release-notes/v1.8.0.md), [1.8.1](docs/release-notes/v1.8.1.md), [1.8.5](docs/release-notes/v1.8.5.md).
+The full release notes, with the cards, are in [docs/release-notes/v2.1.0.md](docs/release-notes/v2.1.0.md). Earlier releases: [2.0.0](docs/release-notes/v2.0.0.md), [1.9.0](docs/release-notes/v1.9.0.md), [1.8.0](docs/release-notes/v1.8.0.md), and [all the others](docs/release-notes/).
 
 ## How to play
 
@@ -63,7 +63,7 @@ The main menu routes to:
 | Mode | What it does |
 | --- | --- |
 | **Play → Story** | Pick a heroine and play a run of duels across the Act 1 map, then go on into endless. |
-| **Play → Avatar Gauntlet** | Climb the 28-rung ladder of named bosses, with per-rung gold and a completion bonus. |
+| **Play → Avatar Gauntlet** | Climb the 30-rung ladder of named bosses, with per-rung gold and a completion bonus. |
 | **Play → Draft** | Draft against seven named AI drafters, build a deck, and play three matches. |
 | **Play → Practice** | A one-off duel against any tower boss at Easy, Medium, Hard, Expert or Master. |
 | **Play → Duel any Deck** | Paste a deck code or pick one of your decks, and the AI pilots it against you at Hard, Expert or Master. |
@@ -120,9 +120,9 @@ For deeper dives: [docs/architecture.md](docs/architecture.md) (layers, the even
 
 ## Project status
 
-**[Patch 2.0.10](docs/release-notes/v2.0.10.md) is the current release.** It follows [2.0.9](docs/release-notes/v2.0.9.md) with one desktop fix: the buttons in the graveyard window show their mana cost.
+**[2.1.0](docs/release-notes/v2.1.0.md) is the current release.** It adds the Pearls and Plunder set, resuming a duel and Suggest a deck.
 
-**Coming next:** an itch.io release, and Story Mode's next acts. Multiplayer is not planned; the game is single-player by design.
+**Coming next:** 2.2, with Story Mode's Act 2 and a large set. Multiplayer is not planned; the game is single-player by design.
 
 ## About this project
 

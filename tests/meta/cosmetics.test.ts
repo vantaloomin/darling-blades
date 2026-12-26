@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { FEATURES } from '../../src/config/features';
 import {
   CARD_BACKS,
   COSMETIC_CATALOG,
@@ -7,10 +8,25 @@ import {
   PLAYMATS,
   cardBackTextureKey,
   isCosmeticOwned,
+  liveCardBacks,
+  livePlaymats,
   playmatForId,
 } from '../../src/meta/cosmetics';
 
 describe('cosmetics catalog', () => {
+  const pearlsWasLive = FEATURES.pearlsAndPlunderLive;
+  afterEach(() => {
+    FEATURES.pearlsAndPlunderLive = pearlsWasLive;
+  });
+
+  it("hides a set's styles from the pickers until the set is live", () => {
+    const sets = (): (string | undefined)[] => [...liveCardBacks(), ...livePlaymats()].map((entry) => entry.set);
+    FEATURES.pearlsAndPlunderLive = false;
+    expect(sets()).not.toContain('pearls-and-plunder');
+    FEATURES.pearlsAndPlunderLive = true;
+    expect(sets().filter((set) => set === 'pearls-and-plunder')).toHaveLength(2);
+  });
+
   it('ships the v1 card-back and playmat catalog as default-unlock cosmetics', () => {
     expect(new Set(COSMETIC_CATALOG.map((entry) => entry.id)).size).toBe(COSMETIC_CATALOG.length);
     expect(COSMETIC_CATALOG.every((entry) => entry.unlock === 'default')).toBe(true);

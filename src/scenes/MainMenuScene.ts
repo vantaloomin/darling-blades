@@ -44,7 +44,10 @@ import { compactDailyPage, compactMainMenuLayout, MAIN_MENU_COMPACT, type Compac
 import type { Rect } from '../ui/layout';
 import { addPortraitArt } from '../ui/portraitArt';
 import { darlingFaceCardFor, faceCardFor } from '../meta/deckFace';
-import type { ThemedButtonVariant } from '../ui/controlStyle';
+import { themedButtonColors, type ThemedButtonVariant } from '../ui/controlStyle';
+import { savedDuelLine } from '../ui/duelCopy';
+import { resumeDuelLabel, resumeSavedDuel } from '../ui/startDuel';
+import { ellipsizeText, shortCardName } from '../ui/textFit';
 import type { UiIconName } from '../ui/uiIcons';
 import { bakeUiIcon } from '../ui/uiIcons';
 import { activeVisibleSavedDeck } from '../ui/deckBuilderHelpers';
@@ -145,12 +148,12 @@ export class MainMenuScene extends Phaser.Scene {
     const stage = sceneStage(this);
     const homeScreen = homeScreenOffered() || (fixture && data.homeScreen === true);
     const compact = stage.compact
-      ? compactMainMenuLayout(stage.content, { fullScreen: homeScreen || fullScreenOffered(), navCount: COMPACT_NAV.length })
+      ? compactMainMenuLayout(stage.content, { fullScreen: homeScreen || fullScreenOffered(), navCount: COMPACT_NAV.length, savedDuel: !fixture && Services.savedDuel.current !== null })
       : null;
     // Toasts stack at the top of the command column on a phone (mock M-Toasts).
     this.toasts = new Toast(this, {
       modalGuard: this.guard,
-      ...(compact ? { rail: { right: compact.play.x + compact.play.width, top: compact.nav[0]?.y ?? compact.play.y, width: compact.play.width } } : {}),
+      ...(compact ? { rail: { right: compact.gear.x + compact.gear.width, top: compact.nav[0]?.y ?? compact.play.y, width: COMPACT.columnW } } : {}),
     });
 
     // One tick/click for every interactive object; rapid duplicates dedupe in
@@ -329,9 +332,34 @@ export class MainMenuScene extends Phaser.Scene {
       if (waiting > 0) this.addClaimBadge(rect.x + rect.width - 16 - 13, rect.y + rect.height / 2, waiting);
     });
     const play = compactButton(this, layout.play, 'Play', {
-      variant: 'primary', icon: 'sword', fontSize: type.h2, onTap: () => this.scene.start('Play'),
+      ...(layout.resume ? {} : { variant: 'primary', icon: 'sword', fontSize: type.h2 }), onTap: () => this.scene.start('Play'),
     });
     this.menuItems.push(play.inputZone);
+    if (layout.resume) this.compactResume(layout.resume);
+  }
+
+  /** The gold way back into the saved duel, with who it is against and its turn. */
+  private compactResume(rect: Rect): void {
+    const saved = Services.savedDuel.current;
+    if (!saved) return;
+    const type = theme.compactType;
+    const button = compactButton(this, rect, '', { variant: 'primary', onTap: () => resumeSavedDuel(this) });
+    const color = themedButtonColors('primary').fg;
+    const label = this.add.text(rect.width / 2, 0, resumeDuelLabel(), {
+      fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, fontStyle: theme.weight.w700, color,
+    }).setOrigin(0.5, 0);
+    // "Resume Gauntlet" at the largest text size is a little wider than the button.
+    const room = rect.width - 20;
+    if (label.width > room) label.setFontSize(Math.floor(type.body * room / label.width));
+    const line = this.add.text(rect.width / 2, 0, savedDuelLine(shortCardName(saved.log.context.opponentName), saved.turn), {
+      fontFamily: theme.fonts.ui, fontSize: `${type.caption}px`, fontStyle: theme.weight.w600, color,
+    }).setOrigin(0.5, 0);
+    ellipsizeText(line, rect.width - 12);
+    const top = (rect.height - label.height - line.height) / 2;
+    label.setY(top);
+    line.setY(top + label.height);
+    button.container.add([label, line]);
+    this.menuItems.push(button.inputZone);
   }
 
   /** The gold, a pill in the top bar (not a control); returns its left edge. */

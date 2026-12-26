@@ -36,6 +36,8 @@ import { SANDS_OF_THE_DUAT } from '../../src/data/cards/sands-of-the-duat';
 import { STARBORNE } from '../../src/data/cards/starborne';
 import { DROWNED_DEEP } from '../../src/data/cards/drowned-deep';
 import { FIRST_DAWN } from '../../src/data/cards/first-dawn';
+import { PEARLS } from '../../src/data/cards/pearls';
+import { PEARLS_AND_PLUNDER } from '../../src/data/cards/pearls-and-plunder';
 import { CORE_SET_2 } from '../../src/data/cards/core-set-2';
 import { SORCERIES } from '../../src/data/cards/sorceries';
 import { TK_JIN } from '../../src/data/cards/tk-jin';
@@ -196,6 +198,8 @@ describe('catalog integrity', () => {
       [DROWNED_DEEP, 'dd-'],
       [FIRST_DAWN, 'fd'],
       [CORE_SET_2, 'cs2-'],
+      [PEARLS_AND_PLUNDER, 'pp-'],
+      [PEARLS, 'tok-'],
       [INSTANTS, 'in-'],
       [SORCERIES, 'so-'],
       [ENCHANTMENTS, 'en-'],
@@ -344,6 +348,8 @@ describe('catalog integrity', () => {
         expect(card.set, card.id + ' should be set:first-dawn').toBe('first-dawn');
       } else if (card.id.startsWith('cs2-')) {
         expect(card.set, card.id + ' should be set:core-set-2').toBe('core-set-2');
+      } else if (card.id.startsWith('pp-')) {
+        expect(card.set, card.id + ' should be set:pearls-and-plunder').toBe('pearls-and-plunder');
       } else {
         expect(card.set ?? 'base', `${card.id} should be set:base`).toBe('base');
       }
@@ -427,6 +433,10 @@ describe('catalog integrity', () => {
       // Core Set II's cut, 2026-10-10: the colour pairs carry non-legendary
       // creatures and spells (the overplan's pair signposts).
       ...CORE_SET_2.filter((card) => card.colors.length > 1 && !(card.supertypes ?? []).includes('legendary')).map((card) => card.id),
+      // Pearls and Plunder's locked list, 2026-12-24: one signpost card for
+      // six of its colour pairs.
+      'pp-moon-tide-smuggler', 'pp-storm-chasing-sea-dragon', 'pp-honor-guard-of-the-coral-gate',
+      'pp-ghost-orchid-of-ogygia', 'pp-signal-to-attack', 'pp-storm-in-a-glass-jar',
     ]);
     for (const card of ALL_CARDS) {
       if (card.types.includes('land') || card.colors.length < 2) continue;

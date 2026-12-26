@@ -11,9 +11,12 @@ import {
   PORTRAIT_NAME_PLATE_H,
   passButtonBounds,
   pileBounds,
+  PEARL_PILE,
   pickerGrid,
   pileHitBounds,
+  PILE_VISUAL,
   severedPileHitBounds,
+  UNDO_HIT,
 } from '../../src/ui/duelLayout';
 import { isInsideTitleSafe, type Rect } from '../../src/ui/layout';
 import { packRow } from '../../src/ui/rowPacking';
@@ -98,6 +101,21 @@ describe('Duel HUD: isolation from the board and the smart button', () => {
       const hits = [...column].sort((a, b) => a.y - b.y).map((pile) => pileHitBounds(pile.x, pile.y));
       for (let i = 1; i < hits.length; i++) expect(gapBetween(hits[i - 1], hits[i])).toBeGreaterThanOrEqual(8);
     }
+  });
+
+  it('keeps each side\'s Pearls in the frame and clear of the wide severed target beside them', () => {
+    const r = PEARL_PILE.halfHeight;
+    const box = ({ x, y }: { x: number; y: number }, half: number): Rect => ({ x: x - half, y: y - r, width: 2 * half, height: 2 * r });
+    for (const pile of [L.pearls.human, L.pearls.opponent]) {
+      expect(isInsideTitleSafe(box(pile, PEARL_PILE.icon / 2)), JSON.stringify(pile)).toBe(true);
+    }
+    const mine = box(L.pearls.human, PILE_VISUAL.hitHalfWidth), foe = box(L.pearls.opponent, PILE_VISUAL.hitHalfWidth);
+    expect(gapBetween(mine, severedPileHitBounds(L.piles.x, L.piles.severedY, 1))).toBeGreaterThanOrEqual(8);
+    expect(gapBetween(foe, severedPileHitBounds(L.oppPiles.x, L.oppPiles.severedY, -1))).toBeGreaterThanOrEqual(8);
+    const undoTop = L.undo.y + UNDO_HIT.besidePearls.biasY - UNDO_HIT.besidePearls.height / 2;
+    expect(undoTop - (foe.y + foe.height)).toBeGreaterThanOrEqual(8);
+    expect(gapBetween(mine, passButtonBounds())).toBeGreaterThanOrEqual(12);
+    expect(foe.x + foe.width).toBeLessThanOrEqual(Math.min(L.oppZone.x0, L.myZone.x0));
   });
 });
 

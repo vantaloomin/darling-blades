@@ -32,6 +32,7 @@ import {
   offeredBuilderFormats,
   reserveLandChipLabel,
   restoreDeckBaseline,
+  suggestedDeckName,
   visibleBuilderFormatTabs,
   visibleSavedDecks,
 } from '../../src/ui/deckBuilderHelpers';
@@ -427,5 +428,14 @@ describe('deck code import', () => {
     // Forty cards, but a fifth copy of spell-0 in place of a spell-9.
     expect(deckCodeImportBlockers(validate, [...standardList.slice(0, -1), 'spell-0']).length).toBeGreaterThan(0);
     expect(deckCodeImportBlockers(validate, []).length).toBeGreaterThan(0);
+  });
+});
+
+describe('suggested decks', () => {
+  it('names a deck so the player can tell it from the others, within the name limit', () => {
+    expect(suggestedDeckName('Morrigan, Black-Wing Omen', [], 24)).toBe('Morrigan');
+    expect(suggestedDeckName('Fast attacks', ['Fast attacks', 'Fast attacks 2'], 24)).toBe('Fast attacks 3');
+    const long = suggestedDeckName('Many small attackers indeed', ['Many small attackers ind'], 24);
+    expect(long).toBe('Many small attackers i 2');
   });
 });

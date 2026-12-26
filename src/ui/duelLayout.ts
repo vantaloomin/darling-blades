@@ -54,6 +54,12 @@ export const LIFE_BADGE_REACH = LIFE_BADGE_SIZE / 2 + LIFE_TARGET_RING.inset + L
  */
 export const PILE_VISUAL = { halfWidth: 20, top: -26, bottom: 26, hitHalfWidth: 22 } as const;
 
+/** The Pearls' pile: a 40px circle over the same count badge, so 4px taller each way. */
+export const PEARL_PILE = { icon: 40, halfHeight: 30 } as const;
+
+/** Undo's touch target. Once the foe's Pearls stand above it, it gives up the part that would cover them. */
+export const UNDO_HIT = { width: 90, height: 90, besidePearls: { height: 62, biasY: 14 } } as const;
+
 /** Every pile column steps at the same pitch: 18px of air between neighbours. */
 const PILE_PITCH = 70;
 
@@ -167,6 +173,15 @@ export const DUEL_LAYOUT = {
     graveY: OPP_PILES_TOP_Y + PILE_PITCH,
     deckY: OPP_PILES_TOP_Y + PILE_PITCH * 2,
     severedY: OPP_PILES_TOP_Y + PILE_PITCH * 3,
+  },
+  /**
+   * Each side's Pearls (2.1), at the open end of its pile column: below the
+   * foe's severed pile and above yours, clear of both wide severed targets,
+   * the phase track and Undo.
+   */
+  pearls: {
+    human: { x: MY_PILES_X, y: 399 },
+    opponent: { x: OPP_PILES_X, y: 355 },
   },
   /** Your deck/grave icon stack, with a hidden severed slot reserved above deck. */
   piles: { x: MY_PILES_X, severedY: 482, deckY: 552, graveY: 622 },

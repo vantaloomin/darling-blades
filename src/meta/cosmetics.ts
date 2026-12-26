@@ -1,5 +1,6 @@
 /** Account-level presentation choices. This module stays Phaser-free so save
  * migration, reward plumbing, and picker policy can share one catalog. */
+import { PEARLS_AND_PLUNDER_SET, isLiveSet } from '../data/liveness';
 
 export type CosmeticUnlock = 'default' | { readonly achievementId: string };
 
@@ -8,6 +9,8 @@ export interface CardBackDefinition {
   readonly name: string;
   readonly blurb: string;
   readonly unlock: CosmeticUnlock;
+  /** The set it ships with. Pickers hide it until that set is live. */
+  readonly set?: string;
 }
 
 export interface PlaymatColors {
@@ -30,6 +33,8 @@ export interface PlaymatDefinition {
   readonly name: string;
   readonly blurb: string;
   readonly unlock: CosmeticUnlock;
+  /** The set it ships with. Pickers hide it until that set is live. */
+  readonly set?: string;
   readonly colors: PlaymatColors;
 }
 
@@ -72,6 +77,13 @@ export const CARD_BACKS = [
     name: 'Seed of Light',
     blurb: 'Plant one light and count again tomorrow.',
     unlock: 'default',
+  },
+  {
+    id: 'back-pearls-and-plunder-cutlasses',
+    name: 'Crossed Cutlasses',
+    blurb: 'Two gold blades and one good pearl on sea blue.',
+    unlock: 'default',
+    set: PEARLS_AND_PLUNDER_SET,
   },
 ] as const satisfies readonly CardBackDefinition[];
 
@@ -151,9 +163,35 @@ export const PLAYMATS = [
       zoneStrokeAlpha: 0.78,
     },
   },
+  {
+    id: 'playmat-pearls-and-plunder-shallows',
+    name: 'Sunny Shallows',
+    blurb: 'Clear blue water, warm light, and room to anchor.',
+    unlock: 'default',
+    set: PEARLS_AND_PLUNDER_SET,
+    colors: {
+      backdrop: { tint: 0x0b2c42, alpha: 0.5, fallbackTop: 0x1a5f80, fallbackBottom: 0x0b2236 },
+      stageLight: 0xffe3a0,
+      stageLightAlpha: 0.09,
+      opponentZone: { fill: 0x123f57, alpha: 0.48 },
+      playerZone: { fill: 0x164a64, alpha: 0.53 },
+      zoneStroke: 0x4fa9c9,
+      zoneStrokeAlpha: 0.78,
+    },
+  },
 ] as const satisfies readonly PlaymatDefinition[];
 
 export const COSMETIC_CATALOG = [...CARD_BACKS, ...PLAYMATS] as const;
+
+/** What a picker offers: the catalog less any set that is still switched off.
+ * Everything else reads the full catalog, so a saved choice always resolves. */
+export function liveCardBacks(): readonly CardBackDefinition[] {
+  return (CARD_BACKS as readonly CardBackDefinition[]).filter((entry) => !entry.set || isLiveSet(entry.set));
+}
+
+export function livePlaymats(): readonly PlaymatDefinition[] {
+  return (PLAYMATS as readonly PlaymatDefinition[]).filter((entry) => !entry.set || isLiveSet(entry.set));
+}
 
 export function cosmeticById(id: string): CardBackDefinition | PlaymatDefinition | undefined {
   return COSMETIC_CATALOG.find((entry) => entry.id === id);

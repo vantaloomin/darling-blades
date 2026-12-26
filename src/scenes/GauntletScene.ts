@@ -19,6 +19,7 @@ import {
   resolveGauntletRoster,
   type ResolvedGauntletRoster,
 } from '../meta/gauntletSeed';
+import { resumeDuelLabel, startDuel } from '../ui/startDuel';
 import { Services } from '../meta/services';
 import { bindTapButton, inflateHitArea, isTouchDevice, pressVerb } from '../platform/gestures';
 import {
@@ -495,7 +496,7 @@ export class GauntletScene extends Phaser.Scene {
     const fightable = floor === this.currentRung;
     if (fightable) {
       prefetchDuelArt(this, { opponentId: av.id, gauntletRung: floor });
-      const fight = themedButton(this, textX + 104, layout.fightY, this.gauntlet.run ? 'Fight' : 'Begin Run', {
+      const fight = themedButton(this, textX + 104, layout.fightY, this.duelSaved() ? resumeDuelLabel() : this.gauntlet.run ? 'Fight' : 'Begin Run', {
         variant: 'primary',
         minWidth: 208,
         onTap: () => this.startFight(av, floor),
@@ -833,7 +834,7 @@ export class GauntletScene extends Phaser.Scene {
     const launch = layout.launch;
     if (floor === this.currentRung) {
       prefetchDuelArt(this, { opponentId: av.id, gauntletRung: floor });
-      const fight = compactButton(this, launch, active ? 'Fight' : 'Begin run', {
+      const fight = compactButton(this, launch, this.duelSaved() ? resumeDuelLabel() : active ? 'Fight' : 'Begin run', {
         variant: 'primary', icon: 'sword', fontSize: type.h2, onTap: () => this.startFight(av, floor),
       });
       c.add(fight.container);
@@ -871,8 +872,7 @@ export class GauntletScene extends Phaser.Scene {
       });
       return;
     }
-    this.gauntlet.run = null;
-    if (!this.fixtureRun) Services.save.flush();
+    this.endRun();
     this.scene.restart();
   }
 
@@ -918,8 +918,7 @@ export class GauntletScene extends Phaser.Scene {
       });
       return;
     }
-    this.gauntlet.run = null;
-    if (!this.fixtureRun) Services.save.flush();
+    this.endRun();
     this.scene.restart();
   }
 
@@ -929,21 +928,35 @@ export class GauntletScene extends Phaser.Scene {
     button.container.setX(this.abandonLeft + button.getMeasuredSize().visual.width / 2);
   }
 
+  /** The current rung's duel is under way, so the gold button goes back to it. */
+  private duelSaved(): boolean {
+    return !this.fixtureRun && Services.savedDuel.current?.launch.gauntletRung !== undefined;
+  }
+
+  /** Abandoning the run abandons the duel it was in the middle of. */
+  private endRun(): void {
+    if (this.duelSaved()) Services.savedDuel.callOff();
+    this.gauntlet.run = null;
+    if (!this.fixtureRun) Services.save.flush();
+  }
+
   private startFight(av: Avatar, floor: number): void {
     // Begin (or resume) the run at this rung. A fresh run locks in the chosen
     // seed (every rung derives its duel seed from it — reproducible playthrough).
-    const g = this.gauntlet;
-    if (!g.run) {
-      g.run = {
-        rung: floor,
-        startedAt: Date.now(),
-        seed: this.pendingSeed,
-        rosterDay: this.roster.rosterDay,
-        rosterSeed: this.roster.rosterSeed,
-      };
-    }
-    if (!this.fixtureRun) Services.save.flush();
-    this.scene.start('Duel', { opponentId: av.id, gauntletRung: floor });
+    startDuel(this, { gauntletRung: floor }, () => {
+      const g = this.gauntlet;
+      if (!g.run) {
+        g.run = {
+          rung: floor,
+          startedAt: Date.now(),
+          seed: this.pendingSeed,
+          rosterDay: this.roster.rosterDay,
+          rosterSeed: this.roster.rosterSeed,
+        };
+      }
+      if (!this.fixtureRun) Services.save.flush();
+      this.scene.start('Duel', { opponentId: av.id, gauntletRung: floor });
+    });
   }
 
   /**

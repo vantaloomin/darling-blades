@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_CARDS } from '../../src/data/catalog';
-import { AVATARS } from '../../src/data/opponents';
+import { ALL_AVATARS } from '../../src/data/opponents';
 
 /**
  * Every card subject and avatar boss in Darling Blades is a woman, so their own
@@ -35,7 +35,7 @@ interface Prose {
 /** The authored prose surfaces the gate scans (names are intentionally excluded). */
 function proseSurfaces(): Prose[] {
   const out: Prose[] = [];
-  for (const a of AVATARS) {
+  for (const a of ALL_AVATARS) {
     out.push({ id: a.id, field: 'title', text: a.title });
     out.push({ id: a.id, field: 'blurb', text: a.blurb });
   }
@@ -62,7 +62,7 @@ describe('gendered prose — all card/avatar subjects are women', () => {
 
   it('the ALLOW registry is not stale (ids exist and still contain a masculine pronoun)', () => {
     const surfaces = proseSurfaces();
-    const allIds = new Set<string>([...ALL_CARDS.map((c) => c.id), ...AVATARS.map((a) => a.id)]);
+    const allIds = new Set<string>([...ALL_CARDS.map((c) => c.id), ...ALL_AVATARS.map((a) => a.id)]);
     for (const id of Object.keys(ALLOW)) {
       expect(allIds.has(id), `ALLOW references unknown id "${id}"`).toBe(true);
       // A whitelisted id whose prose no longer has a masculine pronoun is a stale

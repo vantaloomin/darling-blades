@@ -159,6 +159,7 @@ export function sequencedEventRoute(
       return 'gameEnded';
     case 'overcharged':
     case 'tokenRefused':
+    case 'pearlSold':
       return 'narrate';
     case 'mandateChanged':
       // Combat takes the Mandate after the damage lands: the seal flies once

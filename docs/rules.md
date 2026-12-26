@@ -28,6 +28,7 @@ explicitly in the appendix. All the numbers below come from `RULES` in
 | Max mulligans per player  | 3         | `RULES.maxMulligans`             |
 | Max window reopens/step   | 8         | `RULES.maxWindowReopensPerStep`  |
 | Max Overcharges/creature  | 3         | `RULES.overchargeLimit`          |
+| Duplicate Pearl sale life | 1         | `RULES.pearlSaleLife`            |
 
 <!-- END GENERATED -->
 
@@ -1083,7 +1084,28 @@ Two per-player caps are enforced at **cast legality** (`castBlockers` in
   counts enchantments and artifacts, but **attached permanents are exempt**
   (Auras and linked Hauntlinks do not occupy a board slot while attached).
 
-Token creation also respects the creature cap: `createToken` in
+**Pearls have a limit of their own (2.1; the owner's rulings, 2026-12-24).** A
+Pearl (`src/engine/pearls.ts`) is an artifact token of one of five kinds, and a
+player controls at most **one of each kind**. Pearls count toward neither cap
+above. When an effect would create a Pearl you already control, it does not
+enter: it is **sold**, and you gain `RULES.pearlSaleLife` (1) life, an ordinary
+life gain that fires whatever watches for one. The Duel shows a side's Pearls as
+a five-color circle beside its piles (`src/ui/PearlWheel.ts`), which opens a
+window to look at them and use your own.
+
+- **Using one** is an ordinary [Duty](#duty-tap-ability): {2}, tap, and the Pearl severs
+  itself. **Tide** draws a card, **Ember** deals 2 damage to target creature,
+  **Jade** Marks target creature you control twice, **Mist** taps target
+  creature an opponent controls, and **Night** makes your opponent lose 3 life.
+- **Plunder** means "whenever this deals combat damage to a player, create the
+  named Pearl". One hit makes one Pearl, however much damage it deals.
+- **Hoard** marks an ability that works only while you control a Pearl of any
+  kind. One is enough; nothing counts them. A Hoard line on a Charm or Ritual
+  is checked as the spell resolves.
+
+All three went live with the Pearls and Plunder set in 2.1.0.
+
+Creating a creature token also respects the creature cap: `createToken` in
 `src/engine/effects/EffectInterpreter.ts` re-checks `RULES.maxCreatures` before
 each token. A token that would be created at the cap is **not created**; it
 **Overcharges** its namesake instead (below), and the op goes on to its next

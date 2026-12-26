@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import manifest from '../data/art-manifest.json';
 import { Services } from '../meta/services';
-import { abandonedDuelNotice } from '../ui/duelCopy';
+import { abandonedDuelNotice, duelCalledOffNotice } from '../ui/duelCopy';
 import { IRIDESCENCE_KEY, IridescencePostFX } from '../ui/fx/IridescencePostFX';
 import { sceneTextureKey } from '../ui/SceneBackdrop';
 import { queueToast } from '../ui/Toast';
@@ -31,7 +31,8 @@ export class BootScene extends Phaser.Scene {
       renderer.pipelines.addPostPipeline(IRIDESCENCE_KEY, IridescencePostFX);
     }
     // Held until the first scene that mounts a toast rail (the main menu).
-    if (Services.abandonedDuel) queueToast(abandonedDuelNotice(Services.abandonedDuel));
+    const left = Services.leftDuel;
+    if (left) queueToast(left.kind === 'loss' ? abandonedDuelNotice(left.mode) : duelCalledOffNotice());
     this.scene.start('Preload');
   }
 }

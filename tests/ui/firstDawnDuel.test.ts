@@ -392,6 +392,13 @@ describe('where the new events go', () => {
     expect(opponents).toContain('opponent');
   });
 
+  it('says who sold a duplicate Pearl, and for how much life', () => {
+    const line = (player: 0 | 1): string => eventHistoryLine(
+      { e: 'pearlSold', player, tokenCardId: 'tok-tide-pearl', life: 1 }, { ...lookup, cardRef: () => '[Tide Pearl]' })!;
+    expect(line(0)).toBe('You sell a second [Tide Pearl] for 1 life');
+    expect(line(1)).toBe('Your opponent sells a second [Tide Pearl] for 1 life');
+  });
+
   it('names a creature that left in the batch, however it left', () => {
     const exits: GameEvent[] = [
       { e: 'died', iid: 2, cardId: 'prey', owner: 1 },

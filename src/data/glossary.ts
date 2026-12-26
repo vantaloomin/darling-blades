@@ -12,7 +12,9 @@ import type {
   TargetSpec,
   TriggerWhen,
 } from '../engine/types';
+import { isPearl } from '../engine/pearls';
 import { activatedAbilitiesOf, isTargetBranchOp, markCostOf } from '../engine/types';
+import { isPlunder, pearlMadeBy } from './cards/pearls';
 
 /**
  * The rules vocabulary, as pure data. This lives in `src/data` — not in the
@@ -80,7 +82,10 @@ export type MechanicId =
   | 'preserve'
   | 'duty'
   | 'mandate'
-  | 'sworn';
+  | 'sworn'
+  | 'pearl'
+  | 'plunder'
+  | 'hoard';
 
 export const MECHANIC_NAMES: Record<MechanicId, string> = {
   sever: 'Sever',
@@ -103,6 +108,9 @@ export const MECHANIC_NAMES: Record<MechanicId, string> = {
   duty: 'Duty',
   mandate: 'The Mandate',
   sworn: 'Sworn',
+  pearl: 'Pearls',
+  plunder: 'Plunder',
+  hoard: 'Hoard',
 };
 
 /**
@@ -137,6 +145,9 @@ export const MECHANIC_DEFINITIONS: Record<MechanicId, string> = {
   duty: 'tap this permanent, and pay any listed cost, during your Morning or Afternoon to perform its Duty; a permanent cannot tap the turn it arrives unless it has Warcry',
   mandate: 'a seal no one holds until a card claims it; at your Dawn, if you hold it, draw a card; when your creatures deal combat damage to the player who holds it, you claim it',
   sworn: 'active while you control a legendary creature; a Sworn ability works only while it is active',
+  pearl: `artifact tokens with one use each; you control at most one of each kind, and a second one is sold for ${RULES.pearlSaleLife} life`,
+  plunder: 'when this deals combat damage to a player, create the named Pearl',
+  hoard: 'active while you control a Pearl of any kind; a Hoard ability works only while it is active',
 };
 
 /** Mechanic definitions the owner ruled as full sentences rather than the fragment house style. */
@@ -360,6 +371,20 @@ export function cardMechanics(d: CardDef): MechanicId[] {
     present.push('mandate');
   }
   if (conditions.includes('swornActive')) present.push('sworn');
+  // A Pearl is named by the token itself, an op that makes one, or a condition
+  // that reads one kind; Plunder is the combat trigger that makes one.
+  if (
+    isPearl(d) || ops.some((op) => pearlMadeBy(op) !== undefined) ||
+    conditions.some((c) => typeof c === 'object' && c.kind === 'controlsPearl')
+  ) {
+    present.push('pearl');
+  }
+  if (abilities.some(isPlunder)) present.push('plunder');
+  if (conditions.includes('hoard')) {
+    // Hoard reads Pearls, so a Hoard card teaches both words.
+    if (!present.includes('pearl')) present.push('pearl');
+    present.push('hoard');
+  }
   return present;
 }
 
@@ -561,7 +586,13 @@ const MECHANIC_ORDER: MechanicId[] = [
   'duty',
   'mandate',
   'sworn',
+  'pearl',
+  'plunder',
+  'hoard',
 ];
+
+/** Taught by Pearls and Plunder alone, so hidden until the set is live. */
+const PEARL_TERMS: ReadonlySet<string> = new Set([MECHANIC_NAMES.pearl, MECHANIC_NAMES.plunder, MECHANIC_NAMES.hoard]);
 
 export const GLOSSARY_SECTIONS: readonly GlossarySection[] = [
   {
@@ -661,9 +692,17 @@ export const GLOSSARY_SECTIONS: readonly GlossarySection[] = [
   },
 ];
 
-/** The sections the Glossary shows: the Story Map tab only while Story Mode is live (read per call: dev boot flips the switch). */
+/**
+ * The sections the Glossary shows: the Story Map tab only while Story Mode is
+ * live, and the Pearl rows only while their set is (read per call: dev boot
+ * flips the switches).
+ */
 export function glossarySections(): readonly GlossarySection[] {
-  return FEATURES.storyLive ? GLOSSARY_SECTIONS : GLOSSARY_SECTIONS.filter((section) => section.id !== 'storyMap');
+  return GLOSSARY_SECTIONS
+    .filter((section) => section.id !== 'storyMap' || FEATURES.storyLive)
+    .map((section) => section.id !== 'mechanics' || FEATURES.pearlsAndPlunderLive
+      ? section
+      : { ...section, terms: section.terms.filter((term) => !PEARL_TERMS.has(term.name)) });
 }
 
 export function glossarySection(id: GlossarySectionId): GlossarySection {

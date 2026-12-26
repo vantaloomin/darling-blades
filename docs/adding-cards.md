@@ -34,7 +34,9 @@ Card definitions live in per-set files under `src/data/cards/`:
 | `gothic-monsters.ts` | Gothic Monsters expansion            | `gm-`       |
 | `dark-tales.ts`   | Dark Tales expansion                    | `dt-`       |
 | `yokai-nights.ts` | Yokai Nights expansion                  | `yn-`       |
-| `core-set-2.ts`   | Core Set II (2.0, dev-only until the cut) | `cs2-`     |
+| `core-set-2.ts`   | Core Set II (2.0)                       | `cs2-`      |
+| `pearls-and-plunder.ts` | Pearls and Plunder (2.1) | `pp-` |
+| `pearls.ts`       | The five Pearl tokens (2.1)             | `tok-`      |
 
 Each file exports a `const` array typed
 `... as const satisfies readonly CardDef[]` and imports the `cost()` shorthand
@@ -319,7 +321,7 @@ in `src/engine/effects/EffectInterpreter.ts`. Each op emits
 | `severSelf`                                  | `{}`                                                                                                                                            | (describe me)                                                                                                                                                                                                                                                                                                                                                                                                                                                   | —                              |
 | `tap`                                        | `{ to: 'target'; targetIndex?: number }`                                                                                                        | Taps `targets[0]`.                                                                                                                                                                                                                                                                                                                                                                                                                                              | —                              |
 | `extraLandDrop`                              | `{ n?: number }`                                                                                                                                | Grants the controller `n` additional land drops this turn. In Warchest and Darlings, each drop beyond the first enters tapped by the normal land-drop rule.                                                                                                                                                                                                                                                                                                     | â€”                            |
-| `createToken`                                | `{ token: string; count: number; marks?: number; for?: 'targetController' }`                                                                    | Creates `count` copies of `token`; **stops at the 8-creature cap**; each fires `arrives`. With `for: 'targetController'`, the first target's controller, captured before the effect moved it, creates them instead (2.0, Circe's Pig).                                                                                                                                                                                                                          | `tokenCreated`                 |
+| `createToken`                                | `{ token: string; count: number; marks?: number; for?: 'targetController' }`                                                                    | Creates `count` copies of `token`; **a creature token stops at the 8-creature cap**, a duplicate Pearl is sold for 1 life (2.1); each fires `arrives`. With `for: 'targetController'`, the first target's controller, captured before the effect moved it, creates them instead (2.0, Circe's Pig).                                                                                                                                                             | `tokenCreated`, `pearlSold`    |
 | `destroyNewestOpponentArtifactOrEnchantment` | `{}`                                                                                                                                            | Target-free creature-stapled removal: destroys the opponent's most recently entered artifact or enchantment; no-op when none exists. No targeting, seeded-deterministic.                                                                                                                                                                                                                                                                                        | —                              |
 | `massDestroy`                                | `{ filter: 'allCreatures'\|'allFliers'\|'allEnchantments' }`                                                                                    | Destroys all creatures (or all with Skyborne); each fires `dies`.                                                                                                                                                                                                                                                                                                                                                                                               | `died`                         |
 | `preventCombat`                              | `{}`                                                                                                                                            | Sets `fogThisTurn` — all combat damage this turn is prevented.                                                                                                                                                                                                                                                                                                                                                                                                  | —                              |
@@ -371,6 +373,10 @@ creature is still a legal target for your own spells.
 never buffs a Plant creature. Ability conditions gained `creatureDiedThisTurn` (a
 per-turn flag set on any creature death, cleared at Dawn) and `controlsOther { subtype }`
 (another creature of that subtype under your control) beside the Quest and Mark checks.
+2.1 adds `hoard` (you control a Pearl of any kind) and `controlsPearl { pearl }` (you control
+that kind of Pearl); **Plunder** is a `combatDamageToPlayer` trigger that creates a Pearl. The
+five Pearls live in `src/data/cards/pearls.ts`. The rules text writes "Plunder a Night Pearl"
+and "create a Tide Pearl" from the ops, and the Keyword Guide says what each named Pearl does.
 `CardDef.activated` may be a list of Duties (1.8): the `activate` action names the
 `abilityIndex`, a single-object definition normalises to a one-element list, and the
 rules text prints each Duty on its own line.
@@ -674,8 +680,8 @@ recomputed from the save.
    `token: true` (a catalog test enforces this).
 5. **Holo/frame** — nothing to author: variants are rolled per pulled copy,
    never defined on the card.
-6. **Expansion achievements** — if this is a new set/expansion, add a scaled
-   achievement pass for its card count, headline cast, and major sub-archetypes.
+6. **A whole new set** — follow [expansion-checklist.md](expansion-checklist.md), which
+   covers everything besides the cards, achievements included.
 7. **Run `npm test`** — the catalog integrity tests check duplicate ids, prefix
    conventions, mana-value bounds (1–8), P/T bounds (0–10), token references,
    the rarity mix, and the multicolor-legendary rule.

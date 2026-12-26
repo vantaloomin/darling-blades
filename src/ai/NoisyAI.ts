@@ -19,6 +19,10 @@ export class NoisyAI implements AIPlayer {
     this.rng = createRngState(seed);
   }
 
+  rngStates(): RngState[] {
+    return [this.rng, ...(this.inner.rngStates?.() ?? [])];
+  }
+
   chooseAction(view: PlayerView, legal: Action[]): Action {
     const innerChoice = this.inner.chooseAction(view, legal);
     if (rngFloat(this.rng) >= this.noise) return innerChoice;

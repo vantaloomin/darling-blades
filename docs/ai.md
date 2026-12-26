@@ -569,6 +569,29 @@ unchanged base f2c25228 and again, after the review's fixes, against
 planner's Provoked term diverged 55 of the 112 weenie games, so the harness
 sees this planner.
 
+## Pearls, Plunder and Hoard (2.1)
+
+The terms live in `src/ai/pearls.ts` and are zero unless a Pearl or a card that
+makes or reads one is involved, so games between other decks play move for move
+as before. Pinned in `tests/ai/pearls.test.ts`.
+
+- **Making a Pearl** is worth 1.5 (drawing a card is 1.25). One of a kind you
+  already hold is worth the 1 life it sells for, 0.35.
+- **Plunder in combat.** An attacker that would connect adds the value of its
+  Pearl, for the side attacking and for the side choosing blocks, so a Plunder
+  creature is worth blocking.
+- **Spending one.** A Pearl's effect is weighed against at least 1, so it is not
+  spent on a scratch that heals, and against 1.5 times whatever Hoard it alone
+  was keeping on. With another Pearl held, that second cost is 0. Any artifact
+  that is only a one-use Duty follows the same rule (`isOneUse`).
+- **Hoard** is read off the board. A Hoard card not yet in play is priced as on
+  half the time (0.35 for a card that names one kind).
+- **Drafting.** `pearlPickScore` in `src/meta/draftPicker.ts` gives a maker the
+  worth of its Pearls (Plunder at half, because it has to connect), a Hoard card
+  0.75 for each maker already drafted, and a maker 0.75 for each Hoard card, up
+  to four of each. Deck building uses the same term over the whole pool. The
+  weights are untuned, like Provoked's. Pinned in `tests/meta/draftPearls.test.ts`.
+
 ## Hunt and Provoked: Medium, Easy and the draft (1.9, A2.b)
 
 The shared reads above take a self-Hunt (an `any` or `yours` Hunt on your
@@ -728,6 +751,8 @@ per-avatar floors plus a termination check (five complete 40-seed cells, zero
 draws).
 First Dawn rungs 27-28 have their own complete-matrix and termination gate;
 their tier-6 mapping is provisional until wave 4 sets the measured band.
+Rungs 29-30 (Pearls and Plunder) hold floors in both formats and
+allow no draws in Warchest.
 Every rung from 14 to 26 has carried a real floor since the 2026-09-17
 re-baseline described under Tower rungs below.
 
@@ -788,8 +813,8 @@ be judged on the same 200-game gate.
 
 An **avatar/personality system** (shipped 2026-07-02) layers tunable knobs over these
 three brains — themed opponents with their own aggression/greed dials, without
-rewriting the cores. The knobs live in `src/ai/personality.ts` (frozen `DEFAULT_PERSONALITY` reproduces the base brains bit-for-bit — enforced by lockstep tests in `tests/ai/personality.test.ts`); the 28 avatars with decks and tunings live in `src/data/opponents.ts` (the base
-8 plus twenty expansion gauntlet bosses through the First Dawn summit pair at rungs 27-28).
+rewriting the cores. The knobs live in `src/ai/personality.ts` (frozen `DEFAULT_PERSONALITY` reproduces the base brains bit-for-bit — enforced by lockstep tests in `tests/ai/personality.test.ts`); the avatars with decks and tunings live in `src/data/opponents.ts` (the base
+8, twenty expansion gauntlet bosses through the First Dawn summit pair at rungs 27-28, and the Pearls and Plunder pair at 29-30, which joins the climb when that set goes live).
 
 Balance is measured, not guessed: `scripts/balance-matrix.ts`
 (`npm run balance-matrix`) runs deterministic avatar-vs-starter, starter-mirror,

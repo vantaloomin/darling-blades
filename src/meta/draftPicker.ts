@@ -1,5 +1,6 @@
+import { isPearl, pearlKindOf } from '../engine/pearls';
 import { createRngState, rngShuffle } from '../engine/rng';
-import type { CardDb, CardDef, Color, EffectOp, Keyword, TargetSpec } from '../engine/types';
+import type { AbilityDef, CardDb, CardDef, Color, EffectOp, Keyword, PearlKind, TargetSpec } from '../engine/types';
 import { activatedAbilitiesOf, def, flatOps, isTargetBranchOp, isType, manaValue } from '../engine/types';
 import { TIER_RANK } from './variants';
 
@@ -79,7 +80,8 @@ export function scorePick(
   noise01: number,
 ): number {
   const d = def(db, cardId);
-  let score = scoreBasePick(d, profile) + huntProvokedPickScore(db, d, picks, profile);
+  let score = scoreBasePick(d, profile) + huntProvokedPickScore(db, d, picks, profile) +
+    pearlPickScore(db, d, picks, profile);
   const committed = profile.forcedColors?.length ? profile.forcedColors : committedColors(db, picks);
 
   if (picks.length >= profile.commitAfter && d.colors.length > 0) {
@@ -308,6 +310,74 @@ function huntProvokedPickScore(db: CardDb, d: CardDef, picks: readonly string[],
   if (roles.huntRemoval === 'self') score += profile.removalWeight;
   else if (roles.huntRemoval === 'spell') score += profile.removalWeight * Math.min(1, creatures / HUNT_SPELL_FULL_CREATURES);
   return score;
+}
+
+/**
+ * What a card is to Pearls (2.1): `made` is what the Pearls it makes are worth
+ * to a drafter, and `reads` marks a Hoard card or one that names a kind. A card
+ * with neither reads nothing here. Kept per database, because whether a token
+ * is a Pearl is read off it.
+ */
+interface PearlRoles { made: number; reads: boolean }
+
+const PEARL_ROLES = new WeakMap<CardDb, WeakMap<CardDef, PearlRoles>>();
+
+/** One Pearl, in this picker's points: the 2.1 balance lab's win points for the
+ * same arrival line (`PEARL_VALUE` in power/scoreCore.ts), at the 2.55 points a
+ * +1/+1 body is worth there for each point it scores here. */
+const PEARL_PICK_VALUE: Readonly<Record<PearlKind, number>> = { Tide: 1.4, Ember: 2.7, Jade: 2.4, Mist: 1.4, Night: 2.6 };
+/** Plunder pays only when the creature connects. Untuned. */
+const PLUNDER_PICK_SHARE = 0.5;
+/** Each partner already drafted, and how many of them count, as for Provoked. */
+const PEARL_PARTNER_STEP = 0.75;
+const PEARL_PARTNER_CAP = 4;
+
+function pearlRoles(db: CardDb, d: CardDef): PearlRoles {
+  let byCard = PEARL_ROLES.get(db);
+  if (!byCard) PEARL_ROLES.set(db, byCard = new WeakMap());
+  const cached = byCard.get(d);
+  if (cached) return cached;
+  const roles: PearlRoles = { made: 0, reads: false };
+  const readsPearls = (condition: AbilityDef['condition']): boolean =>
+    condition === 'hoard' || typeof condition === 'object' && condition.kind === 'controlsPearl';
+  const read = (ops: readonly EffectOp[], share = 1): void => {
+    for (const op of flatOps(ops)) {
+      if (op.op !== 'createToken') continue;
+      const token = db[op.token];
+      const kind = token && isPearl(token) ? pearlKindOf(token) : undefined;
+      // A second Pearl of the same kind is sold, so only the first counts.
+      if (kind) roles.made += PEARL_PICK_VALUE[kind] * share;
+    }
+  };
+  for (const ability of d.abilities ?? []) {
+    read(ability.ops ?? [], ability.when === 'combatDamageToPlayer' ? PLUNDER_PICK_SHARE : 1);
+    if (readsPearls(ability.condition ?? ability.static?.condition)) roles.reads = true;
+  }
+  for (const duty of activatedAbilitiesOf(d)) read(duty.ops);
+  if (d.empower) read(d.empower.ops);
+  if (d.retell) read(d.retell.ops ?? []);
+  for (const chapter of d.chapters ?? []) read(chapter);
+  byCard.set(d, roles);
+  return roles;
+}
+
+/**
+ * The pick terms for Pearls, Plunder and Hoard: a maker is worth the Pearls it
+ * makes, a Hoard card is weighted by the makers already drafted, and a maker by
+ * the Hoard cards. 0 for a card with no such role.
+ */
+export function pearlPickScore(db: CardDb, d: CardDef, picks: readonly string[], profile: PickerProfile): number {
+  const roles = pearlRoles(db, d);
+  if (!roles.made && !roles.reads) return 0;
+  let makers = 0;
+  let readers = 0;
+  for (const id of picks) {
+    const picked = pearlRoles(db, def(db, id));
+    if (picked.made) makers++;
+    if (picked.reads) readers++;
+  }
+  const partners = (n: number): number => Math.min(PEARL_PARTNER_CAP, n) * PEARL_PARTNER_STEP;
+  return (roles.made + (roles.reads ? partners(makers) : 0) + (roles.made ? partners(readers) : 0)) * profile.mechanicWeight;
 }
 
 function committedColors(db: CardDb, picks: readonly string[]): Color[] {

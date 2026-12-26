@@ -25,7 +25,7 @@ describe('save service startup', () => {
     blocked = false;
     expect(Services.save.loadStatus).toBe('unavailable');
     expect(Services.save.readOnly).toBe(true);
-    expect(Services.abandonedDuel).toBeNull();
+    expect(Services.leftDuel).toBeNull();
     Services.save.flush();
     Services.save.reset();
     expect(storage.setItem).not.toHaveBeenCalled();
@@ -39,12 +39,12 @@ describe('save service startup', () => {
     Object.defineProperty(globalThis, 'localStorage', {
       configurable: true,
       value: {
-        getItem: () => JSON.stringify(save),
+        getItem: (key: string) => (key === 'darlingblades.save.v1' ? JSON.stringify(save) : null),
         setItem: () => { throw new Error('QuotaExceededError'); },
       },
     });
     const { Services } = await import('../../src/meta/services');
-    expect(Services.abandonedDuel).toBe('gauntlet');
+    expect(Services.leftDuel).toEqual({ kind: 'loss', mode: 'gauntlet' });
     expect(Services.save.data.stats.losses).toBe(1);
     const notify = vi.fn();
     Services.save.onWriteFailure = notify;

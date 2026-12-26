@@ -11,7 +11,7 @@
  * four-point star ("The Silver Veil"); arthurian-court = a five-point royal
  * crown. Tuned to read at ~21px on the card face and ~40px in the glossary.
  */
-export type CardSetId = 'base' | 'ragnarok' | 'celtic-fae' | 'arthurian-court' | 'gothic-monsters' | 'dark-tales' | 'yokai-nights' | 'sands-of-the-duat' | 'starborne' | 'drowned-deep' | 'first-dawn' | 'core-set-2';
+export type CardSetId = 'base' | 'ragnarok' | 'celtic-fae' | 'arthurian-court' | 'gothic-monsters' | 'dark-tales' | 'yokai-nights' | 'sands-of-the-duat' | 'starborne' | 'drowned-deep' | 'first-dawn' | 'core-set-2' | 'pearls-and-plunder';
 
 export const SET_ICON_PATHS: Record<CardSetId, string> = {
   // Heart pierced by a blade: grip + crossguard above the cleft, a tapered
@@ -98,4 +98,14 @@ export const SET_ICON_PATHS: Record<CardSetId, string> = {
     'M37 54 A13 13 0 1 1 63 54 A13 13 0 1 1 37 54 Z ' +
     'M44 15 L56 15 L52 25 L59 30 L55 40 L44 40 L47 30 L40 25 Z ' +
     'M46 68 L57 68 L54 78 L60 84 L56 93 L44 93 L48 84 L41 78 Z',
+  // Crossed cutlasses behind a pearl (Pearls and Plunder, owner-picked
+  // 2026-12-25): two blades, two hilts, the pearl and its punched highlight.
+  // Each sword stops short of the pearl, so the pieces never overlap.
+  'pearls-and-plunder':
+    'M 32.3 39.4 L 39.4 32.3 C 32.3 19.6 23.1 11.8 2.6 9.7 C 14.6 17.5 22.4 29.5 32.3 39.4 Z ' +
+    'M 67.7 39.4 L 60.6 32.3 C 67.7 19.6 76.9 11.8 97.4 9.7 C 85.4 17.5 77.6 29.5 67.7 39.4 Z ' +
+    'M 55.7 72.6 L 72.6 55.7 L 77.6 60.6 L 72.3 65.9 L 82.9 76.5 L 85.4 74.0 L 91.7 80.4 L 80.4 91.7 L 74.0 85.4 L 76.5 82.9 L 65.9 72.3 L 60.6 77.6 Z ' +
+    'M 27.4 55.7 L 44.3 72.6 L 39.4 77.6 L 34.1 72.3 L 23.5 82.9 L 26.0 85.4 L 19.6 91.7 L 8.3 80.4 L 14.6 74.0 L 17.1 76.5 L 27.7 65.9 L 22.4 60.6 Z ' +
+    'M35 50 A15 15 0 1 1 65 50 A15 15 0 1 1 35 50 Z ' +
+    'M40.1 50 A9.9 9.9 0 0 1 50 40.1 L50 44.3 A5.7 5.7 0 0 0 44.3 50 Z',
 };
