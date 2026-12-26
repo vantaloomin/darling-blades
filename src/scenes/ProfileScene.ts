@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { formatCount } from '../ui/goldFormat';
+import { listCells, setFocusTraits } from '../ui/focusTargets';
+import { gridTiles } from '../platform/focusNavigation';
 import { Music } from '../audio/music';
 import { Sfx } from '../audio/sfx';
 import { FEATURES } from '../config/features';
@@ -1024,6 +1026,9 @@ export class ProfileScene extends Phaser.Scene {
       // One tap target over the grid: the tile is worked out from where the tap lands.
       const tap = this.add.zone(view.x + view.width / 2, view.y + view.height / 2, view.width, view.height).setInteractive({ useHandCursor: true });
       c.add(tap);
+      setFocusTraits(tap, {
+        cells: listCells(view, () => scroll.offset(), gridTiles(filtered.length, { columns: P.gridColumns, pitchX, pitchY }, thumbW, artH + 4 + nameH, view.x)),
+      });
       list.once(Phaser.GameObjects.Events.DESTROY, () => tap.destroy());
       bindTapButton(this, tap, (pointer) => {
         if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP) return;

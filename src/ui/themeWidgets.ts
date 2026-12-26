@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { bindTapButton, inflateHitArea } from '../platform/gestures';
 import { colorInt, theme } from './theme';
 import { fitMenuName } from './menuText';
+import { setFocusTraits } from './focusTargets';
 import { ellipsizeText } from './textFit';
 import {
   controlFontSize,
@@ -246,6 +247,7 @@ export function themedButton(
     redraw();
   };
 
+  setFocusTraits(inputZone, { primary: () => enabled && variant === 'primary' });
   bindTapButton(scene, inputZone, (pointer) => {
     if (enabled) opts.onTap?.(pointer);
   });
@@ -941,6 +943,7 @@ export function backButton(
     inflateHitArea(button, theme.control.minHitWidth, theme.control.minHitHeight,
       { biasX: (placement.hit.width - button.width) / 2 });
   };
+  setFocusTraits(button, { back: true });
   bindTapButton(scene, button, onTap);
   inflate();
   button.on('pointerover', (pointer: Phaser.Input.Pointer) => {

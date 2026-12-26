@@ -21,6 +21,7 @@ import {
 import { AI_COLOR_ORDER, BASIC_FOR_COLOR } from '../meta/duelSetup';
 import { isDualLand, LAND_RESERVE_SIZE, MAX_DUAL_LANDS } from '../meta/warchest';
 import { storedPremiumGrant } from '../meta/SaveManager';
+import { listCells, setFocusTraits } from '../ui/focusTargets';
 import { startDuel } from '../ui/startDuel';
 import { Services } from '../meta/services';
 import { bindTapButton, inflateHitArea, isTouchDevice, pressVerb } from '../platform/gestures';
@@ -801,6 +802,7 @@ export class LimitedDeckBuilderScene extends Phaser.Scene {
       return grid.cells.findIndex((c) => p.worldX >= c.x && p.worldX <= c.x + c.width && y >= c.y && y <= c.y + c.height);
     };
     const zone = this.add.zone(area.x + area.width / 2, area.y + area.height / 2, area.width, area.height).setInteractive({ useHandCursor: true });
+    setFocusTraits(zone, { cells: listCells(area, () => scroll.offset(), grid.cells) });
     let hold: Phaser.Time.TimerEvent | null = null;
     let held = false;
     zone.on('pointerdown', (p: Phaser.Input.Pointer) => {

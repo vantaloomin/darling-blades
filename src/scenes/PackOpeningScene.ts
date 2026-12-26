@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { formatCount, formatGold, goldPrice } from '../ui/goldFormat';
+import { listCells, setFocusTraits } from '../ui/focusTargets';
 import { liveArtStore } from '../art/artLoader';
 import { PackRequests } from '../art/packRequests';
 import { Music } from '../audio/music';
@@ -730,6 +731,7 @@ export class PackOpeningScene extends Phaser.Scene {
     // Scrub band beneath the cards: dragging anywhere on the rail moves it.
     const bandH = 2 * (rg.cardHalfHeight + rg.notch);
     const band = this.add.zone(width / 2, rg.cardY, width, bandH).setInteractive();
+    setFocusTraits(band, { skip: true });
     root.add(band);
     // Edge vignettes above the cards instead of a scrollbar.
     const vignettes = this.add.graphics().setDepth(5);
@@ -2136,6 +2138,7 @@ export class PackOpeningScene extends Phaser.Scene {
       });
       const scroll = bindMenuScroll(this, list, g, grid.contentH, () => this.inspectShell !== null);
       const zone = this.add.zone(g.x + g.width / 2, g.y + g.height / 2, g.width, g.height).setInteractive({ useHandCursor: true });
+      setFocusTraits(zone, { cells: listCells(g, () => scroll.offset(), grid.cells) });
       zone.on('pointerup', (p: Phaser.Input.Pointer) => {
         if (p.rightButtonReleased() || Math.abs(p.upY - p.downY) > COMPACT_DRAG_SLOP) return;
         const y = p.worldY - g.y + scroll.offset();

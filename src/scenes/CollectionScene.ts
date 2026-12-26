@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { formatCount, formatGold } from '../ui/goldFormat';
+import { listCells, setFocusTraits } from '../ui/focusTargets';
+import { gridTiles } from '../platform/focusNavigation';
 import { IS_DEV } from '../platform/env';
 import { Music } from '../audio/music';
 import { Sfx } from '../audio/sfx';
@@ -1868,6 +1870,9 @@ export class CollectionScene extends Phaser.Scene {
     // One tap target over the grid: the card is worked out from where the tap lands.
     const tap = this.add.zone(main.x + main.width / 2, main.y + main.height / 2, main.width, main.height)
       .setInteractive({ useHandCursor: true });
+    setFocusTraits(tap, {
+      cells: listCells(main, () => scroll.offset(), gridTiles(pool.length, grid, grid.cardW, grid.pitchY - COLLECTION_COMPACT.rowGap, main.x)),
+    });
     bindTapButton(this, tap, (pointer) => {
       if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP || this.inspect) return;
       const index = binderCellAt(grid, pool.length, pointer.worldX - main.x, pointer.worldY - main.y + scroll.offset());
@@ -2138,6 +2143,7 @@ export class CollectionScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
     layer.add(tap);
     parts.columnZones.push(tap);
+    setFocusTraits(tap, { cells: listCells(view, () => scroll.offset(), drawn.tiles) });
     bindTapButton(this, tap, (pointer) => {
       if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP) return;
       if (!drawn.tapAt(pointer.worldX, pointer.worldY - view.y + scroll.offset())) return;
@@ -2515,6 +2521,12 @@ export class CollectionScene extends Phaser.Scene {
     const tap = this.add.zone(view.x + view.width / 2, view.y + view.height / 2, view.width, view.height)
       .setInteractive({ useHandCursor: true });
     c.add(tap);
+    setFocusTraits(tap, {
+      cells: listCells(view, () => scroll.offset(), rows.flatMap((row) => [
+        { x: view.x, y: row.y, width: rowW, height: row.h },
+        { x: view.x + view.width - pinW, y: row.y, width: pinW, height: row.h },
+      ])),
+    });
     bindTapButton(this, tap, (pointer) => {
       if (busy() || Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP) return;
       const at = pointer.worldY - view.y + scroll.offset();

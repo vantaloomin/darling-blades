@@ -14,6 +14,7 @@ import { bindTapButton, isTouchDevice } from '../platform/gestures';
 import { qualityTier } from '../platform/quality';
 import type { AnimationLevel } from '../platform/animPolicy';
 import type { RenderScaleSetting } from '../platform/renderScale';
+import { setFocusTraits } from '../ui/focusTargets';
 import { createLegalPanel } from '../ui/LegalPanel';
 import { LEGAL_BUTTON_LABEL } from '../ui/legalPresentation';
 import { ModalGuard } from '../ui/Modal';
@@ -657,6 +658,14 @@ export class SettingsScene extends Phaser.Scene {
     this.compactVolumes.push({ bus, bar });
     const zone = this.add.zone(barLeft + COMPACT_VOLUME_WIDTH / 2, controlsY + touch / 2, COMPACT_VOLUME_WIDTH, touch);
     this.bindVolumeBar(zone, bus, barLeft);
+    // The bar is the slider for the keyboard: Left and Right turn it.
+    setFocusTraits(zone, {
+      adjust: (direction) => {
+        if (direction !== 'left' && direction !== 'right') return false;
+        this.stepVolume(bus, direction === 'left' ? -STEP : STEP);
+        return true;
+      },
+    });
     list.add([label, minus.container, bar, zone, plus.container]);
     for (const b of [minus, plus]) this.compactAdapter(adapters, b.container, b.inputZone, { x: 0, y: 0, width: touch, height: touch });
     this.compactAdapter(adapters, list, zone, { x: barLeft, y: controlsY, width: COMPACT_VOLUME_WIDTH, height: touch });

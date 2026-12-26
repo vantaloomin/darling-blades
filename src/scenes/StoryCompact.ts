@@ -42,6 +42,7 @@ import { CARD_H, CARD_W, CardView } from '../ui/CardView';
 import { COMPACT, isDesktopStage, type CompactShell } from '../ui/compactLayout';
 import { dutyRowPips } from '../ui/duelPresentation';
 import { COMPACT_DRAG_SLOP, compactButton, compactDialog, compactHeader, compactIconButton, compactRowHover, compactScrim, compactSegments, coverFitImage, desktopTextPanel, type CompactButton } from '../ui/compactWidgets';
+import { listCells, setFocusTraits, type FocusCells } from '../ui/focusTargets';
 import { GAP_FLOORS, type Rect } from '../ui/layout';
 import { limitedTileGrid } from '../ui/limitedBuilderCompact';
 import { ensureNumeralPip, pipsFor } from '../ui/ManaSymbols';
@@ -464,11 +465,19 @@ export class StoryCompact {
 
   /**
    * A grid or row of card tiles under one zone: a tap calls `onTap`, a hold
-   * (or a right-click) opens the card in full. `indexAt` maps a pointer to a tile.
+   * (or a right-click) opens the card in full. `cells` are the tiles as they stand on screen.
    */
-  private tileInput(area: Rect, indexAt: (p: Phaser.Input.Pointer) => number, ids: readonly string[], onTap: (index: number) => void, parent: Phaser.GameObjects.Container | null = null, onHover?: (index: number) => void): void {
+  private tileInput(area: Rect, cells: FocusCells, ids: readonly string[], onTap: (index: number) => void, parent: Phaser.GameObjects.Container | null = null, onHover?: (index: number) => void): void {
     const zone = this.scene.add.zone(area.x + area.width / 2, area.y + area.height / 2, area.width, area.height).setInteractive({ useHandCursor: true });
     parent?.add(zone);
+    setFocusTraits(zone, { cells });
+    const indexAt = (p: Phaser.Input.Pointer): number => {
+      for (let i = 0; i < cells.count; i++) {
+        const c = cells.at(i);
+        if (p.worldX >= c.x && p.worldX <= c.x + c.width && p.worldY >= c.y && p.worldY <= c.y + c.height) return i;
+      }
+      return -1;
+    };
     const blocked = (): boolean => this.inspecting !== null;
     let hold: Phaser.Time.TimerEvent | null = null;
     let held = false;
@@ -977,8 +986,8 @@ export class StoryCompact {
     const area = { x: main.x, y: head.y + head.height + COMPACT.gap, width: main.width, height: Math.max(0, main.y + main.height - head.y - head.height - COMPACT.gap) };
     const row = storyCardRow(area, ids.length, layout.k, captions);
     const art = ids.map((id, i) => new PackTile(this.scene, row.tiles[i]).showFace(def(CARD_DB, id), 'white'));
-    const indexAt = (p: Phaser.Input.Pointer): number => row.tiles.findIndex((t) => p.worldX >= t.x && p.worldX <= t.x + t.width && p.worldY >= t.y && p.worldY <= t.y + t.height + (captions ? STORY_COMPACT.captionH : 0));
-    this.tileInput(area, indexAt, ids, onTap);
+    const under = captions ? STORY_COMPACT.captionH : 0;
+    this.tileInput(area, { count: ids.length, at: (i) => ({ ...row.tiles[i], height: row.tiles[i].height + under }) }, ids, onTap);
     return { tiles: row.tiles, captionRects: row.captions, mark: (g, r) => this.markTile(g, r), dim: (i, on) => art[i].setAlpha(on ? 0.45 : 1) };
   }
 
@@ -997,8 +1006,7 @@ export class StoryCompact {
     const shades = cards.map((c) => this.scene.add.graphics().fillStyle(theme.graphics.dim, 0.6).fillRoundedRect(c.x, c.y, c.width, c.height, FACE_RADIUS).setVisible(false));
     const hover = this.scene.add.graphics();
     const under = captions ? COMPACT.gap + STORY_COMPACT.priceH : 0;
-    const indexAt = (p: Phaser.Input.Pointer): number => cards.findIndex((c) => p.worldX >= c.x && p.worldX <= c.x + c.width && p.worldY >= c.y && p.worldY <= c.y + c.height + under);
-    this.tileInput(main, indexAt, ids, onTap, null, (i) => {
+    this.tileInput(main, { count: ids.length, at: (i) => ({ ...cards[i], height: cards[i].height + under }) }, ids, onTap, null, (i) => {
       hover.clear();
       if (i >= 0) hover.lineStyle(2, colorInt(theme.colors.heading), 0.85).strokeRoundedRect(cards[i].x - 2, cards[i].y - 2, cards[i].width + 4, cards[i].height + 4, FACE_RADIUS + 2);
     });
@@ -1175,11 +1183,7 @@ export class StoryCompact {
     // On a sheet the grid scrolls while that sheet is on top (the sheet is itself a modal).
     const scroll = bindMenuScroll(this.scene, list, area, grid.contentH, () => this.inspecting !== null, [], 0, sheet);
     const ids = entries.map((e) => e.id);
-    const indexAt = (p: Phaser.Input.Pointer): number => {
-      const y = p.worldY - area.y + scroll.offset();
-      return grid.cells.findIndex((c) => p.worldX >= c.x && p.worldX <= c.x + c.width && y >= c.y && y <= c.y + c.height);
-    };
-    this.tileInput(area, indexAt, ids, (i) => onTap?.(ids[i]), parent);
+    this.tileInput(area, listCells(area, () => scroll.offset(), grid.cells), ids, (i) => onTap?.(ids[i]), parent);
     const redraw = (): void => {
       marks.clear();
       entries.forEach((e, i) => {
@@ -1463,7 +1467,7 @@ export class StoryCompact {
       ? new CardView(this.scene, r.x + r.width / 2, r.y + r.height / 2).setScale(r.width / CARD_W).setCard(def(CARD_DB, id), { fx: 'full', artTier: 'primary' })
       : null;
     if (!face) new PackTile(this.scene, r).showFace(def(CARD_DB, id), 'white');
-    this.tileInput(r, () => 0, [id], () => this.inspect(id));
+    this.tileInput(r, { count: 1, at: () => r }, [id], () => this.inspect(id));
     return face;
   }
 

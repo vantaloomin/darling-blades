@@ -110,6 +110,7 @@ import { ellipsizeText, shortCardName } from '../ui/textFit';
 import { bakeUiIcon } from '../ui/uiIcons';
 import { COMPACT } from '../ui/compactLayout';
 import { CoachMark } from '../ui/CoachMark';
+import { keyboardInUse, setFocusSceneTraits } from '../ui/focusTargets';
 import { CombatFx } from '../ui/CombatFx';
 import { planCombat, sequencedBatchRoutes, type CombatHit, type CombatStep } from '../ui/combatSequence';
 import { BLOCK_CHIP_LABEL, PROVOKED_SPENT_NOTE, provokedSpent, pickBadgeLabel, type CueContext } from '../ui/boardCuePresentation';
@@ -582,7 +583,7 @@ export class DuelScene extends Phaser.Scene {
   private viewSides = new Map<number, PlayerId>();
   private handViews: CardView[] = [];
   /** Last rendered hand, retained briefly only so rebuild exits can read as motion. */
-  private renderedHand: { cardId: string; view: CardView }[] = [];
+  private renderedHand: { cardId: string; view: CardView; playable: boolean }[] = [];
   /** Previous canonical hand snapshot; reset on every DuelScene create/restart. */
   private previousHand: string[] | null = null;
   /** Last fan poses indexed by canonical hand slot, used if a live origin is unavailable. */
@@ -7097,7 +7098,7 @@ export class DuelScene extends Phaser.Scene {
       });
       this.zoom.attach(view, d, ownedVariant, landStyle);
       this.handViews.push(view);
-      this.renderedHand.push({ cardId, view });
+      this.renderedHand.push({ cardId, view, playable });
       this.handPoses.set(handIdx, { x, y, scale, angle: slot.angleDeg });
       if (entered && this.motionLevel() === 'full') {
         view.setAlpha(CARD_TRAVEL_MOTION.drawToHand.destinationPreviewAlpha);
@@ -8362,6 +8363,16 @@ export class DuelScene extends Phaser.Scene {
    */
   private bindHotkeys(): void {
     const kb = this.input.keyboard;
+    setFocusSceneTraits(this, {
+      ownsKeys: () => this.walksChoicesByKey(),
+      // Space is the main button wherever the mark is, as it is with nothing marked.
+      ownsSpace: () => !(this.ended || this.replayMode || this.overlay || this.empowerChooser || this.gravePicker || this.landFan
+        || this.inspect || this.zoneModal || this.pauseOverlay),
+      // A card that can be played, else the pile while a land drop waits.
+      start: () => this.renderedHand.find((card) => card.playable)?.view
+        ?? (this.landFanEligible() ? this.myReservePile.inputZone : null)
+        ?? this.renderedHand[0]?.view ?? null,
+    });
     kb?.on('keydown-SPACE', this.onConfirmKey, this);
     kb?.on('keydown-ENTER', this.onConfirmKey, this);
     kb?.on('keydown-ESC', this.onCancelKey, this);
@@ -8559,6 +8570,14 @@ export class DuelScene extends Phaser.Scene {
     const mark = this.add.graphics().setName('duel-picker-mark');
     drawFocusBrackets(mark, spot.x, spot.y, spot.halfW + 6, spot.halfH + 6);
     this.gravePicker.add(mark);
+  }
+
+  /** Whether the arrows walk a choice here (`onChoiceNavigate`), so the shared keyboard focus waits. */
+  private walksChoicesByKey(): boolean {
+    if (this.ended || this.replayMode || this.inspect || this.zoneModal || this.pauseOverlay) return false;
+    if (this.empowerChooser && this.pumpTickerStep) return true;
+    if ((this.dutyPicker ?? this.lootPicker)?.container.active) return true;
+    return !this.empowerChooser && !this.overlay && !this.tutorial && this.targetRefsForInput().length > 0;
   }
 
   private onChoiceNavigate(e: KeyboardEvent): void {
@@ -8784,7 +8803,8 @@ export class DuelScene extends Phaser.Scene {
       carryCastEligible({
         targeted: false,
         touch: this.touch,
-        instantCast: Services.save.data.settings.instantCast,
+        // A card lifted for a second click has nowhere to go without a mouse.
+        instantCast: Services.save.data.settings.instantCast || keyboardInUse(),
       })
     );
   }
@@ -9024,6 +9044,10 @@ export class DuelScene extends Phaser.Scene {
         }
         const origin = { x: v.x, y: v.y };
         this.closeLandFan();
+        if (keyboardInUse()) {
+          this.act(action);
+          return;
+        }
         this.beginLandCarry(action, d, variant, landStyle, origin);
       });
     });
