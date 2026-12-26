@@ -44,7 +44,7 @@ The runner on the PC writes `run/state`. The page writes `crops/<id>` and `revie
   - `regenDone`: the `savedAt` of the Regen review that was re-rolled.
   - `promptEdit`: a one-line summary of the prompt change.
 
-The same `cards.<id>` rows can also sit under `cards` in the published `tracker.json`, with images as files beside the page. The page merges the two, and a field in the database wins. That suits a run handled from the cloud, which publishes files and never has to write a large document.
+The same `cards.<id>` rows can also sit under `cards` in the published `tracker.json`, with images as files beside the page. The page merges the two, and a field in the database wins. That suits a run handled from the cloud, which publishes files and never has to write a large document. Set `"show": "done"` in `tracker.json` to open the page on the delivered cards only.
 
 **`crops/<id>`** (written by the page): `{x, y, w, h, savedAt}`.
 - The values are fractions of the raw, and the box is always 4:5 in raw pixels.

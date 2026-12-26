@@ -38,7 +38,7 @@ All four share polished brass `#c9963f`, cream `#f3e7cc` and deep green `#1f4a3a
 
 | Recurring machine | The design, worded the same on every card |
 | --- | --- |
-| **Servo** | knee-high; a round barrel body of cream enamel banded in brass; one big round amber lens; two thin jointed arms with three-fingered grippers; two short legs on flat round feet; one butterfly key on its back. No head, no face |
+| **Wind-Up** | knee-high; a round barrel body of cream enamel banded in brass; one big round amber lens; two thin jointed arms with three-fingered grippers; two short legs on flat round feet; one butterfly key on its back. No head, no face |
 | **Boiler Hound** | a lean dog the size of a greyhound; a riveted copper boiler for a body; a small furnace grate in its chest; four iron legs; a brass head with two pricked ears; a short chimney pipe for a tail |
 
 The finished token picture is attached as a reference to every other picture that shows that machine. Each rig gets a plain master picture first, and every picture of the rig copies it.
@@ -50,7 +50,7 @@ The finished token picture is attached as a reference to every other picture tha
 | **Full Steam** | Several machines running at once: white steam, warm gauges, everything moving |
 | **Salvage** | A machine that has been repaired many times, with patches of newer, different-colored metal |
 | **Rig** | The machine itself, drawn from its master |
-| **Makes a Servo** | Exactly as many Servos as the card makes |
+| **Makes a Wind-Up** | Exactly as many Wind-Ups as the card makes |
 | **Skyborne** | Open air under her |
 
 ### Dress

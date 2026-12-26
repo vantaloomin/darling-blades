@@ -490,6 +490,7 @@ setInterval(()=>{ if(state) document.getElementById("upd").textContent = ago(sta
 (async()=>{
   try { const r = await fetch("tracker.json"); if (r.ok) CFG = { ...CFG, ...(await r.json()) }; } catch(e) {}
   CFG.drafts = CFG.drafts || {};
+  try { if (CFG.show && !localStorage.getItem("fs")) fs = CFG.show; } catch(e) {}
   document.title = CFG.title; document.getElementById("htitle").textContent = CFG.title; document.getElementById("eyebrow").textContent = CFG.eyebrow;
   for (let i=0; i<50 && !(window.claude && window.claude.use); i++) await new Promise(r=>setTimeout(r,100));
   const db = (window.claude && window.claude.use) ? await window.claude.use("db") : null;
