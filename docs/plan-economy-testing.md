@@ -1,4 +1,4 @@
-<!-- source-of-truth: scripts/progression-sim.ts, scripts/balance-matrix.ts, src/config/rules.ts, src/meta/Economy.ts, src/meta/Limited.ts, src/meta/Collection.ts, src/meta/Quests.ts, tests/meta/progressionSim.test.ts · last-verified: 2026-07-25 · design/plan doc — re-verify when the economy code or harnesses change -->
+<!-- source-of-truth: scripts/progression-sim.ts, scripts/collection-pace.ts, scripts/balance-matrix.ts, src/config/rules.ts, src/meta/Economy.ts, src/meta/Limited.ts, src/meta/Collection.ts, src/meta/Quests.ts, tests/meta/progressionSim.test.ts · last-verified: 2026-07-25 · design/plan doc — re-verify when the economy code or harnesses change -->
 
 # Economy testing at scale — plan
 
@@ -21,6 +21,14 @@
 > a 9-config finalist sweep at 6 seeds × 75 days; harness committed as
 > `scripts/tuning-sweep.ts`, experiment knobs in the sim) and picked by the
 > user (2026-07-16, locked):
+
+> **Collection pace (2026-12-26):** `npx tsx scripts/collection-pace.ts`
+> answers a question the progression sim cannot: how long until a player owns
+> 25% to 100% of the cards. It runs eight kinds of player for up to five
+> years on the real shop, crafting, quest and achievement code, with assumed
+> win rates instead of played-out duels. The progression sim's mixed buyers
+> rotate through the Base Set and the six expansions up to Yokai Nights only,
+> so its share of the pool reads low for every set after that.
 
 > **Band metric change (2026-07-31):** Persona collection bands now use
 > absolute owned-unique card counts. Whole-pool percentages decayed whenever
