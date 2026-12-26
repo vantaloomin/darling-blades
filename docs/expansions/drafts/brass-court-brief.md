@@ -247,7 +247,7 @@ Art takes the longest. Start it the day the card list locks.
 - [x] **in** · **(silent)** Each theme deck measured against the older shop decks.
 - [x] **in** · **(silent)** Each new boss measured at 200 seeds, with her own floor in `tests/ai/winrate.test.ts`. The top rung should be the hardest.
 - [ ] **in** · **(silent)** The quick sweep with the set in the pool, run on the release branch, about two hours a pass. First add hand-built decks for the set to `scripts/quick-sweep/decks.json`. It includes every set that is still switched off ([metagame-sweep.md](../../metagame-sweep.md#the-quick-sweep)). Plan for two passes. **(owner)** approves card changes.
-- [ ] **in** · **(silent)** The progression run at the new pool size (`scripts/progression-sim.ts`). It reads live cards only, so turn the set's switch on locally first. A bigger pool makes a full collection slower.
+- [x] **in** · **(silent)** The progression run at the new pool size (`scripts/progression-sim.ts`). It reads live cards only, so turn the set's switch on locally first. A bigger pool makes a full collection slower. *Read 2026-12-26: 2,312 cards collectible, no price or gold change needed. The numbers are in the comment above the bands in the script.*
 
 ### 8. Release day
 

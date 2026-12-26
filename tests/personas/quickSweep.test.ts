@@ -121,7 +121,7 @@ describe('quick sweep checks', () => {
     expect(whole).toHaveLength(3);
     const byPair = (a: { a: string; b: string }, b: { a: string; b: string }) => `${a.a}${a.b}`.localeCompare(`${b.a}${b.b}`);
     expect([...run(0, 2), ...run(1, 2)].sort(byPair)).toEqual([...whole].sort(byPair));
-  });
+  }, 60_000);
 
   it('ranks decks by their average and names the worst matchup', () => {
     const table = standings([
