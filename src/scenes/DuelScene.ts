@@ -2335,9 +2335,12 @@ export class DuelScene extends Phaser.Scene {
 
     // A restrained stage light keeps the midfield from reading as a flat dim.
     // It is inserted after the backdrop but before the zone plates, so no
-    // geometry or display-depth contract changes.
+    // geometry or display-depth contract changes. It centers on the plates,
+    // like the creature rows, not on the screen: the right sidebar pushes the
+    // two apart.
+    const matCenterX = (this.L.myZone.x0 + this.L.myZone.x1) / 2;
     this.add
-      .ellipse(BOARD_CENTER_X, 300, 760, 430, colors.stageLight, colors.stageLightAlpha)
+      .ellipse(matCenterX, 300, 760, 430, colors.stageLight, colors.stageLightAlpha)
       .setBlendMode(Phaser.BlendModes.SCREEN);
 
     const g = this.add.graphics();
