@@ -179,7 +179,7 @@ Copied from [expansion-checklist.md](../../expansion-checklist.md) on 2026-12-26
 - [x] **in** · Color pie, tribes, legends and tokens. Every token needs a card in the set that makes it.
 - [ ] **in** · **(owner)** Theme decks: how many, which colors, which names. *Two: white and red Full Steam, black and green Salvage. Names to come.*
 - [x] **in** · **(owner)** Gauntlet rungs: how many, which bosses. *31 Captain Nemo, 32 the Brass Queen.*
-- [x] **in** · **(owner)** Set achievements: names and goals (section 6). *Eight goals ruled, names on the owner's card.*
+- [x] **in** · **(owner)** Set achievements: names and goals (section 6). *Eight goals ruled, names approved.*
 - [x] **in** · **(owner)** Story Mode: whether the set's cards join the heroines' starter decks and reward pools, and whether a boss is held back for a later act. *No cards join the heroines. The two bosses can appear in the endless run.*
 - [x] **in** · **(owner)** Extras, each a yes or no: card back, playmat, basic land style, Darlings deck for the shop, new sweep personas. *Card back and playmat in. Land style, shop Darlings deck and sweep persona out.*
 - [x] **in** · **(owner)** The locked card list, plus the good cards that were cut, kept in reserve.

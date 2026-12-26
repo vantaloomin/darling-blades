@@ -1285,7 +1285,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   {
     id: 'theme-brass-court-rigs',
     bucket: 'theme',
-    title: 'Every Rig',
+    title: 'Fully Fitted',
     description: 'Own every rig in The Brass Court.',
     reward: { gold: 400 },
     progress: themedCollection((card) => isBrassCourt(card) && card.rig !== undefined),
