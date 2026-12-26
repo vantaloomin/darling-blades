@@ -89,7 +89,7 @@ Art takes the longest. Start it the day the card list locks.
 - [ ] **(silent)** Every card scored at the current starting life, then a balance lab with the set mixed into the live pool. **(owner)** approves card changes.
 - [ ] **(silent)** Each theme deck measured against the older shop decks.
 - [ ] **(silent)** Each new boss measured at 200 seeds, with her own floor in `tests/ai/winrate.test.ts`. The top rung should be the hardest.
-- [ ] **(silent)** The metagame sweep with the set in the pool, run on the release branch. The workflow's `--pool dev` adds every set that is still switched off ([metagame-sweep.md](metagame-sweep.md)). It takes several days.
+- [ ] **(silent)** The quick sweep with the set in the pool, run on the release branch, about two hours a pass. First add hand-built decks for the set to `scripts/quick-sweep/decks.json`. It includes every set that is still switched off ([metagame-sweep.md](metagame-sweep.md#the-quick-sweep)). Plan for two passes. **(owner)** approves card changes.
 - [ ] **(silent)** The progression run at the new pool size (`scripts/progression-sim.ts`). It reads live cards only, so turn the set's switch on locally first. A bigger pool makes a full collection slower.
 
 ## 8. Release day

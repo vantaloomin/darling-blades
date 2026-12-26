@@ -56,6 +56,8 @@ default is a one-line follow-up.
 
 **Status 2026-12-25: two lossless speed-ups built.** The 2.0 sweep took 6.6 days of wall clock and 527 runner hours for 8.4 million Hard games, attrition and weenie 280 of those hours. Two causes changed nothing in the answer and are fixed: cores sat idle because each worker had a fixed quarter of the games, and about half of a swap's games were replays of the incumbent's. A small raced burn craft (starters field, 40 seeds, 8 iterations, 4 workers) wrote the same bytes in 43 s instead of 97 s. How both work: [metagame-sweep.md](metagame-sweep.md), "How a swap's games are played".
 
+**Status 2026-12-25, later: a quick sweep, built and used for Pearls and Plunder** (the owner chose it over finishing the full 2.1 sweep). Hand-built decks, a short Medium search that Hard confirms, and a check of the cards the best decks lean on. It takes about two hours. How it works and how it compares: [metagame-sweep.md](metagame-sweep.md#the-quick-sweep).
+
 Originally:
 **proposal, 2026-09-22. Nothing here is authorized.** Owner ask:
 the sweep takes three to five days on a 9950X3D, which is too long for the

@@ -1,0 +1,242 @@
+# The quick sweep: is any deck or card in the pool too strong? About two hours
+# on the clock and ten runner hours, against days for "Metagame sweep".
+# docs/metagame-sweep.md ("The quick sweep") says how it works and how to read
+# the report.
+#
+# BEFORE A RUN, bring scripts/quick-sweep/decks.json up to date: name the set
+# being checked, and add a hand-built deck for each new idea in it.
+#
+# TO RUN IT. Dispatch "Quick sweep" from the Actions tab (once this file is on
+# the default branch), or push a commit whose message contains [quick-sweep]
+# and touches this file or scripts/quick-sweep/ to a branch carrying them.
+#
+# WHAT COMES BACK. The report is the run's summary page, and it is committed
+# with every deck and result to the orphan branch `sweep-data` under
+# `quick/<date>-<run id>/`. Never to `main`.
+
+name: Quick sweep
+
+on:
+  workflow_dispatch:
+    inputs:
+      iterations:
+        description: Card swaps to try per deck
+        default: '120'
+      seed:
+        description: Run seed
+        default: '24001'
+  push:
+    paths:
+      - '.github/workflows/quick-sweep.yml'
+      - 'scripts/quick-sweep/**'
+
+permissions:
+  contents: read
+
+# Only real runs share the queue. A push without the tag still starts a
+# (skipped) run, and GitHub keeps one pending run per group, so in the shared
+# group it would cancel a sweep waiting its turn.
+concurrency:
+  group: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[quick-sweep]')) && 'quick-sweep' || format('quick-sweep-skip-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+env:
+  RUN: npx tsx scripts/quick-sweep/run.ts
+  SEED: ${{ inputs.seed || '24001' }}
+  ITERATIONS: ${{ inputs.iterations || '120' }}
+
+jobs:
+  read:
+    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[quick-sweep]') }}
+    name: Random decks ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: $RUN read --dir data --seed "$SEED" --shard ${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quick-read-${{ matrix.shard }}
+          path: data
+          retention-days: 5
+
+  rate:
+    name: Card readings
+    needs: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      decks: ${{ steps.decks.outputs.decks }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: quick-read-*
+          path: data
+          merge-multiple: true
+      - run: $RUN rate --dir data --seed "$SEED"
+      - id: decks
+        run: echo "decks=$($RUN decks)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quick-out-readings
+          path: data/readings.json
+          retention-days: 5
+
+  polish:
+    name: Polish ${{ matrix.deck }}
+    needs: rate
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        deck: ${{ fromJSON(needs.rate.outputs.decks) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: quick-out-readings
+          path: data
+      - run: $RUN polish --dir data --seed "$SEED" --iterations "$ITERATIONS" --deck ${{ matrix.deck }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quick-out-deck-${{ matrix.deck }}
+          path: data/deck-*.json
+          retention-days: 5
+
+  rr:
+    name: Round robin ${{ matrix.shard }}
+    needs: polish
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: quick-out-*
+          path: data
+          merge-multiple: true
+      - run: $RUN rr --dir data --seed "$SEED" --shard ${{ matrix.shard }} --shards 6
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quick-out-rr-${{ matrix.shard }}
+          path: data/rr-*.json
+          retention-days: 5
+
+  top:
+    name: Pick the top decks
+    needs: rr
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      decks: ${{ steps.top.outputs.decks }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: quick-out-rr-*
+          path: data
+          merge-multiple: true
+      - id: top
+        run: echo "decks=$($RUN top --dir data)" >> "$GITHUB_OUTPUT"
+
+  cards:
+    name: Cards of ${{ matrix.deck }}
+    needs: top
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        deck: ${{ fromJSON(needs.top.outputs.decks) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: quick-out-*
+          path: data
+          merge-multiple: true
+      - run: $RUN cards --dir data --seed "$SEED" --deck ${{ matrix.deck }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quick-out-cards-${{ matrix.deck }}
+          path: data/cards-*.json
+          retention-days: 5
+
+  report:
+    name: Report
+    needs: cards
+    if: ${{ !cancelled() && needs.cards.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: quick-out-*
+          path: data
+          merge-multiple: true
+      - run: |
+          $RUN report --dir data --title "Quick sweep, $(date -u +%Y-%m-%d), ${GITHUB_REF_NAME} at ${GITHUB_SHA::7}"
+          cat data/report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish to sweep-data
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          DIR="quick/$(date -u +%Y-%m-%d)-${GITHUB_RUN_ID}"
+          git fetch --depth 1 origin sweep-data
+          git worktree add store FETCH_HEAD
+          mkdir -p "store/$DIR"
+          cp data/* "store/$DIR/"
+          cd store
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "quick sweep: run ${GITHUB_RUN_ID} on ${GITHUB_SHA::7}"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:sweep-data
+          echo "Published to sweep-data:$DIR"

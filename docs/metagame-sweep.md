@@ -1,4 +1,4 @@
-<!-- source-of-truth: scripts/personas/craft.ts, scripts/personas/templates.ts, scripts/personas/lever.ts, scripts/personas/measure-worker.ts, scripts/personas/replay.ts, scripts/personas/compare-crafts.ts, scripts/run-sweep.ps1, .github/workflows/metagame-sweep.yml, .github/workflows/metagame-sweep-round.yml, tests/personas/fanout.test.ts, tests/personas/lever.test.ts, tests/personas/replay.test.ts · last-verified: 2026-12-25 -->
+<!-- source-of-truth: scripts/quick-sweep/run.ts, scripts/quick-sweep/decks.json, .github/workflows/quick-sweep.yml, tests/personas/quickSweep.test.ts, scripts/personas/craft.ts, scripts/personas/templates.ts, scripts/personas/lever.ts, scripts/personas/measure-worker.ts, scripts/personas/replay.ts, scripts/personas/compare-crafts.ts, scripts/run-sweep.ps1, .github/workflows/metagame-sweep.yml, .github/workflows/metagame-sweep-round.yml, tests/personas/fanout.test.ts, tests/personas/lever.test.ts, tests/personas/replay.test.ts · last-verified: 2026-12-25 -->
 
 # The persona metagame sweep
 
@@ -13,6 +13,37 @@ One craft is a hill climb: a greedy build, then up to 80 proposed card swaps,
 each measured by playing the candidate list against every deck in the field at
 150 seeds per matchup, Hard brain on both seats. That is 170,100 games in the
 worst case, per round-0 craft, and 40 crafts in a four-round sweep.
+
+**Start with [the quick sweep](#the-quick-sweep).** It answers the same question in about two hours, and the owner chose it over the full sweep for Pearls and Plunder (2026-12-25). The rest of this page is the full sweep.
+
+## The quick sweep
+
+`scripts/quick-sweep/` starts from decks that Claude builds by hand instead of a greedy build, and looks at every card in the pool instead of the ones a climb happens to propose. Five stages:
+
+1. **Read.** 80,000 Medium games between random two-color decks. A regression turns them into one number per card: the points it adds when it is in reach (`readings.ts`). This is a hint about which cards to try, not a verdict.
+2. **Polish.** Each deck in `decks.json` tries 120 swaps against all the others. A swap moves one, two or four copies at once, and cards with a better reading are offered more often. Medium plays the search. After every 15 tries, Hard compares the new list with the last one it confirmed, on the same games, and a block Hard dislikes is undone (`polish.ts`). Do not skip that step: Medium alone overrates cheap team pump.
+3. **Round robin.** Every polished deck and every control plays every other, 40 Hard games a pair.
+4. **Card check.** For the five best decks, every card they run three or more of gives way to likely replacements, half of them cards that do the same job. The best of those plays fresh Hard games against the untouched deck, and the difference is what the card carries (`check.ts`).
+5. **Report.** Standings, the card checks, the most used cards and the highest readings.
+
+**Before a run**, update `scripts/quick-sweep/decks.json`. This is where the judgement goes, and it takes a session, not a script:
+
+- Set `focusSet` to the set being checked. Its cards get 60% of the offers, and three times the usual share of the random decks.
+- Read the new cards and add a deck for each strong idea: at least one deck per color pair, and always a deck meant to beat the last winner.
+- Move the last run's best decks to `controls`. Controls play but are never changed, so they show whether the new cards raise the field.
+
+**To run it on GitHub**, dispatch "Quick sweep", or push a commit whose message contains `[quick-sweep]` and touches the workflow or `scripts/quick-sweep/`. GitHub only offers the dispatch once the workflow file is on `main`. It takes about two hours and ten runner hours. The report is the run's summary page, and everything lands on `sweep-data` under `quick/`. Locally, `npx tsx scripts/quick-sweep/run.ts all --dir out/quick` runs every stage in a row; `--help` lists the options.
+
+**How to read it:**
+
+- **A deck at 70% or more**, or one that nothing beats, is worth a look. Look at its card checks first.
+- **A card worth 10 points or more** is the suspect. "Worth" compares it with the best single replacement, so a deck rebuilt without the card loses less than that.
+- **A negative number** means the deck is better with the replacement, so put it in before the next pass. Medium undersells card draw and cheap tricks, and the polish misses some of them.
+- **Check a flagged card by hand** before proposing a change: `run.ts cards --dir <data> --deck <name> --card <id>` replays one card against ten replacements.
+- A second pass is cheap and often changes the order. Copy the polished lists into `decks.json`, add decks that attack the leader, and run it again.
+- The AI plays both seats. A deck a human pilots better than Hard does reads too low here, as it does in the full sweep.
+
+**How it compares with the full sweep.** On the 2.0 pool, both sets of decks played the same 22 opponents on fresh Hard games (2026-12-25). The full sweep's final decks averaged 70.4% after 527 runner hours. The hand-built decks averaged 73.1% before any search and 76.2% after a polish of 1.4 runner hours, better for six of the eight personas. The full sweep had never tried 593 of 1,860 cards, and has no blue-green, black-green or blue-red persona.
 
 ## The personas
 
