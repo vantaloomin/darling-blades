@@ -1,7 +1,7 @@
 /**
  * The story matrix (docs/plan-story-mode.md, wave 3 measurement):
  * `npx tsx scripts/balance-matrix.ts --story --seeds <N>` plays N seeded
- * headless Act 1 runs per character (headlessRun.ts, its fixed choice rules)
+ * headless Act 1 runs (or Act 2, with `--act2 carry` or `--act2 menu`) per character (headlessRun.ts, its fixed choice rules)
  * and folds them into a per-character report. Pure and headless: the play
  * half calls runHeadlessAct1; the fold and the table are plain functions of
  * the run results, so a test can feed them hand-made runs.
@@ -35,6 +35,9 @@ export type StoryMatrixRun =
         Partial<Pick<HeadlessNodeSummary, 'avatarId'>>)[];
     }
   | { characterId: string; seed: number; error: { kind: 'threw' | 'hung'; message: string } };
+
+/** Which act a matrix measures, and how its runs get there. */
+export type StoryMatrixScope = 'act1' | 'act2-carry' | 'act2-menu';
 
 export interface StoryDuelTally {
   wins: number;
@@ -152,14 +155,34 @@ export function foldStoryMatrix(runs: readonly StoryMatrixRun[], floors: number)
   return [...reports.values()];
 }
 
-/** Play one seeded Act 1 run for a character and reduce it to what the fold reads. */
-export function playStoryMatrixRun(characterId: string, seed: number, db: CardDb = CARD_DB): StoryMatrixRun {
+/**
+ * Play one seeded run for a character and reduce the measured act to what the
+ * fold reads. Null for an 'act2-carry' run that fell before Act 2, which says
+ * nothing about Act 2. The Act 2 scopes need `FEATURES.storyAct2Live` on.
+ */
+export function playStoryMatrixRun(characterId: string, seed: number, db?: CardDb, scope?: 'act1' | 'act2-menu'): StoryMatrixRun;
+export function playStoryMatrixRun(characterId: string, seed: number, db: CardDb, scope: StoryMatrixScope): StoryMatrixRun | null;
+export function playStoryMatrixRun(
+  characterId: string,
+  seed: number,
+  db: CardDb = CARD_DB,
+  scope: StoryMatrixScope = 'act1',
+): StoryMatrixRun | null {
+  const act = scope === 'act1' ? 1 : 2;
   const save = freshSave(STORY_MATRIX_NOW);
   // Every heroine is playable in the matrix; unlocks are not what it measures.
   save.story.unlockedCharacterIds = STORY_CHARACTERS.map((character) => character.id);
   try {
-    const summary = runHeadlessAct1({ seed, now: STORY_MATRIX_NOW, characterId, db, save });
-    return { characterId, seed, cleared: summary.cleared, nodes: summary.nodes };
+    const summary = runHeadlessAct1({
+      seed,
+      now: STORY_MATRIX_NOW,
+      characterId,
+      db,
+      save,
+      ...(scope === 'act1' ? {} : { act2: scope === 'act2-carry' ? 'carry' as const : 'menu' as const }),
+    });
+    const nodes = summary.nodes.filter((node) => node.act === act);
+    return nodes.length === 0 ? null : { characterId, seed, cleared: summary.actsCleared.includes(act), nodes };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return { characterId, seed, error: { kind: /did not finish in/.test(message) ? 'hung' : 'threw', message } };
@@ -174,10 +197,16 @@ function wl(tally: StoryDuelTally): string {
   return `${tally.wins}-${tally.losses} (${pct(tally.wins, tally.wins + tally.losses)})`;
 }
 
+const SCOPE_TITLE: Readonly<Record<StoryMatrixScope, string>> = {
+  act1: 'Act 1',
+  'act2-carry': 'Act 2 carried on from Act 1 (runs that reached it)',
+  'act2-menu': 'Act 2 started from the menu',
+};
+
 /** The plain-text table the CLI prints. */
-export function renderStoryMatrix(reports: readonly StoryCharacterReport[], seeds: number): string {
+export function renderStoryMatrix(reports: readonly StoryCharacterReport[], seeds: number, scope: StoryMatrixScope = 'act1'): string {
   const lines: string[] = [];
-  lines.push(`STORY MATRIX - Act 1, seeds 1..${seeds} per character, headless fixed-choice runs (MediumAI heroine vs each avatar's own brain)`);
+  lines.push(`STORY MATRIX - ${SCOPE_TITLE[scope]}, seeds 1..${seeds} per character, headless fixed-choice runs (MediumAI heroine vs each avatar's own brain)`);
   lines.push('');
   const header = ['character', 'runs', 'clears', 'duels W-L', 'fight W-L', 'elite W-L', 'boss W-L (when reached)', 'mean game turns', 'losses life/deck/other', 'impossible'];
   const rows = reports.map((r) => [

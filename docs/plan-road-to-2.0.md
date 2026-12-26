@@ -77,14 +77,15 @@ pools as the two from that commit still ahead of their sets.
 - **2.1's set is Pearls and Plunder**, 150 cards with the mechanics Plunder and Hoard. The tone is "Fun Fantasy Adventure" in daylight. It ships before Story Mode's Act 2 on purpose. Its rules, cards, Red Flag Raiders theme deck and Gauntlet rungs 29-30 (Zheng Yi Sao, Ao Guang) went live with 2.1.0.
 - **2.1 can resume a duel.** This lifts the "no mid-duel saves" non-goal in [plan-story-mode.md](plan-story-mode.md). Shipped in 2.1.0 for every mode but the tutorial, on choices the owner confirmed the same day; how it works is in [architecture.md](architecture.md#the-meta-layer), under the saved duel.
 - **Act 2 (2.2) is a sea voyage** whose boss is Ao Guang, the Dragon Queen. **The Jin court moves to Act 3 (2.4).**
+- **2.2's scope (2026-12-26):** Act 2 of Story Mode; The Brass Court as the Large set, 250 cards from a fresh card list rather than the July draft pool; and all three QOL items, which are the condition chips, playing with a keyboard, and choosing your own lands in Draft.
+- **Story runs carry on from Act 1 into Act 2 with the same deck** (2026-12-26). Once Act 1 has been cleared, the menu also offers a run that starts at Act 2.
+- **The Act 2 script is approved** (2026-12-26). Its art prompts are in [art-bible/story-act-2.md](art-bible/story-act-2.md).
 - **Replay coaching comes after Suggest a deck**, because it reuses that feature's scoring ([plan-suggested-decks.md](plan-suggested-decks.md)). Suggest a deck shipped in 2.1.0; the coach has not been started.
-- **2.2 carries three quality-of-life items** (ruled 2026-12-26): chips that show when a card's condition is on, playing the whole game from a keyboard, and choosing your own basic lands in Draft.
 - **The itch.io launch is dropped.** The owner does not think it is worth the effort under itch's new AI policies. No itch build was ever made. The card art packs that were sized for itch's file limit stay, because the website uses them.
 - **Cloud saves and accounts are dropped** ([below](#feature-placement)).
 
 **Proposed, waiting on the owner:**
 
-- The Brass Court is 2.2's Large set. It has a drafted pool of 200 cards; its mechanics are not built.
 - Share codes for replays, and a trial of about five animated cards, go in 2.3.
 - Act 2 ships with still scenes, as Act 1 did. Animated scenes arrive for every act with Act 3, when the story is complete.
 - 2.3's small set is themed on the broken sky.

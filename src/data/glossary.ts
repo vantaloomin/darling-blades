@@ -483,7 +483,7 @@ export const STORY_STOP_SUMMARY: Readonly<Record<StoryNodeKind, string>> = {
   event: 'A stop on the road, and a choice to make.',
   shop: 'Buy cards for this run with run gold.',
   rest: 'Rest, and remove a card from your run deck if you like.',
-  boss: 'The last duel of the act. Win it to clear Act 1.',
+  boss: 'The last duel. Win it to clear the act.',
 };
 
 /** The map key's and the Glossary's reading order. */

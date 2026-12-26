@@ -13,7 +13,8 @@ import { STORY_BOONS, STORY_ACTS, BOON_OFFER_COUNT } from '../../data/story/act1
 import { endlessLoopAct } from '../../data/story/endless';
 import { STORY_CHARACTERS, FIRST_STORY_CHARACTER_ID } from '../../data/story/characters';
 import { storyAvatarById, storyAvatarIds } from '../../data/story/opponents';
-import { STORY_EVENTS, STORY_SCENES, STORY_SPEAKERS } from '../../data/story/script';
+import { STORY_EVENTS } from '../../data/story/script';
+import { ACT2_EVENTS } from '../../data/story/script-act2';
 import type {
   StoryAct,
   StoryBoon,
@@ -25,8 +26,10 @@ import type {
 } from '../../data/story/types';
 import { collectiblePool } from '../collectionFilter';
 import { isBasicLand, isDualLand, isUtilityTapland, LAND_RESERVE_SIZE, MAX_DUAL_LANDS, reserveColorIdentity } from '../warchest';
-import { storyFilterCards } from './storyEvents';
+import { ALL_STORY_SCENES, ALL_STORY_SPEAKERS, storyFilterCards } from './storyEvents';
 import { isStoryDeckCard } from './storyMap';
+import { storyRewardPool } from './storyState';
+import { actBrain, isStoryActLive } from './StoryProgress';
 
 /** Starter deck size (owner ruling 2026-10-12: 30, up from the planned 15 to 20, which decked out). */
 export const STARTER_DECK_SIZE = 30;
@@ -74,8 +77,10 @@ export function validateStoryCharacter(db: CardDb, character: StoryCharacter): s
     problems.push(`${where}: starter deck has ${character.starterDeck.length} cards (${STARTER_DECK_SIZE})`);
   }
   checkList('starter', character.starterDeck);
-  checkList('reward', character.rewardPool);
-  if (new Set(character.rewardPool).size !== character.rewardPool.length) problems.push(`${where}: reward pool repeats a card`);
+  for (const [label, pool] of [['reward', character.rewardPool], ['Act 2 reward', character.act2Pool ?? []]] as const) {
+    checkList(label, pool);
+    if (new Set(pool).size !== pool.length) problems.push(`${where}: ${label} pool repeats a card`);
+  }
   if (!character.rewardPool.some((id) => db[id]?.rarity === 'sr')) problems.push(`${where}: reward pool has no SR card for the sr-card boon`);
 
   if (character.landReserve.length !== LAND_RESERVE_SIZE) {
@@ -118,7 +123,7 @@ export function isStrongerOpponent(elite: Avatar, fight: Avatar): boolean {
 /** Where scene art lives (relative to the repo root): full size, then phones. Files are `<art id>.webp`. */
 export const STORY_ART_DIRS: readonly string[] = ['public/assets/art/story', 'public/assets/art/story-half'];
 
-/** Scene kinds every heroine has one of her own. */
+/** Scene kinds every heroine has one of her own, in every act. */
 export const PER_HEROINE_SCENE_KINDS: readonly StorySceneKind[] = ['opening', 'boss-intro', 'boss-defeat', 'ending'];
 
 const EM_DASH = '—';
@@ -143,9 +148,9 @@ export const SHIPPED_STORY_CONTENT: StoryContentSource = {
   acts: STORY_ACTS,
   endlessActs: Array.from({ length: ENDLESS_CHECKED_LOOPS }, (_, i) => endlessLoopAct(i + 1)),
   boons: STORY_BOONS,
-  scenes: STORY_SCENES,
-  speakers: STORY_SPEAKERS,
-  events: STORY_EVENTS,
+  scenes: ALL_STORY_SCENES,
+  speakers: ALL_STORY_SPEAKERS,
+  events: [...STORY_EVENTS, ...ACT2_EVENTS],
 };
 
 export interface StoryContentOptions {
@@ -154,7 +159,8 @@ export interface StoryContentOptions {
   avatarIds?: readonly string[];
   /**
    * The places an art id is missing from (empty when present everywhere). Left
-   * out, art is not checked.
+   * out, art is not checked. An act that is still switched off owes no art yet,
+   * so what only its scenes draw is skipped.
    */
   missingArt?: (artId: string) => readonly string[];
 }
@@ -228,8 +234,12 @@ export function checkStoryContent(db: CardDb, options: StoryContentOptions = {})
     for (const id of act.fightAvatarIds) checkAvatar(`act ${act.id} fight`, id);
     for (const id of act.eliteAvatarIds) checkAvatar(`act ${act.id} elite`, id);
     for (const id of act.bossAvatarIds ?? [act.bossAvatarId]) checkAvatar(`act ${act.id} boss`, id);
-    const fights = act.fightAvatarIds.map(known).filter((avatar): avatar is Avatar => avatar !== null);
-    const elites = act.eliteAvatarIds.map(known).filter((avatar): avatar is Avatar => avatar !== null);
+    const playing = (ids: readonly string[], kind: 'fight' | 'elite'): Avatar[] => ids
+      .map(known)
+      .filter((avatar): avatar is Avatar => avatar !== null)
+      .map((avatar) => ({ ...avatar, difficulty: actBrain(act, kind, avatar.difficulty) }));
+    const fights = playing(act.fightAvatarIds, 'fight');
+    const elites = playing(act.eliteAvatarIds, 'elite');
     if (act.fightAvatarIds.length === 0 || act.eliteAvatarIds.length === 0) errors.push(`act ${act.id}: needs fight and elite avatars`);
     if (elites.some((elite) => fights.some((fight) => !isStrongerOpponent(elite, fight)))) {
       errors.push(`act ${act.id}: every elite must be a stronger avatar than every fight`);
@@ -261,12 +271,19 @@ export function checkStoryContent(db: CardDb, options: StoryContentOptions = {})
   duplicates('speaker', content.speakers.map((speaker) => speaker.id));
   const speakers = new Map(content.speakers.map((speaker) => [speaker.id, speaker]));
   const artIds = new Set<string>();
+  const drawn = (scene: StoryScene): boolean => isStoryActLive(scene.act ?? 1);
+  const speaksIn = (id: string, scene: StoryScene): boolean => scene.lines.some((line) => line.speakerId === id);
+  // Only a speaker whose every scene is in an act still switched off.
+  const owesNoArt = (id: string): boolean => {
+    const own = content.scenes.filter((scene) => speaksIn(id, scene));
+    return own.length > 0 && !own.some(drawn);
+  };
   for (const speaker of content.speakers) {
     checkText(`speaker ${speaker.id} name`, speaker.name);
     if (speaker.expressions[0] === speaker.expressions[1]) errors.push(`speaker ${speaker.id}: two expressions must differ`);
     for (const expression of speaker.expressions) {
       if (!expression.trim()) errors.push(`speaker ${speaker.id}: empty expression id`);
-      else artIds.add(`pt-${speaker.id}-${expression}`);
+      else if (!owesNoArt(speaker.id)) artIds.add(`pt-${speaker.id}-${expression}`);
     }
   }
 
@@ -278,7 +295,7 @@ export function checkStoryContent(db: CardDb, options: StoryContentOptions = {})
     const where = `scene ${scene.id}`;
     if (scene.title !== null) checkText(`${where} title`, scene.title);
     if (!scene.backgroundId.trim()) errors.push(`${where}: empty background id`);
-    else artIds.add(scene.backgroundId);
+    else if (drawn(scene)) artIds.add(scene.backgroundId);
     const perHeroine = PER_HEROINE_SCENE_KINDS.includes(scene.kind);
     if (perHeroine && !characterIds.has(scene.characterId ?? '')) {
       errors.push(`${where}: a ${scene.kind} scene must belong to a story character (has ${String(scene.characterId)})`);
@@ -307,9 +324,11 @@ export function checkStoryContent(db: CardDb, options: StoryContentOptions = {})
     });
   }
   for (const character of characters) {
-    for (const kind of PER_HEROINE_SCENE_KINDS) {
-      const count = content.scenes.filter((scene) => scene.kind === kind && scene.characterId === character.id).length;
-      if (count !== 1) errors.push(`story character ${character.id}: has ${count} ${kind} scenes (exactly 1)`);
+    for (const { act } of content.acts) {
+      for (const kind of PER_HEROINE_SCENE_KINDS) {
+        const count = content.scenes.filter((scene) => scene.kind === kind && scene.characterId === character.id && (scene.act ?? 1) === act).length;
+        if (count !== 1) errors.push(`story character ${character.id}: has ${count} ${kind} scenes in act ${act} (exactly 1)`);
+      }
     }
   }
 
@@ -351,7 +370,8 @@ export function checkStoryContent(db: CardDb, options: StoryContentOptions = {})
           continue;
         }
         for (const character of characters) {
-          if (storyFilterCards(effect.filter, character.rewardPool, db).length === 0) {
+          const pool = storyRewardPool({ characterId: character.id, phase: 'act', act: ACT2_EVENTS.includes(event) ? 2 : 1 });
+          if (storyFilterCards(effect.filter, pool, db).length === 0) {
             errors.push(`${at}: filter ${filter} matches no card in ${character.id}'s pool`);
           }
         }

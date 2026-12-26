@@ -237,7 +237,7 @@ describe('loops, claimants and records (E2, E4, E6)', () => {
     const recorded = recordFight(story, 'win');
     if (!recorded.ok) throw new Error(recorded.reason);
     expect(recorded.loopCleared).toBe(1);
-    expect(recorded.act1Cleared).toBe(false);
+    expect(recorded.actCleared).toBeNull();
     expect(run.gold).toBeGreaterThan(gold);
     expect(story.endless.bestLoop[GUAN_YU_ID]).toBe(1);
     expect(story.wins[GUAN_YU_ID]).toBe(1); // endless is never an Act 1 win

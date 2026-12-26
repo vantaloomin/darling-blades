@@ -9,7 +9,9 @@
  * Rulings applied here: R4 + R10 (unlock chain, predecessor-only counts),
  * R5 (opening boon), R6 (one keep per act cleared, exactly once), R9 (a run
  * counts once it has had three fights, however it ends), S4 (an Act 1 clear
- * is a win in 2.0), and the endless rulings E1 to E6 (2026-10-16): endless
+ * is a win), the 2.2 ruling Q3 (2026-12-26: a run carries on from Act 1 into
+ * Act 2 with the same deck, and Act 2 can start from the menu once any Act 1
+ * is cleared), and the endless rulings E1 to E6 (2026-10-16): endless
  * opens after Act 1 or from the menu once any Act 1 is cleared, a menu run
  * gets a head start, claimants climb and hold the Mandate (game setup only,
  * src/data/story/endless.ts), endless pays only records (no keep, no
@@ -17,11 +19,13 @@
  * however many tries it takes.
  */
 
+import { FEATURES } from '../../config/features';
 import { ECONOMY } from '../../config/rules';
 import { createRngState, rngShuffle } from '../../engine/rng';
 import type { CardDb } from '../../engine/types';
 import type { GameConfig } from '../../engine/Game';
 import { BOON_RUN_GOLD } from '../../data/story/act1';
+import { ACT2_DIVE_FLOOR, ACT2_HEAD_START_PICKS } from '../../data/story/act2';
 import {
   endlessBrain,
   endlessClaimantHoldsMandate,
@@ -45,6 +49,7 @@ import {
   runMap,
   runStageAct,
   storyActByNumber,
+  storyRewardPool,
   storyBoonOffers,
   type StoryRun,
   type StoryState,
@@ -94,20 +99,38 @@ export function keepRewardKey(runId: string, act: number): string {
   return `${runId}:act${act}:keep`;
 }
 
-/** Start a run. Refuses a locked or unknown character, or a second run while one is active. */
+/** Whether players can reach an act: Act 1 always, a later one once its switch is on. */
+export function isStoryActLive(act: number): boolean {
+  if (!storyActByNumber(act)) return false;
+  return act === 1 || (act === 2 && FEATURES.storyAct2Live);
+}
+
+/** Whether a run may start at an act: Act 1 always, Act 2 once any heroine has cleared Act 1. */
+export function isStoryActOpen(story: StoryState, act: number): boolean {
+  return isStoryActLive(act) && (act === 1 || hasClearedAct1(story));
+}
+
+/**
+ * Start a run at Act 1, or at a later open act. Refuses a locked or unknown
+ * character, or a second run while one is active. A run that starts past Act 1
+ * has the starter deck, that act's start gold and its head-start card picks
+ * waiting; the opening boon is still to choose.
+ */
 export function startRun(
   story: StoryState,
   characterId: string,
   seed: number,
   now: number,
+  options: { act?: number } = {},
 ): StoryResult<{ run: StoryRun }> {
   const character = storyCharacterById(characterId);
   if (!character) return refuse('Unknown character.');
   if (!isCharacterUnlocked(story, characterId)) return refuse('That character is locked.');
   if (story.activeRun) return refuse('A run is already in progress.');
   const runSeed = clampSeed(seed);
-  const act = storyActByNumber(1);
-  if (!act) return refuse('No act to play.');
+  const act = storyActByNumber(options.act ?? 1);
+  if (!act || !isStoryActLive(act.act)) return refuse('No act to play.');
+  if (!isStoryActOpen(story, act.act)) return refuse('Clear Act 1 first.');
   const run: StoryRun = {
     runId: storyRunId(characterId, runSeed, now),
     seed: runSeed,
@@ -126,6 +149,7 @@ export function startRun(
     fightsPlayed: 0,
     counted: false,
   };
+  if (act.act === 2) run.pendingCardRewards = headStartOffers(run, ACT2_HEAD_START_PICKS);
   story.activeRun = run;
   return { ok: true, run };
 }
@@ -217,13 +241,13 @@ function countRunIfDue(story: StoryState, run: StoryRun): boolean {
   return true;
 }
 
-/** S4: clearing Act 1 is a win in 2.0. Called once, by `recordFight` on the boss win. */
+/** S4: clearing Act 1 is a win. Called once, by `recordFight` on the boss win. */
 function completeAct1(story: StoryState, run: StoryRun): void {
   story.wins[run.characterId] = (story.wins[run.characterId] ?? 0) + 1;
 }
 
 export function cardRewardOptions(run: StoryRun, node: StoryNode, salt = REWARD_SALT): string[] {
-  return seededPick(rungSeed(node.seed, salt), characterOf(run).rewardPool, actOf(run).economy.rewardChoices);
+  return seededPick(rungSeed(node.seed, salt), storyRewardPool(run), actOf(run).economy.rewardChoices);
 }
 
 export interface FightRecord {
@@ -233,7 +257,8 @@ export interface FightRecord {
   unlocked: string[];
   /** A loss ends the run. */
   runEnded: boolean;
-  act1Cleared: boolean;
+  /** The act this win cleared (its boss beaten); null otherwise. */
+  actCleared: number | null;
   /** The endless loop this win cleared (its claimant beaten); null otherwise. */
   loopCleared: number | null;
 }
@@ -253,17 +278,15 @@ export function recordFight(story: StoryState, result: 'win' | 'loss'): StoryRes
   run.fightsPlayed++;
   run.nodeResolved = true;
   const countedNow = countRunIfDue(story, run);
-  let act1Cleared = false;
+  let actCleared: number | null = null;
   let loopCleared: number | null = null;
   let runEnded = false;
   if (result === 'loss') {
     story.activeRun = null;
     runEnded = true;
   } else if (node.kind === 'boss' && run.phase === 'act') {
-    if (run.act === 1) {
-      completeAct1(story, run);
-      act1Cleared = true;
-    }
+    if (run.act === 1) completeAct1(story, run);
+    actCleared = run.act;
   } else {
     // An endless claimant pays like an elite and also offers a card, since the
     // run goes on (there is no act keep in endless).
@@ -279,7 +302,7 @@ export function recordFight(story: StoryState, result: 'win' | 'loss'): StoryRes
     }
   }
   const unlocked = applyStoryUnlocks(story);
-  return { ok: true, countedNow, unlocked, runEnded, act1Cleared, loopCleared };
+  return { ok: true, countedNow, unlocked, runEnded, actCleared, loopCleared };
 }
 
 /** Take (a card id) or skip (null) the oldest waiting card reward. */
@@ -300,7 +323,7 @@ function unresolvedNode(run: StoryRun | null, kind: StoryNode['kind']): StoryNod
   return node && node.kind === kind ? node : null;
 }
 
-// Events resolve in storyEvents.ts (resolveStoryEvent): the Act 1 script's nine events.
+// Events resolve in storyEvents.ts (resolveStoryEvent).
 
 export interface ShopOffer {
   cardId: string;
@@ -309,7 +332,7 @@ export interface ShopOffer {
 
 export function shopStock(run: StoryRun, node: StoryNode, db: CardDb): ShopOffer[] {
   const economy = actOf(run).economy;
-  return seededPick(rungSeed(node.seed, SHOP_SALT), characterOf(run).rewardPool, economy.shopStock)
+  return seededPick(rungSeed(node.seed, SHOP_SALT), storyRewardPool(run), economy.shopStock)
     .map((cardId) => ({ cardId, price: economy.shopPrice[db[cardId].rarity] }));
 }
 
@@ -348,17 +371,61 @@ export function resolveRest(story: StoryState, removeCardId: string | null): Sto
   return { ok: true };
 }
 
-/** Whether the run has beaten Act 1's boss (and has not gone on into endless). */
-export function isAct1Cleared(run: StoryRun | null): boolean {
-  if (!run || run.phase !== 'act' || run.act !== 1 || !run.nodeResolved || !run.nodeId) return false;
+/** Whether the run has beaten its act's boss (and has not gone on). */
+export function isActCleared(run: StoryRun | null): boolean {
+  if (!run || run.phase !== 'act' || !run.nodeResolved || !run.nodeId) return false;
   return run.nodeId === runMap(run).bossId;
+}
+
+/** Whether the run has beaten Act 1's boss (and has not gone on). */
+export function isAct1Cleared(run: StoryRun | null): boolean {
+  return isActCleared(run) && run?.act === 1;
+}
+
+/** Whether any heroine has ever cleared Act 1. */
+function hasClearedAct1(story: StoryState): boolean {
+  return Object.values(story.wins).some((wins) => wins > 0);
+}
+
+/** The act a cleared run can carry on into; null when there is none, or it is not live. */
+export function nextStoryAct(run: StoryRun): number | null {
+  return isActCleared(run) && isStoryActLive(run.act + 1) ? run.act + 1 : null;
+}
+
+/** Put a run at the start of its next map: no node entered yet. */
+function clearPath(run: StoryRun): void {
+  run.nodeId = null;
+  run.visitedNodeIds = [];
+  run.nodeResolved = false;
+}
+
+/**
+ * Carry a cleared run on into the next act (Q3, 2026-12-26). Refused until the
+ * act's keep is claimed, so the keep can never be skipped. The run deck, gold
+ * and fight count carry on.
+ */
+export function enterNextAct(story: StoryState): StoryResult<{ run: StoryRun }> {
+  const run = story.activeRun;
+  if (!run) return refuse('No run in progress.');
+  if (!isActCleared(run)) return refuse('The act is not cleared.');
+  const next = nextStoryAct(run);
+  if (next === null) return refuse('There is no next act.');
+  if (!story.claimedRewardKeys.includes(keepRewardKey(run.runId, run.act))) return refuse('Keep a card first.');
+  run.act = next;
+  clearPath(run);
+  return { ok: true, run };
+}
+
+/** Whether entering this node is the run's arrival at the Dragon Court, where the `dive2` scene plays. */
+export function isAct2Dive(run: StoryRun, node: Pick<StoryNode, 'floor'>): boolean {
+  return run.phase === 'act' && run.act === 2 && node.floor === ACT2_DIVE_FLOOR;
 }
 
 // ------------------------------------------------------------------ endless
 
 /** Endless opens from the menu once any heroine has cleared Act 1 (P9). */
 export function isEndlessOpen(story: StoryState): boolean {
-  return Object.values(story.wins).some((wins) => wins > 0);
+  return hasClearedAct1(story);
 }
 
 /** The daily's date key (`YYYY-MM-DD`) for a timestamp, on the player's local calendar (as the Tower's daily roster). */
@@ -379,11 +446,14 @@ export function dailyEndlessSeed(dateKey: string): number {
 
 /** E3: the head-start card picks a menu-started endless run offers before loop 1. */
 export function endlessHeadStartOffers(run: Pick<StoryRun, 'seed' | 'characterId'>): string[][] {
-  const character = storyCharacterById(run.characterId);
-  if (!character) throw new Error(`Unknown story character ${run.characterId}`);
+  return headStartOffers({ ...run, phase: 'endless', act: 1 }, ENDLESS_HEAD_START_PICKS);
+}
+
+/** The card picks a run started past Act 1 takes before its first node. */
+function headStartOffers(run: Pick<StoryRun, 'seed' | 'characterId' | 'phase' | 'act'>, picks: number): string[][] {
   const choices = runStageAct({ act: 1, phase: 'act', endlessLoop: 0 }).economy.rewardChoices;
-  return Array.from({ length: ENDLESS_HEAD_START_PICKS }, (_, i) =>
-    seededPick(rungSeed(run.seed, HEAD_START_SALT + i), character.rewardPool, choices));
+  return Array.from({ length: picks }, (_, i) =>
+    seededPick(rungSeed(run.seed, HEAD_START_SALT + i), storyRewardPool(run), choices));
 }
 
 /**
@@ -443,9 +513,7 @@ export function enterEndless(story: StoryState): StoryResult<{ run: StoryRun }> 
   if (!story.claimedRewardKeys.includes(keepRewardKey(run.runId, run.act))) return refuse('Keep a card first.');
   run.phase = 'endless';
   run.endlessLoop = 1;
-  run.nodeId = null;
-  run.visitedNodeIds = [];
-  run.nodeResolved = false;
+  clearPath(run);
   return { ok: true, run };
 }
 
@@ -462,9 +530,7 @@ export function nextEndlessLoop(story: StoryState): StoryResult<{ loop: number }
   if (!isEndlessLoopCleared(run)) return refuse('The loop is not cleared.');
   if (run.pendingCardRewards.length > 0) return refuse('Take or skip the card reward first.');
   run.endlessLoop++;
-  run.nodeId = null;
-  run.visitedNodeIds = [];
-  run.nodeResolved = false;
+  clearPath(run);
   return { ok: true, loop: run.endlessLoop };
 }
 
@@ -518,7 +584,7 @@ export function claimKeep(save: SaveData, db: CardDb, cardId: string): StoryResu
   const story = save.story;
   const run = story.activeRun;
   if (!run) return refuse('No run in progress.');
-  if (!isAct1Cleared(run)) return refuse('The act is not cleared.');
+  if (!isActCleared(run)) return refuse('The act is not cleared.');
   const key = keepRewardKey(run.runId, run.act);
   if (story.claimedRewardKeys.includes(key)) return refuse('This keep is already claimed.');
   if (!keepOptions(run).includes(cardId) || !db[cardId]) return refuse('That card is not in the run deck.');
@@ -527,13 +593,21 @@ export function claimKeep(save: SaveData, db: CardDb, cardId: string): StoryResu
   return { ok: true, key, grant };
 }
 
+const BRAIN_RANK: Readonly<Record<Avatar['difficulty'], number>> = { easy: 0, medium: 1, hard: 2 };
+
+/** The brain an avatar plays at a kind of node: her own, or the act's cap when that is weaker. */
+export function actBrain(act: StoryAct, kind: StoryNode['kind'], own: Avatar['difficulty']): Avatar['difficulty'] {
+  const cap = kind === 'fight' || kind === 'elite' ? act.brainCap?.[kind] : undefined;
+  return cap !== undefined && BRAIN_RANK[cap] < BRAIN_RANK[own] ? cap : own;
+}
+
 /** Everything a duel at a node needs, as an ordinary engine config plus its labels. */
 export interface StoryDuelSetup {
   config: GameConfig;
   avatarId: string;
   nodeId: string;
   nodeKind: StoryNode['kind'];
-  /** The opponent's brain: the avatar's own, or its endless-capped one (E2). */
+  /** The opponent's brain: the avatar's own, or as its act or endless loop (E2) caps it. */
   difficulty: Avatar['difficulty'];
 }
 
@@ -552,14 +626,16 @@ export function storyDuelSetup(story: StoryState, db: CardDb): StoryResult<{ set
   // E2: an endless claimant may start holding the Mandate and with extra life.
   const claimant = node.kind === 'boss' && run.phase === 'endless';
   const lifeBonus = claimant ? endlessClaimantLifeBonus(run.endlessLoop) : 0;
-  const holdsMandate = claimant && endlessClaimantHoldsMandate(run.endlessLoop);
+  const holdsMandate = claimant
+    ? endlessClaimantHoldsMandate(run.endlessLoop)
+    : node.kind === 'boss' && actOf(run).bossHoldsMandate === true;
   return {
     ok: true,
     setup: {
       avatarId: avatar.id,
       nodeId: node.id,
       nodeKind: node.kind,
-      difficulty: run.phase === 'endless' ? endlessBrain(run.endlessLoop, avatar.difficulty) : avatar.difficulty,
+      difficulty: run.phase === 'endless' ? endlessBrain(run.endlessLoop, avatar.difficulty) : actBrain(actOf(run), node.kind, avatar.difficulty),
       config: {
         decks: [[...run.deck], [...avatar.darlingsDeck]],
         seed: node.seed,
@@ -650,7 +726,7 @@ export function applyStoryDuelResult(
     countedNow: recorded.countedNow,
     unlocked: recorded.unlocked,
     runEnded: recorded.runEnded,
-    act1Cleared: recorded.act1Cleared,
+    actCleared: recorded.actCleared,
     loopCleared: recorded.loopCleared,
     gold,
     firstWinBonus,

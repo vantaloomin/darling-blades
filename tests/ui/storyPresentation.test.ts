@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { FEATURES } from '../../src/config/features';
 import { STORY_CHARACTERS, GUAN_YU_ID, PERSEPHONE_ID } from '../../src/data/story/characters';
 import { STORY_ACTS, STORY_BOONS } from '../../src/data/story/act1';
 import { storyUnlockProgress } from '../../src/meta/story/storyFlow';
@@ -43,6 +44,7 @@ import {
   unlockLines,
   loopTitleCard,
   stageLabel,
+  storySelectModes,
 } from '../../src/ui/storyPresentation';
 import { theme } from '../../src/ui/theme';
 import { forEachA11yCell } from './a11yCells';
@@ -376,5 +378,24 @@ describe('a run at its end', () => {
     const endless = run({ phase: 'endless', endlessLoop: 3 });
     expect(endedRunNotes(story, endless).lines).toEqual([endlessBestLine(4)]);
     expect(endedRunNotes(story, { ...endless, dailyDateKey: '2026-10-20' }).lines).toEqual([endlessBestLine(4), dailyBestLine(2)]);
+  });
+});
+
+describe('character select modes', () => {
+  const live = FEATURES.storyAct2Live;
+  afterEach(() => {
+    FEATURES.storyAct2Live = live;
+  });
+
+  it('offers Act 2 and Endless after any Act 1 clear, and Act 2 only while it is switched on', () => {
+    const modes = (cleared: boolean, on: boolean): string[] => {
+      FEATURES.storyAct2Live = on;
+      const story = freshStoryState();
+      if (cleared) story.wins[PERSEPHONE_ID] = 1;
+      return storySelectModes(story).map((m) => m.label);
+    };
+    expect(modes(false, true)).toEqual(['Act 1']);
+    expect(modes(true, true)).toEqual(['Act 1', 'Act 2', 'Endless']);
+    expect(modes(true, false)).toEqual(['Act 1', 'Endless']);
   });
 });
