@@ -2,13 +2,13 @@
 
 # The Brass Court — art direction
 
-**Draft: the owner has not approved the look yet.** The first batch of pictures tests it. The per-card entries are added after that, and until then the art-bible check counts the set as owed.
+**The owner set the look on 2026-12-26, after the first batch:** slightly less vibrant, with smoky, smoggy air (see [Smoke](#smoke)). The per-card entries are added as the pictures are finished, and until then the art-bible check counts the set as owed.
 
 ## Set register
 
 This register applies to every `bc-` card, the set's two tokens and its key art. The global rules in [index.md](index.md) sections 2 to 6 stay in force. It carries the art direction of the approved [set brief](../expansions/drafts/brass-court-brief.md).
 
-**Every inventor from every history and every storybook has come to one city to win a contest.** The Grand Exposition fills iron-and-glass halls with lamplight, crowds and machines that work, mostly. The tone is warm, bright and a little proud of itself. It is not coal-dark: Nocturne Manor already covers gloomy Victorians. **If a picture could pass for Nocturne Manor, it gets redone.**
+**Every inventor from every history and every storybook has come to one city to win a contest.** The Grand Exposition fills iron-and-glass halls with lamplight, crowds and machines that work, mostly. The tone is warm and a little proud of itself, under a sky full of coal smoke. It is smoky but not coal-dark: Nocturne Manor already covers gloomy Victorians. **If a picture could pass for Nocturne Manor, it gets redone.**
 
 ### Four groups, four accents
 
@@ -18,8 +18,19 @@ All four share polished brass `#c9963f`, cream `#f3e7cc` and deep green `#1f4a3a
 | --- | --- | --- |
 | **The Court** (white, blue) | judges, clockmakers, scholars, guards, the Queen's automata | royal blue `#2b57a8` |
 | **The Foundries** (black, red) | stokers, racers, scrap dealers, strikers, hot engines | furnace orange `#ff7a2a` |
-| **The Sky Docks** (blue, red) | airship crews, balloonists, stunt fliers, mail birds | poppy red `#d63f3a` against open sky |
+| **The Sky Docks** (blue, red) | airship crews, balloonists, stunt fliers, mail birds | poppy red `#d63f3a` against hazy sky |
 | **The Glasshouses** (green) | gardeners, brass animals, plants grown through machines | orchid pink `#d9508f` |
+
+### Smoke
+
+Every picture is slightly less vibrant than the other sets, with brass that is aged instead of mirror-bright. The strength of the smoke depends on how steampunk the scene is.
+
+| Strength | Where | What it does |
+| --- | --- | --- |
+| **Light** | gardens, sea, sky, homes, stages and quiet character scenes | a thin warm haze in the background; colors about a fifth less vivid, so the card's color still reads at once |
+| **Medium** | engines, workshops, foundries, stations, machine halls and factory streets | visible drifting smoke; far things fade to tan and grey-brown; no blue sky; colors about a third less vivid |
+
+Faces and the main subject stay clear and well lit at both strengths. Underwater scenes get drifting silt in place of smoke.
 
 ### Light
 
@@ -49,7 +60,7 @@ The finished token picture is attached as a reference to every other picture tha
 | --- | --- |
 | **Full Steam** | Several machines running at once: white steam, warm gauges, everything moving |
 | **Salvage** | A machine that has been repaired many times, with patches of newer, different-colored metal |
-| **Rig** | The machine itself, drawn from its master |
+| **Rig** | The machine worn by a woman, copied from its master |
 | **Makes a Wind-Up** | Exactly as many Wind-Ups as the card makes |
 | **Skyborne** | Open air under her |
 
@@ -59,4 +70,4 @@ Costume follows the person, her century and her country. No goggles, no top hats
 
 ### Framing
 
-As in Pearls and Plunder: figures are large, and the finished 640×800 cut puts the top of the head at about y 165 to 192. Characters who fly, leap or dance are shown whole.
+As in Pearls and Plunder: figures are large, and the finished 640×800 cut keeps the full width of the picture from its very top. Characters who fly, leap or dance are shown whole.
