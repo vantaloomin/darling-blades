@@ -108,9 +108,12 @@ export const SET_ICON_PATHS: Record<CardSetId, string> = {
     'M 27.4 55.7 L 44.3 72.6 L 39.4 77.6 L 34.1 72.3 L 23.5 82.9 L 26.0 85.4 L 19.6 91.7 L 8.3 80.4 L 14.6 74.0 L 17.1 76.5 L 27.7 65.9 L 22.4 60.6 Z ' +
     'M35 50 A15 15 0 1 1 65 50 A15 15 0 1 1 35 50 Z ' +
     'M40.1 50 A9.9 9.9 0 0 1 50 40.1 L50 44.3 A5.7 5.7 0 0 0 44.3 50 Z',
-  // A cog (The Brass Court). Placeholder until the owner picks the set's icon.
+  // Butterfly winding key (The Brass Court, owner-picked 2026-12-26): the key
+  // every Wind-Up and clockwork woman in the set wears on her back. Two equal
+  // wings, each with one punched hole, on one straight shaft.
   'brass-court':
-    'M41.7 19.1 L42.4 6.7 L57.6 6.7 L58.3 19.1 L66.0 22.3 L75.2 14.0 L86.0 24.8 L77.7 34.0 L80.9 41.7 L93.3 42.4 L93.3 57.6 L80.9 58.3 L77.7 66.0 L86.0 75.2 L75.2 86.0 L66.0 77.7 L58.3 80.9 ' +
-    'L57.6 93.3 L42.4 93.3 L41.7 80.9 L34.0 77.7 L24.8 86.0 L14.0 75.2 L22.3 66.0 L19.1 58.3 L6.7 57.6 L6.7 42.4 L19.1 41.7 L22.3 34.0 L14.0 24.8 L24.8 14.0 L34.0 22.3 Z ' +
-    'M34 50 A16 16 0 1 1 66 50 A16 16 0 1 1 34 50 Z',
+    'M50 24 C44 10 32 4 20 6 C8 8 3 19 5 30 C7 43 19 50 31 47 C38 45 42 43 43 44 L43 82 L38 82 L38 95 ' +
+    'L62 95 L62 82 L57 82 L57 44 C58 43 62 45 69 47 C81 50 93 43 95 30 C97 19 92 8 80 6 C68 4 56 10 50 24 Z ' +
+    'M14.5 27 A9.5 9.5 0 1 1 33.5 27 A9.5 9.5 0 1 1 14.5 27 Z ' +
+    'M66.5 27 A9.5 9.5 0 1 1 85.5 27 A9.5 9.5 0 1 1 66.5 27 Z',
 };
