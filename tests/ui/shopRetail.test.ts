@@ -22,6 +22,7 @@ import { shopPackLayout } from '../../src/ui/shopPresentation';
 const SKU_ORDER = [
   'base', 'ragnarok', 'celtic-fae', 'arthurian-court', 'gothic-monsters',
   'dark-tales', 'yokai-nights', 'sands-of-the-duat', 'starborne', 'drowned-deep', 'first-dawn', 'core-set-2',
+  'pearls-and-plunder',
 ] as const;
 type Sku = typeof SKU_ORDER[number];
 type RetailRow = { label: string; textureKey: string; sku: Sku };
@@ -117,7 +118,7 @@ function displayObject(x = 0, y = 0) {
 }
 
 describe('Expansion shop retail', () => {
-  it.each([['ragnarok', 450], ['drowned-deep', 525], ['first-dawn', 525]] as const)(
+  it.each([['ragnarok', 450], ['drowned-deep', 450], ['first-dawn', 525], ['pearls-and-plunder', 525]] as const)(
     'sells %s at its tier price, keeps its pool, and rejects an unaffordable purchase', (sku, price) => {
       const shop = retail();
       const save = freshSave(0);
@@ -189,11 +190,11 @@ describe('Expansion shop retail', () => {
     },
   );
 
-  it('leads the visible strip with Core Set II and gives only that tile the New chip', () => {
+  it('leads the visible strip with Pearls and Plunder and gives only that tile the New chip', () => {
     for (const duatLive of [false, true]) {
       const shop = retail(duatLive);
       const visible = shop.visibleBoosterSkus();
-      expect(visible[0]?.sku).toBe('core-set-2');
+      expect(visible[0]?.sku).toBe('pearls-and-plunder');
       const releaseRank = visible.map(({ sku }) => SKU_ORDER.indexOf(sku));
       expect(releaseRank).toEqual([...releaseRank].sort((a, b) => b - a));
       expect(visible.some(({ sku }) => sku === 'sands-of-the-duat')).toBe(duatLive);
@@ -220,7 +221,7 @@ describe('Expansion shop retail', () => {
         tile.call(scene, { add: vi.fn() }, 0, row.label, row.textureKey,
           packPriceForSku(row.sku), row.sku, vi.fn());
         expect(text.mock.calls.filter(([, , label]) => label === 'New')).toHaveLength(
-          row.sku === 'core-set-2' ? 1 : 0,
+          row.sku === 'pearls-and-plunder' ? 1 : 0,
         );
       }
     }

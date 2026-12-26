@@ -9,7 +9,7 @@
 
 ## What shipped in 2.1
 
-Suggest a deck is built on `release/2.1`. The rest of this page is the 2026-07 design; where the two differ, this section is right.
+Suggest a deck shipped in 2.1.0. The rest of this page is the 2026-07 design; where the two differ, this section is right.
 
 **What the player gets.** `Suggest a deck` is a button in the New deck dialog of Your Decks, and in an empty deck. The first screen asks for the colors of a Standard deck or the Darling of a Darlings deck (owner, 2026-12-25), with `Pick for me` for a player who has no preference. The deck then appears with its card list, curve and counts of creatures, removal and card draw. Beside it the player can choose one of six themes and, when they own enough of one, a creature type such as Beastkin or Olympian (owner, 2026-12-25). `Try another` gives a different deck for the same settings. `Save deck` makes a new deck, or fills the empty one it was opened from. When the collection is too small, the screen says how many cards are missing. It uses owned cards only, and basic lands are free as everywhere else.
 

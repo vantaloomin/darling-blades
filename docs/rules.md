@@ -1103,8 +1103,7 @@ window to look at them and use your own.
   kind. One is enough; nothing counts them. A Hoard line on a Charm or Ritual
   is checked as the spell resolves.
 
-No live card uses any of the three until the Pearls and Plunder set is switched
-on (`FEATURES.pearlsAndPlunderLive`).
+All three went live with the Pearls and Plunder set in 2.1.0.
 
 Creating a creature token also respects the creature cap: `createToken` in
 `src/engine/effects/EffectInterpreter.ts` re-checks `RULES.maxCreatures` before

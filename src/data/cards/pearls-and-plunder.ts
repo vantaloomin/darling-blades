@@ -9,9 +9,7 @@ import { cost } from '../cardTypes';
  * **Hoard** is the `hoard` condition (you control a Pearl). The five Pearls are
  * in `pearls.ts`, the rules in `src/engine/pearls.ts`.
  *
- * Costs and sizes are the design draft. The balance lab prices Pearls next, so
- * expect numbers here to move before 2.1. Not live until
- * `FEATURES.pearlsAndPlunderLive`.
+ * Live since 2.1.0 (`FEATURES.pearlsAndPlunderLive`).
  */
 export const PEARLS_AND_PLUNDER: readonly CardDef[] = [
   // --- Red ---

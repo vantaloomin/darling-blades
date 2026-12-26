@@ -751,7 +751,7 @@ per-avatar floors plus a termination check (five complete 40-seed cells, zero
 draws).
 First Dawn rungs 27-28 have their own complete-matrix and termination gate;
 their tier-6 mapping is provisional until wave 4 sets the measured band.
-Rungs 29-30 (Pearls and Plunder, not live yet) hold floors in both formats and
+Rungs 29-30 (Pearls and Plunder) hold floors in both formats and
 allow no draws in Warchest.
 Every rung from 14 to 26 has carried a real floor since the 2026-09-17
 re-baseline described under Tower rungs below.

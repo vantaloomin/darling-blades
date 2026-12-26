@@ -1328,12 +1328,12 @@ describe('applyGauntletResult', () => {
   });
 
   it('clearing the final rung pays the completion bonus and ends the run', () => {
-    const finalRung = 28;
+    const finalRung = 30;
     const save = freshSave(0);
     save.stats.lastWinDay = '2026-07-02'; // no first-win bonus this time
     save.gauntlet.run = { rung: finalRung, startedAt: 1, seed: 42 };
     const r = applyGauntletResult(save, finalRung, 'hard', true, '2026-07-02');
-    expect(r.gold).toBe(840);
+    expect(r.gold).toBe(880);
     expect(r.completed).toBe(true);
     expect(r.runOver).toBe(true);
     expect(r.nextRung).toBeNull();
@@ -1363,22 +1363,22 @@ describe('applyGauntletResult', () => {
     const startingGold = save.gold;
     save.gauntlet.run = { rung: 1, startedAt: 1, seed: 42 };
     let total = 0;
-    for (let rung = 1; rung <= 28; rung++) {
+    for (let rung = 1; rung <= 30; rung++) {
       const diff = rung <= 3 ? 'easy' : rung <= 6 ? 'medium' : 'hard';
       const result = applyGauntletResult(save, rung, diff, true, '2026-07-02');
       total += result.gold;
-      if (rung === 27) {
-        expect(result.gold).toBe(570);
+      if (rung === 29) {
+        expect(result.gold).toBe(610);
         expect(result.completed).toBe(false);
-        expect(result.nextRung).toBe(28);
-        expect(save.gauntlet.run?.rung).toBe(28);
+        expect(result.nextRung).toBe(30);
+        expect(save.gauntlet.run?.rung).toBe(30);
       }
     }
-    // 8960 rung gold, 250 completion gold, and one 100-gold daily win bonus.
-    expect(total).toBe(9310);
-    expect(save.gold - startingGold).toBe(9310);
+    // 10200 rung gold, 250 completion gold, and one 100-gold daily win bonus.
+    expect(total).toBe(10550);
+    expect(save.gold - startingGold).toBe(10550);
     expect(save.gauntlet.completions).toBe(1);
-    expect(save.gauntlet.bestRung).toBe(28);
+    expect(save.gauntlet.bestRung).toBe(30);
     expect(save.gauntlet.run).toBeNull();
   });
 

@@ -7,8 +7,8 @@ export const FEATURES = {
   dtCompanionLive: true,
   /** Core Set II went live with 2.0.0; the gate stays as the pattern for the next unreleased set. */
   coreSet2Live: true,
-  /** Pearls and Plunder, the 2.1 small set: built on release/2.1, flips at the 2.1 cut. */
-  pearlsAndPlunderLive: false,
+  /** Pearls and Plunder went live with 2.1.0; the gate stays as the pattern for the next unreleased set. */
+  pearlsAndPlunderLive: true,
   /** Story Mode (docs/plan-story-mode.md) went live with 2.0.0. Gates the Play screen's Story entry. */
   storyLive: true,
   /**

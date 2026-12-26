@@ -6,8 +6,7 @@ import { cost } from '../cardTypes';
  * 2026-12-24): one-use artifact tokens, at most one of each kind per player
  * (`src/engine/pearls.ts`).
  *
- * Only the set's own cards make one, so no live deck can before
- * `FEATURES.pearlsAndPlunderLive`.
+ * Only the set's own cards make one.
  */
 export const PEARLS = [
   {

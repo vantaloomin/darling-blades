@@ -122,7 +122,7 @@ Counted from the code on 2026-12-25, except the last two achievement counts, whi
 | Drowned Deep | 252 | 1 | 25-26 | 8, added in 1.8.1 | |
 | First Dawn | 166 | 1 | 27-28 | 6 | |
 | Core Set II | 250 | 3 | none | 6, added in 2.1 | |
-| Pearls and Plunder (not live) | 150 | 1 | 29-30 | 6 | Card back, playmat |
+| Pearls and Plunder | 150 | 1 | 29-30 | 6 | Card back, playmat |
 
 ## How the silent label was checked
 
