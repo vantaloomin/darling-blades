@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { formatCount, formatGold, goldPrice } from '../ui/goldFormat';
+import { listCells, setFocusTraits } from '../ui/focusTargets';
+import { gridTiles } from '../platform/focusNavigation';
 import { Music } from '../audio/music';
 import { Sfx } from '../audio/sfx';
 import { ECONOMY, RULES } from '../config/rules';
@@ -2944,6 +2946,12 @@ export class ShopScene extends Phaser.Scene {
       ui.stripStartOffset = ui.stripOffset;
       ui.stripDragging = false;
     });
+    setFocusTraits(zone, {
+      cells: {
+        count: strip.items.length,
+        at: (i) => ({ ...strip.items[i].art, x: strip.items[i].art.x + main.x - ui.stripOffset, y: strip.items[i].art.y }),
+      },
+    });
     layer.add(zone);
     ui.mainZones.push(zone);
     // Arrows under the strip say it scrolls and page it for a mouse, where
@@ -3089,6 +3097,7 @@ export class ShopScene extends Phaser.Scene {
     ui.deckScroll = scroll;
     const zone = this.add.zone(main.x + main.width / 2, main.y + main.height / 2, main.width, main.height)
       .setInteractive({ useHandCursor: true });
+    setFocusTraits(zone, { cells: listCells(main, () => scroll.offset(), gridTiles(skus.length, grid, grid.tileW, grid.tileH, main.x)) });
     bindTapButton(this, zone, (pointer) => {
       if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP || this.inspect || ui.sheet) return;
       const index = deckCellAt(grid, skus.length, pointer.worldX - main.x, pointer.worldY - main.y + scroll.offset());
@@ -3780,6 +3789,7 @@ export class ShopScene extends Phaser.Scene {
     y += pip;
     const statsScroll = bindMenuScroll(this, stats, left, y, () => this.inspect !== null, [], 0);
     const statsTap = this.add.zone(left.x + left.width / 2, left.y + left.height / 2, left.width, left.height).setInteractive({ useHandCursor: true });
+    setFocusTraits(statsTap, { cells: listCells(left, () => statsScroll.offset(), thumbs.map(({ rect }) => rect)) });
     bindTapButton(this, statsTap, (pointer) => {
       if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP || this.inspect) return;
       const at = { x: pointer.worldX, y: pointer.worldY - left.y + statsScroll.offset() };
@@ -3845,6 +3855,9 @@ export class ShopScene extends Phaser.Scene {
     const listScroll = bindMenuScroll(this, list, right, ly, () => this.inspect !== null, [], 0, undefined,
       (this.fixture?.previewPage ?? 0) * right.height);
     const listTap = this.add.zone(right.x + right.width / 2, right.y + right.height / 2, right.width, right.height).setInteractive({ useHandCursor: true });
+    setFocusTraits(listTap, {
+      cells: listCells(right, () => listScroll.offset(), rows.map((r) => ({ x: right.x, y: r.top, width: rowW, height: r.bottom - r.top }))),
+    });
     bindTapButton(this, listTap, (pointer) => {
       if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP || this.inspect) return;
       const at = pointer.worldY - right.y + listScroll.offset();

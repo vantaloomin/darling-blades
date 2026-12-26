@@ -682,9 +682,11 @@ export function phaseSkippedNotice(step: 'main1' | 'main2'): string {
 
 /** The keys a Duel answers to, for its menu. */
 export const DUEL_KEYS: readonly { readonly keys: string; readonly does: string }[] = [
-  { keys: 'Space or Enter', does: 'Press the main button, or pick the marked target' },
+  { keys: 'Arrows', does: 'Mark a card, a button or a target' },
+  { keys: 'Enter', does: 'Press what is marked' },
+  { keys: 'I', does: 'Read the marked card' },
+  { keys: 'Space', does: 'Press the main button, or pick the marked target' },
   { keys: 'Space', does: "Keep the opponent's card open, while nothing is asked of you" },
-  { keys: 'Arrows', does: 'Mark a target or a choice' },
   { keys: 'Backspace', does: 'Undo a target' },
   { keys: 'Esc', does: 'Cancel, close or open this menu' },
   { keys: 'Hold Z', does: 'Read the card you point at' },

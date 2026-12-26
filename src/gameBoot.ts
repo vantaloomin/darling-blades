@@ -53,6 +53,7 @@ import { SettingsScene } from './scenes/SettingsScene';
 import { ShopScene } from './scenes/ShopScene';
 import { StoryScene } from './scenes/StoryScene';
 import { backupFailedCopy, newerSaveCopy, saveWriteFailedNotice, storageUnavailableCopy } from './ui/saveNoticeCopy';
+import { installKeyboardFocus } from './ui/focusManager';
 import { applySavedAccessibility } from './ui/settingsPresentation';
 import { installTextRasterGuards } from './ui/textRaster';
 import { queueToast } from './ui/Toast';
@@ -300,6 +301,9 @@ const game = new Phaser.Game({
     DeckBuilderScene,
   ],
 });
+
+// Tab and the arrow keys move one focus through every screen (src/ui/focusManager.ts).
+installKeyboardFocus(game);
 
 // Flush the debounced save the moment the tab is backgrounded: iOS discards
 // frozen tabs without firing beforeunload, so a save touched < 250 ms before

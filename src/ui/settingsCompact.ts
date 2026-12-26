@@ -35,26 +35,36 @@ export const SETTINGS_COMPACT = {
 
 export type SettingsCompactSectionKey = 'audio' | 'yourTurn' | 'gameplay' | 'accessibility' | 'privacy' | 'saveData';
 
+/** The list's rows: every setting, and a computer's written-out keys. */
+export type CompactSettingsRowKey = SettingsRowKey | 'keyboard';
+
 export interface SettingsCompactSection {
   key: SettingsCompactSectionKey;
   /** The heading over the section's rows. */
   title: string;
   /** The jump button's label in the column. */
   nav: string;
-  rows: readonly SettingsRowKey[];
+  rows: readonly CompactSettingsRowKey[];
   /** A line under the rows, for a setting that lives in another section. */
   note?: string;
 }
+
+/** The keys that work on every screen, for a computer's Accessibility section. The duel's own are in its menu. */
+export const KEYBOARD_ROW = {
+  label: 'Keyboard',
+  caption: 'Tab or an arrow key marks a control. The arrows move the mark, Enter presses it, and I opens a card.',
+} as const;
 
 /**
  * Every setting in one list, in the mocks' order. Animations and render size
  * join Gameplay (M-SettingsGameplay), leaving Accessibility to the text size
  * and contrast, with a line pointing at Animations; a section with no rows to show is left out, jump and all.
  */
-export function settingsCompactSections(shown: AccessibilityControlsShown, fullScreen: boolean): SettingsCompactSection[] {
-  const accessibility: SettingsRowKey[] = [];
+export function settingsCompactSections(shown: AccessibilityControlsShown, fullScreen: boolean, keyboard = false): SettingsCompactSection[] {
+  const accessibility: CompactSettingsRowKey[] = [];
   if (shown.textSize) accessibility.push('textSize');
   if (shown.highContrast) accessibility.push('highContrast');
+  if (keyboard) accessibility.push('keyboard');
   const sections: SettingsCompactSection[] = [
     {
       key: 'audio',

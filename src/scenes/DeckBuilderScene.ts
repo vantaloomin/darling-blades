@@ -174,6 +174,8 @@ import {
   safeCardBackTexture,
 } from '../ui/CosmeticPicker';
 import { colorInt, theme } from '../ui/theme';
+import { listCells, setFocusTraits } from '../ui/focusTargets';
+import { gridTiles } from '../platform/focusNavigation';
 import { Toast } from '../ui/Toast';
 import { backButton, modalShell, pager, panel as themedPanel, registerSceneBackNavigation, sceneHasOpenModal, themedButton, type ModalShell, type Pager, type ThemedButton } from '../ui/themeWidgets';
 import {
@@ -4214,6 +4216,11 @@ export class DeckBuilderScene extends Phaser.Scene {
       showRows(at);
       if (desktop) rehover();
     };
+    // A right-click takes a copy out here, so the keyboard's I opens the card itself.
+    setFocusTraits(zone, {
+      cells: listCells(pane, () => scroll.offset(), gridTiles(pool.length, grid, grid.cardW, grid.chipY + grid.chipH, pane.x)),
+      inspect: (i) => { if (!this.compactBlocked()) this.openCompactInspect(pool[i].id); },
+    });
     zone.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       if (desktop && pointer.rightButtonDown()) return;
       const hit = hitAt(pointer);
@@ -4665,6 +4672,7 @@ export class DeckBuilderScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
     layer.add(zone);
     const rowAt = (pointer: Phaser.Input.Pointer): number => stackedRowAt(tops, heights, pointer.worldY - view.y + scroll.offset());
+    setFocusTraits(zone, { cells: listCells(view, () => scroll.offset(), this.deckRowTiles(view.x, tops, heights, controls.map((row) => row.map(({ x }) => ({ x, width: btn }))))) });
     const controlAt = (pointer: Phaser.Input.Pointer, row: number) =>
       controls[row].find((control) => pointer.worldX >= control.x && pointer.worldX <= control.x + btn) ?? null;
     zone.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
@@ -4791,6 +4799,7 @@ export class DeckBuilderScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
     layer.add(zone);
     const rowAt = (pointer: Phaser.Input.Pointer): number => stackedRowAt(tops, heights, pointer.worldY - view.y + scroll.offset());
+    setFocusTraits(zone, { cells: listCells(view, () => scroll.offset(), this.deckRowTiles(view.x, tops, heights, controls)) });
     const controlAt = (pointer: Phaser.Input.Pointer, row: number): RowControl | null =>
       controls[row].find((control) => pointer.worldX >= control.x && pointer.worldX <= control.x + control.width) ?? null;
     const inView = (pointer: Phaser.Input.Pointer): boolean => pointer.worldX >= view.x && pointer.worldX < view.x + view.width
@@ -4840,6 +4849,14 @@ export class DeckBuilderScene extends Phaser.Scene {
       } else if (control?.kind === 'plus') this.addBasicLand(entry.cardId as BasicLandId);
       else if (CARD_DB[entry.cardId]) this.openCompactInspect(entry.cardId);
     });
+  }
+
+  /** A deck list's stops for the keyboard: each row up to its controls, then each control. */
+  private deckRowTiles(x: number, tops: readonly number[], heights: readonly number[], controls: readonly (readonly { x: number; width: number }[])[]): Rect[] {
+    return tops.flatMap((y, i) => [
+      { x, y, width: Math.min(...controls[i].map((control) => control.x)) - x, height: heights[i] },
+      ...controls[i].map((control) => ({ x: control.x, y, width: control.width, height: heights[i] })),
+    ]);
   }
 
   /** The width of a lane of whole numbers, as wide as the longest of `values`. */
@@ -5253,6 +5270,7 @@ export class DeckBuilderScene extends Phaser.Scene {
     ui.takeoverScroll = scroll;
     const zone = this.add.zone(view.x + view.width / 2, view.y + view.height / 2, view.width, view.height).setInteractive({ useHandCursor: true });
     layer.add(zone);
+    setFocusTraits(zone, { cells: listCells(view, () => scroll.offset(), L.toggle ? [L.toggle, ...rects] : rects) });
     bindTapButton(this, zone, (pointer) => {
       if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP || this.compactBlocked()) return;
       const y = pointer.worldY - view.y + scroll.offset();
@@ -5332,6 +5350,7 @@ export class DeckBuilderScene extends Phaser.Scene {
     ui.takeoverScroll = scroll;
     const zone = this.add.zone(view.x + view.width / 2, view.y + view.height / 2, view.width, view.height).setInteractive({ useHandCursor: true });
     layer.add(zone);
+    setFocusTraits(zone, { cells: listCells(view, () => scroll.offset(), drawn.tiles) });
     bindTapButton(this, zone, (pointer) => {
       if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP || this.compactBlocked()) return;
       if (!drawn.tapAt(pointer.worldX, pointer.worldY - view.y + scroll.offset())) return;
@@ -5452,6 +5471,7 @@ export class DeckBuilderScene extends Phaser.Scene {
     ui.takeoverScroll = scroll;
     const zone = this.add.zone(view.x + view.width / 2, view.y + view.height / 2, view.width, view.height).setInteractive({ useHandCursor: true });
     layer.add(zone);
+    setFocusTraits(zone, { cells: listCells(view, () => scroll.offset(), gridTiles(choices.length, { columns: 1, pitchX: 0, pitchY: pitch }, view.width, rowH, view.x)) });
     bindTapButton(this, zone, (pointer) => {
       if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP || this.compactBlocked()) return;
       const at = pointer.worldY - view.y + scroll.offset();
@@ -5940,6 +5960,9 @@ export class DeckBuilderScene extends Phaser.Scene {
     showRows(scroll.offset());
     const zone = this.add.zone(view.x + view.width / 2, view.y + view.height / 2, view.width, view.height).setInteractive({ useHandCursor: true });
     c.add(zone);
+    setFocusTraits(zone, {
+      cells: listCells(view, () => scroll.offset(), gridTiles(candidates.length, { ...grid, pitchY }, grid.cardW, grid.chipY + grid.chipH, view.x)),
+    });
     bindTapButton(this, zone, (pointer) => {
       if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP || sceneHasOpenModal(this)) return;
       const hit = poolHitAt({ ...grid, pitchY }, candidates.length, pointer.worldX - view.x, pointer.worldY - view.y + scroll.offset(), () => false);
@@ -6258,6 +6281,7 @@ export class DeckBuilderScene extends Phaser.Scene {
     ui.takeoverScroll = scroll;
     const zone = this.add.zone(view.x + view.width / 2, view.y + view.height / 2, view.width, view.height).setInteractive({ useHandCursor: true });
     layer.add(zone);
+    setFocusTraits(zone, { cells: listCells(view, () => scroll.offset(), drawn.tiles) });
     bindTapButton(this, zone, (pointer) => {
       if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP || sceneHasOpenModal(this)) return;
       if (drawn.tapAt(pointer.worldX, pointer.worldY - view.y + scroll.offset())) change();
@@ -6620,6 +6644,7 @@ export class DeckBuilderScene extends Phaser.Scene {
     state.scroll = scroll;
     const zone = this.add.zone(view.x + view.width / 2, view.y + view.height / 2, view.width, view.height).setInteractive({ useHandCursor: true });
     c.add(zone);
+    setFocusTraits(zone, { cells: listCells(view, () => scroll.offset(), gridTiles(decks.length, { columns: 1, pitchX: 0, pitchY: pitch }, view.width, rowH, view.x)) });
     bindTapButton(this, zone, (pointer) => {
       if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP || sceneHasOpenModal(this)) return;
       const at = pointer.worldY - view.y + scroll.offset();

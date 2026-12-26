@@ -86,7 +86,7 @@ pools as the two from that commit still ahead of their sets.
 
 **Proposed, waiting on the owner:**
 
-- Share codes for replays and a trial of about five animated cards go in 2.3.
+- Share codes for replays, and a trial of about five animated cards, go in 2.3.
 - Act 2 ships with still scenes, as Act 1 did. Animated scenes arrive for every act with Act 3, when the story is complete.
 - 2.3's small set is themed on the broken sky.
 - 2.5 is a release with no set: a console-style look on every screen, and a new trailer.
