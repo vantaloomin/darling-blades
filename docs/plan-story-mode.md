@@ -287,7 +287,7 @@ Acts, bosses, events, scenes and the three starter pools from Core Set II; rewar
 
 ### Act 2 (2.2): run and content
 
-Act 2 is in the data and in the headless run, behind `FEATURES.storyAct2Live` (off). Built 2026-12-26: the approved script (`src/data/story/script-act2.ts`), the act (`src/data/story/act2.ts`), Teuta and Circe as Story-only elites, and the run step (`enterNextAct`, and `startRun` with `act: 2`). The screens were built the same day; the pictures are not in the game yet, and each screen draws its usual stand-in until they are.
+Act 2 is in the data and in the headless run, behind `FEATURES.storyAct2Live` (off). Built 2026-12-26: the approved script (`src/data/story/script-act2.ts`), the act (`src/data/story/act2.ts`), Teuta and Circe as Story-only elites, and the run step (`enterNextAct`, and `startRun` with `act: 2`). The screens were built the same day. The 42 pictures, approved the same day, are in `public/assets/art/story/` and `story-half/`.
 
 - **Carrying on (owner ruling, 2026-12-26).** After Act 1's keep, a run can go on into Act 2 with its deck, gold and fight count. Act 2 can also start from the menu once any heroine has cleared Act 1. Such a run has the starter deck, the opening boon, five card picks and 150 run gold.
 - **What a clear gives.** One keep, as in Act 1. It is not a win for the unlock chain, which still counts Act 1 clears, so the save has no new field and its version stays 40. Endless does not follow Act 2.
