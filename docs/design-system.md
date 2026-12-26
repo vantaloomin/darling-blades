@@ -501,10 +501,23 @@ into pips, not display copy. (User-directed 2026-07-17.)
   requires it, and confirmation copy names what will be lost.
 - Keep operational copy short and literal. Explain consequences before lore.
 
-Keyboard focus traversal is not yet a shared Phaser capability. New controls
-must at least preserve Esc-to-close where applicable and must not make existing
-keyboard paths worse; a future keyboard-navigation primitive belongs in the
-core layer, not in one scene.
+Keyboard focus is shared (`src/ui/focusManager.ts`, installed once in
+`gameBoot.ts`). It marks whatever a mouse click would reach, so a new control
+is reachable without registering it. What it cannot see for itself is a trait
+set with `setFocusTraits` or `setFocusSceneTraits` (`src/ui/focusTargets.ts`):
+
+- `primary` marks the screen's gold button, where the mark starts. `back` marks
+  a way out (Back, Close, Undo, Menu), which the mark never lands on unasked.
+- `cells` gives the tiles of a grid or list that share one input zone, and
+  `inspect` opens the marked tile's card with I.
+- `adjust` lets Left and Right move a slider.
+- A scene sets `start` for where its mark begins, `lead` for a control it is
+  pointing at (the tutorial), and `ownsKeys` while it walks its own choices.
+
+`themedButton`, `compactButton`, the back buttons and `bindMenuScroll` set
+theirs already. The mark is corner brackets, light over a dark edge, drawn on
+the page above the canvas. It shows after a key press and goes when the mouse
+moves. A gamepad is not wired to it yet.
 
 ### Selection and state cues
 
@@ -516,6 +529,8 @@ non-colour cue: a shape, a label, a badge, an icon or a position.
 | Selected filter tab or chip (`roundedTrigger`) | A gold bar on the trigger's bottom edge, centred under the label: half the label's width (at least 12px), 2px thick, 3px in high contrast. It never moves or resizes the trigger. A select with `parts` has no bar; its chevron flips instead. |
 | Hovered or pressed control, high contrast | The border thickens by 1px (`controlStrokeWidth`), because opaque chrome removes the alpha step the standard palette uses. **Ruled 2026-09-28 (A9), not built yet:** primary and danger buttons, whose hover step is 1.17:1 and 1.66:1 in the standard palette, gain a 2px hover border in standard contrast too, on hover only; the idle look is unchanged. |
 | Settings chips and toggles | The filled `primary` variant; toggles also relabel On/Off. |
+| Condition on a card in hand | A chip on the card names the condition (`conditionChip`, `src/ui/conditionPresentation.ts`). A tick and "on" when it holds, an empty ring and "off" when it does not, or a count ("3/4 Marked"). Gold for on, as for Sworn. The phone shows it on the card's row. |
+| Keyboard mark | Corner brackets around the control, never a colour change of the control itself. |
 | Armed destructive button (for example Concede) | The button relabels to name what the second press does ("Click to concede", or "Tap to concede" on touch): its cue is the label. |
 | Mana identity | Every pip carries its own sigil. |
 | Duel board states | Specified in `src/ui/boardCuePresentation.ts`, built by the Duel pass: a pick badge (1, 2) on picked targets, sacrifice picks, graveyard picks and player portraits; keyboard focus brackets outside the tile; a chip naming the action the tile is part of ("Attack" on creatures that can attack or are picked to, "Block" on creatures that can block (the phone shows their gold ring alone), "Blocks" on assigned blockers, beside the existing Link, Relink and Duty, and "Boost", built now, on a creature whose repeatable mana ability can be used, after Duty in `TILE_CHIP_PRIORITY`, 1.9 A2.a); a lift for selected attackers, pending blockers and declared attackers; while a blocker is picked, a ring only on the attackers it can block; P/T glyphs for damage and for raised and lowered stats; a Mark badge with its count; an Overcharge badge (its glyph and count) at the tile's right edge, never the Mark badge's spot (1.9 A1.7). Cues drawn on a shrunken tile counter-scale (`cueCounterScale`, the chip's rule) so they keep a minimum size on screen. Keyword icons keep 14 px: a tile too small for all of a creature's icons shows two and "+N" (`keywordColumn`), and the inspect view lists them all. While targeting, a tile ring means "legal" and nothing else. **Ruled 2026-09-28 from the cue mock (M1-M6), built in the Duel pass:** the chip sits in a tab on the tile's top edge, not the top-right corner (M1); declared attackers stay lifted all combat and drop their ring while you choose targets (M2); a one-target spell's pick shows "1" too (M3); a picked graveyard card takes the badge, not a fade (M4); the P/T arrows count every change the plate shows (Marks and Overcharges included), so they agree with the plate's numbers; the Mark badge counts Marks alone (M5); a picked attacker keeps its "Attack" chip (M6). |
@@ -614,7 +629,7 @@ The next design-system work should be incremental:
   history, piles, and preload without absorbing specialist FX/material colors;
 - finish migrating the remaining square dropdown/filter triggers to rounded
   Graphics-backed controls;
-- add a shared keyboard/focus model when keyboard navigation is scheduled;
+- add gamepad input to the shared focus manager (DS-06);
 - encode semantic text recipes if repeated family/size/weight combinations
   begin to drift again;
 - keep scene-art calibrations synchronized with current runtime values.

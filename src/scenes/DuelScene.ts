@@ -7982,14 +7982,16 @@ export class DuelScene extends Phaser.Scene {
       const playable = playableIdx.has(handIdx);
       const variant = displayVariantFor(Services.save.data, cardId);
       const landStyle = this.humanLandStyleFor(cardId);
+      const look = handRowLook(d, {
+        playable,
+        reason: decision && !playable ? reasonUncastable(this.duel.state, CARD_DB, HUMAN, handIdx) : null,
+        yourDecision: decision,
+      });
       return {
         card: d,
-        look: handRowLook(d, {
-          playable,
-          reason: decision && !playable ? reasonUncastable(this.duel.state, CARD_DB, HUMAN, handIdx) : null,
-          yourDecision: decision,
-        }),
-        condition: swornChip(d, swornNow) ?? conditionChip(d, this.duel.state, CARD_DB, HUMAN),
+        look,
+        // The line has room for one of them, and why the card can't be played now matters more.
+        condition: look.tone === 'danger' ? null : swornChip(d, swornNow) ?? conditionChip(d, this.duel.state, CARD_DB, HUMAN),
         onTap: () => this.onHandClick(handIdx),
         onInspect: () => {
           if (!this.pendingCasts) this.showInspect(d, variant, landStyle);

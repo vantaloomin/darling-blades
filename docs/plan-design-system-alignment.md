@@ -257,6 +257,13 @@ Builder does not cover every rename/code modal.
 
 ### DS-06 — Focus and keyboard/controller navigation (P2)
 
+**Status (2.2):** keyboard half built. Traversal, the mark, activation, modal
+trapping and restoration are in `src/platform/focusNavigation.ts`,
+`src/ui/focusManager.ts` and `src/ui/focusTargets.ts`; see
+[Interactive controls](design-system.md#interactive-controls). It finds controls through
+Phaser's own hit testing instead of registered groups. Gamepad input and
+controller glyphs are not built.
+
 **Problem:** canvas controls have no shared focus traversal, focus ring, Enter/A
 activation, B/Esc return, or modal trap. Visual and focus order cannot yet be
 proven equivalent.

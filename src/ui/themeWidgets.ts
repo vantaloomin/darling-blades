@@ -73,7 +73,7 @@ export interface ThemedButton {
   background: Phaser.GameObjects.Graphics;
   label: Phaser.GameObjects.Text;
   inputZone: Phaser.GameObjects.Zone;
-  /** Inert metadata for the future shared focus manager. */
+  /** Inert metadata: the keyboard's focus manager reads `focusTargets.ts` traits instead. */
   focus?: FocusMetadata;
   getMeasuredBounds(): ThemedButtonMeasurement;
   getMeasuredSize(): {
@@ -313,7 +313,7 @@ export interface RoundedTrigger {
   label: Phaser.GameObjects.Text;
   /** The only interactive object; the containing chrome stays unscaled. */
   inputZone: Phaser.GameObjects.Zone;
-  /** Inert metadata for the future shared focus manager. */
+  /** Inert metadata: the keyboard's focus manager reads `focusTargets.ts` traits instead. */
   focus?: FocusMetadata;
   getMeasuredBounds(): ThemedButtonMeasurement;
   getMeasuredSize(): {
@@ -621,7 +621,7 @@ export interface SceneHeaderFooter {
   currency: GoldBadge;
   footerActions: ThemedButton[];
   layout: HeaderFooterLayout;
-  /** Inert metadata for a future focus registration pass. */
+  /** Inert metadata: the keyboard's focus manager reads `focusTargets.ts` traits instead. */
   focus?: FocusMetadata;
 }
 
@@ -712,7 +712,7 @@ export interface ModalShell {
   interactiveChildren: Phaser.GameObjects.GameObject[];
   tracks: Pick<ModalShellLayout, 'titleTrack' | 'centredTitleTrack' | 'contentBounds' | 'footerTrack' | 'closeTrack'>;
   contentBounds: Rect;
-  /** Inert metadata for the future shared focus manager. */
+  /** Inert metadata: the keyboard's focus manager reads `focusTargets.ts` traits instead. */
   focus?: FocusMetadata;
   /** The coordinator lease when this shell was registered, if any. */
   overlayLease?: OverlayLease;
