@@ -40,6 +40,7 @@ import { DROWNED_DEEP } from '../../src/data/cards/drowned-deep';
 import { FIRST_DAWN } from '../../src/data/cards/first-dawn';
 import { PEARLS } from '../../src/data/cards/pearls';
 import { PEARLS_AND_PLUNDER } from '../../src/data/cards/pearls-and-plunder';
+import { BRASS_COURT } from '../../src/data/cards/brass-court';
 import { CORE_SET_2 } from '../../src/data/cards/core-set-2';
 import { SORCERIES } from '../../src/data/cards/sorceries';
 import { TK_JIN } from '../../src/data/cards/tk-jin';
@@ -203,6 +204,7 @@ describe('catalog integrity', () => {
       [FIRST_DAWN, 'fd'],
       [CORE_SET_2, 'cs2-'],
       [PEARLS_AND_PLUNDER, 'pp-'],
+      [BRASS_COURT, 'bc-'],
       [PEARLS, 'tok-'],
       [INSTANTS, 'in-'],
       [SORCERIES, 'so-'],
@@ -354,6 +356,8 @@ describe('catalog integrity', () => {
         expect(card.set, card.id + ' should be set:core-set-2').toBe('core-set-2');
       } else if (card.id.startsWith('pp-')) {
         expect(card.set, card.id + ' should be set:pearls-and-plunder').toBe('pearls-and-plunder');
+      } else if (card.id.startsWith('bc-')) {
+        expect(card.set, card.id + ' should be set:brass-court').toBe('brass-court');
       } else {
         expect(card.set ?? 'base', `${card.id} should be set:base`).toBe('base');
       }
@@ -441,6 +445,10 @@ describe('catalog integrity', () => {
       // six of its colour pairs.
       'pp-moon-tide-smuggler', 'pp-storm-chasing-sea-dragon', 'pp-honor-guard-of-the-coral-gate',
       'pp-ghost-orchid-of-ogygia', 'pp-signal-to-attack', 'pp-storm-in-a-glass-jar',
+      // The Brass Court's locked list, 2026-12-26: signpost cards for its colour pairs.
+      'bc-rag-market-reanimator', 'bc-racing-zeppelin-captain', 'bc-trial-by-exhibition', 'bc-walking-lighthouse',
+      'bc-submarine-smuggler', 'bc-scrapyard-hydra', 'bc-dueling-clockmaker', 'bc-steam-plow', 'bc-botanical-balloonist',
+      'bc-city-blackout', 'bc-machine-hall-riot', 'bc-feathered-encore', 'bc-parade-of-machines',
     ]);
     for (const card of ALL_CARDS) {
       if (card.types.includes('land') || card.colors.length < 2) continue;

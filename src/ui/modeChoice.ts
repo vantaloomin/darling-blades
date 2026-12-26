@@ -18,9 +18,9 @@ export interface ModeRow {
   available: boolean;
 }
 
-/** The chooser's heading, the card face's head without its dash: "Choose one", "Choose up to two". */
+/** The chooser's heading, the card face's head without its colon: "Choose one", "Choose up to two". */
 export function modeChooserTitle(card: CardDef): string {
-  return (modalText(card)?.split('\n')[0] ?? 'Choose').replace(/\s*—\s*$/, '');
+  return (modalText(card)?.split('\n')[0] ?? 'Choose').replace(/:$/, '');
 }
 
 export function modeRows(card: CardDef, casts: readonly CastAction[]): ModeRow[] {

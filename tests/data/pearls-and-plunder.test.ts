@@ -53,10 +53,10 @@ describe('Pearls and Plunder', () => {
     }
   });
 
-  it('no card outside the set reads or makes a Pearl', () => {
+  it('no card from an earlier set reads or makes a Pearl', () => {
     const pearlCards = ALL_CARDS.filter((c) => cardMechanics(c).includes('pearl'));
     expect(pearlCards.length).toBeGreaterThan(PEARLS.length);
-    expect(pearlCards.filter((c) => c.set !== 'pearls-and-plunder').map((c) => c.id)).toEqual([]);
+    expect(pearlCards.filter((c) => !['pearls-and-plunder', 'brass-court'].includes(c.set!)).map((c) => c.id)).toEqual([]);
   });
 
   it('Trouble at the Watering Hole Marks the hunter before the Hunt, on the one target it names', () => {

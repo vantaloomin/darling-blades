@@ -867,6 +867,9 @@ export const RITE_PER_SACRIFICE = -1.5; // D6, in-engine
 export const IF_MARKED_WEIGHT = 0.09; // D6, in-engine: weight of the marked branch
 export const ARRIVAL_MARK_BODY = 1.0; // D6, in-engine: a Mark a creature enters with
 
+/** A modal spell's second and later modes, as a share of the mode's own value: a mode often has no target when you cast it. */
+const MODAL_EXTRA_SHARE = 0.7;
+
 // §4t Drowned Deep op rates (2026-09-24); each is sourced where it is used in
 // valueOp below and tabulated in power-formula.md §4t.
 export const SELF_DISCARD_RATE = 1.15;
@@ -2256,11 +2259,15 @@ export function scoreCard(card: ScorableCardDef): Score {
   }
 
   if (card.modal) {
-    // 2.0: a modal spell ("Choose up to N —"). Magic prices its Commands at
-    // more than one effect and less than the sum; there is no rate here yet,
-    // so it scores 0 and waits on the lab (NEEDS MATH).
-    unknowns.add('modal');
-    parts.push({ label: `modal (choose up to ${card.modal.upTo} of ${card.modal.modes.length}, NEEDS MATH)`, v: 0 });
+    // 2.0: a modal spell ("Choose up to N:"). Magic prices its Commands at more
+    // than one effect and less than the sum: the best mode in full, each other
+    // mode it may also take at a share. NEEDS MATH: no lab reading yet.
+    const modes = card.modal.modes.map((m) => m.ops.reduce((sum, op) =>
+      sum + valueOp(op, false, card, 'spell', opTargetWhat(op, m.targets), unknowns).v, 0)).sort((a, b) => b - a);
+    parts.push({
+      label: `modal (choose up to ${card.modal.upTo} of ${card.modal.modes.length}, NEEDS MATH)`,
+      v: modes.slice(0, card.modal.upTo).reduce((sum, v, at) => sum + (at === 0 ? v : MODAL_EXTRA_SHARE * Math.max(0, v)), 0),
+    });
   }
 
   if (card.tithe) {

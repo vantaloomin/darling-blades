@@ -5,6 +5,7 @@ import { DROWNED_DEEP } from './cards/drowned-deep';
 import { FIRST_DAWN } from './cards/first-dawn';
 import { CORE_SET_2 } from './cards/core-set-2';
 import { PEARLS_AND_PLUNDER } from './cards/pearls-and-plunder';
+import { BRASS_COURT } from './cards/brass-court';
 import { TOKENS } from './cards/tokens';
 
 // ---------------------------------------------------------------------------
@@ -914,6 +915,31 @@ const PEARLS_AND_PLUNDER_FX_RULES: readonly {
 for (const card of [...PEARLS_AND_PLUNDER, ...TOKENS.filter((token) => PEARLS_AND_PLUNDER_TOKENS.has(token.id))]) {
   if (isType(card, 'creature') && !ATTACK_FX_MAP[card.id]) {
     const rule = PEARLS_AND_PLUNDER_FX_RULES.find((candidate) => candidate.matches(card));
+    ATTACK_FX_MAP[card.id] = rule
+      ? { archetype: rule.archetype, heavy: rule.heavy(card) }
+      : { archetype: fallbackArchetype(card), heavy: fallbackHeavy(card) };
+  }
+}
+
+const BRASS_COURT_TOKENS: ReadonlySet<string> = new Set(['tok-servo', 'tok-hound']);
+
+const BRASS_COURT_FX_RULES: typeof PEARLS_AND_PLUNDER_FX_RULES = [
+  { matches: (card) => card.keywords?.includes('skyborne') === true, archetype: 'aerial', heavy: bigBody },
+  { matches: hasSubtype('Spirit', 'Horror', 'Imp'), archetype: 'shadow', heavy: bigBody },
+  { matches: hasSubtype('Snake', 'Spider', 'Insect'), archetype: 'venom', heavy: bigBody },
+  { matches: hasSubtype('Hound', 'Cat', 'Beast', 'Bird'), archetype: 'claw', heavy: bigBody },
+  { matches: hasSubtype('Scientist', 'Astronomer', 'Healer'), archetype: 'arcane', heavy: () => false },
+  { matches: (card) => hasSubtype('Construct', 'Inventor', 'Engineer')(card) && card.colors.includes('R'), archetype: 'fire', heavy: bigBody },
+  { matches: hasSubtype('Construct', 'Golem', 'Statue', 'Gargoyle', 'Giant', 'Boxer', 'Laborer', 'Plant', 'Turtle', 'Frog', 'Fish'), archetype: 'impact', heavy: bigBody },
+  { matches: hasSubtype('Guard', 'Duelist'), archetype: 'pierce', heavy: () => false },
+  { matches: hasSubtype('Human'), archetype: 'slash', heavy: bigBody },
+];
+
+// The Brass Court (2.2): machines hit with their weight, or with fire when
+// they are red; scientists strike with sparks and guards with their pikes.
+for (const card of [...BRASS_COURT, ...TOKENS.filter((token) => BRASS_COURT_TOKENS.has(token.id))]) {
+  if (isType(card, 'creature') && !ATTACK_FX_MAP[card.id]) {
+    const rule = BRASS_COURT_FX_RULES.find((candidate) => candidate.matches(card));
     ATTACK_FX_MAP[card.id] = rule
       ? { archetype: rule.archetype, heavy: rule.heavy(card) }
       : { archetype: fallbackArchetype(card), heavy: fallbackHeavy(card) };

@@ -601,11 +601,18 @@ describe('activation catalog arrival gate', () => {
     expect(errors).toEqual(['Activated createToken can introduce a targeted arrival']);
   });
 
-  it.each([{ op: 'raise' }, { op: 'raise', to: 'top' }] satisfies EffectOp[])(
-    'rejects $op $to when the pool can return a targeted-arrival creature', (op) => {
-      expect(activatedCatalogErrors(unsafe([op]), db)).toContain('Activated raise can introduce a targeted arrival');
-    },
-  );
+  it('lets a raise return a targeted-arrival creature, whose choice waits for the Duty to finish', () => {
+    const d = unsafe([{ op: 'raise', to: 'target' }]);
+    expect(activatedCatalogErrors(d, db)).toEqual([]);
+    const state = board(d.id);
+    state.players[0].graveyard = [targetedToken.id];
+    const game = Game.restore(state, { ...db, [d.id]: d });
+    game.submit(0, game.legalActions(0).find((action) => action.type === 'activate')!);
+    expect(game.state.battlefield.some((perm) => perm.cardId === targetedToken.id)).toBe(true);
+    chooseSourceForArrival(game);
+    expect(game.awaiting.kind).toBe('main');
+    expect(game.state.battlefield.find((perm) => perm.iid === SOURCE)!.damage).toBe(1);
+  });
 
   it('checks both conditional branches and indirect token arrivals', () => {
     const intermediate: CardDef = {

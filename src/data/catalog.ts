@@ -20,6 +20,7 @@ import { FIRST_DAWN } from './cards/first-dawn';
 import { CORE_SET_2 } from './cards/core-set-2';
 import { PEARLS } from './cards/pearls';
 import { PEARLS_AND_PLUNDER } from './cards/pearls-and-plunder';
+import { BRASS_COURT } from './cards/brass-court';
 import { SORCERIES } from './cards/sorceries';
 import { TK_JIN } from './cards/tk-jin';
 import { TK_OTHER } from './cards/tk-other';
@@ -27,7 +28,7 @@ import { TK_SHU } from './cards/tk-shu';
 import { TK_WEI } from './cards/tk-wei';
 import { TK_WU } from './cards/tk-wu';
 import { TOKENS } from './cards/tokens';
-import { DUAT_SET, STARBORNE_SET, DROWNED_DEEP_SET, FIRST_DAWN_SET, CORE_SET_2_SET, PEARLS_AND_PLUNDER_SET } from './liveness';
+import { DUAT_SET, STARBORNE_SET, DROWNED_DEEP_SET, FIRST_DAWN_SET, CORE_SET_2_SET, PEARLS_AND_PLUNDER_SET, BRASS_COURT_SET } from './liveness';
 
 /**
  * Source arrays grouped by their expansion `set`. buildDb stamps every card
@@ -63,6 +64,7 @@ const SET_GROUPS: readonly { set: NonNullable<CardDef['set']>; cards: readonly C
   { set: CORE_SET_2_SET, cards: CORE_SET_2 },
   { set: PEARLS_AND_PLUNDER_SET, cards: PEARLS_AND_PLUNDER },
   { set: PEARLS_AND_PLUNDER_SET, cards: PEARLS },
+  { set: BRASS_COURT_SET, cards: BRASS_COURT },
 ];
 
 function buildDb(): CardDb {
