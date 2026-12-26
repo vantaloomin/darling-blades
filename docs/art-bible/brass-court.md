@@ -70,4 +70,11 @@ Costume follows the person, her century and her country. No goggles, no top hats
 
 ### Framing
 
-As in Pearls and Plunder: figures are large, and the finished 640×800 cut keeps the full width of the picture from its very top. Characters who fly, leap or dance are shown whole.
+As in Pearls and Plunder: figures are large, and the finished 640×800 cut keeps the full width of the picture from its very top. That cut drops the bottom sixth, so the owner's marks on the first batch set four rules:
+
+- Everything that matters (hands, props, a crystal ball, a machine's feet) sits above the part that is cut off.
+- Big machines and animals are seen from far enough back to show them whole.
+- When she uses or examines something, she looks at it, and it is nearer to the viewer than her face.
+- Wrenches, levers, staffs and blades are straight from end to end.
+
+Characters who fly, leap or dance are shown whole.
