@@ -126,3 +126,4 @@ trailer/*/assets/
 trailer/*/renders/
 trailer/*/.hyperframes/
 trailer/*/node_modules/
+trailer/**/__pycache__/
