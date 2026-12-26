@@ -632,6 +632,15 @@ seats and the same seeds, one side's term switched off:
 Only the second row is clear of chance. Changing the policy's weights (attack,
 defence, the margin, a worn rig's body) moved Medium by less than the noise.
 
+**Balance lab, 2026-12-26.** 67,000 Medium games between random two-color decks
+put the set level with the live pool (a win-rate regression on the first 18
+cards of each deck: 0.5 points a card above it). In random decks of the set, Full
+Steam was on for 29% of turns, and for 48% when machines were four times as
+likely. The most Marks on one creature was 2 in the median game and passed 16 in
+80 of the 67,000. Medium undervalues card draw, as in the Pearls lab, so low
+readings on draw cards are not a reason to change them. The rates the lab gave
+the scorer are in `src/power/scoreCore.ts`.
+
 ## Hunt and Provoked: Medium, Easy and the draft (1.9, A2.b)
 
 The shared reads above take a self-Hunt (an `any` or `yours` Hunt on your

@@ -921,7 +921,7 @@ for (const card of [...PEARLS_AND_PLUNDER, ...TOKENS.filter((token) => PEARLS_AN
   }
 }
 
-const BRASS_COURT_TOKENS: ReadonlySet<string> = new Set(['tok-servo', 'tok-hound']);
+const BRASS_COURT_TOKENS: ReadonlySet<string> = new Set(['tok-wind-up', 'tok-hound']);
 
 const BRASS_COURT_FX_RULES: typeof PEARLS_AND_PLUNDER_FX_RULES = [
   { matches: (card) => card.keywords?.includes('skyborne') === true, archetype: 'aerial', heavy: bigBody },

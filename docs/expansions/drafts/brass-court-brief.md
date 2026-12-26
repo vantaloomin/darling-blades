@@ -82,11 +82,11 @@ Pearls are the reason for the last sentence. The lab played 3,840 games with ran
 | Pearls deck, no new machines | 32% | 9% |
 | Pearls deck plus 8 machines | 47% | 25% |
 | 16 machines | 32 to 34% | Same |
-| 20 machines, 6 of which bring a Servo token | 52% | Same |
+| 20 machines, 6 of which bring a Wind-Up token | 52% | Same |
 
 The figures cover a player's own turns from her fourth onward. If Pearls count, a Pearls deck gets the bonus as often as a deck with 16 machines, without playing any.
 
-It is a slow bonus. The 20-machine deck has it on 18% of the time on turn 5, and 55% on turns 7 and 8. So every common and rare Full Steam card must be worth playing with the bonus off, and the set needs cheap machines and Servo makers.
+It is a slow bonus. The 20-machine deck has it on 18% of the time on turn 5, and 55% on turns 7 and 8. So every common and rare Full Steam card must be worth playing with the bonus off, and the set needs cheap machines and Wind-Up makers.
 
 ### Rigs
 
@@ -117,20 +117,20 @@ A large set carries every keyword and every older named mechanic, at least once 
 - **Type:** 161 creatures, 21 other artifacts, 33 charms, 30 rituals, 19 enchantments. No lands.
 - **Color:** 41 or 42 in each color, 29 with two colors, 26 colorless.
 - **Machines:** 77 of the 161 creatures are artifacts, so the set has 98 artifacts in all. Core Set II had 24.
-- **New mechanics:** 28 Full Steam cards, 20 with Salvage, 12 rigs and 18 that make a Servo token.
+- **New mechanics:** 28 Full Steam cards, 20 with Salvage, 12 rigs and 18 that make a Wind-Up token.
 
 Most artifacts have to be creatures because a player can only have four artifacts and enchantments that aren't creatures.
 
 | Color | Its job in this set |
 | --- | --- |
-| White | Makes Servos and guards them. Best with many small machines |
+| White | Makes Wind-Ups and guards them. Best with many small machines |
 | Blue | Airships, card draw, returning machines to hand |
 | Black | Scraps its own machines for value |
 | Red | Fast engines, damage, breaking other people's machines |
 | Green | Large brass animals that carry the most Marks |
-| Colorless | Servos, simple rigs, parts any deck can use |
+| Colorless | Wind-Ups, simple rigs, parts any deck can use |
 
-**Tokens:** the Servo (1/1 artifact creature) and the Boiler Hound (2/1 with Warcry).
+**Tokens:** the Wind-Up (1/1 artifact creature) and the Boiler Hound (2/1 with Warcry).
 
 **Answers to artifacts:** only 15 of the game's 2,053 cards single out artifacts today. Creature removal handles machines that are creatures, but nothing much handles the rest. The set was asked to add at least 10, with commons in white, red and green.
 
