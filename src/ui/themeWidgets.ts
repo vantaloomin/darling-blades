@@ -846,6 +846,7 @@ export function modalShell(scene: Phaser.Scene, opts: ModalShellOptions): ModalS
       minWidth: stage.compact ? COMPACT_CLOSE : 30,
       onTap: close,
     });
+    setFocusTraits(closeButton.inputZone, { back: true });
     container.add(closeButton.container);
     interactiveChildren.push(closeButton.inputZone);
   }

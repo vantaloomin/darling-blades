@@ -77,6 +77,8 @@ export function installKeyboardFocus(game: Phaser.Game): void {
   let underDialog: Focused | null = null;
   /** A control that went dead under the mark (the duel's button on the rival's turn): the mark returns when it wakes, unless the player has moved on. */
   let resting: Candidate | null = null;
+  /** The control a scene last led the focus to. */
+  let followed: Phaser.GameObjects.GameObject | null = null;
   /** Where the focus was in each screen, for coming back to it. */
   const lastInScene = new Map<string, FocusRect>();
   let lost = 0;
@@ -322,13 +324,31 @@ export function installKeyboardFocus(game: Phaser.Game): void {
     else current = null;
   };
 
-  const startAt = (list: readonly Candidate[]): Candidate | null => {
-    if (list.length === 0) return null;
+  /** Follow the control a scene points at, once it can be pressed. */
+  const followLead = (): boolean => {
+    const next = game.scene.getScenes(true).reverse().map((scene) => focusSceneTraits(scene).lead?.()).find(Boolean) ?? null;
+    if (next === followed) return false;
+    const found = next && collect().find((c) => c.object === next || c.object?.parentContainer === next);
+    if (next && !found) return false;
+    followed = next;
+    if (found) focus(found);
+    return !!found;
+  };
+
+  /** Where a scene itself says its focus belongs, such as the next card to play. */
+  const sceneStart = (list: readonly Candidate[]): Candidate | null => {
     for (const scene of game.scene.getScenes(true).reverse()) {
       const start = focusSceneTraits(scene).start?.();
       const found = start && list.find((c) => c.object === start || c.object?.parentContainer === start);
       if (found) return found;
     }
+    return null;
+  };
+
+  const startAt = (list: readonly Candidate[]): Candidate | null => {
+    if (list.length === 0) return null;
+    const start = sceneStart(list);
+    if (start) return start;
     const key = list[0].scene?.sys.settings.key;
     const was = key !== undefined && !(list[0].scene && sceneHasOpenModal(list[0].scene)) ? lastInScene.get(key) : undefined;
     const back = was && list.find((c) => samePlace(c.rect, was));
@@ -359,7 +379,17 @@ export function installKeyboardFocus(game: Phaser.Game): void {
       focus(again);
       return;
     }
-    const near = list[nearestFocus(from.rect, list.map((c) => c.rect))];
+    const start = sceneStart(list);
+    if (start) {
+      focus(start);
+      return;
+    }
+    const onward = list.filter((c) => !isBack(c));
+    if (onward.length === 0) {
+      arrive(list);
+      return;
+    }
+    const near = onward[nearestFocus(from.rect, onward.map((c) => c.rect))];
     const distance = Math.hypot(
       near.rect.x + near.rect.width / 2 - from.rect.x - from.rect.width / 2,
       near.rect.y + near.rect.height / 2 - from.rect.y - from.rect.height / 2);
@@ -383,6 +413,10 @@ export function installKeyboardFocus(game: Phaser.Game): void {
   const refresh = (): void => {
     if (!on || ownsKeys()) {
       drawMark();
+      return;
+    }
+    if (followLead()) {
+      resting = null;
       return;
     }
     const awake = fresh(resting);
@@ -482,6 +516,7 @@ export function installKeyboardFocus(game: Phaser.Game): void {
   const sleep = (): void => {
     if (!on) return;
     on = false;
+    followed = null;
     resting = null;
     setKeyboardInUse(false);
     drawMark();

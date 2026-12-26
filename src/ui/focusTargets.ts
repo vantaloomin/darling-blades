@@ -41,6 +41,8 @@ export interface FocusSceneTraits {
   ownsSpace?: () => boolean;
   /** Where the focus starts, when it is not the gold button. */
   start?: () => Phaser.GameObjects.GameObject | null;
+  /** A control the scene is pointing at, such as a tutorial's: the focus goes there each time it changes. */
+  lead?: () => Phaser.GameObjects.GameObject | null;
 }
 
 let inUse = false;
