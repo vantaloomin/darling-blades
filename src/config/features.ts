@@ -12,6 +12,11 @@ export const FEATURES = {
   /** Story Mode (docs/plan-story-mode.md) went live with 2.0.0. Gates the Play screen's Story entry. */
   storyLive: true,
   /**
+   * Story Act 2, the sea voyage. While false no run can start or carry on into
+   * it; flips at the 2.2 cut, once its pictures and screens are in.
+   */
+  storyAct2Live: false,
+  /**
    * 1.6 classic retirement (2026-08-10). Warchest is now THE constructed
    * format: the Tower fields each avatar's `reserveDeck` + `landReserve`,
    * granted decks the player never edited auto-convert to their shipped

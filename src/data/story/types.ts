@@ -1,4 +1,5 @@
 import type { Color, Rarity } from '../../engine/types';
+import type { Avatar } from '../opponents';
 
 /**
  * Story Mode content shapes (docs/plan-story-mode.md, wave 1). Pure data: no
@@ -83,6 +84,10 @@ export interface StoryAct {
   bossAvatarId: string;
   /** When set, the boss is picked from these by the boss node's seed (endless claimants); else `bossAvatarId`. */
   bossAvatarIds?: readonly string[];
+  /** The strongest brain a kind of duel may play; left out, each avatar plays her own. */
+  brainCap?: Readonly<Partial<Record<'fight' | 'elite', Avatar['difficulty']>>>;
+  /** Whether the boss starts her duel holding the Mandate. */
+  bossHoldsMandate?: boolean;
   economy: StoryActEconomy;
 }
 

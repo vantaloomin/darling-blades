@@ -64,7 +64,7 @@ export interface StoryState {
   unlockedCharacterIds: string[];
   /** Per character: runs that reached three fights, each counted once (R9). */
   countedRuns: Record<string, number>;
-  /** Per character: wins. In 2.0 a win is an Act 1 clear (S4). */
+  /** Per character: wins. A win is an Act 1 clear (S4); later acts add none. */
   wins: Record<string, number>;
   /** Exactly-once reward keys (the keep after each cleared act). */
   claimedRewardKeys: string[];
@@ -245,13 +245,13 @@ export function normalizeStoryRun(raw: unknown, unlockedCharacterIds: readonly s
   if (nodeId === null && r.nodeResolved !== false) return null;
 
   // Fights recorded agree with the duel nodes entered: exactly, inside Act 1;
-  // in endless at least this loop's, since earlier loops' paths are not kept.
+  // past it at least this act's or loop's, since earlier paths are not kept.
   // The count flag must agree with R9's threshold (counted exactly when three
   // fights were reached).
   const duelNodes = visited.filter((id) => isDuelNode(storyNodeById(map, id)!)).length;
   const current = nodeId ? storyNodeById(map, nodeId)! : null;
   const resolvedDuels = duelNodes - (current && isDuelNode(current) && !r.nodeResolved ? 1 : 0);
-  if (phase === 'act' ? r.fightsPlayed !== resolvedDuels : r.fightsPlayed < resolvedDuels) return null;
+  if (phase === 'act' && r.act === 1 ? r.fightsPlayed !== resolvedDuels : r.fightsPlayed < resolvedDuels) return null;
   if (r.counted !== (r.fightsPlayed >= RUN_COUNT_FIGHTS)) return null;
 
   return {

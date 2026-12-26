@@ -54,11 +54,11 @@ const TRANSFORM_SALT = 0x5d00;
 // ------------------------------------------------------------- scene lookups
 
 /** Every scene and speaker of every act. */
-const ALL_SCENES: readonly StoryScene[] = [...STORY_SCENES, ...ACT2_SCENES];
+export const ALL_STORY_SCENES: readonly StoryScene[] = [...STORY_SCENES, ...ACT2_SCENES];
 export const ALL_STORY_SPEAKERS: readonly StorySpeaker[] = [...STORY_SPEAKERS, ...ACT2_SPEAKERS];
 
 export function storySceneById(id: string): StoryScene | undefined {
-  return ALL_SCENES.find((scene) => scene.id === id);
+  return ALL_STORY_SCENES.find((scene) => scene.id === id);
 }
 
 export function storySpeakerById(id: string): StorySpeaker | undefined {
@@ -66,7 +66,7 @@ export function storySpeakerById(id: string): StorySpeaker | undefined {
 }
 
 function heroineScene(kind: StorySceneKind, characterId: string, act: number): StoryScene | undefined {
-  return ALL_SCENES.find((scene) => scene.kind === kind && scene.characterId === characterId && (scene.act ?? 1) === act);
+  return ALL_STORY_SCENES.find((scene) => scene.kind === kind && scene.characterId === characterId && (scene.act ?? 1) === act);
 }
 
 /** The heroine's opening for an act (Act 1's plays after the opening boon). */
@@ -91,13 +91,13 @@ export function endingSceneFor(characterId: string, act = 1): StoryScene | undef
  * first time any run goes on into endless or starts there.
  */
 export function endlessIntroSceneDue(story: Pick<StoryState, 'seenSceneIds'>): StoryScene | undefined {
-  const scene = ALL_SCENES.find((s) => s.kind === 'endless-intro');
+  const scene = ALL_STORY_SCENES.find((s) => s.kind === 'endless-intro');
   return scene && !story.seenSceneIds.includes(scene.id) ? scene : undefined;
 }
 
 /** The elite intro for an elite node's avatar; undefined when that avatar has none. */
 export function eliteIntroSceneFor(avatarId: string): StoryScene | undefined {
-  return ALL_SCENES.find((scene) => scene.kind === 'elite-intro' && scene.avatarId === avatarId);
+  return ALL_STORY_SCENES.find((scene) => scene.kind === 'elite-intro' && scene.avatarId === avatarId);
 }
 
 // ------------------------------------------------------------ which event

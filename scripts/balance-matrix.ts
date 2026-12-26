@@ -49,6 +49,9 @@
  *                        reporting clears, survival by floor, duel W-L by node
  *                        kind, boss win rate, mean turns, deck-outs vs life
  *                        losses and impossible seeds. Not a gate.
+ *   --act2 <how>         With --story: measure Act 2 instead (how carry:
+ *                        play Act 1 first and carry on; how menu: start at
+ *                        Act 2 with its head start).
  *   --character <id>     With --story: one story character only.
  *   --endless <start>    With --story: endless runs instead (start act1: play
  *                        Act 1 first, only clears reach endless; start menu:
@@ -122,8 +125,10 @@ import {
 } from './reserveMatrixDecks';
 import { MechanicUsageCollector, type UsageBossInfo } from './mechanicUsageCollector';
 import { STORY_CHARACTERS } from '../src/data/story/characters';
+import { FEATURES } from '../src/config/features';
 import { ACT1 } from '../src/data/story/act1';
-import { foldStoryMatrix, playStoryMatrixRun, renderStoryMatrix, type StoryMatrixRun } from '../src/meta/story/storyMatrix';
+import { ACT2 } from '../src/data/story/act2';
+import { foldStoryMatrix, playStoryMatrixRun, renderStoryMatrix, type StoryMatrixRun, type StoryMatrixScope } from '../src/meta/story/storyMatrix';
 import {
   ENDLESS_MATRIX_MAX_LOOPS,
   foldEndlessMatrix,
@@ -2033,15 +2038,22 @@ export function runFloorMatrix(
 // CLI
 // ---------------------------------------------------------------------------
 
-/** --story: seeded headless Act 1 runs per character (src/meta/story/storyMatrix.ts). */
-function runStoryMatrix(seeds: number, characterIds: readonly string[]): { table: string } {
+/** --story: seeded headless Act 1 (or, with --act2, Act 2) runs per character (src/meta/story/storyMatrix.ts). */
+function runStoryMatrix(seeds: number, characterIds: readonly string[], scope: StoryMatrixScope): { table: string } {
+  const act2Before = FEATURES.storyAct2Live;
+  if (scope !== 'act1') FEATURES.storyAct2Live = true;
   const runs: StoryMatrixRun[] = [];
   for (const characterId of characterIds) {
     const started = Date.now();
-    for (let seed = 1; seed <= seeds; seed++) runs.push(playStoryMatrixRun(characterId, seed, CARD_DB));
+    for (let seed = 1; seed <= seeds; seed++) {
+      const run = playStoryMatrixRun(characterId, seed, CARD_DB, scope);
+      if (run) runs.push(run);
+    }
     process.stderr.write(`  story ${characterId}: ${seeds} runs in ${((Date.now() - started) / 1000).toFixed(1)}s\n`);
   }
-  return { table: renderStoryMatrix(foldStoryMatrix(runs, ACT1.mapTemplate.floors.length), seeds) };
+  FEATURES.storyAct2Live = act2Before;
+  const act = scope === 'act1' ? ACT1 : ACT2;
+  return { table: renderStoryMatrix(foldStoryMatrix(runs, act.mapTemplate.floors.length), seeds, scope) };
 }
 
 /** --story --endless: seeded headless endless runs per character (src/meta/story/endlessMatrix.ts). */
@@ -2234,7 +2246,13 @@ function main(): void {
       }
       reports.push(runEndlessMatrix(seeds, chosen, start, maxLoops));
     } else {
-      reports.push(runStoryMatrix(seeds, chosen));
+      const act2 = opt('act2');
+      if (flag('act2') && act2 !== 'carry' && act2 !== 'menu') {
+        console.error(`--act2 must be carry | menu (got ${String(act2)})`);
+        process.exitCode = 1;
+        return;
+      }
+      reports.push(runStoryMatrix(seeds, chosen, act2 === undefined ? 'act1' : act2 === 'carry' ? 'act2-carry' : 'act2-menu'));
     }
   }
 

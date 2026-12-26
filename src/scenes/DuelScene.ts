@@ -13137,12 +13137,12 @@ export class DuelScene extends Phaser.Scene {
     Services.save.flush();
     if (checkpoint.changed) queueAchievementUnlockToasts(checkpoint.ids);
     Music.duck(1.8);
-    Sfx.play(won ? (applied.ok && (applied.act1Cleared || applied.loopCleared !== null) ? 'win' : 'rungClear') : 'loss');
+    Sfx.play(won ? (applied.ok && (applied.actCleared !== null || applied.loopCleared !== null) ? 'win' : 'rungClear') : 'loss');
 
     const copy = storyResultCopy({
       won,
       alreadyRecorded: !applied.ok,
-      act1Cleared: applied.ok && applied.act1Cleared,
+      actCleared: applied.ok ? applied.actCleared : null,
       loopCleared: applied.ok ? applied.loopCleared : null,
       endlessLoopsBefore,
       // The ended run is `runBefore`: recordFight counted this fight into it.

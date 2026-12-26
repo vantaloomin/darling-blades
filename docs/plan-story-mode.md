@@ -285,6 +285,25 @@ The map (2026-10-13) draws each stop as a round medallion tinted by kind with it
 
 Acts, bosses, events, scenes and the three starter pools from Core Set II; rewards; check-story coverage; the story matrix and progression runs with dated results. Built 2026-10-13: the three starters and reward pools from Core Set I and II, the three Story-only Act 1 elites, the Story-only boss `simayi-mandate` (D2: a Hard Sima Yi with her own list, so the boss is each heroine's hardest duel; check-story requires the boss to be a stronger avatar than every elite), check-story at 0 warnings, and the story matrix in the W1 band with D2 met (Measurement, under Wave 1). Still to do: progression runs with keeps, and the avatar and floor gates re-run. Verification: every node and deck ID valid, reward idempotency, story matrix with published seeds and bands, progression-sim, avatar and floor gates, replay round-trip.
 
+### Act 2 (2.2): run and content
+
+Act 2 is in the data and in the headless run, behind `FEATURES.storyAct2Live` (off). Built 2026-12-26: the approved script (`src/data/story/script-act2.ts`), the act (`src/data/story/act2.ts`), Teuta and Circe as Story-only elites, and the run step (`enterNextAct`, and `startRun` with `act: 2`). The screens are not built, and the pictures are not in the game.
+
+- **Carrying on (owner ruling, 2026-12-26).** After Act 1's keep, a run can go on into Act 2 with its deck, gold and fight count. Act 2 can also start from the menu once any heroine has cleared Act 1. Such a run has the starter deck, the opening boon, five card picks and 150 run gold.
+- **What a clear gives.** One keep, as in Act 1. It is not a win for the unlock chain, which still counts Act 1 clears, so the save has no new field and its version stays 40. Endless does not follow Act 2.
+- **The map.** Nine floors as in Act 1: the harbor on floors 1 to 3, the islands on 4 to 7, the palace on 8 and 9. Each event names the floors it fits, and floor 8 can be an event.
+- **Opponents.** Easy fights (Hera, Zhurong, Yohime), Medium elites (Zheng Yi Sao, Teuta, Circe) and a Hard Ao Guang who starts her duel holding the Mandate. Teuta's and Circe's lists come from the themed builder over commons only, as Act 1's elites do.
+
+First reading, 2026-12-26 (`npx tsx scripts/balance-matrix.ts --story --act2 menu --seeds 200`, then `--act2 carry`; the headless run's fixed choices; a measurement, not a gate). No target is ruled for Act 2. Act 1's is 40 to 50% (W1). As D2 asks of Act 1, each heroine wins less often against the boss than against any elite, except Guan Yu against Circe on carried-on runs (64.5% against 69.7%, over 31 duels).
+
+| Heroine | From the menu: clears | Carried on: clears of the runs that reached Act 2 | Carried on: fights | Elites | Boss |
+| --- | --- | --- | --- | --- | --- |
+| Guan Yu | 95 of 200 (47.5%) | 46 of 97 (47.4%) | 95.4% | 79.1% | 69.7% |
+| Persephone | 67 of 200 (33.5%) | 28 of 96 (29.2%) | 90.7% | 76.6% | 51.9% |
+| Yutu | 79 of 200 (39.5%) | 46 of 101 (45.5%) | 92.2% | 84.6% | 69.7% |
+
+Still to do: raise Persephone's clears without moving her Act 1 band, the screens, the pictures, and the starter and reward pools' Pearls and Plunder cards if the owner wants them.
+
 ### Wave 4: release QA
 
 Editorial, accessibility, spoiler and full playthrough passes on every character; freeze IDs; remove the flag. Verification: fresh-save and migrated-save runs, loss, abandon, reload and import cases, the full ladder, and a documented human playthrough.

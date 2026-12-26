@@ -4,12 +4,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { FEATURES } from '../../src/config/features';
 import { CARD_DB } from '../../src/data/catalog';
 import { STORY_CHARACTERS } from '../../src/data/story/characters';
-import { storyAvatarIds } from '../../src/data/story/opponents';
 import { STORY_EVENTS, STORY_SCENES, STORY_SPEAKERS } from '../../src/data/story/script';
 import { ACT2_EVENTS, ACT2_SCENES, ACT2_SPEAKERS } from '../../src/data/story/script-act2';
 import type { StoryCardFilter } from '../../src/data/story/types';
 import { collectiblePool } from '../../src/meta/collectionFilter';
-import { checkStoryContent, SHIPPED_STORY_CONTENT } from '../../src/meta/story/storyContent';
 import {
   bossDefeatSceneFor,
   bossIntroSceneFor,
@@ -161,22 +159,6 @@ describe('the Act 1 script as data', () => {
 });
 
 describe('the Act 2 script as data', () => {
-  // Teuta's and Circe's decks are not built yet; the check only needs their ids here.
-  const report = checkStoryContent(CARD_DB, {
-    avatarIds: [...storyAvatarIds(), 'teuta', 'circe'],
-    content: {
-      ...SHIPPED_STORY_CONTENT,
-      scenes: ACT2_SCENES,
-      events: ACT2_EVENTS,
-      speakers: [...STORY_SPEAKERS, ...ACT2_SPEAKERS],
-    },
-  });
-
-  it('passes every script check Act 1 passes: speakers, expressions, scenes per heroine, event effects', () => {
-    expect(report.errors).toEqual([]);
-    expect(report.counts).toMatchObject({ scenes: 25, events: 9 });
-  });
-
   it('shares no scene, event or speaker id with Act 1', () => {
     for (const [act1, act2] of [[STORY_SCENES, ACT2_SCENES], [STORY_EVENTS, ACT2_EVENTS], [STORY_SPEAKERS, ACT2_SPEAKERS]]) {
       const taken = new Set(act1.map((entry) => entry.id));

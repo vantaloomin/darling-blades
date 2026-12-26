@@ -41,8 +41,9 @@ import {
   chooseBoon,
   claimKeep,
   enterEndless,
+  enterNextAct,
   enterNode,
-  isAct1Cleared,
+  isActCleared,
   isEndlessLoopCleared,
   nextEndlessLoop,
   startEndlessRun,
@@ -61,6 +62,8 @@ import { resolveStoryEventByRule, storyEventFor } from './storyEvents';
 
 export interface HeadlessNodeSummary {
   nodeId: string;
+  /** The act the run was on (its last act, in endless). */
+  act: number;
   floor: number;
   /** The endless loop the node was on (0 inside an act). */
   loop: number;
@@ -85,7 +88,9 @@ export interface HeadlessRunSummary {
   duelResults: ('win' | 'loss')[];
   fightsPlayed: number;
   counted: boolean;
+  /** Whether the run cleared an act; `actsCleared` says which. */
   cleared: boolean;
+  actsCleared: number[];
   keptCardId: string | null;
   finalDeck: string[];
   finalGold: number;
@@ -115,6 +120,12 @@ export interface HeadlessRunOptions {
    * The run stops after `maxLoops` cleared loops.
    */
   endless?: { start: 'act1' | 'menu'; maxLoops: number };
+  /**
+   * Play Act 2 (`FEATURES.storyAct2Live` must be on): `'carry'` goes on after
+   * the Act 1 keep, `'menu'` starts there (with the same marks as a menu
+   * endless run). Not combined with `endless`.
+   */
+  act2?: 'carry' | 'menu';
 }
 
 function playStoryDuel(
@@ -144,7 +155,7 @@ function playStoryDuel(
   throw new Error(`story duel (seed ${seed}) did not finish in ${maxActions} actions`);
 }
 
-/** Play one whole Act 1 run headlessly and summarize it. */
+/** Play one whole run headlessly, Act 1 unless the options say more, and summarize it. */
 export function runHeadlessAct1(options: HeadlessRunOptions): HeadlessRunSummary {
   const db = options.db ?? CARD_DB;
   const save = options.save ?? freshSave(options.now);
@@ -154,13 +165,13 @@ export function runHeadlessAct1(options: HeadlessRunOptions): HeadlessRunSummary
   const unlocked: string[] = [];
 
   const endless = options.endless ?? null;
-  if (endless?.start === 'menu') {
+  if (endless?.start === 'menu' || options.act2 === 'menu') {
     story.wins[characterId] = Math.max(1, story.wins[characterId] ?? 0);
     if (!story.unlockedCharacterIds.includes(characterId)) story.unlockedCharacterIds.push(characterId);
   }
   const started = endless?.start === 'menu'
     ? startEndlessRun(story, characterId, options.seed, options.now)
-    : startRun(story, characterId, options.seed, options.now);
+    : startRun(story, characterId, options.seed, options.now, { act: options.act2 === 'menu' ? 2 : 1 });
   if (!started.ok) throw new Error(`startRun: ${started.reason}`);
   const run = started.run;
   const boonOffers = storyBoonOffers(run.seed);
@@ -172,7 +183,7 @@ export function runHeadlessAct1(options: HeadlessRunOptions): HeadlessRunSummary
 
   const nodes: HeadlessNodeSummary[] = [];
   const duelResults: ('win' | 'loss')[] = [];
-  let cleared = false;
+  const actsCleared: number[] = [];
   let keptCardId: string | null = null;
   let finalRun = run;
   let loopsCleared = 0;
@@ -184,14 +195,19 @@ export function runHeadlessAct1(options: HeadlessRunOptions): HeadlessRunSummary
       const taken = takeCardReward(story, active.pendingCardRewards[0][0]);
       if (!taken.ok) throw new Error(`takeCardReward: ${taken.reason}`);
     }
-    if (isAct1Cleared(active)) {
+    if (isActCleared(active)) {
       const option = keepOptions(active)[0] ?? null;
       if (option) {
         const kept = claimKeep(save, db, option);
         if (!kept.ok) throw new Error(`claimKeep: ${kept.reason}`);
         keptCardId = option;
       }
-      cleared = true;
+      actsCleared.push(active.act);
+      if (options.act2 === 'carry' && active.act === 1) {
+        const went = enterNextAct(story);
+        if (!went.ok) throw new Error(`enterNextAct: ${went.reason}`);
+        continue;
+      }
       if (endless) {
         const went = enterEndless(story);
         if (!went.ok) throw new Error(`enterEndless: ${went.reason}`);
@@ -222,6 +238,7 @@ export function runHeadlessAct1(options: HeadlessRunOptions): HeadlessRunSummary
     const node = entered.node;
     const summary: HeadlessNodeSummary = {
       nodeId: node.id,
+      act: active.act,
       floor: node.floor,
       loop: active.phase === 'endless' ? active.endlessLoop : 0,
       kind: node.kind,
@@ -308,7 +325,8 @@ export function runHeadlessAct1(options: HeadlessRunOptions): HeadlessRunSummary
     duelResults,
     fightsPlayed: finalRun.fightsPlayed,
     counted: finalRun.counted,
-    cleared,
+    cleared: actsCleared.length > 0,
+    actsCleared,
     keptCardId,
     finalDeck: [...finalRun.deck],
     finalGold: finalRun.gold,
