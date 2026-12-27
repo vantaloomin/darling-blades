@@ -64,7 +64,7 @@ Art takes the longest. Start it the day the card list locks.
 - [ ] **(silent)** A full-size check of every picture for hands, feet, weapons and stray figures, before the owner sees it.
 - [ ] **(owner)** The owner's review, in the [art tracker](../scripts/art-tracker/README.md). Changed prompts go back into the art bible.
 - [ ] **(owner) (silent)** The set icon: `src/art/setIcons.ts`. It must read at 21 px.
-- [ ] **(owner)** The painted pack front, `pack-art-<set>.webp`, with its brief in [scene-art.md](scene-art.md). `verify:docs` fails without it once the set is live.
+- [ ] **(owner)** The painted pack front, `pack-art-<set>.webp`, in the shared style, with its brief in [scene-art.md](scene-art.md#booster-pack-fronts-the-shared-style). `verify:docs` fails without it once the set is live.
 
 ## 5. The shop
 

@@ -73,7 +73,6 @@ interface RetailDeclarations {
     key: string;
     sceneArtKey: string;
     tint: Record<string, string>;
-    trimY: number;
   };
   newestSku: () => Sku;
   packTextureForSku: (sku: Sku) => string;
@@ -239,7 +238,7 @@ describe('Expansion shop retail', () => {
     const webp = readFileSync(new URL(`../../public/assets/art/scenes/${asset}.webp`, import.meta.url));
     expect(webp.toString('ascii', 0, 4)).toBe('RIFF');
     expect(webp.toString('ascii', 8, 12)).toBe('WEBP');
-    const image = { width: 640, height: 800 };
+    const image = { width: 560, height: 800 };
     const ctx = {
       ...displayObject(), strokeStyle: '', lineWidth: 0, fillStyle: '', globalAlpha: 1,
       save: vi.fn(), restore: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(),
@@ -262,7 +261,7 @@ describe('Expansion shop retail', () => {
     expect(createCanvas.mock.calls[0]?.[0]).toBe(row.textureKey);
     expect(ctx.drawImage.mock.calls[0]?.[0]).toBe(image);
     expect(fallback).not.toHaveBeenCalled();
-    expect(ctx.strokeStyle).toBe('#efe6d0');
+    expect(ctx.strokeStyle).toBe(theme.colors.gold);
     expect(canvas.refresh).toHaveBeenCalledOnce();
   });
 
