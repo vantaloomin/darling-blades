@@ -293,6 +293,8 @@ import { PearlWheel } from '../ui/PearlWheel';
 import { cardMechanics } from '../data/glossary';
 import { PEARLS } from '../data/cards/pearls';
 import { gateOnArt } from '../ui/artGate';
+import { loadPlaymatPicture, playmatPictureKey } from '../ui/playmatPicture';
+import { qualityTier } from '../platform/quality';
 import { duelArtIds, nextDuelArt, prefetchDuelArt } from '../ui/duelArt';
 import { applyBackdrop, sceneStage } from '../ui/SceneBackdrop';
 import { blockForecastLine, castLeavesLine, combatRecap, DUEL_PHONE, duelPhoneLayout, duelSheet, foreseeRank, duelPhoneReadback, focusCard, handRowLook, lifePlate, markAbilityBlockedReason, phoneSealCenter, phoneTriggerTitle, plainHistoryLine, shortReason, sideBoard, turnLineLabel, undoToastDetail, type DuelLayoutShape, type DuelPhoneLayout } from '../ui/duelCompact';
@@ -2328,7 +2330,8 @@ export class DuelScene extends Phaser.Scene {
     // backdrop unchanged. Added before the plate graphics, so display-list
     // order keeps the art under all of them — no setDepth needed.
     const colors = this.playmat.colors;
-    applyBackdrop(this, 'duel', {
+    const backdrop = applyBackdrop(this, 'duel', {
+      textureKey: playmatPictureKey(this, this.playmat, qualityTier()) ?? undefined,
       dim: colors.backdrop.tint,
       dimAlpha: colors.backdrop.alpha,
       fallback: () => {
@@ -2343,6 +2346,8 @@ export class DuelScene extends Phaser.Scene {
         base.fillRect(0, 0, width, height);
       },
     });
+
+    this.showPlaymatPicture(backdrop[0]);
 
     // The phone layout (Version C): the scene's stage is known once the
     // backdrop has applied the scene settings.
@@ -2367,7 +2372,9 @@ export class DuelScene extends Phaser.Scene {
     // Two inset battlefield zone plates: both stop at x1046 to leave a clean
     // right sidebar for phase and command controls. Yours a touch brighter.
     const plate = (x0: number, x1: number, y0: number, y1: number, fill: number, alpha: number): void => {
-      g.fillGradientStyle(colors.zoneStroke, colors.zoneStroke, fill, fill, alpha);
+      // Over a picture the stroke color would whiten the art, so the plate is one shade.
+      const top = this.playmat.picture ? fill : colors.zoneStroke;
+      g.fillGradientStyle(top, top, fill, fill, alpha);
       g.fillRoundedRect(x0, y0, x1 - x0, y1 - y0, 10);
       g.lineStyle(1, colors.zoneStroke, colors.zoneStrokeAlpha);
       g.strokeRoundedRect(x0, y0, x1 - x0, y1 - y0, 10);
@@ -2388,6 +2395,17 @@ export class DuelScene extends Phaser.Scene {
       colors.playerZone.fill,
       colors.playerZone.alpha,
     );
+  }
+
+  /** A playmat with a picture that is still loading takes the backdrop's place when it lands. */
+  private showPlaymatPicture(backdrop: Phaser.GameObjects.GameObject | undefined): void {
+    if (!(backdrop instanceof Phaser.GameObjects.Image) || !this.playmat.picture) return;
+    void loadPlaymatPicture(this, this.playmat, qualityTier()).then((key) => {
+      if (!key || !backdrop.active || backdrop.texture.key === key) return;
+      const { width, height } = sceneStage(this);
+      backdrop.setTexture(key);
+      backdrop.setScale(Math.max(width / backdrop.width, height / backdrop.height));
+    });
   }
 
   /** The phone board: its layout, read-backs, animation spots and chrome. */

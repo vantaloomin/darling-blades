@@ -1,5 +1,5 @@
 import { ACHIEVEMENTS } from '../meta/Achievements';
-import { achievementRewardText, claimedStyle, isPlaymat } from './cosmeticPresentation';
+import { achievementRewardText, claimedStyles, isPlaymat } from './cosmeticPresentation';
 import { formatGold } from './goldFormat';
 import { queueToast } from './Toast';
 import type { ToastSummary } from './toastQueue';
@@ -36,9 +36,7 @@ export function queueAchievementUnlockToasts(ids: readonly string[]): void {
 
 /** Say which card backs and playmats a claim just gave, and where they are put on. */
 export function queueClaimedStyleToasts(ids: readonly string[]): void {
-  for (const id of ids) {
-    const style = claimedStyle(id);
-    if (!style) continue;
+  for (const style of ids.flatMap(claimedStyles)) {
     queueToast({
       title: isPlaymat(style) ? 'NEW PLAYMAT' : 'NEW CARD BACK',
       body: style.name,

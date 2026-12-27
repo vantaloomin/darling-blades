@@ -15,7 +15,8 @@ export type AchievementBucket = 'collection' | 'variants' | 'theme' | 'mastery' 
 export interface AchievementReward {
   gold: number;
   /** A card back or playmat the claim also gives (`src/meta/cosmetics.ts`, whose entry names this goal back). */
-  cosmeticId?: string;
+  /** Card backs and playmats the goal hands over. */
+  cosmeticIds?: readonly string[];
 }
 
 export interface AchievementProgress {
@@ -319,7 +320,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     bucket: 'collection',
     title: 'Complete Gallery',
     description: 'Collect every card in the pool.',
-    reward: { gold: 750, cosmeticId: 'back-reward-every-card' },
+    reward: { gold: 750, cosmeticIds: ['back-reward-every-card'] },
     progress: ownedPct(1),
   },
   ...CARD_COUNT_GOALS,
@@ -1261,7 +1262,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     bucket: 'mastery',
     title: 'Gauntlet Cleared',
     description: 'Clear the full Avatar Gauntlet.',
-    reward: { gold: 400, cosmeticId: 'back-reward-gauntlet' },
+    reward: { gold: 400, cosmeticIds: ['back-reward-gauntlet'] },
     progress: (save) => ({ current: save.gauntlet.completions, target: 1 }),
   },
   // Limited run-history goals (1.2, reserved since road-to-1.0). Schema-free:
@@ -1431,7 +1432,7 @@ export function syncAchievements(save: SaveData, db: CardDb): string[] {
   );
 
   // A goal claimed before it carried a card back or playmat gives it now.
-  for (const id of save.achievements.claimed) grantCosmetic(save, DEFS_BY_ID.get(id)?.reward.cosmeticId);
+  for (const id of save.achievements.claimed) grantCosmetics(save, DEFS_BY_ID.get(id)?.reward.cosmeticIds);
 
   const before = new Set(save.achievements.unlocked);
   const newly: string[] = [];
@@ -1457,13 +1458,13 @@ export function claimAchievementDefinition(save: SaveData, def: AchievementDef):
   if (save.achievements.claimed.includes(def.id)) return { ok: false, gold: 0, reason: 'claimed' };
   save.achievements.claimed.push(def.id);
   save.gold += def.reward.gold;
-  grantCosmetic(save, def.reward.cosmeticId);
+  grantCosmetics(save, def.reward.cosmeticIds);
   return { ok: true, gold: def.reward.gold };
 }
 
-function grantCosmetic(save: SaveData, cosmeticId: string | undefined): void {
-  if (cosmeticId && cosmeticById(cosmeticId) && !save.cosmetics.owned.includes(cosmeticId)) {
-    save.cosmetics.owned.push(cosmeticId);
+function grantCosmetics(save: SaveData, ids: readonly string[] = []): void {
+  for (const id of ids) {
+    if (cosmeticById(id) && !save.cosmetics.owned.includes(id)) save.cosmetics.owned.push(id);
   }
 }
 

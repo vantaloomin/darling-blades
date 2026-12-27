@@ -7,7 +7,6 @@ import type { CardDb } from '../engine/types';
 import { ECONOMY } from '../config/rules';
 import { ACHIEVEMENTS, evaluateAchievements, type AchievementReward } from '../meta/Achievements';
 import {
-  CARD_BACKS,
   CARD_BACK_FINISHES,
   cosmeticById,
   isCosmeticOwned,
@@ -92,15 +91,17 @@ export function styleAction(
   return { kind: 'equip', label: 'Equip', enabled: true };
 }
 
-/** What a goal pays: "+400 gold", or "+400 gold, playmat". */
+/** What a goal pays: "+400 gold", or "+400 gold, card back, playmat". */
 export function achievementRewardText(reward: AchievementReward): string {
   const gold = `+${formatGold(reward.gold)}`;
-  if (!reward.cosmeticId || !cosmeticById(reward.cosmeticId)) return gold;
-  return `${gold}, ${CARD_BACKS.some((back) => back.id === reward.cosmeticId) ? 'card back' : 'playmat'}`;
+  return [gold, ...rewardStyles(reward).map((style) => (isPlaymat(style) ? 'playmat' : 'card back'))].join(', ');
 }
 
-/** The style a claimed goal just handed over, or undefined. */
-export function claimedStyle(achievementId: string): StyleEntry | undefined {
-  const id = ACHIEVEMENTS.find((def) => def.id === achievementId)?.reward.cosmeticId;
-  return id ? cosmeticById(id) : undefined;
+function rewardStyles(reward: AchievementReward | undefined): StyleEntry[] {
+  return (reward?.cosmeticIds ?? []).map((id) => cosmeticById(id)).filter((style) => style !== undefined);
+}
+
+/** The card backs and playmats a claimed goal just handed over. */
+export function claimedStyles(achievementId: string): readonly StyleEntry[] {
+  return rewardStyles(ACHIEVEMENTS.find((def) => def.id === achievementId)?.reward);
 }

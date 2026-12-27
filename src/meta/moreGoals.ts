@@ -7,7 +7,7 @@ import { FEATURES } from '../config/features';
 import { DARLINGS_PRECONS } from '../data/darlingsPrecons';
 import { isLiveSet } from '../data/liveness';
 import { SET_IDS, SET_TITLES, type SetId } from '../data/setTitles';
-import { STORY_CHARACTERS } from '../data/story/characters';
+import { GUAN_YU_ID, PERSEPHONE_ID, STORY_CHARACTERS, YUTU_ID } from '../data/story/characters';
 import type { AchievementDef } from './Achievements';
 import { SET_DECK_CARDS, darlingsWonWith } from './deckWins';
 import { LIMITED_MATCHES } from './Limited';
@@ -18,15 +18,15 @@ const storyAct2Live = (): boolean => FEATURES.storyLive && FEATURES.storyAct2Liv
 /** One goal per step of a rising count. */
 function ladder(
   base: Pick<AchievementDef, 'bucket' | 'live'> & { id: string },
-  steps: readonly { target: number; title: string; description: string; gold: number; cosmeticId?: string }[],
+  steps: readonly { target: number; title: string; description: string; gold: number; cosmeticIds?: readonly string[] }[],
   current: (...args: Parameters<AchievementDef['progress']>) => number,
 ): AchievementDef[] {
-  return steps.map(({ target, title, description, gold, cosmeticId }) => ({
+  return steps.map(({ target, title, description, gold, cosmeticIds }) => ({
     ...base,
     id: `${base.id}-${target}`,
     title,
     description,
-    reward: { gold, ...(cosmeticId ? { cosmeticId } : {}) },
+    reward: { gold, ...(cosmeticIds ? { cosmeticIds } : {}) },
     progress: (...args) => ({ current: current(...args), target }),
   }));
 }
@@ -47,9 +47,9 @@ export const CARD_COUNT_GOALS: readonly AchievementDef[] = ladder({ id: 'cards',
 const DARLING_LADDER = ladder({ id: 'darlings', bucket: 'mastery' }, [
   { target: 5, title: 'A Change of Lead', gold: 250 },
   { target: 10, title: 'Ten Who Led', gold: 400 },
-  { target: 25, title: 'A Court of Darlings', gold: 750, cosmeticId: 'playmat-reward-darlings' },
+  { target: 25, title: 'A Court of Darlings', gold: 750, cosmeticIds: ['playmat-reward-darlings'] },
   { target: 50, title: 'Fifty Darlings Strong', gold: 1500 },
-  { target: 100, title: 'A Hundred Darlings', gold: 3000, cosmeticId: 'back-reward-hundred-darlings' },
+  { target: 100, title: 'A Hundred Darlings', gold: 3000, cosmeticIds: ['back-reward-hundred-darlings'] },
 ].map((step) => ({ ...step, description: `Win with ${step.target} different Darlings in Practice, Medium or harder.` })),
 (save) => darlingsWonWith(save));
 
@@ -99,7 +99,7 @@ const TOP_LEVEL_GOALS: readonly AchievementDef[] = [
     bucket: 'mastery',
     title: 'Master Beaten',
     description: 'Win a Practice duel on Master.',
-    reward: { gold: 400, cosmeticId: 'playmat-reward-master' },
+    reward: { gold: 400, cosmeticIds: ['playmat-reward-master'] },
     progress: (save) => ({ current: save.stats.byDifficulty.master.w, target: 1 }),
   },
 ];
@@ -117,8 +117,9 @@ const shortName = (name: string): string => name.split(',')[0];
 /** One goal per heroine for clearing an act, then one for clearing it with all of them. */
 function actGoals(input: {
   act: 1 | 2;
-  each: { title: (name: string) => string; gold: number };
-  all: { title: string; gold: number; cosmeticId: string };
+  /** `styles` by heroine id: what clearing the act as her hands over besides the gold. */
+  each: { title: (name: string) => string; gold: number; styles: Readonly<Record<string, readonly string[]>> };
+  all: { title: string; gold: number; cosmeticIds: readonly string[] };
   live: () => boolean;
 }): AchievementDef[] {
   const { act, each, all, live } = input;
@@ -130,7 +131,7 @@ function actGoals(input: {
       bucket: 'mastery',
       title: each.title(shortName(character.name)),
       description: `Clear Story Act ${act} as ${shortName(character.name)}.`,
-      reward: { gold: each.gold },
+      reward: { gold: each.gold, cosmeticIds: each.styles[character.id] ?? [] },
       progress: (save) => ({ current: clears(save)[character.id] ?? 0, target: 1 }),
       live,
     })),
@@ -139,7 +140,7 @@ function actGoals(input: {
       bucket: 'mastery',
       title: all.title,
       description: `Clear Story Act ${act} with every heroine.`,
-      reward: { gold: all.gold, cosmeticId: all.cosmeticId },
+      reward: { gold: all.gold, cosmeticIds: all.cosmeticIds },
       progress: (save) => ({
         current: STORY_CHARACTERS.filter((character) => (clears(save)[character.id] ?? 0) > 0).length,
         target: STORY_CHARACTERS.length,
@@ -180,14 +181,30 @@ export const PLAY_GOALS: readonly AchievementDef[] = [
   ...RUNG_LADDER,
   ...actGoals({
     act: 1,
-    each: { title: (name) => `${name}'s Road`, gold: 300 },
-    all: { title: 'Every Road Walked', gold: 300, cosmeticId: 'playmat-reward-story-act-1' },
+    each: {
+      title: (name) => `${name}'s Road`,
+      gold: 300,
+      styles: {
+        [GUAN_YU_ID]: ['playmat-story-guan-yu'],
+        [PERSEPHONE_ID]: ['playmat-story-persephone'],
+        [YUTU_ID]: ['playmat-story-yutu'],
+      },
+    },
+    all: { title: 'Every Road Walked', gold: 300, cosmeticIds: ['playmat-reward-story-act-1'] },
     live: storyLive,
   }),
   ...actGoals({
     act: 2,
-    each: { title: (name) => `${name}'s Voyage`, gold: 400 },
-    all: { title: 'Every Voyage Made', gold: 400, cosmeticId: 'playmat-reward-story-act-2' },
+    each: {
+      title: (name) => `${name}'s Voyage`,
+      gold: 400,
+      styles: {
+        [GUAN_YU_ID]: ['back-story-guanyu', 'playmat-story-guan-yu-sea'],
+        [PERSEPHONE_ID]: ['back-story-persephone', 'playmat-story-persephone-sea'],
+        [YUTU_ID]: ['back-story-yutu', 'playmat-story-yutu-sea'],
+      },
+    },
+    all: { title: 'Every Voyage Made', gold: 400, cosmeticIds: ['playmat-reward-story-act-2'] },
     live: storyAct2Live,
   }),
   ...DRAFT_GOALS,

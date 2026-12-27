@@ -38,7 +38,7 @@ describe('cosmetics catalog', () => {
   it('gives every earned style exactly one goal, and that goal hands over that style', () => {
     const byStyle = new Map<string, string[]>();
     for (const def of ACHIEVEMENTS) {
-      if (def.reward.cosmeticId) byStyle.set(def.reward.cosmeticId, [...(byStyle.get(def.reward.cosmeticId) ?? []), def.id]);
+      for (const id of def.reward.cosmeticIds ?? []) byStyle.set(id, [...(byStyle.get(id) ?? []), def.id]);
     }
     const earned = (COSMETIC_CATALOG as readonly (CardBackDefinition | PlaymatDefinition)[])
       .flatMap((entry) => (entry.unlock === 'default' ? [] : [[entry.id, [entry.unlock.achievementId]] as const]));

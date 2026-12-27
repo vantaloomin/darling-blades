@@ -176,6 +176,7 @@ import {
 import { formatGold } from '../ui/goldFormat';
 import { cardBackLabel, finishChoices, isPlaymat, styleAction, styleGoalLine } from '../ui/cosmeticPresentation';
 import { addCardBackFinish } from '../ui/fx/cardBackFinish';
+import { loadPlaymatStage } from '../ui/playmatPicture';
 import {
   drawFinishChips,
   paintStylePlate,
@@ -5001,9 +5002,7 @@ export class DeckBuilderScene extends Phaser.Scene {
       {
         caption: 'Playmat', value: playmat.name,
         preview: (cx, cy) => {
-          const g = this.add.graphics();
-          this.paintCompactStage(g, { x: cx - previewW / 2, y: cy - 13, width: previewW, height: 26 }, playmat, 2);
-          return g;
+          return this.compactStage({ x: cx - previewW / 2, y: cy - 13, width: previewW, height: 26 }, playmat, 2);
         },
         onChange: () => this.openDeckStylePicker('playmat'),
       },
@@ -5157,11 +5156,9 @@ export class DeckBuilderScene extends Phaser.Scene {
     const active = this.activeSavedDeck();
     const cardBack = CARD_BACKS.find((entry) => entry.id === active?.cardBack) ?? CARD_BACKS[0];
     const playmat = playmatForId(active?.playmat ?? null);
-    const g = this.add.graphics();
     const inset = Math.round(main.width * 0.06);
     const stage = { x: main.x + inset, y: main.y + inset * 0.6, width: main.width - inset * 2, height: main.height - inset * 1.2 };
-    this.paintCompactStage(g, stage, playmat, 12);
-    layer.add(g);
+    layer.add(this.compactStage(stage, playmat, 12));
     const key = safeCardBackTexture(this, cardBack);
     const finish = resolveDeckCardBackFinish(active);
     const placeBack = (cx: number, cy: number, w: number, h: number, finished: boolean): void => {
@@ -5186,6 +5183,21 @@ export class DeckBuilderScene extends Phaser.Scene {
     for (let i = 5; i >= 0; i--) {
       placeBack(libX + i * 2 + libW / 2, libY - i * 2 + libH / 2, libW, libH, i === 0);
     }
+  }
+
+  /** A playmat's table: its colors at once, and its picture over them when it has one and it is in. */
+  private compactStage(rect: Rect, playmat: PlaymatDefinition, radius: number): Phaser.GameObjects.Container {
+    const g = this.add.graphics();
+    this.paintCompactStage(g, rect, playmat, radius);
+    const stage = this.add.container(0, 0, [g]);
+    if (playmat.picture) {
+      void loadPlaymatStage(this, playmat).then((key) => {
+        if (!key || !stage.active) return;
+        g.destroy();
+        stage.add(this.add.image(rect.x + rect.width / 2, rect.y + rect.height / 2, key).setDisplaySize(rect.width, rect.height));
+      });
+    }
+    return stage;
   }
 
   /** The duel table in miniature or at size: the backdrop, then the two zones as outlined plates (no stage light, which only reads at duel scale). */
@@ -6352,9 +6364,7 @@ export class DeckBuilderScene extends Phaser.Scene {
           const cy = r.y + r.height / 2;
           const h = Math.min(r.height - 14, (r.width - 12) * (isPlaymat(entry) ? 1 / 1.4 : 1.4));
           if (isPlaymat(entry)) {
-            const g = this.add.graphics().setAlpha(unlocked ? 1 : 0.45);
-            this.paintCompactStage(g, { x: cx - (h * 1.4) / 2, y: cy - h / 2, width: h * 1.4, height: h }, entry, 6);
-            layer!.add(g);
+            layer!.add(this.compactStage({ x: cx - (h * 1.4) / 2, y: cy - h / 2, width: h * 1.4, height: h }, entry, 6).setAlpha(unlocked ? 1 : 0.45));
           } else {
             const back = this.add.image(cx, cy, safeCardBackTexture(this, entry)).setDisplaySize(h / 1.4, h).setAlpha(unlocked ? 1 : 0.45);
             layer!.add(back);
@@ -6417,9 +6427,7 @@ export class DeckBuilderScene extends Phaser.Scene {
         const cx = col.x + col.width / 2;
         if (isPlaymat(entry)) {
           const w = Math.min(col.width, room.height * 1.4);
-          const g = this.add.graphics();
-          this.paintCompactStage(g, { x: cx - w / 2, y: room.y, width: w, height: w / 1.4 }, entry, 10);
-          layer.add(g);
+          layer.add(this.compactStage({ x: cx - w / 2, y: room.y, width: w, height: w / 1.4 }, entry, 10));
         } else {
           const h = Math.min(room.height, col.width * 1.4);
           const back = this.add.image(cx, room.y + room.height / 2, safeCardBackTexture(this, entry)).setDisplaySize(h / 1.4, h);

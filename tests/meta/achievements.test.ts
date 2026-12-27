@@ -481,7 +481,7 @@ describe('achievements', () => {
       bucket: 'collection',
       title: 'Synthetic reward',
       description: 'Test-only reward plumbing.',
-      reward: { gold: 0, cosmeticId: CARD_BACKS[1].id },
+      reward: { gold: 0, cosmeticIds: [CARD_BACKS[1].id] },
       progress: () => ({ current: 1, target: 1 }),
     };
     save.achievements.unlocked = [synthetic.id];
@@ -490,7 +490,7 @@ describe('achievements', () => {
     expect(save.cosmetics.owned).toEqual([CARD_BACKS[1].id]);
     expect(claimAchievementDefinition(save, synthetic)).toEqual({ ok: false, gold: 0, reason: 'claimed' });
 
-    const unknown: AchievementDef = { ...synthetic, id: 'synthetic-unknown', reward: { gold: 0, cosmeticId: 'not-real' } };
+    const unknown: AchievementDef = { ...synthetic, id: 'synthetic-unknown', reward: { gold: 0, cosmeticIds: ['not-real'] } };
     save.achievements.unlocked.push(unknown.id);
     expect(claimAchievementDefinition(save, unknown)).toEqual({ ok: true, gold: 0 });
     expect(save.cosmetics.owned).toEqual([CARD_BACKS[1].id]);
