@@ -261,6 +261,9 @@ describe('avatar reserve-native deck data (1.6 migration stage 2)', () => {
     // has no Mark source) -> Cold Refusal, 54.8% -> 55.4% over five 200-seed
     // cells, matching the same swap in her reserve list.
     'the-violet-signal-queen',
+    // 2026-12-27 R23: The Long Crossing went to {2}{G}, which moves two of the
+    // builder's picks. Both lists read 58.6% at 200 seeds, so hers was kept.
+    'chrome-broodmother',
   ]);
 
   /**
