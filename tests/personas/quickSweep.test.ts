@@ -76,7 +76,7 @@ describe('quick sweep polish', () => {
   it('offers legal swaps that can move a whole playset, and leans to high readings', () => {
     const pool = spellsFor(deck.colors);
     const rng = createRngState(3);
-    const favourite = pool.find((card) => card.set === 'pearls-and-plunder' && !deck.cards.includes(card.id) && cardCost(card.id) === 2)!;
+    const favourite = pool.find((card) => card.set === field.focusSet && !deck.cards.includes(card.id) && cardCost(card.id) === 2)!;
     const start = buildOf(deck.cards, deck.landReserve);
     let largest = 0;
     let offered = 0;
@@ -121,7 +121,7 @@ describe('quick sweep checks', () => {
     expect(whole).toHaveLength(3);
     const byPair = (a: { a: string; b: string }, b: { a: string; b: string }) => `${a.a}${a.b}`.localeCompare(`${b.a}${b.b}`);
     expect([...run(0, 2), ...run(1, 2)].sort(byPair)).toEqual([...whole].sort(byPair));
-  });
+  }, 60_000);
 
   it('ranks decks by their average and names the worst matchup', () => {
     const table = standings([

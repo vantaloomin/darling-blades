@@ -1,7 +1,9 @@
+import { existsSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FEATURES } from '../../src/config/features';
 import { ECONOMY } from '../../src/config/rules';
-import { ACHIEVEMENTS } from '../../src/meta/Achievements';
+import { ACHIEVEMENTS, claimAchievement } from '../../src/meta/Achievements';
+import { STORY_ART_DIRS } from '../../src/meta/story/storyContent';
 import { freshSave } from '../../src/meta/SaveManager';
 import { styleAction } from '../../src/ui/cosmeticPresentation';
 import {
@@ -22,17 +24,17 @@ import {
 } from '../../src/meta/cosmetics';
 
 describe('cosmetics catalog', () => {
-  const pearlsWasLive = FEATURES.pearlsAndPlunderLive;
+  const brassWasLive = FEATURES.brassCourtLive;
   afterEach(() => {
-    FEATURES.pearlsAndPlunderLive = pearlsWasLive;
+    FEATURES.brassCourtLive = brassWasLive;
   });
 
   it("hides a set's styles from the pickers until the set is live", () => {
     const sets = (): (string | undefined)[] => [...liveCardBacks(), ...livePlaymats()].map((entry) => entry.set);
-    FEATURES.pearlsAndPlunderLive = false;
-    expect(sets()).not.toContain('pearls-and-plunder');
-    FEATURES.pearlsAndPlunderLive = true;
-    expect(sets().filter((set) => set === 'pearls-and-plunder')).toHaveLength(2);
+    FEATURES.brassCourtLive = false;
+    expect(sets()).not.toContain('brass-court');
+    FEATURES.brassCourtLive = true;
+    expect(sets().filter((set) => set === 'brass-court')).toHaveLength(2);
   });
 
   it('gives every earned style exactly one goal, and that goal hands over that style', () => {
@@ -100,5 +102,22 @@ describe('card back finishes', () => {
     expect(styleAction(save, worn, worn)).toMatchObject({ kind: 'equipped', enabled: false });
     buyCardBackFinish(save, back, 'shiny');
     expect(styleAction(save, { id: back, finish: 'shiny' }, worn)).toMatchObject({ kind: 'equip', enabled: true });
+  });
+});
+
+describe('Story styles', () => {
+  it('draws every picture playmat from a Story background that ships at both sizes', () => {
+    const pictures = (PLAYMATS as readonly PlaymatDefinition[]).flatMap((entry) => entry.picture ?? []);
+    expect(pictures.length).toBeGreaterThan(0);
+    for (const id of pictures) {
+      for (const dir of STORY_ART_DIRS) expect(existsSync(`${dir}/${id}.webp`), `${dir}/${id}`).toBe(true);
+    }
+  });
+
+  it('hands over a heroine\'s card back and playmat together when her Act 2 clear is claimed', () => {
+    const save = freshSave(0);
+    save.achievements.unlocked = ['story-act-2-yutu'];
+    expect(claimAchievement(save, 'story-act-2-yutu')).toMatchObject({ ok: true });
+    expect(save.cosmetics.owned).toEqual(['back-story-yutu', 'playmat-story-yutu-sea']);
   });
 });

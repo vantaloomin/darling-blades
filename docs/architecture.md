@@ -696,7 +696,9 @@ anywhere:
   picker owns the choice, PackOpening snapshots the active deck's back, and
   DuelScene snapshots the fielded deck's back and playmat. These choices never
   enter engine or replay data. An `unlock` names the achievement that grants a
-  back or playmat; everything older than 2.2 is free. **Finishes**
+  back or playmat; everything older than 2.2 is free. A playmat with a
+  `picture` lays a Story background on the table (`src/ui/playmatPicture.ts`,
+  loaded on demand, its colors showing until then). **Finishes**
   (`CARD_BACK_FINISHES`, prices in `ECONOMY.cardBackFinishGold`) are bought with
   gold for one card back at a time through `buyCardBackFinish`, and drawn by
   `src/ui/fx/cardBackFinish.ts`. A back with no picture yet is drawn from

@@ -549,4 +549,23 @@ describe('AI win-rate gates', () => {
     });
   }, 900_000);
 
+  // FLOORS SET 2026-12-26 from 200 seeds a cell, 0 draws, same minus-6.5pp rule
+  // rounded down to the half point. This pair also waits behind its set's switch.
+  it('The Brass Court rungs 31-32 clear their floors in both formats, with no draws', () => {
+    // R31 Captain Nemo 70/94/87/90/100 avg 88.2 · R32 The Brass Queen 82/99/87/96/96 avg 92.0
+    const floors: Record<string, number> = { 'captain-nemo': 0.815, 'the-brass-queen': 0.855 };
+    const report = runAvatarMatrix(40, Object.keys(floors));
+    reportAvatarRates(report);
+    expect(report.rows.map((row) => row.avatar.id)).toEqual(Object.keys(floors));
+    for (const row of report.rows) {
+      expect(row.cells.map((cell) => [cell.games, cell.draws]), row.avatar.id).toEqual(Array(5).fill([40, 0]));
+      expect(row.avg, `${row.avatar.id} floor`).toBeGreaterThanOrEqual(floors[row.avatar.id]);
+    }
+    // Darlings: R31 60/55/98/65/79 avg 71.3 · R32 54/67/99/74/83 avg 75.1
+    darlingsSummitGate({
+      'captain-nemo': { floor: 0.645, drawCeiling: 2 },
+      'the-brass-queen': { floor: 0.685, drawCeiling: 2 },
+    });
+  }, 900_000);
+
 });
