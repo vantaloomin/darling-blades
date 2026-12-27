@@ -15,7 +15,7 @@ import { DEFAULT_PERSONALITY, type Personality } from './personality';
 import { choosePlayDraw } from './playDraw';
 import { preserveActionValue } from './preservePolicy';
 import { chooseHardPump, withoutPumps } from './pumpPolicy';
-import { applyPromotePolicy, isPromoteCast, promoteAdjust } from './promotePolicy';
+import { applyPromotePolicy, isPromoteCast, promoteAdjust, promoteCardCost } from './promotePolicy';
 import { applyRitePolicy, isRiteCast, riteSacrificeValue } from './ritePolicy';
 import { applyTithePolicy, isTitheCast, titheManaSaved } from './tithePolicy';
 import { applyWhispersPolicy } from './whispersPolicy';
@@ -372,7 +372,10 @@ export class HardAI implements AIPlayer {
     const base = this.aggregateOutcome(view, [baseline]);
     if (!base) return baseline; // own line illegal in the sim; trust Medium
     let best: Action = baseline;
-    let bestScore = base.score;
+    // One turn of search sees the mana a Promote saves and the attack it keeps,
+    // not the second body it gives up later: without this charge Hard Promoted
+    // 1.7 times a game and lost 8 points of win rate by it.
+    let bestScore = base.score - promoteCardCost(view, this.db, baseline);
     const candidateScore = (candidate: Action): number => {
       if (candidate.type === 'castDarling') {
         return view.you.darlingZone === null || view.you.darlingZone === undefined
@@ -466,9 +469,10 @@ export class HardAI implements AIPlayer {
       // temporary tapped-body discount. Other action baselines stay intact.
       if (candidate.type === 'passStep' && baseline.type !== 'castSpell' &&
         baseline.type !== 'castDarling' && baseline.type !== 'passStep') continue;
-      if (outcome && outcome.score > bestScore) {
+      const score = outcome && outcome.score - promoteCardCost(view, this.db, candidate);
+      if (score !== null && score > bestScore) {
         best = candidate;
-        bestScore = outcome.score;
+        bestScore = score;
       }
     }
     if (canHold && pass && this.isCreatureCast(view, best)) {

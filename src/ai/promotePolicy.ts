@@ -24,6 +24,12 @@ export function isPromoteCast(action: Action): action is PromoteCast {
   return action.type === 'castSpell' && action.promoteFrom !== undefined;
 }
 
+/** The card a Promote spends beyond the one it plays, less the draw a variant gives back. 0 for any other action. */
+export function promoteCardCost(view: PlayerView, db: CardDb, action: Action): number {
+  if (!isPromoteCast(action)) return 0;
+  return CARD_SPENT - (def(db, view.you.hand[action.handIndex]).promote?.draw ? CARD_DRAWN : 0);
+}
+
 /**
  * What Promoting adds to the plain value of the card cast: the mana it saves
  * and the attack it keeps, less the body it is built on and the card spent. The Marks and
@@ -37,7 +43,7 @@ export function promoteAdjust(view: PlayerView, db: CardDb, action: Action): num
   if (!base || !d.promote) return 0;
   const saved = Math.max(0, manaValue(d.cost) - manaValue(d.promote.cost));
   const ready = view.step === 'main1' && !base.tapped && !isSummoningSick(view, db, base);
-  return saved - cardValue(db, base.cardId) - CARD_SPENT + (d.promote.draw ? CARD_DRAWN : 0) + (ready ? (d.attack ?? 0) * READY_SHARE : 0);
+  return saved - cardValue(db, base.cardId) - promoteCardCost(view, db, action) + (ready ? (d.attack ?? 0) * READY_SHARE : 0);
 }
 
 /** One base per card: the one it gives up least by covering, and only when that is worth a card. */
