@@ -1100,7 +1100,7 @@ export class Game {
         // Price against the pre-payment board, before any sacrificed static
         // source leaves. Enumeration, validation and payment share this cost.
         const cost = castCost(d, action.empowered === true, isRetell, isHauntlinked, {
-          whispers: isWhispers, tithe: action.tithe, sacrifices: action.sacrifices, state: st, db: this.db,
+          whispers: isWhispers, tithe: action.tithe, promoteFrom: action.promoteFrom, sacrifices: action.sacrifices, state: st, db: this.db,
         })!;
         const titheMarks = action.tithe && d.tithe?.marks ? Math.min(d.tithe.marks,
           castCost(d, action.empowered === true, isRetell, isHauntlinked, { whispers: isWhispers })!.generic - cost.generic) : 0;
@@ -1135,6 +1135,7 @@ export class Game {
           ...(isWhispers ? { whispered: true } : {}),
           ...(isHauntlinked ? { hauntlinked: true } : {}),
           ...(titheMarks > 0 ? { titheMarks } : {}),
+          ...(action.promoteFrom === undefined ? {} : { promoteFrom: action.promoteFrom }),
           ...(action.modes ? { modes: [...action.modes] } : {}),
         };
         st.stack.push(item);

@@ -52,6 +52,8 @@ export type GameEvent =
   | { e: 'rigAttached'; rigIid: number; hostIid: number; cardId: string; controller: PlayerId }
   /** A rig came off and is a creature again, without having left the battlefield. */
   | { e: 'rigReleased'; rigIid: number; hostIid: number; cardId: string; controller: PlayerId }
+  /** A creature took another's place (Promote). The replaced card went to its owner's graveyard without dying. */
+  | { e: 'promoted'; iid: number; cardId: string; fromIid: number; fromCardId: string; controller: PlayerId }
   | { e: 'chapterAdvanced'; iid: number; cardId: string; chapter: number }
   | { e: 'awakened'; iid: number; cardId: string }
   | { e: 'attackersDeclared'; iids: number[] }

@@ -15,6 +15,7 @@ import { DEFAULT_PERSONALITY, type Personality } from './personality';
 import { choosePlayDraw } from './playDraw';
 import { preserveActionValue } from './preservePolicy';
 import { chooseHardPump, withoutPumps } from './pumpPolicy';
+import { applyPromotePolicy, isPromoteCast, promoteAdjust } from './promotePolicy';
 import { applyRitePolicy, isRiteCast, riteSacrificeValue } from './ritePolicy';
 import { applyTithePolicy, isTitheCast, titheManaSaved } from './tithePolicy';
 import { applyWhispersPolicy } from './whispersPolicy';
@@ -100,6 +101,7 @@ export class HardAI implements AIPlayer {
           this.openManaBuff(view), view.you.life, this.pers)
         : []);
     legal = applyRitePolicy(view, this.db, legal);
+    legal = applyPromotePolicy(view, this.db, legal);
     legal = applyWhispersPolicy(view, this.db, legal, (cast) => {
       const id = cast.type === 'castDarling' ? view.you.darlingZone! :
         (cast.retell || cast.whispers) && cast.graveIndex !== undefined ? view.you.graveyard[cast.graveIndex] : view.you.hand[cast.handIndex];
@@ -347,7 +349,7 @@ export class HardAI implements AIPlayer {
           (a.type === 'castSpell' && this.search.wideMain === true && a.hauntlinked !== true) ||
           (a.type === 'playLand' && this.search.wideLand === true) ||
           (a.type === 'castSpell' &&
-            (a.empowered === true || a.retell === true || a.whispers === true ||
+            (a.empowered === true || a.retell === true || a.whispers === true || a.promoteFrom !== undefined ||
               isRiteCast(view, this.db, a) || isTitheCast(view, this.db, a) || isVocabularyCast(view, this.db, a))) ||
           a.type === 'preserveCard' ||
           (a.type === 'activate' && activations.has(a)) ||
@@ -396,7 +398,7 @@ export class HardAI implements AIPlayer {
       return cardValue(this.db, cardId, view, candidate) +
         (candidate.whispers ? whispersValue(this.db, cardId, view) - cardValue(this.db, cardId) : 0) +
         (candidate.empowered ? 0.01 : 0) + titheManaSaved(view, this.db, candidate) -
-        riteSacrificeValue(view, this.db, candidate);
+        riteSacrificeValue(view, this.db, candidate) + promoteAdjust(view, this.db, candidate);
     };
     // Cap the sim fanout: variants scale with target count, so rank Hauntlink
     // hosts and Preserve bodies by public value before truncating the menu.
@@ -419,7 +421,7 @@ export class HardAI implements AIPlayer {
       })
       .map(({ candidate }) => candidate);
     const riteCandidates = rankedCandidates.filter((candidate) =>
-      isRiteCast(view, this.db, candidate) || isTitheCast(view, this.db, candidate) || isVocabularyCast(view, this.db, candidate),
+      isPromoteCast(candidate) || isRiteCast(view, this.db, candidate) || isTitheCast(view, this.db, candidate) || isVocabularyCast(view, this.db, candidate),
     );
     const preserveCandidates = rankedCandidates.filter(
       (candidate) => candidate.type === 'preserveCard',
@@ -451,7 +453,7 @@ export class HardAI implements AIPlayer {
       ...rankedCandidates
         .filter(
           (candidate) =>
-            !isRiteCast(view, this.db, candidate) && !isTitheCast(view, this.db, candidate) && !isVocabularyCast(view, this.db, candidate) &&
+            !isPromoteCast(candidate) && !isRiteCast(view, this.db, candidate) && !isTitheCast(view, this.db, candidate) && !isVocabularyCast(view, this.db, candidate) &&
             candidate.type !== 'preserveCard' &&
             candidate.type !== 'activate',
         )
@@ -578,6 +580,7 @@ export class HardAI implements AIPlayer {
                 Boolean(candidate.whispers) === Boolean(cast.whispers) &&
                 Boolean(candidate.empowered) === Boolean(cast.empowered) &&
                 Boolean(candidate.tithe) === Boolean(cast.tithe) &&
+                candidate.promoteFrom === cast.promoteFrom &&
                 Boolean(candidate.hauntlinked) === Boolean(cast.hauntlinked) &&
                 (candidate.x ?? 0) === (cast.x ?? 0));
           });

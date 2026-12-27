@@ -286,6 +286,18 @@ export interface TitheDef {
   marks?: number; // 2.0 (Nüwa): arrives with a mark per {1} the Tithe saved, at most this many
 }
 
+/**
+ * Promote (experiment for 2.3, not in the live catalog): cast this for `cost`
+ * on top of a creature of `subtype` you control. It takes that creature's
+ * place, Marks and attachments, and can attack if that creature could.
+ */
+export interface PromoteDef {
+  cost: ManaCost;
+  subtype: string;
+  /** A variant under test: Promoting also draws a card. */
+  draw?: true;
+}
+
 /** Additional creature-sacrifice cost paid while casting the card. */
 export interface RiteDef {
   n: number;
@@ -729,6 +741,8 @@ export interface CardDef {
   whispers?: WhispersDef;
   /** Optional any-number creature sacrifice discount paid while casting. */
   tithe?: TitheDef;
+  /** Optional alternative cost that upgrades a creature already in play. */
+  promote?: PromoteDef;
   /** A modal Ritual or Charm: "Choose up to N —" (2.0). */
   modal?: ModalDef;
   /** Optional additional cast cost that sacrifices controlled creatures. */
@@ -1024,6 +1038,18 @@ export function validateTitheDef(d: CardDef): string[] {
   return errors;
 }
 
+/** Promote is its own way to pay, so it shares a card with no other cost option. */
+export function validatePromoteDef(d: CardDef): string[] {
+  if (!d.promote) return [];
+  const errors: string[] = [];
+  if (!isType(d, 'creature')) errors.push('Promote carrier must be a creature');
+  if (!d.promote.subtype) errors.push('Promote needs a creature type');
+  if (d.x || d.empower || d.retell || d.whispers || d.tithe || d.rite || d.hauntlink) {
+    errors.push('Promote cannot combine with another cost option');
+  }
+  return errors;
+}
+
 /** Catalog-facing validation for the v1 Nine Lives authoring contract. */
 export function validateNineLivesDef(d: CardDef): string[] {
   if (!d.nineLives) return [];
@@ -1244,6 +1270,8 @@ export interface StackItem {
   hauntlinked?: boolean;
   /** Marks the creature arrives with: one per {1} its Tithe saved, capped by `TitheDef.marks` (2.0). */
   titheMarks?: number;
+  /** The creature this is being Promoted from. If it has left by resolution, the card arrives as an ordinary creature. */
+  promoteFrom?: number;
   /** A modal spell's chosen modes, ascending; `targets` holds each targeted mode's target in that order (2.0). */
   modes?: number[];
 }
