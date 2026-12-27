@@ -99,7 +99,7 @@ export const DECK_INFO: Record<string, DeckInfo> = {
     // to players from the day the set shipped. Internal status lives on the
     // deck list's comment in starterDecks.ts.
     plays:
-      'Build a W/U Kitsune and aerial pressure shell, then link a powerful rider to its best attacker. Legendary finishers and black Sever effects turn one stable attack into a close.',
+      'Build a W/U Kitsune and aerial pressure shell, then link a powerful rider to its best attacker. Legend finishers and black Sever effects turn one stable attack into a close.',
     featured: ['yn-queen-of-the-lanterned-roof', 'yn-oni-underboss-of-rain', 'yn-unanswered-signal'],
   },
   // 2026-08-21: live Duat shop SKU pin.
