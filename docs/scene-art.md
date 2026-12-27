@@ -299,10 +299,10 @@ The **Deliverable** field carries the output dimensions (`<W>×<H>`) that
 - **QA:** Flip horizontal: the same within x 34–606 apart from the hands. Exactly twelve marks and two hands, no numerals. Teeth evenly spaced and all the same size. Reads as a card back at 0.1 scale. Zero letterforms.
 - **Prompt:** Ornate symmetrical trading-card back design on a soot brown field `#3a261a` deepening to dark green `#1d3a33` at the edges, a central flat inlaid emblem: one large gear in aged brass `#d9a441` with exactly twelve even teeth, and inside it a round clock face in warm cream `#f1e3c4` with exactly twelve plain dark marks, no numerals, and exactly two dark hands meeting at the centre, two concentric aged brass frames around the emblem with small evenly spaced rivets between them, one small brass gear in each corner clear of the frame, soft warm lamplight and a faint coal haze, slightly worn metal, muted color, perfect left-right symmetry apart from the clock hands, blank of any lettering or numbers — crisp cel-shaded gacha anime ornamental card-back art, 640×800 portrait
 
-### Card Backs, the Story heroines — `card-back-story-guanyu`, `card-back-story-persephone`, `card-back-story-yutu`
-- **Role:** Earned by clearing Story Mode's Act 2 as her. Built, not generated: `python scripts/story-card-backs.py` sets her Story portrait over her Act 1 opening background inside a metal frame. Run it again when either picture changes.
+### Card Backs, the Story heroines and bosses — `card-back-story-guanyu`, `card-back-story-persephone`, `card-back-story-yutu`, `card-back-story-simayi`, `card-back-story-aoguang`
+- **Role:** A heroine's is earned by clearing Story Mode's Act 2 as her; Sima Yi's and Ao Guang's by clearing Act 1 and Act 2 with all three heroines. Built, not generated: `python scripts/story-card-backs.py` sets the Story portrait over a background from her story (a heroine's Act 1 opening, a boss's duel) inside a metal frame. Run it again when either picture changes.
 - **Deliverable:** 600×840 WebP, the size a card back is baked at, so nothing is cropped.
-- **QA:** Her face, her weapon or keepsake and both ears of Yutu stay inside the frame. Each reads at 0.1 scale by its color: green, crimson and violet, pale blue.
+- **QA:** Her face, her weapon or keepsake and both ears of Yutu stay inside the frame. Each reads at 0.1 scale by its color: green, crimson and violet, pale blue, black and silver, royal blue and gold.
 
 The Story playmats use the Story backgrounds as they are (`picture` in `src/meta/cosmetics.ts`), shaded in code. Raise the playmat's backdrop `alpha` when the phase list beside the board gets hard to read.
 

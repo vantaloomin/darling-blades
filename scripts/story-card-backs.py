@@ -1,10 +1,11 @@
-"""Build the three heroine card backs from Story Mode's own art.
+"""Build the Story card backs, three heroines and two bosses, from Story Mode's own art.
 
     python scripts/story-card-backs.py
 
-Each one is her Act 1 opening background, blurred a little, with her portrait
-in front inside a gold frame. The output is 600x840, the size a card back is
-baked at, so nothing is cropped (docs/scene-art.md).
+Each one is a background from her story (a heroine's Act 1 opening, a boss's
+duel), blurred a little, with her portrait in front inside a metal frame.
+The output is 600x840, the size a card back is baked at, so nothing is cropped
+(docs/scene-art.md).
 """
 from pathlib import Path
 
@@ -30,6 +31,12 @@ BACKS = {
     'back-story-yutu': dict(
         portrait='pt-yutu-grin', background='bg-moon-palace', centre=0.36,
         scale=0.64, x=-26, y=-10, metal=('#f1f4ff', '#7b8fc4'), field='#141d3c', gem='#a9d3ff', glow='#cfe0ff'),
+    'back-story-simayi': dict(
+        portrait='pt-simayi-composed', background='bg-crater', centre=0.80,
+        scale=0.66, x=-30, y=-24, metal=('#d5d8e4', '#565a70'), field='#0d0e16', gem='#e9b04a', glow='#f0bd62'),
+    'back-story-aoguang': dict(
+        portrait='pt-aoguang-regal', background='bg-dragon-throne', centre=0.50,
+        scale=0.66, x=-30, y=-50, metal=('#ffdf8c', '#9c6a1e'), field='#0a1a44', gem='#ff6f5e', glow='#ffe2a0'),
 }
 
 

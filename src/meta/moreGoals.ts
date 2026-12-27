@@ -190,7 +190,7 @@ export const PLAY_GOALS: readonly AchievementDef[] = [
         [YUTU_ID]: ['playmat-story-yutu'],
       },
     },
-    all: { title: 'Every Road Walked', gold: 300, cosmeticIds: ['playmat-reward-story-act-1'] },
+    all: { title: 'Every Road Walked', gold: 300, cosmeticIds: ['back-story-simayi', 'playmat-reward-story-act-1'] },
     live: storyLive,
   }),
   ...actGoals({
@@ -204,7 +204,7 @@ export const PLAY_GOALS: readonly AchievementDef[] = [
         [YUTU_ID]: ['back-story-yutu', 'playmat-story-yutu-sea'],
       },
     },
-    all: { title: 'Every Voyage Made', gold: 400, cosmeticIds: ['playmat-reward-story-act-2'] },
+    all: { title: 'Every Voyage Made', gold: 400, cosmeticIds: ['back-story-aoguang', 'playmat-reward-story-act-2'] },
     live: storyAct2Live,
   }),
   ...DRAFT_GOALS,

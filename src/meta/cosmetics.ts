@@ -141,6 +141,19 @@ export const CARD_BACKS = [
     live: () => FEATURES.storyAct2Live,
   },
   {
+    id: 'back-story-simayi',
+    name: 'Sima Yi',
+    blurb: 'Sima Yi in the crater, in front of the Mandate.',
+    unlock: { achievementId: 'story-act-1-all' },
+  },
+  {
+    id: 'back-story-aoguang',
+    name: 'Ao Guang',
+    blurb: 'Ao Guang in her palace under the sea.',
+    unlock: { achievementId: 'story-act-2-all' },
+    live: () => FEATURES.storyAct2Live,
+  },
+  {
     id: 'back-reward-gauntlet',
     name: 'Gauntlet Gate',
     blurb: 'An iron gate under a gold crown.',
