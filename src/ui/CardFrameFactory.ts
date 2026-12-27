@@ -110,7 +110,7 @@ interface CardBackStyle {
   sigil: 'storm' | 'veil' | 'storybook' | 'neon' | 'seed' | 'cutlasses' | 'clock';
 }
 
-const CARD_BACK_STYLES: Record<string, CardBackStyle> = {
+const CARD_BACK_STYLES: Partial<Record<string, CardBackStyle>> = {
   'back-ragnarok-storm-gold': {
     shell: '#17120d',
     innerTop: '#70531f',
@@ -530,12 +530,15 @@ export function bakeCardFrames(scene: Phaser.Scene): void {
     // Every back got real art on 2026-08-24; the procedural paths stay as the
     // fallback for a build where the art payload has not loaded.
     const artKey = cardBackArtKey(entry.id);
+    // The Story backs have no drawn style, so without their art (the Forge never
+    // loads it) they use the default painting.
+    const style = DRAWN_CARD_BACKS[entry.id] ?? CARD_BACK_STYLES[entry.id];
     if (scene.textures.exists(artKey)) {
       bakeRealCardBack(scene, ctx, artKey);
-    } else if (entry.id === DEFAULT_CARD_BACK_ID) {
-      bakeProceduralCardBack(ctx);
+    } else if (style) {
+      bakeStyledCardBack(ctx, style);
     } else {
-      bakeStyledCardBack(ctx, DRAWN_CARD_BACKS[entry.id] ?? CARD_BACK_STYLES[entry.id]);
+      bakeProceduralCardBack(ctx);
     }
     tex.refresh();
   }
