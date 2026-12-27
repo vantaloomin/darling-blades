@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import type { CardDef } from '../engine/types';
+import type { CardBackFinish } from '../meta/cosmetics';
 import type { FrameStyle } from '../meta/variants';
+import { addCardBackFinish } from './fx/cardBackFinish';
 import { compactScrim, coverFitImage } from './compactWidgets';
 import { FRAME_TREATMENTS } from './CardFrameFactory';
 import { medallionRim } from './duelCompact';
@@ -42,16 +44,19 @@ export class PackTile extends Phaser.GameObjects.Container {
   }
 
   /** Face down: the card back, rimmed in `rim` (a special's tier colour) or the panel stroke. */
-  showBack(textureKey: string, rim?: number): this {
+  showBack(look: { backTextureKey: string; backFinish: CardBackFinish | null }, rim?: number): this {
     this.clearFace();
     const r = this.local;
     const radius = theme.radius.panel;
-    const back = this.scene.add.image(0, 0, textureKey);
+    const back = this.scene.add.image(0, 0, look.backTextureKey);
     coverFitImage(back, { x: r.x + 2, y: r.y + 2, width: r.width - 4, height: r.height - 4 });
     const stroke = this.scene.add.graphics()
       .lineStyle(rim === undefined ? 1.5 : 3, rim ?? theme.graphics.panelStroke, 1)
       .strokeRoundedRect(r.x + 1, r.y + 1, r.width - 2, r.height - 2, radius);
-    this.face = [back, stroke];
+    // The finish draws into its own layer, so turning the tile over drops the lot.
+    const layer = this.scene.add.container(0, 0, [back]);
+    addCardBackFinish(this.scene, layer, back, look.backFinish);
+    this.face = [layer, stroke];
     this.add(this.face);
     return this;
   }

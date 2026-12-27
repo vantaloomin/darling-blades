@@ -7,6 +7,7 @@ import type { CardDef } from '../engine/types';
 import { isType } from '../engine/types';
 import { isBasic } from '../meta/Collection';
 import { bakeRetellTombstone, RETELL_ICON_KEY } from './pileIcons';
+import type { CardBackFinish } from '../meta/cosmetics';
 import type { CardVariant, FrameStyle } from '../meta/variants';
 import { FRAME_TREATMENTS, frameKeyFor } from './CardFrameFactory';
 import {
@@ -19,6 +20,7 @@ import {
   LAND_MANA_ROW,
   type Rect,
 } from '../config/cardFaceGeometry';
+import { addCardBackFinish } from './fx/cardBackFinish';
 import { applyHolo, type HoloHandle } from './fx/HoloEffects';
 import { fxPolicy } from './fx/FXSupport';
 import { addLoopCounter } from './motion';
@@ -152,6 +154,7 @@ export class CardView extends Phaser.GameObjects.Container {
   private back: Phaser.GameObjects.Image;
   private pips: Phaser.GameObjects.GameObject[] = [];
   private holo: HoloHandle | null = null;
+  private readonly backFinish: CardBackFinish | null;
   private shineFx: Phaser.FX.Shine | null = null;
   private ringTween: Phaser.Tweens.Tween | null = null;
   private zone: Phaser.GameObjects.Zone | null = null;
@@ -162,7 +165,7 @@ export class CardView extends Phaser.GameObjects.Container {
 
   card: CardDef | null = null;
 
-  constructor(scene: Phaser.Scene, x: number, y: number, options: { backTextureKey?: string } = {}) {
+  constructor(scene: Phaser.Scene, x: number, y: number, options: { backTextureKey?: string; backFinish?: CardBackFinish | null } = {}) {
     super(scene, x, y);
 
     this.frame = scene.add.image(0, 0, 'frame-C').setDisplaySize(CARD_W, CARD_H);
@@ -248,6 +251,7 @@ export class CardView extends Phaser.GameObjects.Container {
     bakeRetellTombstone(scene);
     this.retellIcon = scene.add.image(132, -182, RETELL_ICON_KEY).setDisplaySize(20, 20).setVisible(false);
     this.crown = scene.add.image(0, -204, 'crown').setDisplaySize(56, 20).setVisible(false);
+    this.backFinish = options.backFinish ?? null;
     this.back = scene.add
       .image(0, 0, options.backTextureKey ?? 'cardback')
       .setDisplaySize(CARD_W, CARD_H)
@@ -321,7 +325,10 @@ export class CardView extends Phaser.GameObjects.Container {
     this.ptText.setVisible(false);
     this.costPlate.setVisible(false);
     this.crown.setVisible(false);
-    if (!card) return this;
+    if (!card) {
+      this.holo = addCardBackFinish(this.scene, this, this.back, this.backFinish);
+      return this;
+    }
 
     const fx: CardFxLevel = opts.fx ?? 'static';
     const fullArt = opts.fullArt === true || opts.variant?.fullArt === true;

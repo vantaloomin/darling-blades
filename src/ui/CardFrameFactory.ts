@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type { FrameStyle } from '../meta/variants';
 import { CARD_BACKS, DEFAULT_CARD_BACK_ID, cardBackTextureKey } from '../meta/cosmetics';
+import { DRAWN_CARD_BACKS, type DrawnCardBack } from './cardBackSigils';
 import { SET_ICON_PATHS, type CardSetId } from '../art/setIcons';
 import { CARD_FACE } from '../config/cardFaceGeometry';
 
@@ -170,7 +171,7 @@ const CARD_BACK_STYLES: Record<string, CardBackStyle> = {
 
 /** Every non-default back keeps the rounded card silhouette and gold border,
  * then changes its palette and centered sigil treatment. */
-function bakeStyledCardBack(ctx: CanvasRenderingContext2D, style: CardBackStyle): void {
+function bakeStyledCardBack(ctx: CanvasRenderingContext2D, style: Omit<CardBackStyle, 'sigil'> & (Pick<CardBackStyle, 'sigil'> | Pick<DrawnCardBack, 'draw'>)): void {
   rr(ctx, 0, 0, FRAME_W, FRAME_H, 34);
   ctx.fillStyle = style.shell;
   ctx.fill();
@@ -193,6 +194,11 @@ function bakeStyledCardBack(ctx: CanvasRenderingContext2D, style: CardBackStyle)
   ctx.strokeStyle = style.accent;
   ctx.fillStyle = style.accent;
   ctx.lineCap = 'round';
+  if ('draw' in style) {
+    style.draw(ctx);
+    ctx.restore();
+    return;
+  }
   if (style.sigil === 'seed') {
     // The Seed of Light: the set icon's teardrop hull with three motes of
     // living light rising through it. The seed replaces the shared centre
@@ -529,7 +535,7 @@ export function bakeCardFrames(scene: Phaser.Scene): void {
     } else if (entry.id === DEFAULT_CARD_BACK_ID) {
       bakeProceduralCardBack(ctx);
     } else {
-      bakeStyledCardBack(ctx, CARD_BACK_STYLES[entry.id]);
+      bakeStyledCardBack(ctx, DRAWN_CARD_BACKS[entry.id] ?? CARD_BACK_STYLES[entry.id]);
     }
     tex.refresh();
   }

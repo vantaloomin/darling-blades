@@ -282,8 +282,7 @@ describe('SaveCode', () => {
     expect(decoded.save.version).toBe(CURRENT_SAVE_VERSION);
     expect(decoded.save.settings.shareAnonStats).toBe(true);
     expect(decoded.save.settings.statsNoticeVersion).toBe(0);
-    expect(decoded.save.cosmetics).toEqual({ owned: [] });
-    expect(Object.keys(decoded.save.cosmetics)).toEqual(['owned']);
+    expect(decoded.save.cosmetics).toStrictEqual({ owned: [], finishes: [] });
     // The v34 payload's real content is untouched by the bump.
     expect(decoded.save.gold).toBe(777);
     expect(decoded.save.decks[0].landStyle).toEqual({ 'land-forest': 'dark-tales' });

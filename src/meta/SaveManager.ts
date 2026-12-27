@@ -9,13 +9,14 @@ import { DRAFT_PACKS, DRAFT_SEATS, freshLimitedState, type LimitedDeckStyle, typ
 import { isReplayLog, REPLAY_CAP, type ReplayLog } from './Replay';
 import { normalizeDarlingsFields } from './darlings';
 import { parseVariantKey, PLAIN_VARIANT, variantKey } from './variants';
-import { CARD_BACKS, PLAYMATS, cosmeticById, isKnownCosmeticId } from './cosmetics';
+import { CARD_BACKS, PLAYMATS, cosmeticById, isCardBackFinish, isKnownCosmeticId, isKnownFinishKey, type CardBackFinish } from './cosmetics';
+import { freshDeckWins, normalizeDeckWins, type DeckWinsSave } from './deckWins';
 import { normalizeStatsNoticeVersion } from './statsNotice';
 import { DEFAULT_TEXT_SCALE, normalizeHighContrast, normalizeTextScale } from './accessibilitySettings';
 import { DEFAULT_SOUND_STYLE, normalizeSoundStyle, type SoundStyle } from './soundStyle';
 import { freshStoryState, normalizeStoryState, type StoryState } from './story/storyState';
 
-export const CURRENT_SAVE_VERSION = 40 as const;
+export const CURRENT_SAVE_VERSION = 41 as const;
 
 /** The theme deck whose 1.9.1 list upgrade the v36 -> v37 step back-grants. */
 export const HOOVES_AND_FIRE_DECK_ID = 'theme-first-dawn';
@@ -151,6 +152,8 @@ export interface AchievementState {
 export interface CosmeticsSave {
   /** Granted non-default ids only. Default-unlock entries are always owned. */
   owned: string[];
+  /** Card back finishes bought with gold, as `finishKey` writes them (`<back id>|<finish>`). v41 addition. */
+  finishes: string[];
 }
 
 export interface DailyQuestSave {
@@ -198,6 +201,8 @@ export interface SavedDeck {
    * DECK and documents why the account value is unusable.
    */
   cardBack?: string | null;
+  /** The finish on this deck's card back; `null` is the plain back. v41 addition. */
+  cardBackFinish?: CardBackFinish | null;
   /** Per-deck playmat. `null` equips the catalog default. v33 addition. */
   playmat?: string | null;
 }
@@ -333,6 +338,8 @@ export interface SaveData {
     packsOpened: number;
     lastWinDay: string | null; // YYYY-MM-DD of last first-win-of-day bonus
   };
+  /** What the player's decks have won with, by Darling and by set (src/meta/deckWins.ts). v41 addition. */
+  deckWins: DeckWinsSave;
   /** The free Base Set pack for a new player's first win. v40 addition; `opened` for a save that already had a win. */
   firstWinPack: 'locked' | 'ready' | 'opened';
   gauntlet: GauntletState;
@@ -448,7 +455,7 @@ export function freshAchievements(): AchievementState {
 }
 
 export function freshCosmetics(): CosmeticsSave {
-  return { owned: [] };
+  return { owned: [], finishes: [] };
 }
 
 export function freshSave(now: number): SaveData {
@@ -470,6 +477,7 @@ export function freshSave(now: number): SaveData {
     deckRepairNoticeAck: '[]',
     achievements: freshAchievements(),
     cosmetics: freshCosmetics(),
+    deckWins: freshDeckWins(),
     daily: freshDailyState(dayStringFromTimestamp(now)),
     limited: { ...freshLimitedState(), premiumWeek: { week: 0, entries: 0 } },
     replays: [],
@@ -770,7 +778,9 @@ export class SaveManager {
    * (Classic for older saves; a v38 save's own value, normalized); v38 -> v39
    * counts Practice's Expert and Master in `stats.byDifficulty`, from zero;
    * v39 -> v40 gives the music its own level (`settings.musicVolume`, from the
-   * shared one) and adds `firstWinPack`, already spent on a save with a win.
+   * shared one) and adds `firstWinPack`, already spent on a save with a win;
+   * v40 -> v41 adds `deckWins` (wins by Darling and by set), `cosmetics.finishes`,
+   * `SavedDeck.cardBackFinish` and `story.act2Wins`, all empty on an older save.
    * An unknown/garbage version starts fresh rather than crash. (A load never
    * reaches that fallback: `load` keeps a copy of a blob it cannot walk and
    * refuses a newer one before calling this.)
@@ -1064,7 +1074,7 @@ export class SaveManager {
     // Every version from 22 upward is enumerated BY HAND, including the
     // outgoing current one. A bump that forgets to add the version it is
     // replacing makes every save sitting at it skip this whole block.
-    if (cur.version === 22 || cur.version === 23 || cur.version === 24 || cur.version === 25 || cur.version === 26 || cur.version === 27 || cur.version === 28 || cur.version === 29 || cur.version === 30 || cur.version === 31 || cur.version === 32 || cur.version === 33 || cur.version === 34 || cur.version === 35 || cur.version === 36 || cur.version === 37 || cur.version === 38 || cur.version === 39 || cur.version === CURRENT_SAVE_VERSION) {
+    if (cur.version === 22 || cur.version === 23 || cur.version === 24 || cur.version === 25 || cur.version === 26 || cur.version === 27 || cur.version === 28 || cur.version === 29 || cur.version === 30 || cur.version === 31 || cur.version === 32 || cur.version === 33 || cur.version === 34 || cur.version === 35 || cur.version === 36 || cur.version === 37 || cur.version === 38 || cur.version === 39 || cur.version === 40 || cur.version === CURRENT_SAVE_VERSION) {
       const decks = Array.isArray(cur.decks)
         ? (cur.decks as Array<Record<string, unknown>>).map((deck) => ({
             ...deck,
@@ -1376,6 +1386,16 @@ export class SaveManager {
         firstWinPack: arrivedAtVersion >= 40 ? save.firstWinPack : save.stats.wins > 0 ? 'opened' : 'locked',
       } as unknown as typeof cur;
     }
+    if (cur.version === 40) {
+      // v41 counts wins by Darling and by set, and holds the card back finishes
+      // bought with gold. No older save recorded either, so both start empty.
+      // The story record gains Act 2 clears through its own normalization.
+      cur = {
+        ...cur,
+        version: 41,
+        deckWins: arrivedAtVersion >= 41 ? normalizeDeckWins(cur.deckWins) : freshDeckWins(),
+      } as unknown as typeof cur;
+    }
     if (cur.version === CURRENT_SAVE_VERSION) {
       const legacyHero = typeof cur.heroCardId === 'string' ? cur.heroCardId : null;
       return {
@@ -1556,7 +1576,10 @@ function normalizeCosmetics(value: unknown): CosmeticsSave {
     ? [...new Set(raw.owned.filter((id): id is string =>
         typeof id === 'string' && isKnownCosmeticId(id) && cosmeticById(id)?.unlock !== 'default'))]
     : [];
-  return { owned };
+  const finishes = Array.isArray(raw.finishes)
+    ? [...new Set(raw.finishes.filter((key): key is string => typeof key === 'string' && isKnownFinishKey(key)))]
+    : [];
+  return { owned, finishes };
 }
 
 /**
@@ -1643,6 +1666,7 @@ function normalizeSavedDecks(
         landReserve?: unknown;
         variantPins?: unknown;
         cardBack?: unknown;
+        cardBackFinish?: unknown;
         playmat?: unknown;
       };
       if (typeof deck.id !== 'string' || typeof deck.name !== 'string' || !Array.isArray(deck.cards)) return null;
@@ -1668,6 +1692,7 @@ function normalizeSavedDecks(
         heroCardId: migratedHero && cards.includes(migratedHero) ? migratedHero : null,
         landStyle: normalizeLandStyleMap(deck.landStyle),
         cardBack: normalizeCosmeticChoice(deck.cardBack, CARD_BACKS),
+        cardBackFinish: isCardBackFinish(deck.cardBackFinish) ? deck.cardBackFinish : null,
         playmat: normalizeCosmeticChoice(deck.playmat, PLAYMATS),
         ...darlings,
         variantPins: normalizeVariantPins(cards, strippedSlots.map((slot) => slot.pin), aggregate, variants),

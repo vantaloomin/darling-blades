@@ -149,6 +149,7 @@ describe('SaveData v22 migration (tower roster and deck land style)', () => {
       ...deck,
       landStyle: null,
       cardBack: null,
+      cardBackFinish: null,
       playmat: null,
       format: 'constructed',
       darlingId: null,
@@ -681,11 +682,11 @@ describe('SaveData v32 migration (account cosmetics)', () => {
 
     expect(migrated.version).toBe(CURRENT_SAVE_VERSION);
     // Was `{ cardBack: null, playmat: null, owned: [] }` before v35; the
-    // account-level pair is removed, so only `owned` survives.
-    expect(migrated.cosmetics).toEqual({ owned: [] });
+    // account-level pair is removed, so only what the player has survives.
+    expect(migrated.cosmetics).toEqual({ owned: [], finishes: [] });
   });
 
-  it('current blob keeps only owned, with the v35-removed fields gone', () => {
+  it('current blob keeps only what the player has, with the v35-removed fields gone', () => {
     const storage = fakeStorage();
     const current = freshSave(123) as unknown as Record<string, unknown>;
     // A real v34 blob on disk still carries the two dead keys. Before v35 this
@@ -700,8 +701,7 @@ describe('SaveData v32 migration (account cosmetics)', () => {
 
     const cosmetics = new SaveManager(storage, 456).data.cosmetics;
 
-    expect(cosmetics).toEqual({ owned: [] });
-    expect(Object.keys(cosmetics)).toEqual(['owned']);
+    expect(cosmetics).toEqual({ owned: [], finishes: [] });
   });
 });
 
@@ -772,7 +772,7 @@ describe('SaveData v33 migration (per-deck style)', () => {
     // Deliberately writes the two keys v35 removed, as a stale on-disk blob
     // would. They must be dropped without disturbing the per-deck pair below,
     // which shares their names. (Before v35 this was a typed assignment.)
-    current.cosmetics = { cardBack: CARD_BACKS[1].id, playmat: PLAYMATS[1].id, owned: [] };
+    current.cosmetics = { cardBack: CARD_BACKS[1].id, playmat: PLAYMATS[1].id, owned: [], finishes: [] };
     current.decks = [
       { id: 'a', name: 'Alpha', cards: ['tk-wei-caocao'], heroCardId: null, landStyle: null, cardBack: CARD_BACKS[2].id, playmat: null },
     ] as SaveData['decks'];
@@ -858,8 +858,7 @@ describe('SaveData v35 migration (anonymous-stats preference)', () => {
     expect(migrated.settings.shareAnonStats).toBe(true);
     // An existing player is owed the notice; only a fresh save skips it.
     expect(migrated.settings.statsNoticeVersion).toBe(0);
-    expect(migrated.cosmetics).toEqual({ owned: [] });
-    expect(Object.keys(migrated.cosmetics)).toEqual(['owned']);
+    expect(migrated.cosmetics).toStrictEqual({ owned: [], finishes: [] });
     // Nothing else about the save moves.
     expect(migrated.createdAt).toBe(123);
     expect(migrated.settings.confirmLandDrop).toBe(true);
@@ -869,7 +868,7 @@ describe('SaveData v35 migration (anonymous-stats preference)', () => {
     expect(freshSave(1).settings.shareAnonStats).toBe(true);
     expect(freshSave(1).settings.statsNoticeVersion).toBe(0);
     expect(freshSave(1).settings.statsNoticeVersion).toBeLessThan(STATS_NOTICE_VERSION);
-    expect(freshSave(1).cosmetics).toEqual({ owned: [] });
+    expect(freshSave(1).cosmetics).toEqual({ owned: [], finishes: [] });
   });
 
   /**
@@ -930,7 +929,7 @@ describe('SaveData v35 migration (anonymous-stats preference)', () => {
       expect(migrated.version).toBe(CURRENT_SAVE_VERSION);
       expect(migrated.settings.shareAnonStats).toBe(true);
       expect(migrated.settings.statsNoticeVersion).toBe(0);
-      expect(migrated.cosmetics).toEqual({ owned: [] });
+      expect(migrated.cosmetics).toEqual({ owned: [], finishes: [] });
     },
   );
 
@@ -943,7 +942,7 @@ describe('SaveData v35 migration (anonymous-stats preference)', () => {
     const storage = fakeStorage();
     const old = freshSave(123) as unknown as Record<string, unknown>;
     old.version = 34;
-    old.cosmetics = { cardBack: CARD_BACKS[1].id, playmat: PLAYMATS[1].id, owned: [] };
+    old.cosmetics = { cardBack: CARD_BACKS[1].id, playmat: PLAYMATS[1].id, owned: [], finishes: [] };
     old.decks = [
       {
         id: 'styled',
@@ -962,7 +961,7 @@ describe('SaveData v35 migration (anonymous-stats preference)', () => {
     expect(migrated.decks[0].cardBack).toBe(CARD_BACKS[2].id);
     expect(migrated.decks[0].playmat).toBe(PLAYMATS[2].id);
     // And the removed account pair really is gone, not moved onto the deck.
-    expect(migrated.cosmetics).toEqual({ owned: [] });
+    expect(migrated.cosmetics).toEqual({ owned: [], finishes: [] });
   });
 
   /**
@@ -1114,6 +1113,9 @@ describe('SaveData v36 migration (text size, high contrast, stored Premium note)
         ...GOLDEN_V35_BLOB.stats,
         byDifficulty: { ...GOLDEN_V35_BLOB.stats.byDifficulty, expert: { w: 0, l: 0 }, master: { w: 0, l: 0 } },
       },
+      // v41 counts Darling and set wins, and bought finishes, from nothing.
+      cosmetics: { owned: [], finishes: [] },
+      deckWins: { darlings: {}, sets: {} },
     });
   });
 
@@ -1747,5 +1749,53 @@ describe('SaveData v40 migration (music level, first-win pack)', () => {
     save.firstWinPack = 'ready';
     save.settings.musicVolume = 0.1;
     expect(load(save)).toMatchObject({ firstWinPack: 'ready', settings: { volume: 0.8, musicVolume: 0.1 } });
+  });
+});
+
+describe('SaveData v41 migration (Darling and set wins, card back finishes)', () => {
+  function load(blob: unknown): SaveData {
+    const storage = fakeStorage();
+    storage.raw.set('darlingblades.save.v1', JSON.stringify(blob));
+    return new SaveManager(storage, 456).data;
+  }
+  const BACK = CARD_BACKS[1].id;
+
+  it('starts a v40 save with nothing counted, and keeps its gold, styles and Story wins', () => {
+    const save = freshSave(1);
+    const old = { ...save, version: 40, gold: 777, cosmetics: { owned: ['back-reward-gauntlet'] } } as Record<string, unknown>;
+    delete old.deckWins;
+    const story = { ...save.story, wins: { 'guan-yu': 2 } } as Record<string, unknown>;
+    delete story.act2Wins;
+    old.story = story;
+
+    const migrated = load(old);
+    expect(migrated.version).toBe(CURRENT_SAVE_VERSION);
+    expect(migrated.gold).toBe(777);
+    expect(migrated.deckWins).toEqual({ darlings: {}, sets: {} });
+    expect(migrated.cosmetics).toEqual({ owned: ['back-reward-gauntlet'], finishes: [] });
+    expect(migrated.story.act2Wins).toEqual({});
+  });
+
+  it('keeps wins, bought finishes and a deck\'s finish through a reload and a save code', () => {
+    const save = freshSave(1);
+    save.deckWins = { darlings: { 'tk-wei-caocao': 3 }, sets: { ragnarok: 4 } };
+    save.cosmetics.finishes = [`${BACK}|void`];
+    save.decks = [{ id: 'a', name: 'Alpha', cards: ['tk-wei-caocao'], cardBack: BACK, cardBackFinish: 'void' } as unknown as SaveData['decks'][number]];
+    for (const kept of [load(save), decodedSave(encode(save))]) {
+      expect(kept.deckWins).toEqual(save.deckWins);
+      expect(kept.cosmetics.finishes).toEqual(save.cosmetics.finishes);
+      expect(kept.decks[0]).toMatchObject({ cardBack: BACK, cardBackFinish: 'void' });
+    }
+  });
+
+  it('drops counts, finishes and deck finishes it cannot read', () => {
+    const save = freshSave(1) as unknown as Record<string, unknown>;
+    save.deckWins = { darlings: { 'no-such-card': 2, 'tk-wei-caocao': -1 }, sets: { atlantis: 3, ragnarok: 1.5 } };
+    save.cosmetics = { owned: [], finishes: [`${BACK}|gold`, 'no-such-back|void', 7, `${BACK}|void`, `${BACK}|void`] };
+    save.decks = [{ id: 'a', name: 'Alpha', cards: ['tk-wei-caocao'], cardBackFinish: 'gold' }];
+    const loaded = load(save);
+    expect(loaded.deckWins).toEqual({ darlings: {}, sets: {} });
+    expect(loaded.cosmetics.finishes).toEqual([`${BACK}|void`]);
+    expect(loaded.decks[0].cardBackFinish).toBeNull();
   });
 });
