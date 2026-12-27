@@ -595,6 +595,9 @@ export const RUNG_BANDS: Readonly<Record<number, RungBand>> = Object.freeze({
   // floors. Re-read at the 2.1.0 cut, `--avatars --seeds 200`: 77 and 85.
   29: { minAvg: 0.705 },
   30: { minAvg: 0.785 },
+  // Rungs 31-32 (The Brass Court, not live): the winrate.test.ts floors.
+  31: { minAvg: 0.815 },
+  32: { minAvg: 0.855 },
 });
 
 // ---------------------------------------------------------------------------

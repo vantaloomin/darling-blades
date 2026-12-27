@@ -250,6 +250,17 @@ const PEARLS_AND_PLUNDER_PACK_TINT: PackTint = {
   mist: '#f7b7a3',
 };
 
+// The Brass Court: lamplight on brass, soot brown behind it.
+// Procedural until the set's pack art lands.
+const BRASS_COURT_PACK_TINT: PackTint = {
+  start: '#8a5a2b',
+  middle: '#3a261a',
+  end: '#1d3a33',
+  trim: '#d9a441',
+  foil: '#ffe9c2',
+  mist: '#8c7a66',
+};
+
 const packRR = (
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -454,6 +465,14 @@ export const PEARLS_AND_PLUNDER_PACK_ART: PackArtOpts = {
   realArtTrim: PEARLS_AND_PLUNDER_PACK_TINT.trim,
 };
 
+export const BRASS_COURT_PACK_ART: PackArtOpts = {
+  key: 'packart-brass-court',
+  sceneArtKey: 'scene-pack-art-brass-court',
+  tint: BRASS_COURT_PACK_TINT,
+  trimY: 63,
+  realArtTrim: BRASS_COURT_PACK_TINT.trim,
+};
+
 export function packTextureForSku(sku: BoosterSku): string {
   if (sku === 'ragnarok') return 'packart-ragnarok';
   if (sku === 'celtic-fae') return 'packart-celtic-fae';
@@ -467,6 +486,7 @@ export function packTextureForSku(sku: BoosterSku): string {
   if (sku === 'first-dawn') return 'packart-first-dawn';
   if (sku === 'core-set-2') return 'packart-core-set-2';
   if (sku === 'pearls-and-plunder') return 'packart-pearls-and-plunder';
+  if (sku === 'brass-court') return 'packart-brass-court';
   return 'packart';
 }
 
@@ -1008,6 +1028,7 @@ export class ShopScene extends Phaser.Scene {
     bakePackArt(this, FIRST_DAWN_PACK_ART);
     bakePackArt(this, CORE_SET_2_PACK_ART);
     if (isLiveSet('pearls-and-plunder')) bakePackArt(this, PEARLS_AND_PLUNDER_PACK_ART);
+    if (isLiveSet('brass-court')) bakePackArt(this, BRASS_COURT_PACK_ART);
     this.input.on('gameobjectup', () => Sfx.play('click'));
     Music.setMood('shop');
   }

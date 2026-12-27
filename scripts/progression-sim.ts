@@ -685,6 +685,15 @@ export const CANONICAL_FINE_BASELINE_SAMPLE = '10 personas x 8 seeds x 60 days, 
  * other four read both ways moved by 0 to 19 cards. What a bigger pool changes
  * is the share: limited-fan owns 44.6% of it, down from 47.2%.
  *
+ * READ AGAIN 2026-12-26 on release/2.2, bands unchanged. All ten were read with
+ * The Brass Court off (2,048 collectible) and on (2,312). Seven own within 10
+ * cards of the same number both ways, and limited-fan 27 more. Two pass their
+ * ceilings with the set on, because it adds three theme decks they buy:
+ * theme-deck-buyer goes from 489.9 to 555.9 (ceiling 501) and completionist
+ * from 764.9 to 850.4 (ceiling 827). hardcore-optimizer stays under its floor,
+ * 621.0 off and 629.4 on. The share falls again: 40.5% for limited-fan, from
+ * 44.4%.
+ *
  * Retained history (bands as they stood before 2026-10-05, measured 2026-07-31):
  * new-casual 18.77 -> 18..26, 0.45 -> 0.09..1.08, 0 -> 0..1, 42.50 -> 25..64
  * daily-grinder 52.88 -> 46..66, 1.49 -> 0.86..2.28, 0 -> 0..1, 73.82 -> 54..94

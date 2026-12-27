@@ -106,7 +106,7 @@ interface CardBackStyle {
   innerBottom: string;
   accent: string;
   softAccent: string;
-  sigil: 'storm' | 'veil' | 'storybook' | 'neon' | 'seed' | 'cutlasses';
+  sigil: 'storm' | 'veil' | 'storybook' | 'neon' | 'seed' | 'cutlasses' | 'clock';
 }
 
 const CARD_BACK_STYLES: Record<string, CardBackStyle> = {
@@ -157,6 +157,14 @@ const CARD_BACK_STYLES: Record<string, CardBackStyle> = {
     accent: '#f2cf7a',
     softAccent: 'rgba(242,207,122,0.5)',
     sigil: 'cutlasses',
+  },
+  'back-brass-court-clock': {
+    shell: '#17100b',
+    innerTop: '#3a261a',
+    innerBottom: '#1d3a33',
+    accent: '#d9a441',
+    softAccent: 'rgba(217,164,65,0.45)',
+    sigil: 'clock',
   },
 };
 
@@ -235,6 +243,48 @@ function bakeStyledCardBack(ctx: CanvasRenderingContext2D, style: CardBackStyle)
     ctx.lineWidth = 7;
     ctx.strokeStyle = style.innerBottom;
     ctx.stroke();
+    ctx.restore();
+    return;
+  }
+  if (style.sigil === 'clock') {
+    // A gear with a clock face in it. The hands meet on the centre dot, so
+    // this branch returns on its own.
+    const teeth = 12;
+    ctx.beginPath();
+    for (let i = 0; i < teeth; i++) {
+      const a = (i / teeth) * Math.PI * 2;
+      for (const [offset, radius] of [[-0.15, 112], [-0.1, 136], [0.1, 136], [0.15, 112]] as const) {
+        ctx.lineTo(Math.sin(a + offset) * radius, -Math.cos(a + offset) * radius);
+      }
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, 0, 88, 0, Math.PI * 2);
+    ctx.fillStyle = '#f1e3c4';
+    ctx.fill();
+    ctx.strokeStyle = style.shell;
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const inner = i % 3 === 0 ? 60 : 68;
+      ctx.beginPath();
+      ctx.moveTo(Math.sin(a) * inner, -Math.cos(a) * inner);
+      ctx.lineTo(Math.sin(a) * 77, -Math.cos(a) * 77);
+      ctx.lineWidth = i % 3 === 0 ? 8 : 4;
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(-30, -20);
+    ctx.lineTo(0, 0);
+    ctx.lineTo(42, -40);
+    ctx.lineWidth = 9;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, 11, 0, Math.PI * 2);
+    ctx.fillStyle = style.shell;
+    ctx.fill();
     ctx.restore();
     return;
   }

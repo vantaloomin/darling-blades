@@ -2232,6 +2232,17 @@ function arrivalOps(d: ReturnType<typeof def>): EffectOp[] {
   ];
 }
 
+/** What your own permanents do to you when you cast a Charm, or when a creature you cast arrives. */
+function castObserverOps(view: PlayerView, db: CardDb, d: ReturnType<typeof def>): EffectOp[] {
+  const when = isType(d, 'charm') ? 'youCastCharm' : isType(d, 'creature') ? 'allyCreatureArrives' : undefined;
+  if (!when) return [];
+  return view.battlefield.filter((perm) => perm.controller === view.myId).flatMap((perm) =>
+    (def(db, perm.cardId).abilities ?? []).flatMap((ab, index) =>
+      ab.when === when && (!ab.oncePerTurn || !perm.firedThisTurn?.includes(index)) &&
+      (!ab.filter?.subtype || d.subtypes.includes(ab.filter.subtype)) && publicCondition(view, db, ab.condition)
+        ? ab.ops ?? [] : []));
+}
+
 function walkSelfCost(
   view: PlayerView,
   db: CardDb,
@@ -2283,10 +2294,12 @@ function walkSelfCost(
  * Well). The library count runs through self-mill and draws, so "mill three,
  * then draw" is deadly at three cards or fewer.
  *
+ * It also reads what the caster's own permanents do when a Charm is cast or a
+ * creature arrives (Sherlock Holmes and Ada Lovelace draw a card).
+ *
  * An arrival's condition is taken as met, since the arriving card can be what
- * meets it. Not counted: branches that wait on a target's fate, a creature
- * the same cast mills and then returns (it cannot be known), and what other
- * permanents trigger when the cast or its creature lands.
+ * meets it. Not counted: branches that wait on a target's fate, and a creature
+ * the same cast mills and then returns (it cannot be known).
  */
 export function castSelfCost(
   view: PlayerView,
@@ -2296,6 +2309,7 @@ export function castSelfCost(
 ): SelfCost {
   const d = def(db, cardId);
   const walk: SelfCostWalk = { life: 0, decksOut: false, left: view.you.deckCount, milled: 0 };
+  walkSelfCost(view, db, castObserverOps(view, db, d), walk, {});
   if (d.modal && cast.modes) {
     // Each chosen mode owns the next target slots, in printed order (resolveModalSpell).
     let slot = 0;

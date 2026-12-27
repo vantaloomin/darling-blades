@@ -3,6 +3,7 @@ import type { AIPlayer } from '../../src/ai/AIPlayer';
 import { EasyAI } from '../../src/ai/EasyAI';
 import { MediumAI } from '../../src/ai/MediumAI';
 import { buildDialAI } from '../../src/ai/tiers';
+import { withoutSelfLethalCasts } from '../../src/ai/value';
 import { Game } from '../../src/engine/Game';
 import type { CardDb, CardDef, Permanent } from '../../src/engine/types';
 import { makeTestState, TEST_DB } from '../helpers';
@@ -36,6 +37,18 @@ const DB: CardDb = {
     chapters: [[{ op: 'damage', n: 2, to: 'controller' }], [{ op: 'draw', n: 1 }], [{ op: 'draw', n: 2 }]],
   }),
   scribe: card('scribe', { types: ['creature'], attack: 1, defense: 1, activated: { cost: { tap: true }, ops: [{ op: 'draw', n: 1 }] } }),
+  // "Whenever you cast a Charm, draw a card. This triggers only once each turn", shaped like Sherlock Holmes.
+  sleuth: card('sleuth', {
+    types: ['creature'], attack: 3, defense: 4,
+    abilities: [{ when: 'youCastCharm', ops: [{ op: 'draw', n: 1 }], oncePerTurn: true }],
+  }),
+  // "Whenever another creature arrives under your control, draw a card", shaped like Ada Lovelace.
+  countess: card('countess', {
+    types: ['creature'], attack: 3, defense: 4,
+    abilities: [{ when: 'allyCreatureArrives', ops: [{ op: 'draw', n: 1 }], filter: { other: true }, oncePerTurn: true }],
+  }),
+  jab: card('jab', { types: ['charm'], abilities: [{ when: 'spell', ops: [{ op: 'damage', n: 3, to: 'opponent' }] }] }),
+  squire: card('squire', { types: ['creature'], attack: 2, defense: 2 }),
 };
 
 interface Setup { hand?: string[]; life?: number; library?: number; graveyard?: string[]; board?: string[] }
@@ -86,6 +99,18 @@ describe('a cast that loses the game for its own caster', () => {
   it.each(brains)('%s does not return that creature from its graveyard with three cards left, and does from a full library', (_name, make) => {
     expect(decide(make, { hand: ['summons'], graveyard: ['seer'], library: 3 })).toMatchObject(held);
     expect(decide(make, { hand: ['summons'], graveyard: ['seer'], library: 10 })).toMatchObject(cast);
+  });
+
+  it('drops a cast its own permanent answers with a draw once the library is empty', () => {
+    const canCast = (at: Setup): boolean => {
+      const game = gameAt(at);
+      return withoutSelfLethalCasts(game.viewFor(0), DB, game.legalActions(0)).some((action) => action.type === 'castSpell');
+    };
+    for (const [observer, spell] of [['sleuth', 'jab'], ['countess', 'squire']]) {
+      expect(canCast({ hand: [spell], board: [observer], library: 0 })).toBe(false);
+      expect(canCast({ hand: [spell], board: [observer], library: 1 })).toBe(true);
+      expect(canCast({ hand: [spell], library: 0 })).toBe(true);
+    }
   });
 
   // Not a loss on the spot, but the turns it has left: a mill deck that never

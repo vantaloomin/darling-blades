@@ -101,7 +101,9 @@ function runBatch(message: WorkerBatchMessage, traces: MessagePort | undefined):
       } else {
         results[job.resultIndex] = playMeasureGame(job);
       }
-    } catch {
+    } catch (error) {
+      // The only place the cause and the game are both known.
+      console.error(`Game with seed ${job.gameSeed} failed:`, error);
       // The main thread cannot receive an ordinary message while it is
       // synchronously waiting on the shared counter. Preserve the failure in
       // shared state so it can fail the measurement instead of hanging.
