@@ -36,7 +36,7 @@ import { prefetchDuelArt } from '../ui/duelArt';
 import { addPortraitArt } from '../ui/portraitArt';
 import { applyBackdrop, sceneStage } from '../ui/SceneBackdrop';
 import { COMPACT, isDesktopStage } from '../ui/compactLayout';
-import { compactButton, compactDialog, compactHeader, coverFitImage, desktopTextPanel, type CompactButton } from '../ui/compactWidgets';
+import { compactButton, compactDialog, compactHeader, coverFitImage, desktopTextPanel, strokeInside, type CompactButton } from '../ui/compactWidgets';
 import {
   compactGauntletLayout,
   GAUNTLET_COMPACT,
@@ -640,9 +640,10 @@ export class GauntletScene extends Phaser.Scene {
       const stroke = current ? colorInt(theme.colors.gold) : selected ? colorInt(theme.colors.goldHover) : theme.graphics.panelStroke;
       row.plate.clear()
         .fillStyle(current || selected ? theme.graphics.rowFillActive : theme.graphics.panelFill, current || selected ? 1 : theme.alpha.panel)
-        .fillRoundedRect(0, 0, row.width, rowH, theme.radius.panel)
-        .lineStyle(current ? theme.outline.state : theme.control.borderWidth, stroke, current || selected ? 1 : theme.alpha.chrome)
-        .strokeRoundedRect(0, 0, row.width, rowH, theme.radius.panel);
+        .fillRoundedRect(0, 0, row.width, rowH, theme.radius.panel);
+      strokeInside(row.plate, { x: 0, y: 0, width: row.width, height: rowH }, theme.radius.panel, {
+        width: current ? theme.outline.state : theme.control.borderWidth, color: stroke, alpha: current || selected ? 1 : theme.alpha.chrome,
+      });
       const color = cleared ? theme.colors.success : current ? theme.colors.gold : selected ? theme.colors.heading : theme.colors.muted;
       row.label.setColor(color);
       const cx = 16;

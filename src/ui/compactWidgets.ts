@@ -337,6 +337,20 @@ export function coverFitImage(image: Phaser.GameObjects.Image, rect: Rect, biasU
   image.setPosition(cx - (cropX + cropW / 2 - image.width / 2) * scale, cy - (cropY + cropH / 2 - image.height / 2) * scale);
 }
 
+/**
+ * A tile's or row's rounded border, drawn wholly inside `rect`. A stroke
+ * centred on the edge loses its outer half wherever a scrolling list's mask
+ * runs along that edge, which leaves the ring thinner on those sides.
+ */
+export function strokeInside(
+  g: Phaser.GameObjects.Graphics, rect: Rect, radius: number,
+  line: { width: number; color: number; alpha?: number },
+): Phaser.GameObjects.Graphics {
+  const { width: w } = line;
+  return g.lineStyle(w, line.color, line.alpha ?? 1)
+    .strokeRoundedRect(rect.x + w / 2, rect.y + w / 2, rect.width - w, rect.height - w, Math.max(0, radius - w / 2));
+}
+
 const SCRIM_KEY = 'compact-scrim';
 
 /**
