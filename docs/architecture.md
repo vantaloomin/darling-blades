@@ -706,7 +706,8 @@ anywhere:
   on desktop, are drawn as cards with their owner's back (`src/ui/PileView.ts`;
   the phone's library count uses it as its icon). An opponent's back comes from
   `src/meta/duelCardBacks.ts`: their own if they have one, else the one of the
-  set their portrait card is in, or the deck's own when you duel one of yours.
+  set their portrait card is in, or the deck's own when you duel one of yours. In the Gauntlet the rung adds a
+  finish (`gauntletCardBackFinish`).
 - **Deck wins** (`deckWins.ts`): counts a won duel for the deck's Darling and
   for every set the deck holds at least 20 cards of, and pays
   `ECONOMY.firstDarlingWinGold` on each Darling's first win. The goals that read

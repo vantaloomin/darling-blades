@@ -31,7 +31,7 @@ import {
   resolveDeckPlaymatId,
   type PlaymatDefinition,
 } from '../meta/cosmetics';
-import { deckCardBack, opponentCardBack, ownDeckCardBack, type WornCardBack } from '../meta/duelCardBacks';
+import { deckCardBack, gauntletCardBackFinish, opponentCardBack, ownDeckCardBack, type WornCardBack } from '../meta/duelCardBacks';
 import { STARTER_DECKS } from '../data/starterDecks';
 import { addCardBackFinish } from '../ui/fx/cardBackFinish';
 import {
@@ -1562,10 +1562,11 @@ export class DuelScene extends Phaser.Scene {
       (this.tutorial ? TUTORIAL_OPPONENT_PORTRAIT : null) ??
       codeDuel?.deck.darlingId ??
       faceCardFor(aiDeck, CARD_DB);
+    // A duel against one of your own decks wears that deck's back.
+    const theirBack = (codeDuel && ownDeckCardBack(codeDuel.code, save.decks)) ?? opponentCardBack(this.oppFaceCardId, CARD_DB);
     this.cardBacks = [
       myBack,
-      // A duel against one of your own decks wears that deck's back.
-      (codeDuel && ownDeckCardBack(codeDuel.code, save.decks)) ?? opponentCardBack(this.oppFaceCardId, CARD_DB),
+      this.gauntletRung === null ? theirBack : { ...theirBack, finish: gauntletCardBackFinish(this.gauntletRung, AVATARS.length) },
     ];
     // Warchest deals a 5-card opener (2026-08-07 ratification); classic and
     // Darlings keep 7. Replays always defer to their recorded value, so
@@ -2628,8 +2629,8 @@ export class DuelScene extends Phaser.Scene {
   }
 
   private buildHud(): void {
-    this.phoneChrome?.setDeckBack('opp', this.cardBacks[AI].id);
-    this.phoneChrome?.setDeckBack('mine', this.cardBacks[HUMAN].id);
+    this.phoneChrome?.setDeckBack('opp', this.cardBacks[AI]);
+    this.phoneChrome?.setDeckBack('mine', this.cardBacks[HUMAN]);
     // --- Opponent mirror: pile-column hand/grave/deck, portrait, life, mana ---
     this.oppHandPile = new PileView(this, this.L.oppPiles.x, this.L.oppPiles.handY, 'hand', { back: this.cardBacks[AI], tip: () => this.pileTipText(AI, 'hand') });
     this.oppGravePile = new PileView(this, this.L.oppPiles.x, this.L.oppPiles.graveY, 'grave', {

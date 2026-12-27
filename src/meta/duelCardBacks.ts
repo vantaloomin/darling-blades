@@ -5,7 +5,7 @@
 import type { SetId } from '../data/setTitles';
 import { GUAN_YU_ID, PERSEPHONE_ID, STORY_CHARACTERS, YUTU_ID } from '../data/story/characters';
 import type { CardDb } from '../engine/types';
-import { CARD_BACKS, resolveDeckCardBackFinish, resolveDeckCardBackId, type CardBackFinish } from './cosmetics';
+import { CARD_BACKS, CARD_BACK_FINISHES, resolveDeckCardBackFinish, resolveDeckCardBackId, type CardBackFinish } from './cosmetics';
 import { savedDeckDuelCode } from './deckCodeDuel';
 import type { SavedDeck } from './SaveManager';
 
@@ -49,6 +49,17 @@ export function opponentCardBack(faceCardId: string | null, db: CardDb): WornCar
   const face = faceCardId ? db[faceCardId] : undefined;
   if (!face) return { id: null, finish: null };
   return { id: CHARACTER_CARD_BACKS[face.id] ?? SET_CARD_BACKS[face.set ?? 'base'] ?? null, finish: null };
+}
+
+/**
+ * The finish on a Gauntlet opponent's back: plain on the first rungs, then each
+ * finish in the order of its price, up to Void on the last ones, for about as
+ * many rungs each. It follows the rung because the daily Gauntlet shuffles who
+ * stands on it.
+ */
+export function gauntletCardBackFinish(rung: number, rungs: number): CardBackFinish | null {
+  const steps = [null, ...CARD_BACK_FINISHES];
+  return steps[Math.min(steps.length - 1, Math.floor(((rung - 1) * steps.length) / rungs))];
 }
 
 export function deckCardBack(deck: SavedDeck | null | undefined): WornCardBack {

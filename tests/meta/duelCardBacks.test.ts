@@ -3,9 +3,9 @@ import { CARD_DB } from '../../src/data/catalog';
 import { AVATARS } from '../../src/data/opponents';
 import { STARTER_DECKS } from '../../src/data/starterDecks';
 import { STORY_CHARACTERS } from '../../src/data/story/characters';
-import { CARD_BACKS, type CardBackDefinition } from '../../src/meta/cosmetics';
+import { CARD_BACK_FINISHES, CARD_BACKS, type CardBackDefinition } from '../../src/meta/cosmetics';
 import { savedDeckDuelCode } from '../../src/meta/deckCodeDuel';
-import { opponentCardBack, ownDeckCardBack } from '../../src/meta/duelCardBacks';
+import { gauntletCardBackFinish, opponentCardBack, ownDeckCardBack } from '../../src/meta/duelCardBacks';
 import type { SavedDeck } from '../../src/meta/SaveManager';
 
 describe('card backs in a Duel', () => {
@@ -22,6 +22,16 @@ describe('card backs in a Duel', () => {
     const people = [...STORY_CHARACTERS.map((heroine) => heroine.darlingId), portrait('simayi'), portrait('ao-guang')];
     expect(people.map((id) => opponentCardBack(id, CARD_DB).id).sort())
       .toEqual(CARD_BACKS.map((back) => back.id).filter((id) => id.startsWith('back-story-')).sort());
+  });
+
+  it('climbs the Gauntlet from plain to Void, with each finish on about as many rungs', () => {
+    for (const rungs of [28, 30, 32]) {
+      const climb = Array.from({ length: rungs }, (_, i) => gauntletCardBackFinish(i + 1, rungs));
+      const steps = [null, ...CARD_BACK_FINISHES];
+      expect(climb.filter((finish, i) => finish !== climb[i - 1])).toEqual(steps);
+      const shares = steps.map((step) => climb.filter((finish) => finish === step).length);
+      expect(Math.max(...shares) - Math.min(...shares)).toBeLessThanOrEqual(1);
+    }
   });
 
   it('shows your own deck\'s back when you duel it, and nobody else\'s', () => {

@@ -130,9 +130,12 @@ export class PileView extends Phaser.GameObjects.Container {
   /** The opponent's hand: three face-down cards, fanned. */
   private buildHand(back: WornCardBack, cy: number): Phaser.GameObjects.Container {
     const key = bakeSmallCardBack(this.scene, back.id);
-    return this.scene.add.container(0, cy, [-1, 0, 1].map((side) =>
-      this.scene.add.image(side * 7, Math.abs(side) * 1.5, key)
-        .setDisplaySize(HAND_CARD_H * CARD_BACK_ASPECT, HAND_CARD_H).setAngle(side * 14)));
+    return this.scene.add.container(0, cy, [-1, 0, 1].map((side) => {
+      const card = this.scene.add.image(0, 0, key).setDisplaySize(HAND_CARD_H * CARD_BACK_ASPECT, HAND_CARD_H);
+      const holder = this.scene.add.container(side * 7, Math.abs(side) * 1.5, [card]).setAngle(side * 14);
+      addCardBackFinish(this.scene, holder, card, back.finish);
+      return holder;
+    }));
   }
 
   /**
