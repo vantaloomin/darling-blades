@@ -4373,6 +4373,9 @@ export const ALL_AVATARS: readonly Avatar[] = [
     // 2026-10-04 (1.9 wave 4): built by scripts/darlingsDeckBuilder.ts, as rungs
     // 1-22 are, in place of the converter fill (about 60 one-mana singletons).
     // Darlings 21.8 -> 58.3 (42/46/95/51/58; 18 turn-limit draws against Ledger).
+    // 2026-12-27: The Long Crossing now costs {2}{G}, so the builder would swap it and
+    // Artemis for Propagation Choir and Oni Scrapper. At 200 seeds a cell that reads 58.6
+    // and this list 58.6 (47/46/98/46/56, 29 draws), so the list stays as it was.
     darlingsDeck: [
       'sb-rootlight-broodmother',
       'sb-redline-supernova',
