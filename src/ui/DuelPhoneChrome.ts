@@ -27,6 +27,9 @@ import { bindMenuScroll } from './menuScroll';
 import { ellipsizeText } from './textFit';
 import { ensureNumeralPip, pipsFor } from './ManaSymbols';
 import { colorInt, theme } from './theme';
+import type { WornCardBack } from '../meta/duelCardBacks';
+import { addCardBackFinish } from './fx/cardBackFinish';
+import { bakeSmallCardBack, CARD_BACK_ASPECT } from './smallCardBack';
 import { bakeUiIcon, type UiIconName } from './uiIcons';
 
 /**
@@ -510,6 +513,18 @@ export class DuelPhoneChrome {
     }
   }
 
+  /** The library count's icon becomes the card back that side's deck wears. */
+  setDeckBack(side: Side, back: WornCardBack): void {
+    const count = this.counts[side][ZONE_COUNTS.indexOf('deck')];
+    if (!count) return;
+    const icon = count.getData('icon') as Phaser.GameObjects.Image;
+    const card = this.scene.add.image(0, 0, bakeSmallCardBack(this.scene, back.id)).setDisplaySize(COUNT_ICON, COUNT_ICON / CARD_BACK_ASPECT);
+    const holder = this.scene.add.container(icon.x, icon.y, [card]).setDepth(icon.depth);
+    addCardBackFinish(this.scene, holder, card, back.finish);
+    count.setData('icon', holder);
+    icon.destroy();
+  }
+
   /** A block's zone counts: hand, library, graveyard. */
   setCounts(side: Side, counts: Record<ZoneCount, number>): void {
     const kinds: ZoneCount[] = ['hand', 'deck', 'grave'];
@@ -521,7 +536,7 @@ export class DuelPhoneChrome {
     const gap = Math.max(2, (block.width - 8 - widths.reduce((a, b) => a + b, 0)) / 2);
     let x = block.x + 4;
     texts.forEach((text, i) => {
-      (text.getData('icon') as Phaser.GameObjects.Image).setX(x + COUNT_ICON / 2);
+      (text.getData('icon') as Phaser.GameObjects.Image | Phaser.GameObjects.Container).setX(x + COUNT_ICON / 2);
       text.setX(x + COUNT_ICON + 2);
       x += widths[i] + gap;
     });

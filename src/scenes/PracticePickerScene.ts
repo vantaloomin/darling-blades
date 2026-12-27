@@ -2,10 +2,12 @@ import Phaser from 'phaser';
 import { startDuel } from '../ui/startDuel';
 import { fitMenuName } from '../ui/menuText';
 import { practicePickerLayout, menuSelectionMark } from '../ui/playPresentation';
-import { ellipsizeText } from '../ui/textFit';
+import { ellipsizeText, shortCardName } from '../ui/textFit';
+import { formatGold } from '../ui/goldFormat';
 import { Music } from '../audio/music';
 import { Sfx } from '../audio/sfx';
 import { FEATURES } from '../config/features';
+import { ECONOMY } from '../config/rules';
 import { IS_DEV } from '../platform/env';
 import { CARD_DB } from '../data/catalog';
 import { AVATARS } from '../data/opponents';
@@ -223,6 +225,15 @@ export class PracticePickerScene extends Phaser.Scene {
     }
   }
 
+  /** The gold a first win with the active deck's Darling still pays; null once she has won, or for another deck. */
+  private firstDarlingWinNote(): string | null {
+    const { decks, activeDeckId, deckWins } = Services.save.data;
+    const deck = activeVisibleSavedDeck(decks, activeDeckId, this.reserveFormatsEnabled);
+    const darling = deck?.format === 'darlings' && deck.darlingId ? CARD_DB[deck.darlingId] : undefined;
+    if (!darling || deckWins.darlings[darling.id]) return null;
+    return `Your first win with ${shortCardName(darling.name)} pays ${formatGold(ECONOMY.firstDarlingWinGold)}, on Medium or harder.`;
+  }
+
   // ------------------------------------------------------------------ compact (phone)
 
   /** The picker's compact composition: the picked rival, the rival grid, difficulty and the launch. */
@@ -255,7 +266,7 @@ export class PracticePickerScene extends Phaser.Scene {
     if (layout.textPanel) this.children.moveBelow(desktopTextPanel(this, layout.textPanel, 0), label);
     const header = compactHeader(this, layout.shell, {
       title: 'Practice',
-      subtitle: PRACTICE_SUBTITLE,
+      subtitle: this.firstDarlingWinNote() ?? PRACTICE_SUBTITLE,
       onBack: () => this.scene.start('Play'),
     });
     this.compactTargets.push(header.back.inputZone);

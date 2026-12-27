@@ -66,6 +66,8 @@ export interface StoryState {
   countedRuns: Record<string, number>;
   /** Per character: wins. A win is an Act 1 clear (S4); later acts add none. */
   wins: Record<string, number>;
+  /** Per character: Act 2 clears, for the achievements. v41 addition. */
+  act2Wins: Record<string, number>;
   /** Exactly-once reward keys (the keep after each cleared act). */
   claimedRewardKeys: string[];
   seenSceneIds: string[];
@@ -84,6 +86,7 @@ export function freshStoryState(): StoryState {
     unlockedCharacterIds: [FIRST_STORY_CHARACTER_ID],
     countedRuns: {},
     wins: {},
+    act2Wins: {},
     claimedRewardKeys: [],
     seenSceneIds: [],
     seenMapKey: false,
@@ -196,6 +199,7 @@ export function normalizeStoryState(raw: unknown): StoryState {
     unlockedCharacterIds: STORY_CHARACTERS.map((c) => c.id).filter((id) => unlocked.has(id)),
     countedRuns: characterCounts(raw.countedRuns),
     wins: characterCounts(raw.wins),
+    act2Wins: characterCounts(raw.act2Wins),
     claimedRewardKeys: uniqueStrings(raw.claimedRewardKeys),
     seenSceneIds: uniqueStrings(raw.seenSceneIds),
     seenMapKey: raw.seenMapKey === true,

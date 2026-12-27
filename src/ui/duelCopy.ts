@@ -217,13 +217,17 @@ export function rewardBreakdown(input: {
   gold: number;
   firstWinBonus: number | null;
   streak: { count: number; gold: number } | null;
+  /** The Darling whose first win this was, and what it paid. */
+  firstDarlingWin?: { name: string; gold: number } | null;
 }): { rows: RewardBreakdownRow[]; total: string } {
   const bonus = input.firstWinBonus ?? 0;
   const rows: RewardBreakdownRow[] = [{ label: input.label, value: `+${formatCount(input.gold - bonus)}` }];
   if (input.firstWinBonus !== null) rows.push({ label: 'First win of the day', value: `+${formatCount(bonus)}` });
   const streak = input.streak && input.streak.gold > 0 ? input.streak : null;
   if (streak) rows.push({ label: `Daily streak · ${streak.count} ${streak.count === 1 ? 'day' : 'days'}`, value: `+${formatCount(streak.gold)}` });
-  return { rows, total: `+${formatGold(input.gold + (streak?.gold ?? 0))}` };
+  const darling = input.firstDarlingWin && input.firstDarlingWin.gold > 0 ? input.firstDarlingWin : null;
+  if (darling) rows.push({ label: `First win with ${darling.name}`, value: `+${formatCount(darling.gold)}` });
+  return { rows, total: `+${formatGold(input.gold + (streak?.gold ?? 0) + (darling?.gold ?? 0))}` };
 }
 
 /** A saved duel this version of the game can't play on from: it is dropped with no result. */

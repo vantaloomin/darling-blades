@@ -13,11 +13,13 @@ import {
   poolGrid,
   poolHeight,
   poolHitAt,
+  previewGrid,
   poolScrollToShow,
   splitDarlingName,
   stackedRowAt,
   warchestMain,
 } from '../../src/ui/deckBuilderCompact';
+import { CARD_BACKS, PLAYMATS } from '../../src/meta/cosmetics';
 import { COMPACT, compactShell } from '../../src/ui/compactLayout';
 import { resolveScreenMetrics } from '../../src/platform/screenMetrics';
 import { SCREEN_FIXTURES } from '../../src/platform/screenFixtures';
@@ -217,5 +219,23 @@ describe('the compact Deck Builder (mocks D-Cards, D-Cards130, D-Warchest, D-Dec
     expect(stackedRowAt(tops, heights, 46)).toBe(-1);
     expect(stackedRowAt(tops, heights, 123)).toBe(1);
     expect(stackedRowAt(tops, heights, 200)).toBe(-1);
+  });
+
+  it('fits every card back and playmat inside the style sheet on every screen, each a full tap target', () => {
+    for (const { name, m } of landscape) {
+      const main = compactShell(m.content).main;
+      // The sheet's body: its padding off all round, and a title and a line off the top.
+      const pad = BUILDER_COMPACT.sheetPad;
+      const body = { x: main.x + pad, y: m.content.y + pad + 60, width: main.width - pad * 2, height: m.content.height - pad * 2 - 60 };
+      for (const [count, aspect] of [[CARD_BACKS.length, 1.4], [PLAYMATS.length, 1 / 1.4]] as const) {
+        const tiles = previewGrid(body, count, aspect, 8);
+        expect(tiles).toHaveLength(count);
+        disjoint(tiles, name);
+        for (const tile of tiles) {
+          expect(inside(tile, body), `${name}, ${count}`).toBe(true);
+          expect(Math.min(tile.width, tile.height), `${name}, ${count}`).toBeGreaterThanOrEqual(COMPACT.touch);
+        }
+      }
+    }
   });
 });

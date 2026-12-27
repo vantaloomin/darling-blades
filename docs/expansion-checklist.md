@@ -76,13 +76,13 @@ Art takes the longest. Start it the day the card list locks.
 
 ## 6. Things to win and play against
 
-- [ ] **(owner)** Set achievements in `src/meta/Achievements.ts`. A test fails when a live set has no goal for owning every card. Past sets have six to nine: own 25%, 50% and all of the set, own the headline legends or every UR, then one goal per new mechanic or main tribe. Rainbow and special versions are optional.
+- [ ] **(owner)** Set achievements in `src/meta/Achievements.ts`. A test fails when a live set has no goal for owning every card. Past sets have six to nine: own 25%, 50% and all of the set, own the headline legends or every UR, then one goal per new mechanic or main tribe. Rainbow and special versions are optional. The goal for winning with a deck of the set is built by itself (`src/meta/moreGoals.ts`). New legends need nothing: each one's first win pays 50 gold.
 - [ ] **(silent)** Gauntlet bosses in `src/data/opponents.ts`: a Warchest deck, a Darlings deck, a portrait, a personality and a title each. Players also meet them in Practice.
 - [ ] Gold for each new rung: `gauntletRungGold` in `src/config/rules.ts`.
 - [ ] The highest rung in `worker/src/schema.ts`, so play stats accept it. The Worker then needs a redeploy (section 8).
 - [ ] **(silent)** Story's endless run picks up new bosses by itself. Hold one back in `src/data/story/endless.ts`.
 - [ ] **(silent)** Story starter decks and reward pools are fixed lists in `src/data/story/characters.ts`. New cards never join them by themselves. Run `npm run check-story` and the Story matrix after a change.
-- [ ] **(silent)** The extras the owner said yes to: card backs and playmats in `src/meta/cosmetics.ts` (name the `set`, so the pickers hide them until it is live; a card back also needs a style in `src/ui/CardFrameFactory.ts` and a picture brief in [scene-art.md](scene-art.md), a playmat is colors only), land styles in [land-art.md](land-art.md), Darlings decks in `src/data/darlingsPrecons.ts`.
+- [ ] **(silent)** The extras the owner said yes to: card backs and playmats in `src/meta/cosmetics.ts` (name the `set`, so the pickers hide them until it is live; a card back also needs a style in `src/ui/CardFrameFactory.ts` or `src/ui/cardBackSigils.ts` and a picture brief in [scene-art.md](scene-art.md), a playmat is colors only; `unlock` is `'default'` for a free one or the id of the achievement that grants it), land styles in [land-art.md](land-art.md), Darlings decks in `src/data/darlingsPrecons.ts`. A set's card back also goes in `SET_CARD_BACKS` in `src/meta/duelCardBacks.ts`, so its opponents play with it.
 
 ## 7. Balance
 

@@ -286,6 +286,7 @@ export function recordFight(story: StoryState, result: 'win' | 'loss'): StoryRes
     runEnded = true;
   } else if (node.kind === 'boss' && run.phase === 'act') {
     if (run.act === 1) completeAct1(story, run);
+    if (run.act === 2) story.act2Wins[run.characterId] = (story.act2Wins[run.characterId] ?? 0) + 1;
     actCleared = run.act;
   } else {
     // An endless claimant pays like an elite and also offers a card, since the

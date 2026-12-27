@@ -7,7 +7,7 @@
  * fixture boots the Main menu in its fixture mode and hands it `a11yOpen`,
  * which builds the widget over the menu. Nothing here reads or writes the
  * player's save: the stats notice gets an in-memory controller, the Darlings
- * explainer runs in its preview mode, the cosmetic picker gets an owned list,
+ * explainer runs in its preview mode,
  * and every notice queued by a toast fixture is dropped when its scene stops.
  *
  * Identities are the source data's longest real strings, never invented
@@ -24,13 +24,11 @@ import { AVATARS } from '../data/opponents';
 import { STARTER_DECKS, THEME_DECKS } from '../data/starterDecks';
 import { ACHIEVEMENTS } from '../meta/Achievements';
 import { collectiblePool } from '../meta/collectionFilter';
-import { liveCardBacks, livePlaymats } from '../meta/cosmetics';
 import { freshSave } from '../meta/SaveManager';
 import { STATS_NOTICE_VERSION } from '../meta/statsNotice';
 import { queueAchievementUnlockToasts } from '../ui/achievementToast';
 import { PROVOKED_SPENT_NOTE } from '../ui/boardCuePresentation';
 import { CardZoomPreview, type CardZoomOptions } from '../ui/CardZoomPreview';
-import { openCosmeticPicker } from '../ui/CosmeticPicker';
 import { showDarlingsTutorial } from '../ui/DarlingsTutorial';
 import { createLegalPanel } from '../ui/LegalPanel';
 import { ModalGuard } from '../ui/Modal';
@@ -110,17 +108,6 @@ const privacyPanel = (end: boolean): Open => (scene) => {
   zone?.emit('wheel', scene.input.activePointer, 0, 100_000);
 };
 
-const cosmetics = (kind: 'cardBack' | 'playmat'): Open => (scene) => {
-  const entries = kind === 'cardBack' ? liveCardBacks() : livePlaymats();
-  openCosmeticPicker(scene, {
-    kind,
-    currentId: entries[entries.length - 1].id,
-    owned: entries.slice(2, -1).map((entry) => entry.id),
-    subtitle: `Style for ${WAVE_3C_LONGEST_DECK.name}. This deck only.`,
-    onEquip: () => {},
-  });
-};
-
 const versus = (player: string, opponent: string): Open => (scene) => {
   bareStage(scene);
   new VersusBumper(scene, {
@@ -162,8 +149,6 @@ export const WAVE_3C_SCENES: readonly ProbeScene[] = [
   menu('Legal panel', (scene) => {
     createLegalPanel(scene, new ModalGuard(), []);
   }),
-  menu('Cosmetic picker / card backs', cosmetics('cardBack')),
-  menu('Cosmetic picker / playmats', cosmetics('playmat')),
   menu('Toast / longest achievement', (scene) => toastStage(scene, () => queueAchievementUnlockToasts([WAVE_3C_ACHIEVEMENTS[0].id])),
     [WAVE_3C_ACHIEVEMENTS[0].title]),
   menu('Toast / three stacked', (scene) => toastStage(scene, () => queueAchievementUnlockToasts(WAVE_3C_ACHIEVEMENTS.slice(0, 3).map((a) => a.id))),
