@@ -27,6 +27,7 @@ import { bindMenuScroll } from './menuScroll';
 import { ellipsizeText } from './textFit';
 import { ensureNumeralPip, pipsFor } from './ManaSymbols';
 import { colorInt, theme } from './theme';
+import { bakeSmallCardBack, CARD_BACK_ASPECT } from './smallCardBack';
 import { bakeUiIcon, type UiIconName } from './uiIcons';
 
 /**
@@ -508,6 +509,13 @@ export class DuelPhoneChrome {
         .setStrokeStyle(1, colorInt(theme.colors.muted), 0.9).setDepth(3));
       this.mana[side].push(label.setX(cx).setDepth(4));
     }
+  }
+
+  /** The library count's icon becomes the card back that side's deck wears. */
+  setDeckBack(side: Side, backId: string | null): void {
+    const icon = this.counts[side][ZONE_COUNTS.indexOf('deck')]?.getData('icon') as Phaser.GameObjects.Image | undefined;
+    icon?.setTexture(bakeSmallCardBack(this.scene, backId)).clearTint()
+      .setDisplaySize(COUNT_ICON, COUNT_ICON / CARD_BACK_ASPECT);
   }
 
   /** A block's zone counts: hand, library, graveyard. */

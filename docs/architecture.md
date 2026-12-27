@@ -702,7 +702,11 @@ anywhere:
   (`CARD_BACK_FINISHES`, prices in `ECONOMY.cardBackFinishGold`) are bought with
   gold for one card back at a time through `buyCardBackFinish`, and drawn by
   `src/ui/fx/cardBackFinish.ts`. A back with no picture yet is drawn from
-  `src/ui/cardBackSigils.ts`.
+  `src/ui/cardBackSigils.ts`. In a Duel both libraries, and the opponent's hand
+  on desktop, are drawn as cards with their owner's back (`src/ui/PileView.ts`;
+  the phone's library count uses it as its icon). An opponent's back comes from
+  `src/meta/duelCardBacks.ts`: their own if they have one, else the one of the
+  set their portrait card is in, or the deck's own when you duel one of yours.
 - **Deck wins** (`deckWins.ts`): counts a won duel for the deck's Darling and
   for every set the deck holds at least 20 cards of, and pays
   `ECONOMY.firstDarlingWinGold` on each Darling's first win. The goals that read

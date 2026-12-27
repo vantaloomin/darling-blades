@@ -5,6 +5,10 @@ import { addLoop } from './motion';
 import { duelPanelAlpha } from './duelPanelPresentation';
 import { bakePileIcons, PILE_ICON_KEYS, PILE_ICON_SIZE, type PileIconKind } from './pileIcons';
 import { PearlWheel } from './PearlWheel';
+import type { WornCardBack } from '../meta/duelCardBacks';
+import { addCardBackFinish } from './fx/cardBackFinish';
+import { libraryStackPlates } from './mulliganRitualPresentation';
+import { bakeSmallCardBack, CARD_BACK_ASPECT } from './smallCardBack';
 import { CONSOLAS_FIGURE_HEIGHT, ensureNumeralBadgeInk, ensureNumeralPlateInk } from './NumeralGlyphs';
 
 /**
@@ -21,6 +25,8 @@ export type PileKind = PileIconKind | 'pearls';
 export interface PileViewOpts {
   /** Icon display size in design px (default 32). */
   iconSize?: number;
+  /** Draws a 'deck' or 'hand' pile as face-down cards with this back, in place of the icon. */
+  back?: WornCardBack;
   /** Optional tap affordance for public/inspectable zones. */
   onTap?: (pointer: Phaser.Input.Pointer) => void;
   /** What the pile is, shown beside it while the mouse rests on it. Read on each hover. */
@@ -30,6 +36,11 @@ export interface PileViewOpts {
 const BADGE_W = 40;
 const BADGE_H = 16;
 const BADGE_GAP = 4;
+/** A face-down deck stands taller than the icons, up into the gap over it. */
+const DECK_CARD_H = 44;
+const HAND_CARD_H = 28;
+/** What is left of the cards when the last one is gone. */
+const EMPTY_ALPHA = 0.25;
 /** How long the answer to a click stays up. */
 const SAY_MS = 2400;
 const ALERT_CHIP_R = 9;
@@ -49,6 +60,9 @@ export class PileView extends Phaser.GameObjects.Container {
   private tip: Phaser.GameObjects.Container | null = null;
   private sayTimer: Phaser.Time.TimerEvent | null = null;
 
+  /** The face-down cards of a pile with a `back`; a deck's plates thin out as it is drawn. */
+  private readonly cards: Phaser.GameObjects.Container | null = null;
+  private readonly plates: Phaser.GameObjects.Image[] = [];
   private readonly countDigits: Phaser.GameObjects.Image;
   private readonly alertBounds: { top: number; bottom: number; width: number };
   private alertNodes: { outline: Phaser.GameObjects.Graphics; chipDigits: Phaser.GameObjects.Image } | null = null;
@@ -64,16 +78,20 @@ export class PileView extends Phaser.GameObjects.Container {
     const iconSize = opts?.iconSize ?? PILE_ICON_SIZE;
     const iconCY = -(BADGE_GAP + BADGE_H) / 2;
     const badgeCY = iconCY + iconSize / 2 + BADGE_GAP + BADGE_H / 2;
+    const iconBottom = iconCY + iconSize / 2;
+    const artTop = opts?.back && kind === 'deck' ? iconBottom - DECK_CARD_H : iconCY - iconSize / 2;
     this.wheel = kind === 'pearls' ? new PearlWheel(scene, 0, iconCY, iconSize) : null;
-    this.add(this.wheel ?? scene.add.image(0, iconCY, PILE_ICON_KEYS[kind as PileIconKind]).setDisplaySize(iconSize, iconSize));
+    if (opts?.back && kind === 'deck') this.cards = this.buildDeck(opts.back, iconBottom);
+    else if (opts?.back && kind === 'hand') this.cards = this.buildHand(opts.back, iconCY);
+    this.add(this.cards ?? this.wheel ?? scene.add.image(0, iconCY, PILE_ICON_KEYS[kind as PileIconKind]).setDisplaySize(iconSize, iconSize));
     this.countDigits = this.buildBadge(badgeCY);
     this.alertBounds = {
-      top: iconCY - iconSize / 2,
+      top: artTop,
       bottom: badgeCY + BADGE_H / 2,
       width: Math.max(iconSize, BADGE_W),
     };
     if (opts?.onTap || opts?.tip) {
-      this.inputZone = this.buildInputZone(iconSize, iconCY, badgeCY, opts.onTap);
+      this.inputZone = this.buildInputZone(iconSize, artTop, badgeCY, opts.onTap);
       if (opts.tip) this.bindTip(this.inputZone, opts.tip);
     }
 
@@ -85,7 +103,36 @@ export class PileView extends Phaser.GameObjects.Container {
     const count = Math.max(0, Math.floor(n));
     const ink = ensureNumeralPlateInk(this.scene, count, theme.colors.body, PILE_COUNT_PLATE);
     this.countDigits.setTexture(ink.texture).setDisplaySize(ink.width, ink.height).setData('a11yNumeral', String(count));
+    this.cards?.setAlpha(count > 0 ? 1 : EMPTY_ALPHA);
+    const showing = libraryStackPlates(count).length;
+    this.plates.forEach((plate, i) => plate.setVisible(i >= this.plates.length - showing));
     return this;
+  }
+
+  /** The library: a stack of face-down cards, the top one in the back's finish. */
+  private buildDeck(back: WornCardBack, bottom: number): Phaser.GameObjects.Container {
+    const cards = this.scene.add.container(0, 0);
+    const key = bakeSmallCardBack(this.scene, back.id);
+    const offsets = libraryStackPlates(Infinity);
+    offsets.forEach((_, i) => {
+      // The plates peek out below and left of the top card.
+      const under = offsets.length - 1 - i;
+      const plate = this.scene.add.image(-under * 0.6, bottom - DECK_CARD_H / 2 + (under - (offsets.length - 1)) * 0.6, key)
+        .setDisplaySize(DECK_CARD_H * CARD_BACK_ASPECT, DECK_CARD_H);
+      if (under > 0) plate.setTint(0x8c8c8c);
+      this.plates.push(plate);
+      cards.add(plate);
+    });
+    addCardBackFinish(this.scene, cards, this.plates[this.plates.length - 1], back.finish);
+    return cards;
+  }
+
+  /** The opponent's hand: three face-down cards, fanned. */
+  private buildHand(back: WornCardBack, cy: number): Phaser.GameObjects.Container {
+    const key = bakeSmallCardBack(this.scene, back.id);
+    return this.scene.add.container(0, cy, [-1, 0, 1].map((side) =>
+      this.scene.add.image(side * 7, Math.abs(side) * 1.5, key)
+        .setDisplaySize(HAND_CARD_H * CARD_BACK_ASPECT, HAND_CARD_H).setAngle(side * 14)));
   }
 
   /**
@@ -164,11 +211,10 @@ export class PileView extends Phaser.GameObjects.Container {
 
   private buildInputZone(
     iconSize: number,
-    iconCY: number,
+    top: number,
     badgeCY: number,
     onTap?: (pointer: Phaser.Input.Pointer) => void,
   ): Phaser.GameObjects.Zone {
-    const top = iconCY - iconSize / 2;
     const bottom = badgeCY + BADGE_H / 2;
     const height = Math.max(44, bottom - top);
     const width = Math.max(44, iconSize, BADGE_W);

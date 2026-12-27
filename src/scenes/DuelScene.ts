@@ -28,12 +28,10 @@ import {
   PLAYMATS,
   cardBackTextureKey,
   playmatForId,
-  resolveDeckCardBackFinish,
-  resolveDeckCardBackId,
   resolveDeckPlaymatId,
-  type CardBackFinish,
   type PlaymatDefinition,
 } from '../meta/cosmetics';
+import { deckCardBack, opponentCardBack, ownDeckCardBack, type WornCardBack } from '../meta/duelCardBacks';
 import { STARTER_DECKS } from '../data/starterDecks';
 import { addCardBackFinish } from '../ui/fx/cardBackFinish';
 import {
@@ -456,6 +454,8 @@ const ROW_GUTTER = 6;
 const PERMANENT_BAND_SCALE = 0.55;
 const PERMANENT_BAND_TILE_W = TILE_W * PERMANENT_BAND_SCALE;
 const PERMANENT_BAND_MAX_SPACING = 98;
+const PLAIN_CARD_BACK: WornCardBack = { id: null, finish: null };
+
 /** A card of the library stack; the top one is a container when its back has a finish. */
 type LibraryPlate = Phaser.GameObjects.Image | Phaser.GameObjects.Container;
 
@@ -805,7 +805,8 @@ export class DuelScene extends Phaser.Scene {
   private foreseeBottomPicks = new Set<number>();
   /** Texture key for the deck's card back; the library renders face-down with it. */
   private humanCardBackKey = 'cardback';
-  private humanCardBackFinish: CardBackFinish | null = null;
+  /** What each side's face-down cards wear, yours first. */
+  private cardBacks: [WornCardBack, WornCardBack] = [PLAIN_CARD_BACK, PLAIN_CARD_BACK];
   /**
    * Optional first-launch tutorial mode (src/data/tutorial.ts). When set, this
    * duel runs a scripted line (fixed decks + seed + `ScriptAI`) under a
@@ -1379,8 +1380,8 @@ export class DuelScene extends Phaser.Scene {
     // "your deck", so those use the account values.
     const styleDeck = this.replayMode || data.deckOverride !== undefined ? null : myDeckEntry;
     this.playmat = playmatForId(resolveDeckPlaymatId(styleDeck));
-    this.humanCardBackKey = cardBackTextureKey(resolveDeckCardBackId(styleDeck));
-    this.humanCardBackFinish = resolveDeckCardBackFinish(styleDeck);
+    const myBack = deckCardBack(styleDeck);
+    this.humanCardBackKey = cardBackTextureKey(myBack.id);
     this.humanLandStyle = !this.replayMode && data.deckOverride === undefined && myDeckEntry?.landStyle
       ? { ...myDeckEntry.landStyle }
       : null;
@@ -1561,6 +1562,11 @@ export class DuelScene extends Phaser.Scene {
       (this.tutorial ? TUTORIAL_OPPONENT_PORTRAIT : null) ??
       codeDuel?.deck.darlingId ??
       faceCardFor(aiDeck, CARD_DB);
+    this.cardBacks = [
+      myBack,
+      // A duel against one of your own decks wears that deck's back.
+      (codeDuel && ownDeckCardBack(codeDuel.code, save.decks)) ?? opponentCardBack(this.oppFaceCardId, CARD_DB),
+    ];
     // Warchest deals a 5-card opener (2026-08-07 ratification); classic and
     // Darlings keep 7. Replays always defer to their recorded value, so
     // pre-flip logs (absent field) reconstruct their original 7-card deals.
@@ -2622,13 +2628,15 @@ export class DuelScene extends Phaser.Scene {
   }
 
   private buildHud(): void {
+    this.phoneChrome?.setDeckBack('opp', this.cardBacks[AI].id);
+    this.phoneChrome?.setDeckBack('mine', this.cardBacks[HUMAN].id);
     // --- Opponent mirror: pile-column hand/grave/deck, portrait, life, mana ---
-    this.oppHandPile = new PileView(this, this.L.oppPiles.x, this.L.oppPiles.handY, 'hand', { tip: () => this.pileTipText(AI, 'hand') });
+    this.oppHandPile = new PileView(this, this.L.oppPiles.x, this.L.oppPiles.handY, 'hand', { back: this.cardBacks[AI], tip: () => this.pileTipText(AI, 'hand') });
     this.oppGravePile = new PileView(this, this.L.oppPiles.x, this.L.oppPiles.graveY, 'grave', {
       onTap: () => this.onPileTap(this.oppGravePile, () => this.showZoneModal(AI, 'graveyard')),
       tip: () => this.pileTipText(AI, 'graveyard'),
     });
-    this.oppDeckPile = new PileView(this, this.L.oppPiles.x, this.L.oppPiles.deckY, 'deck', { tip: () => this.pileTipText(AI, 'deck') });
+    this.oppDeckPile = new PileView(this, this.L.oppPiles.x, this.L.oppPiles.deckY, 'deck', { back: this.cardBacks[AI], tip: () => this.pileTipText(AI, 'deck') });
     this.oppSeveredPile = new PileView(this, this.L.oppPiles.x, this.L.oppPiles.severedY, 'severed', {
       onTap: (p) => {
         if (!p.rightButtonReleased()) this.onPileTap(this.oppSeveredPile, () => this.showZoneModal(AI, 'severed'));
@@ -2663,6 +2671,7 @@ export class DuelScene extends Phaser.Scene {
       });
     }
     this.myDeckPile = new PileView(this, this.L.piles.x, this.L.piles.deckY, 'deck', {
+      back: this.cardBacks[HUMAN],
       onTap: (p) => {
         if (!p.rightButtonReleased()) this.onPileTap(this.myDeckPile, () => this.showZoneModal(HUMAN, 'deck'));
       },
@@ -12453,7 +12462,7 @@ export class DuelScene extends Phaser.Scene {
       c.add(this.add.image(stackX + dx * ratio, stackY + dy * ratio, backKey).setDisplaySize(stackW, stackH));
     }
     const topBack = c.list[c.list.length - 1] as Phaser.GameObjects.Image;
-    addCardBackFinish(this, c, topBack, this.humanCardBackFinish);
+    addCardBackFinish(this, c, topBack, this.cardBacks[HUMAN].finish);
     c.add(this.add.text(stackX, stackY + stackH / 2 + 14, `Deck · ${st.players[HUMAN].deck.length}`, {
       fontFamily: theme.fonts.ui, fontSize: `${theme.type.label}px`, color: theme.colors.muted,
     }).setOrigin(0.5, 0));
@@ -12579,10 +12588,10 @@ export class DuelScene extends Phaser.Scene {
     offsets.forEach(({ dx, dy }, i) => {
       const image = this.add.image(0, 0, key).setDisplaySize(124, 172);
       let plate: LibraryPlate = image.setPosition(x + dx, y + dy);
-      if (i === offsets.length - 1 && this.humanCardBackFinish) {
+      if (i === offsets.length - 1 && this.cardBacks[HUMAN].finish) {
         // The top card wears the finish, and carries it along in the shuffle.
         plate = this.add.container(x + dx, y + dy, [image.setPosition(0, 0)]);
-        addCardBackFinish(this, plate, image, this.humanCardBackFinish);
+        addCardBackFinish(this, plate, image, this.cardBacks[HUMAN].finish);
       }
       c.add(plate);
       plates.push(plate);
