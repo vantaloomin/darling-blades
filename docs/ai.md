@@ -632,6 +632,16 @@ seats and the same seeds, one side's term switched off:
 Only the second row is clear of chance. Changing the policy's weights (attack,
 defence, the margin, a worn rig's body) moved Medium by less than the noise.
 
+**Balance lab, 2026-12-26.** 67,000 Medium games between random two-color decks
+put the set level with the live pool (a win-rate regression on the first 18
+cards of each deck: 0.5 points a card above it). In random decks of the set, Full
+Steam was on for 29% of turns, and for 48% when machines were four times as
+likely. The most Marks on one creature was 2 in the median game and passed 16 in
+80 of the 67,000. Medium undervalues card draw, as in the Pearls lab, so low
+readings on draw cards are not a reason to change them. The owner approved nine
+card changes from it. The rates the lab gave
+the scorer are in `src/power/scoreCore.ts`.
+
 ## Hunt and Provoked: Medium, Easy and the draft (1.9, A2.b)
 
 The shared reads above take a self-Hunt (an `any` or `yours` Hunt on your
@@ -791,7 +801,7 @@ per-avatar floors plus a termination check (five complete 40-seed cells, zero
 draws).
 First Dawn rungs 27-28 have their own complete-matrix and termination gate;
 their tier-6 mapping is provisional until wave 4 sets the measured band.
-Rungs 29-30 (Pearls and Plunder) hold floors in both formats and
+Rungs 29-32 (Pearls and Plunder, and The Brass Court, which waits behind its set's switch) hold floors in both formats and
 allow no draws in Warchest.
 Every rung from 14 to 26 has carried a real floor since the 2026-09-17
 re-baseline described under Tower rungs below.
@@ -854,7 +864,7 @@ be judged on the same 200-game gate.
 An **avatar/personality system** (shipped 2026-07-02) layers tunable knobs over these
 three brains — themed opponents with their own aggression/greed dials, without
 rewriting the cores. The knobs live in `src/ai/personality.ts` (frozen `DEFAULT_PERSONALITY` reproduces the base brains bit-for-bit — enforced by lockstep tests in `tests/ai/personality.test.ts`); the avatars with decks and tunings live in `src/data/opponents.ts` (the base
-8, twenty expansion gauntlet bosses through the First Dawn summit pair at rungs 27-28, and the Pearls and Plunder pair at 29-30, which joins the climb when that set goes live).
+8, twenty expansion gauntlet bosses through the First Dawn summit pair at rungs 27-28, and the Pearls and Plunder pair at 29-30, and The Brass Court pair at 31-32, which joins the climb when that set goes live).
 
 Balance is measured, not guessed: `scripts/balance-matrix.ts`
 (`npm run balance-matrix`) runs deterministic avatar-vs-starter, starter-mirror,

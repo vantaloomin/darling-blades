@@ -56,7 +56,7 @@ const PEARLS_AND_PLUNDER_TOKEN_IDS = new Set(['tok-shrimp', 'tok-dragon', 'tok-t
 const PEARLS_AND_PLUNDER_TOKENS = [
   ...TOKENS.filter((card) => PEARLS_AND_PLUNDER_TOKEN_IDS.has(card.id)), ...PEARLS,
 ];
-const BRASS_COURT_TOKEN_IDS = new Set(['tok-servo', 'tok-hound']);
+const BRASS_COURT_TOKEN_IDS = new Set(['tok-wind-up', 'tok-hound']);
 const BRASS_COURT_TOKENS = TOKENS.filter((card) => BRASS_COURT_TOKEN_IDS.has(card.id));
 const BASE_TOKENS = TOKENS.filter(
   (card) => !DARK_TALES_TOKEN_IDS.has(card.id) && !FIRST_DAWN_TOKEN_IDS.has(card.id) && !CORE_SET_2_TOKEN_IDS.has(card.id) &&

@@ -1390,6 +1390,10 @@ export class Game {
     over: Extract<Awaiting, { kind: 'respond' }>['over'],
     emit: Emit,
   ): void {
+    // What the cast triggered can end the game: Sherlock Holmes draws from an
+    // empty library. A window offered now would replace the game-over state,
+    // and every pass after that would leave it open for good.
+    if (this.st.winner !== null) return;
     // Any choice the cast or the attack raised is settled first, whatever the
     // responder holds (owner ruling 2026-09-25, as in Magic): a Rite or Tithe
     // fodder whose dies trigger returns a creature that targets or Foresees,

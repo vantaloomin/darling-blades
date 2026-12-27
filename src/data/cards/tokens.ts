@@ -472,8 +472,8 @@ export const TOKENS = [
   },
   // The Brass Court (2.2).
   {
-    id: 'tok-servo',
-    name: 'Servo',
+    id: 'tok-wind-up',
+    name: 'Wind-Up',
     types: ['artifact', 'creature'],
     subtypes: ['Construct'],
     cost: cost(0),

@@ -159,4 +159,25 @@ export const DECK_INFO: Record<string, DeckInfo> = {
       'Cheap pirates attack from the second turn, and the ones that Plunder make a Pearl when they get through. Spend a Pearl to hit a creature or drain 3 life, or hold one to turn on Hoard. Red burn and Walk the Plank keep the way clear, and Zheng Yi Sao makes the whole crew bigger.',
     featured: ['pp-zheng-yi-sao', 'pp-anne-bonny', 'pp-first-over-the-rail'],
   },
+  'theme-brass-court-queen': {
+    colors: 'W/R',
+    archetype: 'Brass Court Full Steam machines',
+    plays:
+      'Cheap machines and Wind-Ups get you to three artifacts by the middle of the duel. Then Full Steam makes many of your creatures bigger, Coppélia gains Twin Blades, and the Automatic Orchestra gives all your creatures +1/+1. Red spells deal damage to blockers.',
+    featured: ['bc-brass-queen', 'bc-coppelia', 'bc-automatic-orchestra'],
+  },
+  'theme-brass-court-garden': {
+    colors: 'B/G',
+    archetype: 'Brass Court Salvage machines',
+    plays:
+      'Many of your machines arrive with Marks. When one dies, its Marks move to another machine you control, so you can afford to trade creatures. During your Dawn, Verdigris adds a Mark to each of your Marked creatures. Black spells destroy blockers.',
+    featured: ['bc-verdigris', 'bc-yan-shi', 'bc-scrapyard-hydra'],
+  },
+  'theme-brass-court-flying': {
+    colors: 'W/U/R',
+    archetype: 'Brass Court flyers',
+    plays:
+      'Your Skyborne creatures attack over your opponent\'s ground creatures. Red Charms deal damage to creatures that could block them, and Disqualified destroys a creature with 4 or more attack. Late in the duel, Robur the Conqueror gives your other creatures +1/+0.',
+    featured: ['bc-phileas-fogg', 'bc-robur-the-conqueror', 'bc-nellie-bly'],
+  },
 };

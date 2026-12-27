@@ -27,7 +27,7 @@ const save = buildReserveMatrixFullOwnershipSave(CARD_DB);
 // Every committed tower list was authored before Core Set II went live in
 // 2.0.0, so the converter and builder are pinned to the pool they ran over.
 const PRE_CORE_SET_2_DB: CardDb = Object.fromEntries(
-  Object.entries(CARD_DB).filter(([id]) => !id.startsWith('cs2-') && !id.startsWith('pp-')),
+  Object.entries(CARD_DB).filter(([id]) => !id.startsWith('cs2-') && !id.startsWith('pp-') && !id.startsWith('bc-')),
 ) as CardDb;
 const PRE_STARBORNE_DB: CardDb = Object.fromEntries(
   Object.entries(PRE_CORE_SET_2_DB).filter(([id]) => !id.startsWith('sb-')),
@@ -518,7 +518,7 @@ describe('avatar reserve-native deck data (1.6 migration stage 2)', () => {
     }
   });
 
-  // Zheng Yi Sao and Ao Guang (rungs 29-30) are not in this loop: all their lists
+  // Rungs 29-32 (Pearls and Plunder, The Brass Court) are not in this loop: all their lists
   // are measured hand tunes, with the readings beside them in opponents.ts.
   it('untuned committed data IS the deterministic converter output', () => {
     // Card-content identity, order-insensitive: the committed literals group

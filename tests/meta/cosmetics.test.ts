@@ -14,17 +14,17 @@ import {
 } from '../../src/meta/cosmetics';
 
 describe('cosmetics catalog', () => {
-  const pearlsWasLive = FEATURES.pearlsAndPlunderLive;
+  const brassWasLive = FEATURES.brassCourtLive;
   afterEach(() => {
-    FEATURES.pearlsAndPlunderLive = pearlsWasLive;
+    FEATURES.brassCourtLive = brassWasLive;
   });
 
   it("hides a set's styles from the pickers until the set is live", () => {
     const sets = (): (string | undefined)[] => [...liveCardBacks(), ...livePlaymats()].map((entry) => entry.set);
-    FEATURES.pearlsAndPlunderLive = false;
-    expect(sets()).not.toContain('pearls-and-plunder');
-    FEATURES.pearlsAndPlunderLive = true;
-    expect(sets().filter((set) => set === 'pearls-and-plunder')).toHaveLength(2);
+    FEATURES.brassCourtLive = false;
+    expect(sets()).not.toContain('brass-court');
+    FEATURES.brassCourtLive = true;
+    expect(sets().filter((set) => set === 'brass-court')).toHaveLength(2);
   });
 
   it('ships the v1 card-back and playmat catalog as default-unlock cosmetics', () => {

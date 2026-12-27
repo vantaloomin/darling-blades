@@ -1,6 +1,6 @@
 /** Account-level presentation choices. This module stays Phaser-free so save
  * migration, reward plumbing, and picker policy can share one catalog. */
-import { PEARLS_AND_PLUNDER_SET, isLiveSet } from '../data/liveness';
+import { BRASS_COURT_SET, PEARLS_AND_PLUNDER_SET, isLiveSet } from '../data/liveness';
 
 export type CosmeticUnlock = 'default' | { readonly achievementId: string };
 
@@ -84,6 +84,13 @@ export const CARD_BACKS = [
     blurb: 'Two gold blades and one good pearl on sea blue.',
     unlock: 'default',
     set: PEARLS_AND_PLUNDER_SET,
+  },
+  {
+    id: 'back-brass-court-clock',
+    name: 'Brass Clock',
+    blurb: 'A brass gear with a clock face in it.',
+    unlock: 'default',
+    set: BRASS_COURT_SET,
   },
 ] as const satisfies readonly CardBackDefinition[];
 
@@ -176,6 +183,22 @@ export const PLAYMATS = [
       opponentZone: { fill: 0x123f57, alpha: 0.48 },
       playerZone: { fill: 0x164a64, alpha: 0.53 },
       zoneStroke: 0x4fa9c9,
+      zoneStrokeAlpha: 0.78,
+    },
+  },
+  {
+    id: 'playmat-brass-court-workshop',
+    name: 'Workshop Floor',
+    blurb: 'Dark brown with warm lamplight.',
+    unlock: 'default',
+    set: BRASS_COURT_SET,
+    colors: {
+      backdrop: { tint: 0x24170f, alpha: 0.52, fallbackTop: 0x4a3322, fallbackBottom: 0x17100b },
+      stageLight: 0xffc873,
+      stageLightAlpha: 0.08,
+      opponentZone: { fill: 0x33251a, alpha: 0.5 },
+      playerZone: { fill: 0x3f2d1e, alpha: 0.55 },
+      zoneStroke: 0xb58a4a,
       zoneStrokeAlpha: 0.78,
     },
   },
