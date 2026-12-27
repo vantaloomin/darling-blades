@@ -83,7 +83,7 @@ function addMotes(
 ): () => void {
   const { particleScale } = fxPolicy(scene);
   if (particleScale <= 0) return () => {};
-  const size = Math.max(0.12, rect.w / W);
+  const size = Math.max(0.07, rect.w / W);
   const motes = scene.add.particles(0, 0, 'fx-star', {
     x: { min: rect.x + rect.w * 0.05, max: rect.x + rect.w * 0.95 },
     y: { min: rect.y + rect.h * 0.05, max: rect.y + rect.h * 0.95 },

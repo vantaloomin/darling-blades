@@ -336,16 +336,14 @@ function bakeProceduralPackBase(ctx: CanvasRenderingContext2D, tint: PackTint): 
 }
 
 /**
- * Real pack-art (docs/scene-art.md `pack-art`): cover-crop the 640×800 source
- * into the 280×400 canvas inside the rounded clip (r 14). The art is text-free
+ * Real pack-art (docs/scene-art.md `pack-art`): the 560×800 source fills the
+ * 280×400 canvas edge to edge inside the rounded clip (r 14). The art is text-free
  * (NO-TEXT rule); only the crimp bands are code-stamped over it afterward.
  */
 function bakeRealPackBase(
   scene: Phaser.Scene,
   ctx: CanvasRenderingContext2D,
   sceneArtKey: string,
-  trimY = 0,
-  trimColor: string = theme.colors.gold,
 ): void {
   const img = scene.textures.get(sceneArtKey).getSourceImage() as CanvasImageSource;
   const sw = (img as { width: number }).width;
@@ -355,22 +353,12 @@ function bakeRealPackBase(
   ctx.clip();
   const scale = Math.max(PACK_W / sw, PACK_H / sh);
   const dw = sw * scale;
-  if (trimY > 0) {
-    // Sources authored after the 2026-07-18 crimp-band review bake their own
-    // plain bars into the art, so the code-stamped crimps landed on top of a
-    // second set and up to 18% of the pack face read as letterboxing. Drop the
-    // baked bars and fill the height with what is left. The vertical stretch
-    // is deliberate: a proportional zoom would crop the ornamental gold frame
-    // that gives each pack its identity.
-    ctx.drawImage(img, 0, trimY, sw, sh - trimY * 2, (PACK_W - dw) / 2, 0, dw, PACK_H);
-  } else {
-    ctx.drawImage(img, (PACK_W - dw) / 2, (PACK_H - sh * scale) / 2, dw, sh * scale);
-  }
+  ctx.drawImage(img, (PACK_W - dw) / 2, (PACK_H - sh * scale) / 2, dw, sh * scale);
   ctx.restore();
   // Trim over the cropped edge (the procedural path strokes it inline).
   packRR(ctx, 2, 2, PACK_W - 4, PACK_H - 4, 14);
   ctx.lineWidth = 4;
-  ctx.strokeStyle = trimColor;
+  ctx.strokeStyle = theme.colors.gold;
   ctx.stroke();
 }
 
@@ -378,13 +366,6 @@ export interface PackArtOpts {
   key?: string; // texture key (default 'packart')
   sceneArtKey?: string; // real-art source key (default 'scene-pack-art')
   tint?: PackTint; // procedural fallback treatment; real art remains untouched
-  realArtTrim?: string; // optional palette-specific edge; older fronts retain gold
-  /**
-   * Plain bars baked into the source art, in source pixels per edge, measured
-   * from the shipped webp. Only the three sets authored under the hardened
-   * crimp-band prompt carry them; older sources are 0.
-   */
-  trimY?: number;
 }
 
 export const CELTIC_FAE_PACK_ART: PackArtOpts = {
@@ -403,74 +384,60 @@ export const GOTHIC_MONSTERS_PACK_ART: PackArtOpts = {
   key: 'packart-gothic-monsters',
   sceneArtKey: 'scene-pack-art-gothic-monsters',
   tint: GOTHIC_MONSTERS_PACK_TINT,
-  trimY: 73,
 };
 
 export const DARK_TALES_PACK_ART: PackArtOpts = {
   key: 'packart-dark-tales',
   sceneArtKey: 'scene-pack-art-dark-tales',
   tint: DARK_TALES_PACK_TINT,
-  trimY: 52,
 };
 
 export const YOKAI_NIGHTS_PACK_ART: PackArtOpts = {
   key: 'packart-yokai-nights',
   sceneArtKey: 'scene-pack-art-yokai-nights',
   tint: YOKAI_NIGHTS_PACK_TINT,
-  trimY: 69,
 };
 
 export const SANDS_OF_THE_DUAT_PACK_ART: PackArtOpts = {
   key: 'packart-sands-of-the-duat',
   sceneArtKey: 'scene-pack-art-sands-of-the-duat',
   tint: SANDS_OF_THE_DUAT_PACK_TINT,
-  trimY: 63,
 };
 
 export const STARBORNE_PACK_ART: PackArtOpts = {
   key: 'packart-starborne',
   sceneArtKey: 'scene-pack-art-starborne',
   tint: STARBORNE_PACK_TINT,
-  trimY: 63,
 };
 
 export const DROWNED_DEEP_PACK_ART: PackArtOpts = {
   key: 'packart-drowned-deep',
   sceneArtKey: 'scene-pack-art-drowned-deep',
   tint: DROWNED_DEEP_PACK_TINT,
-  trimY: 63,
 };
 
 export const FIRST_DAWN_PACK_ART: PackArtOpts = {
   key: 'packart-first-dawn',
   sceneArtKey: 'scene-pack-art-first-dawn',
   tint: FIRST_DAWN_PACK_TINT,
-  trimY: 63,
-  realArtTrim: FIRST_DAWN_PACK_TINT.trim,
 };
 
 export const CORE_SET_2_PACK_ART: PackArtOpts = {
   key: 'packart-core-set-2',
   sceneArtKey: 'scene-pack-art-core-set-2',
   tint: CORE_SET_2_PACK_TINT,
-  trimY: 63,
-  realArtTrim: CORE_SET_2_PACK_TINT.trim,
 };
 
 export const PEARLS_AND_PLUNDER_PACK_ART: PackArtOpts = {
   key: 'packart-pearls-and-plunder',
   sceneArtKey: 'scene-pack-art-pearls-and-plunder',
   tint: PEARLS_AND_PLUNDER_PACK_TINT,
-  trimY: 63,
-  realArtTrim: PEARLS_AND_PLUNDER_PACK_TINT.trim,
 };
 
 export const BRASS_COURT_PACK_ART: PackArtOpts = {
   key: 'packart-brass-court',
   sceneArtKey: 'scene-pack-art-brass-court',
   tint: BRASS_COURT_PACK_TINT,
-  trimY: 63,
-  realArtTrim: BRASS_COURT_PACK_TINT.trim,
 };
 
 export function packTextureForSku(sku: BoosterSku): string {
@@ -530,7 +497,7 @@ const packPalettes = new WeakMap<Phaser.Textures.Texture, string>();
 export function bakePackArt(scene: Phaser.Scene, opts: PackArtOpts = {}): void {
   const key = opts.key ?? 'packart';
   const sceneArtKey = opts.sceneArtKey ?? 'scene-pack-art';
-  const palette = JSON.stringify([opts.tint ?? BASE_PACK_TINT, opts.realArtTrim ?? theme.colors.gold, theme.colors.btnGhostBg]);
+  const palette = JSON.stringify([opts.tint ?? BASE_PACK_TINT, theme.colors.gold, theme.colors.btnGhostBg]);
   const W = PACK_W;
   const H = PACK_H;
   const tex = scene.textures.exists(key)
@@ -541,7 +508,7 @@ export function bakePackArt(scene: Phaser.Scene, opts: PackArtOpts = {}): void {
   ctx.clearRect(0, 0, W, H);
 
   if (scene.textures.exists(sceneArtKey)) {
-    bakeRealPackBase(scene, ctx, sceneArtKey, opts.trimY ?? 0, opts.realArtTrim);
+    bakeRealPackBase(scene, ctx, sceneArtKey);
   } else {
     bakeProceduralPackBase(ctx, opts.tint ?? BASE_PACK_TINT);
   }

@@ -64,7 +64,7 @@ Art takes the longest. Start it the day the card list locks.
 - [ ] **(silent)** A full-size check of every picture for hands, feet, weapons and stray figures, before the owner sees it.
 - [ ] **(owner)** The owner's review, in the [art tracker](../scripts/art-tracker/README.md). Changed prompts go back into the art bible.
 - [ ] **(owner) (silent)** The set icon: `src/art/setIcons.ts`. It must read at 21 px.
-- [ ] **(owner)** The painted pack front, `pack-art-<set>.webp`, with its brief in [scene-art.md](scene-art.md). `verify:docs` fails without it once the set is live.
+- [ ] **(owner)** The painted pack front, `pack-art-<set>.webp`, in the shared style, with its brief in [scene-art.md](scene-art.md#booster-pack-fronts-the-shared-style). `verify:docs` fails without it once the set is live.
 
 ## 5. The shop
 
@@ -82,7 +82,7 @@ Art takes the longest. Start it the day the card list locks.
 - [ ] The highest rung in `worker/src/schema.ts`, so play stats accept it. The Worker then needs a redeploy (section 8).
 - [ ] **(silent)** Story's endless run picks up new bosses by itself. Hold one back in `src/data/story/endless.ts`.
 - [ ] **(silent)** Story starter decks and reward pools are fixed lists in `src/data/story/characters.ts`. New cards never join them by themselves. Run `npm run check-story` and the Story matrix after a change.
-- [ ] **(silent)** The extras the owner said yes to: card backs and playmats in `src/meta/cosmetics.ts` (name the `set`, so the pickers hide them until it is live; a card back also needs a style in `src/ui/CardFrameFactory.ts` or `src/ui/cardBackSigils.ts` and a picture brief in [scene-art.md](scene-art.md), a playmat is colors only; `unlock` is `'default'` for a free one or the id of the achievement that grants it), land styles in [land-art.md](land-art.md), Darlings decks in `src/data/darlingsPrecons.ts`.
+- [ ] **(silent)** The extras the owner said yes to: card backs and playmats in `src/meta/cosmetics.ts` (name the `set`, so the pickers hide them until it is live; a card back also needs a style in `src/ui/CardFrameFactory.ts` or `src/ui/cardBackSigils.ts` and a picture brief in [scene-art.md](scene-art.md), a playmat is colors only; `unlock` is `'default'` for a free one or the id of the achievement that grants it), land styles in [land-art.md](land-art.md), Darlings decks in `src/data/darlingsPrecons.ts`. A set's card back also goes in `SET_CARD_BACKS` in `src/meta/duelCardBacks.ts`, so its opponents play with it.
 
 ## 7. Balance
 

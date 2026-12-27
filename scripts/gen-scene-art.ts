@@ -3,7 +3,7 @@
  * the chatgpt-imagegen CLI (backed by the user's ChatGPT subscription — see
  * the `anthropic-skills:chatgpt-imagegen` skill), then post-processes each
  * image to its per-asset deliverable resolution (docs/scene-art.md §2 —
- * 1280×720 for stage backdrops, 640×800 for card-back/pack-art) at
+ * 1280×720 for stage backdrops, 640×800 for card-back, 560×800 for pack-art) at
  * `public/assets/art/scenes/<asset-key>.webp`. Existing WebPs are skipped, so
  * the run is idempotent and resumable.
  *
