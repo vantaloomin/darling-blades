@@ -182,26 +182,26 @@ describe('Darlings format helpers', () => {
     const plainDeck = [PLAIN_CREATURE, ...UNIQUE_IDS];
     const plainSave = saveWith(PLAIN_CREATURE, ...UNIQUE_IDS);
     expect(messages(validateDarlingsDeck(DB, plainSave, plainDeck, PLAIN_CREATURE, reserve()))).toContain(
-      'Your Darling must be an owned legendary creature',
+      'Your Darling must be an owned legend creature',
     );
 
     const artifactDeck = [LEGENDARY_ARTIFACT, ...UNIQUE_IDS];
     const artifactSave = saveWith(LEGENDARY_ARTIFACT, ...UNIQUE_IDS);
     expect(
       messages(validateDarlingsDeck(DB, artifactSave, artifactDeck, LEGENDARY_ARTIFACT, reserve())),
-    ).toContain('Your Darling must be an owned legendary creature');
+    ).toContain('Your Darling must be an owned legend creature');
 
     const unownedDeck = [UNOWNED_DARLING, ...UNIQUE_IDS];
     expect(
       messages(validateDarlingsDeck(DB, legalSave(), unownedDeck, UNOWNED_DARLING, reserve())),
-    ).toContain('Your Darling must be an owned legendary creature');
+    ).toContain('Your Darling must be an owned legend creature');
   });
 
   it('rejects a token selected as the Darling even when it is legendary and owned', () => {
     const tokenDeck = [TOKEN, ...UNIQUE_IDS];
     const save = saveWith(TOKEN, ...UNIQUE_IDS);
     expect(messages(validateDarlingsDeck(DB, save, tokenDeck, TOKEN, reserve()))).toContain(
-      'Your Darling must be an owned legendary creature',
+      'Your Darling must be an owned legend creature',
     );
   });
 

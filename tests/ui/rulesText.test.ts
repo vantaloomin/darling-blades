@@ -29,6 +29,14 @@ describe('generated aura rules text', () => {
   });
 });
 
+describe('legend type lines', () => {
+  it('prints the legendary supertype as Legend on every kind of card', () => {
+    expect(typeLine(CARD_DB['cs2-mulu'])).toBe('Legend Creature: Human Nanman Warlord');
+    const legends = ALL_CARDS.filter((card) => card.supertypes?.includes('legendary') && !card.displayTypeLine);
+    for (const card of legends) expect(typeLine(card)).toMatch(/^Legend [A-Z]/);
+  });
+});
+
 describe('token type lines', () => {
   it('renders tokens as "Creature (Token): Type" (batch 3 item 6)', () => {
     const tokens = ALL_CARDS.filter((card) => card.token);

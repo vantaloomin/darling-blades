@@ -543,7 +543,7 @@ export function suggestedDeckName(base: string, taken: readonly string[], maxLen
 export function suggestMissingLine(
   result: Extract<SuggestResult, { ok: false }>, request: Pick<SuggestRequest, 'format' | 'colors'>,
 ): string {
-  if (result.reason === 'noDarling') return 'You need a legendary creature to lead a Darlings deck.';
+  if (result.reason === 'noDarling') return 'You need a legend creature to lead a Darlings deck.';
   const cards = `${result.by} more ${request.format === 'darlings' ? 'different ' : ''}card${result.by === 1 ? '' : 's'}`;
   if (request.format === 'darlings') return `You need ${cards} in your Darling's colors.`;
   return request.colors.length > 0 ? `You need ${cards} in these colors.` : `You need ${cards} in two colors.`;

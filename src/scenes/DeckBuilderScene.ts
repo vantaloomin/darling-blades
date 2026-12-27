@@ -1744,7 +1744,7 @@ export class DeckBuilderScene extends Phaser.Scene {
       pickerArt.show(this.thumbArtFor(around.shown), this.thumbArtFor(around.near));
       const visible = formatPageSlice(candidates, Math.max(0, nextPage), pageSize);
       if (visible.length === 0) {
-        const empty = this.add.text(640, 300, 'No owned legendary creatures yet.', {
+        const empty = this.add.text(640, 300, 'No owned legend creatures yet.', {
           fontFamily: theme.fonts.ui,
           fontSize: `${theme.type.body}px`,
           color: theme.colors.muted,
@@ -5889,7 +5889,7 @@ export class DeckBuilderScene extends Phaser.Scene {
       const bodyY = this.compactSheetHead(c, frame, 'Choose your Darling');
       const view = { x: frame.x + pad, y: bodyY, width: frame.width - pad * 2, height: frame.y + frame.height - pad - bodyY };
       if (candidates.length === 0) {
-        c.add(this.add.text(view.x + view.width / 2, view.y + view.height / 2, 'No owned legendary creatures yet.', {
+        c.add(this.add.text(view.x + view.width / 2, view.y + view.height / 2, 'No owned legend creatures yet.', {
           fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.muted,
         }).setOrigin(0.5));
         return;
@@ -6098,7 +6098,7 @@ export class DeckBuilderScene extends Phaser.Scene {
           this.renderCompactColumn();
         });
       } else {
-        c.add(this.add.text(view.x + view.width / 2, view.y + view.height / 2, 'No owned legendary creatures yet.', {
+        c.add(this.add.text(view.x + view.width / 2, view.y + view.height / 2, 'No owned legend creatures yet.', {
           fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.muted,
         }).setOrigin(0.5));
       }

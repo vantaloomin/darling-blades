@@ -9,6 +9,7 @@ import type { CardDef, Color, Keyword, ManaCost, StaticDef } from '../engine/typ
 import { setQualityTier } from '../platform/quality';
 import { frameKeyFor } from '../ui/CardFrameFactory';
 import { installTextRasterGuards } from '../ui/textRaster';
+import { supertypeLabel } from '../ui/rulesText';
 import type { ScorableCardDef, ScorableEffectOp } from '../power/scoreCore';
 import { imageIdsInText, referencedImageIds } from './customArt';
 import { CUSTOM_ART_COPY, initCustomArtPanel } from './customArtPanel';
@@ -142,7 +143,7 @@ const CONDITIONS = ['none', 'questActive', 'swornActive', 'youHoldMandate', 'you
 const CONDITION_LABELS: Record<BuilderConditionKind, string> = {
   none: 'No condition',
   questActive: 'Quest active',
-  swornActive: 'Sworn (control a legendary creature)',
+  swornActive: 'Sworn (control a legend creature)',
   youHoldMandate: 'You hold the Mandate',
   youDontHoldMandate: "You don't hold the Mandate",
   youGainedLifeThisTurn: 'You gained life this turn',
@@ -1052,7 +1053,7 @@ const exportImagesNote = byId<HTMLParagraphElement>('export-images-note');
 const hasUnsaved = (): boolean => hasUnsavedChanges(forgeSet, session, store.getState());
 
 function typeLineOf(card: ScorableCardDef): string {
-  const types = [...(card.supertypes ?? []), ...card.types].map(titleCase).join(' ');
+  const types = [...(card.supertypes ?? []).map(supertypeLabel), ...card.types.map(titleCase)].join(' ');
   return card.subtypes.length > 0 ? `${types} · ${card.subtypes.join(' ')}` : types;
 }
 

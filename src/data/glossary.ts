@@ -150,7 +150,7 @@ export const MECHANIC_DEFINITIONS: Record<MechanicId, string> = {
   preserve: 'pay the listed cost and Sever this card from your graveyard to create a token copy of it; only during Morning or Afternoon',
   duty: 'tap this permanent, and pay any listed cost, during your Morning or Afternoon to perform its Duty; a permanent cannot tap the turn it arrives unless it has Warcry',
   mandate: 'a seal no one holds until a card claims it; at your Dawn, if you hold it, draw a card; when your creatures deal combat damage to the player who holds it, you claim it',
-  sworn: 'active while you control a legendary creature; a Sworn ability works only while it is active',
+  sworn: 'active while you control a legend creature; a Sworn ability works only while it is active',
   pearl: `artifact tokens with one use each; you control at most one of each kind, and a second one is sold for ${RULES.pearlSaleLife} life`,
   plunder: 'when this deals combat damage to a player, create the named Pearl',
   hoard: 'active while you control a Pearl of any kind; a Hoard ability works only while it is active',

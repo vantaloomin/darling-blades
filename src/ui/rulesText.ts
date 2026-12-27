@@ -914,6 +914,11 @@ export function cardGlossaryEntries(d: CardDef): GlossaryEntry[] {
   return entries;
 }
 
+/** What the player reads for a supertype. The id stays `legendary`; the printed word is Legend (owner, 2026-12-27). */
+export function supertypeLabel(supertype: NonNullable<CardDef['supertypes']>[number]): string {
+  return supertype === 'legendary' ? 'Legend' : 'Basic';
+}
+
 export function typeLine(d: CardDef): string {
   if (d.displayTypeLine) return d.displayTypeLine;
   // Tokens show their subtypes (user feedback 2026-07-18: Bloomlings counting
@@ -925,9 +930,7 @@ export function typeLine(d: CardDef): string {
     const subs = d.subtypes.length > 0 ? `: ${d.subtypes.join(' ')}` : '';
     return `${types} (Token)${subs}`;
   }
-  const supers = (d.supertypes ?? [])
-    .map((s) => s.charAt(0).toUpperCase() + s.slice(1))
-    .join(' ');
+  const supers = (d.supertypes ?? []).map(supertypeLabel).join(' ');
   const types = d.types.map((t) => t.charAt(0).toUpperCase() + t.slice(1)).join(' ');
   const subs = d.subtypes.length > 0 ? `: ${d.subtypes.join(' ')}` : '';
   return `${supers ? supers + ' ' : ''}${types}${subs}`;
