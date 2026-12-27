@@ -32,8 +32,8 @@ Expansions alternate **Large / Small / Large**, with **Large on even patches**:
 | **2.0** | **Core Set II** (RoTK / Greek / Beastkin) · Large 250+ | The Mandate | Shared game state | Story Mode + Mobile (both shipped); the itch.io launch, once a 2.0.x, was dropped 2026-12-24 |
 | **2.1** | **Pearls and Plunder** (pirates of the Eastern Sea) · Small 150 | Plunder, Hoard | none | Resume a duel, Suggest a deck |
 | **2.2** | **The Brass Court** (steampunk) · Large, 264 cards locked 2026-12-26 | Salvage, Full Steam, Rig | Rigs: a creature another creature can wear | Story Mode Act 2 |
-| **2.3** | **The broken sky and the Jin court** · size open | — | not chosen | Replay coaching |
-| **2.4** | **Slavic folklore** · size open | — | not chosen | Story Mode Act 3, perhaps the first animated cards |
+| **2.3** | **The broken sky and the Jin court** · Small ~150 | — | none | Replay coaching |
+| **2.4** | **Slavic folklore** · Large 250+ | — | not chosen | Story Mode Act 3, perhaps the first animated cards |
 | **2.5** | **The adventurers' guild** · size open | — | not chosen | Open |
 | **2.6** | **Angels and demons** · size open | — | not chosen | Open |
 | **2.7** | **Samurai and ninja** · size open | — | not chosen | Open |
@@ -41,7 +41,7 @@ Expansions alternate **Large / Small / Large**, with **Large on even patches**:
 | **2.9** | **The wild frontier** · size open | — | not chosen | Open |
 | **3.0** | Core Set III, not settled | — | not chosen | Open |
 
-**The set order from 2.3 to 3.0 is the owner's, 2026-12-27.** The question marks on the Ghost Market and on Core Set III are the owner's too. Mechanics have been proposed for each set but none is ruled, so the table leaves them out. Set sizes have not been discussed for these releases, so the Large and Small pattern above is not settled for them.
+**The set order from 2.3 to 3.0 is the owner's, 2026-12-27.** The question marks on the Ghost Market and on Core Set III are the owner's too. Mechanics have been proposed for each set but none is ruled, so the table leaves them out. 2.3 is Small and 2.4 is Large (owner, the same day), which keeps the pattern above. Sizes from 2.5 on have not been discussed.
 
 What is ruled and what is only proposed for 2.1 to 2.5 is [below](#after-20-21-to-25).
 
@@ -87,7 +87,7 @@ pools as the two from that commit still ahead of their sets.
 - **2.2's scope (2026-12-26):** Act 2 of Story Mode; The Brass Court as the Large set, 264 cards ([locked the same day](expansions/drafts/brass-court-cards.md)) from a fresh card list rather than the July draft pool; and all three QOL items, which are the condition chips, playing with a keyboard, and choosing your own lands in Draft.
 - **Story runs carry on from Act 1 into Act 2 with the same deck** (2026-12-26). Once Act 1 has been cleared, the menu also offers a run that starts at Act 2.
 - **The Act 2 script is approved** (2026-12-26). Its art prompts are in [art-bible/story-act-2.md](art-bible/story-act-2.md).
-- **2.3's set is the broken sky with the Jin court as one side of it** (2026-12-27). It replaces the plan for a Jin court set of its own. Whether Act 3 still ships in 2.4 has not been reopened.
+- **2.3's set is the broken sky with the Jin court as one side of it**, about 150 cards (2026-12-27). It replaces the plan for a Jin court set of its own. Whether Act 3 still ships in 2.4 has not been reopened.
 - **Replay coaching comes after Suggest a deck**, because it reuses that feature's scoring ([plan-suggested-decks.md](plan-suggested-decks.md)). Suggest a deck shipped in 2.1.0; the coach has not been started.
 - **The itch.io launch is dropped.** The owner does not think it is worth the effort under itch's new AI policies. No itch build was ever made. The card art packs that were sized for itch's file limit stay, because the website uses them.
 - **Cloud saves and accounts are dropped** ([below](#feature-placement)).
