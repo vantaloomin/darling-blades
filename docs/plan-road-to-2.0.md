@@ -32,16 +32,16 @@ Expansions alternate **Large / Small / Large**, with **Large on even patches**:
 | **2.0** | **Core Set II** (RoTK / Greek / Beastkin) · Large 250+ | The Mandate | Shared game state | Story Mode + Mobile (both shipped); the itch.io launch, once a 2.0.x, was dropped 2026-12-24 |
 | **2.1** | **Pearls and Plunder** (pirates of the Eastern Sea) · Small 150 | Plunder, Hoard | none | Resume a duel, Suggest a deck |
 | **2.2** | **The Brass Court** (steampunk) · Large, 264 cards locked 2026-12-26 | Salvage, Full Steam, Rig | Rigs: a creature another creature can wear | Story Mode Act 2 |
-| **2.3** | **The broken sky and the Jin court** · Small ~150 | — | none | Replay coaching |
-| **2.4** | **Slavic folklore** · Large 250+ | — | not chosen | Story Mode Act 3, perhaps the first animated cards |
-| **2.5** | **The adventurers' guild** · size open | — | not chosen | Open |
-| **2.6** | **Angels and demons** · size open | — | not chosen | Open |
-| **2.7** | **Samurai and ninja** · size open | — | not chosen | Open |
-| **2.8** | **The midnight circus**, perhaps with the Ghost Market · size open | — | not chosen | Open |
-| **2.9** | **The wild frontier** · size open | — | not chosen | Open |
+| **2.3** | **The broken sky and the Jin court** · Small ~150 | Promote, Downfall | none | Replay coaching |
+| **2.4** | **Slavic folklore** · Large 250+ | Scene, Spellbound | not chosen | Story Mode Act 3, perhaps the first animated cards |
+| **2.5** | **The adventurers' guild** · size open | Masterstroke | not chosen | Open |
+| **2.6** | **Angels and demons** · size open | Sway, Last Stand | not chosen | Open |
+| **2.7** | **Samurai and ninja** · size open | Apparition | not chosen | Open |
+| **2.8** | **The midnight circus**, perhaps with the Ghost Market · size open | Snare, Flourish | not chosen | Open |
+| **2.9** | **The wild frontier** · size open | Call Out | not chosen | Open |
 | **3.0** | Core Set III, not settled | — | not chosen | Open |
 
-**The set order from 2.3 to 3.0 is the owner's, 2026-12-27.** The question marks on the Ghost Market and on Core Set III are the owner's too. Mechanics are ruled for 2.3 only (Promote and Downfall); the later sets have proposals, so the table leaves them out. 2.3 is Small and 2.4 is Large (owner, the same day), which keeps the pattern above. Sizes from 2.5 on have not been discussed.
+**The set order from 2.3 to 3.0 is the owner's, 2026-12-27.** The question marks on the Ghost Market and on Core Set III are the owner's too. The new mechanics of each set are ruled too (2.3 on 2026-12-27, the rest on 2026-12-28); apart from 2.3's, their names are placeholders. A Scene is an enchantment with the type Scene, not a new card type. Which older mechanics return in which set is for each set's brief. 2.3 is Small and 2.4 is Large (owner, 2026-12-27), which keeps the pattern above. Sizes from 2.5 on are not settled.
 
 What is ruled and what is only proposed for 2.1 to 2.5 is [below](#after-20-21-to-25).
 
