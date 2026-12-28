@@ -1,16 +1,10 @@
-<!-- source-of-truth: src/data/cards/brass-court.ts, docs/expansions/drafts/brass-court-brief.md, docs/art-bible/index.md · last-verified: 2026-12-27 -->
+<!-- source-of-truth: src/data/cards/brass-court.ts, docs/expansions/drafts/brass-court-brief.md, docs/art-bible/index.md · last-verified: 2026-12-28 -->
 
 # Brass Court art-bible drafts
 
 The set register for The Brass Court (2.2), the prompts for its 103 spells and objects, and the edits made to finished pictures. The creature and token entries are in [brass-court.md](brass-court.md).
 
-> The set register for The Brass Court (2.2), the prompts for its 103 spells and objects, and the edits made to finished pictures. The creature and token entries are in [brass-court.md](brass-court.md).
-
-> The set register for The Brass Court (2.2), the prompts for its 103 spells and objects, and the edits made to finished pictures. The creature and token entries are in [brass-court.md](brass-court.md).
-
-> The set register for The Brass Court (2.2), the prompts for its 103 spells and objects, and the edits made to finished pictures. The creature and token entries are in [brass-court.md](brass-court.md).
-
-> **The owner set the look on 2026-12-26, after the first batch:** slightly less vibrant, with smoky, smoggy air (see [Smoke](#smoke)). Prompts change with each picture the owner asks to have redrawn, and the prompt of the picture that shipped is the one kept here.
+> **The owner approved all 266 pictures on 2026-12-28.** The look was set on 2026-12-26, after the first batch: slightly less vibrant, with smoky, smoggy air (see [Smoke](#smoke)). Prompts change with each picture the owner asks to have redrawn, and the prompt of the picture that shipped is the one kept here.
 
 ## Set register
 

@@ -1,4 +1,4 @@
-<!-- source-of-truth: src/data/cards/brass-court.ts, src/data/cards/tokens.ts, docs/art-bible/brass-court-drafts.md, docs/art-bible/index.md · last-verified: 2026-12-27 · art bible — Brass Court creature and token entries; check-art-bible reads this file -->
+<!-- source-of-truth: src/data/cards/brass-court.ts, src/data/cards/tokens.ts, docs/art-bible/brass-court-drafts.md, docs/art-bible/index.md · last-verified: 2026-12-28 · art bible — Brass Court creature and token entries; check-art-bible reads this file -->
 
 # The Brass Court Art Bible
 
