@@ -36,7 +36,7 @@ import { TK_WU } from '../src/data/cards/tk-wu';
 import { TOKENS } from '../src/data/cards/tokens';
 import type { CardDef } from '../src/data/cardTypes';
 import { ALL_CARDS, CARD_DB } from '../src/data/catalog';
-import { BRASS_COURT_SET, isLiveSet } from '../src/data/liveness';
+import { isLiveSet } from '../src/data/liveness';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // Optional alternate directory argument, so the checker can be exercised
@@ -85,6 +85,7 @@ const FILE_MAP: { file: string; sets: readonly (readonly CardDef[])[] }[] = [
   { file: 'first-dawn.md', sets: [FIRST_DAWN, FIRST_DAWN_TOKENS] },
   { file: 'core-set-2.md', sets: [CORE_SET_2, CORE_SET_2_TOKENS] },
   { file: 'pearls-and-plunder.md', sets: [PEARLS_AND_PLUNDER, PEARLS_AND_PLUNDER_TOKENS] },
+  { file: 'brass-court.md', sets: [BRASS_COURT, BRASS_COURT_TOKENS] },
 ];
 
 /**
@@ -93,9 +94,7 @@ const FILE_MAP: { file: string; sets: readonly (readonly CardDef[])[] }[] = [
  * switch turns every missing entry into an error. Move the set into FILE_MAP
  * when its file is written.
  */
-const AWAITING_BIBLE: readonly { set: string; cards: readonly CardDef[] }[] = [
-  { set: BRASS_COURT_SET, cards: [...BRASS_COURT, ...BRASS_COURT_TOKENS] },
-];
+const AWAITING_BIBLE: readonly { set: string; cards: readonly CardDef[] }[] = [];
 
 /** The 13 template fields from index.md §8, exact labels, exact order. */
 const FIELDS = [
