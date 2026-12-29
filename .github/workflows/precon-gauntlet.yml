@@ -1,0 +1,116 @@
+# The precon gauntlet: every shop deck against every Gauntlet rival on the same
+# seeds, to rank the shop decks. scripts/precon-gauntlet/run.ts says how the
+# games are set up. About 21 runner hours at the defaults, 25 minutes on the
+# clock. It measures and changes nothing.
+#
+# TO RUN IT. Dispatch "Precon gauntlet" from the Actions tab (once this file is
+# on the default branch), or push a commit whose message contains
+# [precon-gauntlet] and touches this file or scripts/precon-gauntlet/.
+#
+# WHAT COMES BACK. The report is the run's summary page, and it is committed
+# with every game's result to the orphan branch `study-data` under
+# `precon-gauntlet/<date>-<run id>/`. Never to `main`.
+
+name: Precon gauntlet
+
+on:
+  workflow_dispatch:
+    inputs:
+      games:
+        description: Games per pairing (even, each seed is played from both seats)
+        default: '200'
+  push:
+    paths:
+      - '.github/workflows/precon-gauntlet.yml'
+      - 'scripts/precon-gauntlet/**'
+
+permissions:
+  contents: read
+
+# Only real runs share the queue. A push without the tag still starts a
+# (skipped) run, and GitHub keeps one pending run per group, so in the shared
+# group it would cancel a run waiting its turn.
+concurrency:
+  group: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[precon-gauntlet]')) && 'precon-gauntlet' || format('precon-gauntlet-skip-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+env:
+  GAMES: ${{ inputs.games || '200' }}
+
+jobs:
+  play:
+    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[precon-gauntlet]') }}
+    name: Play ${{ matrix.runner }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      matrix:
+        runner: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Play four slices side by side
+        env:
+          FIRST: ${{ matrix.runner }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          slice() {
+            for pass in 'warchest medium' 'warchest hard' 'darlings medium' 'darlings hard'; do
+              read -r format pilot <<< "$pass"
+              npx tsx scripts/precon-gauntlet/run.ts --format "$format" --pilot "$pilot" --games "$GAMES" \
+                --shard "$1" --shards 64 --out "out/$format-$pilot-$1.jsonl"
+            done
+          }
+          pids=()
+          for core in 0 1 2 3; do slice $((FIRST * 4 + core)) & pids+=($!); done
+          for pid in "${pids[@]}"; do wait "$pid"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: precon-gauntlet-${{ matrix.runner }}
+          path: out
+          retention-days: 14
+
+  report:
+    name: Report
+    needs: play
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: precon-gauntlet-*
+          path: cells
+          merge-multiple: true
+      - run: |
+          npx tsx scripts/precon-gauntlet/report.ts cells --out report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish to study-data
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          DIR="data/precon-gauntlet/$(date -u +%Y-%m-%d)-${GITHUB_RUN_ID}"
+          git fetch --depth 1 origin study-data
+          git worktree add data FETCH_HEAD
+          mkdir -p "$DIR"
+          cat cells/*.jsonl | gzip -9 > "$DIR/cells.jsonl.gz"
+          cp report.md "$DIR/"
+          cd data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "precon gauntlet: run ${GITHUB_RUN_ID} on ${GITHUB_SHA::7}"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:study-data
