@@ -223,7 +223,7 @@ Two tokens go with the set: the **Wind-Up** (1/1 artifact creature) and the **Bo
 - **Lily Pond Frog** {1}{G}, C, Artifact Creature (Construct Frog) 2/1. When this dies, you gain 2 life.
 - **Creeping Rust** {1}{G}, C, Charm. Skim {1} / Destroy target artifact or sever target enchantment.
 - **Industrial Fertilizer** {G}, C, Charm. Target creature you control gets +3/+3 until Sunset.
-- **Sudden Growth Spurt** {1}{G}, C, Charm. Mark target creature you control, then that creature gets +1/+1 and gains Overrun until Sunset.
+- **Sudden Growth Spurt** {1}{G}, C, Charm. Mark target creature you control. It also gets +1/+1 and gains Overrun until Sunset.
 - **Menagerie Escape** {1}{G}, C, Ritual. Target creature you control Hunts.
 - **Feed the Garden** {1}{G}, C, Ritual. Mark target creature you control. / Propagate.
 - **Botanist's Trunk** {1}{G}, C, Ritual. Put the first land of your Warchest onto the battlefield tapped, then you gain 1 life.

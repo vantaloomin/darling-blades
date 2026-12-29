@@ -80,6 +80,11 @@ describe('target-aware damage and land rules text', () => {
     expect(rulesText(CARD_DB['so-nurture'])).toBe('Mark target creature you control twice.');
   });
 
+  it('says a bonus on a creature just Marked comes on top of the Mark', () => {
+    expect(rulesText(CARD_DB['bc-sudden-growth-spurt']))
+      .toBe('Mark target creature you control. It also gets +1/+1 and gains Overrun until Sunset.');
+  });
+
   // The four mono-tapland pins moved to tests/data/landEconomy.test.ts on
   // 2026-09-17: the land-economy conversion made them Duty artifacts
   // (docs/plan-land-economy.md). ac-holy-well is a dual, not on the slate, and
