@@ -34,7 +34,7 @@ describe('Darlings precon slate', () => {
     }
   });
 
-  it.each([['darlings-brass-queen', 'brassCourtLive'], ['darlings-erlang-shen', 'brokenSkyLive']] as const)(
+  it.each([['darlings-brass-queen', 'brassCourtLive'], ['darlings-sun-wukong', 'brokenSkyLive']] as const)(
     'sells %s only once her set is live', (id, flag) => {
       expect(DARLINGS_PRECONS.some((deck) => deck.id === id)).toBe(FEATURES[flag]);
     },

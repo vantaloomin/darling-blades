@@ -43,7 +43,7 @@ describe('The Broken Sky', () => {
       return {
         rungs: Math.max(...AVATARS.map((a) => a.tier)), gold: ECONOMY.gauntletRungGold.length,
         theme: THEME_DECKS.some((d) => d.id === 'theme-broken-sky'),
-        darlings: DARLINGS_PRECONS.some((d) => d.id === 'darlings-erlang-shen'),
+        darlings: DARLINGS_PRECONS.some((d) => d.id === 'darlings-sun-wukong'),
         endless: ENDLESS_ROSTER.filter((id) => id === 'sima-yue' || id === 'gonggong').length,
       };
     };

@@ -68,7 +68,7 @@ const SHOP_DARLING_TITLES: Readonly<Record<string, { title: string; name: string
   'darlings-lady-bian': { title: 'Lady Bian\'s Revenge', name: 'Lady Bian' },
   'darlings-sinbad': { title: 'Home with the Pearls', name: 'Sinbad' },
   'darlings-brass-queen': { title: 'Queen of the Exposition', name: 'the Brass Queen' },
-  'darlings-erlang-shen': { title: 'Caught the Monkey King', name: 'Erlang Shen' },
+  'darlings-sun-wukong': { title: 'Great Sage, Equal to Heaven', name: 'Sun Wukong' },
 };
 const SHOP_DARLING_WINS = 3;
 

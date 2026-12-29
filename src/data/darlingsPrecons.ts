@@ -498,36 +498,34 @@ export const ALL_DARLINGS_PRECONS: readonly DarlingsPrecon[] = [
     ],
   }),
   precon({
-    id: 'darlings-erlang-shen',
-    name: "The Jade Emperor's Niece",
-    darlingId: 'bs-erlang-shen',
-    colors: ['W', 'U'],
-    blurb: "Flying creatures, backed by clerks and guards. Each time Erlang Shen attacks, she taps one of your opponent's creatures so it can't block.",
+    id: 'darlings-sun-wukong',
+    name: 'Havoc in Heaven',
+    darlingId: 'bs-sun-wukong',
+    colors: ['R'],
+    blurb: "Sun Wukong deals her combat damage twice, and your opponent can't target her. Raise her Attack, and use burn spells on creatures that could block her.",
     cards: [
       // Creatures, cheapest first
-      'bc-wind-up-pigeon', 'bs-gate-clerk-of-heaven', 'bs-junior-archivist', 'cs2-moon-palace-kitten', 'tk-wu-xiaoqiao',
-      'yn-network-sprite', 'bs-cloud-clerk', 'bs-cloud-stair-sentry', 'bs-listener-at-the-screen', 'bs-palace-gate-guard',
-      'bs-peach-orchard-keeper', 'cf-mistwing-pixie', 'cf-torclight-envoy', 'cs2-moon-palace-cat', 'cs2-otter-thief',
-      'cs2-tide-nymph', 'dd-mermaid-of-the-shallows', 'fd-ice-speaker', 'fd-scar-singer', 'gk-hoplite',
-      'sd-channel-watch-diver', 'tk-wei-zhanghe', 'tk-wu-daqiao', 'bs-chen-zhuo', 'bs-defender-of-luoyang',
-      'bs-junior-star-maiden', 'bs-keeper-of-the-imperial-seal', 'bs-light-rain-maiden', 'bs-liu-an', 'bs-overconfident-alchemist',
-      'bs-princes-champion', 'bs-raft-traveler', 'bs-recruiting-sergeant', 'sd-chart-keeper-of-the-two-ways', 'sd-current-bend-navigator',
-      'tk-wei-zhenji', 'yn-data-river-stalker', 'bs-cloud-ferry-pilot', 'bs-commander-of-the-palace-guard', 'bs-court-astronomer',
-      'bs-crane-of-huating', 'bs-mist-robed-attendant', 'bs-newly-risen-maiden', 'bs-registrar-of-heaven', 'bs-weaver-girl',
-      'fd-sky-herder', 'yn-skyline-yokai', 'bc-silver-swan', 'bs-captain-of-the-southern-gate', 'bs-chang-e',
-      'bs-night-star-counter', 'bs-nongyu', 'bs-star-maiden-of-the-loom', 'dd-watch-sergeant', 'bs-jade-emperor',
-      'bs-minister-of-rain', 'cs2-moon-seal-elder', 'fd-sky-riders-pact',
+      'bs-conscript-spearwoman', 'cs2-wolf-pup-raider', 'tk-wu-handang', 'bk-harpy-skirmisher', 'bk-wolfkin-raider',
+      'bs-apprentice-thunder-drummer', 'bs-horse-thief-of-the-north', 'bs-hot-headed-lieutenant', 'cf-redcap-skirmisher', 'cs2-canglang',
+      'cs2-tiger-cub', 'pp-boarding-rope-swinger', 'pp-first-over-the-rail', 'pp-scarlet-macaw-lookout', 'pp-smoke-pot-thrower',
+      'tk-wu-sunce', 'ac-tournament-favorite', 'bc-spring-boots', 'bk-boarkin-rioter', 'bs-fire-cart-driver',
+      'bs-fledgling-sun-crow', 'bs-princess-at-the-head-of-the-column', 'bs-rooftop-archer', 'cs2-guan-xing', 'cs2-hero-of-the-shore',
+      'cs2-huodou', 'cs2-liang-raider', 'cs2-southern-fire-hound', 'dd-wrecker', 'tk-wei-xiahoudun',
+      'tk-wei-xiahouyuan', 'bk-dragonmaid', 'bs-cavalry-captain', 'bs-rebel-cavalry', 'bs-siege-engineer-of-ye',
+      'bs-three-legged-sun-crow', 'cs2-dailai-dongzhu', 'cs2-red-wolf-pack-leader', 'cs2-tiger-stripe-reaver', 'dd-wrecker-captain-lesser',
+      'rg-berserker-duelist', 'sd-blade-dancer', 'sd-twinblade-at-the-prow', 'tk-other-lubu', 'bs-chief-thunder-drummer',
+      'bs-mutinous-halberdier', 'pp-twin-cutlass-captain', 'rg-berserker-chieftain', 'rg-xuchu', 'sd-ashwake-twinblade',
+      'sd-zahira-who-lights-the-prow', 'bs-xihe', 'pp-dragon-of-the-breaking-storm', 'pp-thunderhead-dragon',
       // Spells, artifacts and enchantments
-      'bs-letter-of-safe-passage', 'bs-new-robes-of-office', 'bs-officials-tablet', 'bs-sudden-cloudbank', 'bs-cloud-walking-shoes',
-      'bs-imperial-pardon', 'bs-ladder-to-the-clouds', 'bs-petition-returned', 'in-tidal-slip', 'bs-eighth-month-raft',
-      'bs-look-up-at-the-crack', 'bs-loom-of-the-milky-way', 'bs-magpies-over-the-capital', 'bs-request-refused', 'bs-riding-the-wind',
-      'bs-seized-by-the-guards', 'bs-village-levy', 'bs-bridge-of-magpies', 'bs-copy-out-the-records', 'bs-lost-in-the-files',
-      'bs-summoned-before-the-throne',
+      'bs-officials-tablet', 'cs2-duelists-edge', 'cs2-ember-of-red-cliffs', 'en-battle-fervor', 'gm-red-curtain-cut',
+      'in-fire-attack', 'pp-saint-elmos-fire', 'bs-cavalry-charge', 'bs-elixir-furnace', 'bs-ladder-to-the-clouds',
+      'bs-thunder-from-a-clear-sky', 'cf-brigid-ember-blessing', 'cs2-foxfire-flash', 'in-char', 'pp-all-hands',
+      'so-flame-lash', 'bs-border-beacon', 'bs-burn-the-supply-carts', 'bs-heirloom-seal-of-the-realm', 'bs-loom-of-the-milky-way',
+      'bs-scorched-fields', 'bs-storm-the-capital', 'pp-chain-shot', 'bs-falling-star', 'bs-war-of-the-eight-princes',
     ],
     landReserve: [
-      'ld-misty-palace-terrace', 'ac-avalon-shore',
-      'land-plains', 'land-plains', 'land-plains', 'land-plains',
-      'land-island', 'land-island', 'land-island', 'land-island',
+      'land-mountain', 'land-mountain', 'land-mountain', 'land-mountain', 'land-mountain',
+      'land-mountain', 'land-mountain', 'land-mountain', 'land-mountain', 'land-mountain',
     ],
   }),
 ] as const;
@@ -535,7 +533,7 @@ export const ALL_DARLINGS_PRECONS: readonly DarlingsPrecon[] = [
 /** The Darlings decks the shop sells. A set's deck joins them when the set goes live. */
 export const DARLINGS_PRECONS: readonly DarlingsPrecon[] = ALL_DARLINGS_PRECONS.filter((deck) => {
   if (deck.id === 'darlings-brass-queen') return FEATURES.brassCourtLive;
-  if (deck.id === 'darlings-erlang-shen') return FEATURES.brokenSkyLive;
+  if (deck.id === 'darlings-sun-wukong') return FEATURES.brokenSkyLive;
   return true;
 });
 

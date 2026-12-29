@@ -178,7 +178,7 @@ You approved everything in this table.
 | Tower | Rung 33 Sima Yue (white and blue) and rung 34 Gonggong (green and blue). They swap if the balance lab finds Sima Yue harder |
 | Achievements | Six: own 25%, 50% and all of the set, all seven URs, every Promote card, every Downfall card |
 | Card back and playmat | Yes to both |
-| Shop Darlings deck | Yes, since your December 29 rule that every expansion has one: The Jade Emperor’s Niece, white and blue, led by Erlang Shen |
+| Shop Darlings deck | Yes, since your December 29 rule that every expansion has one: Havoc in Heaven, red, led by Sun Wukong |
 | Land style, sweep persona | No |
 | Story Mode | None of these cards join the heroines until Act 3. Both rivals stay out of the endless run until then |
 
