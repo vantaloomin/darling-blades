@@ -1288,6 +1288,11 @@ floors (56.7 vs 58.3). A tier may also carry Hard search options
 found the top floors too easy. T6 is therefore no longer byte-identical to
 plain Hard.
 
+Since 2.2 (owner, 2026-12-29) Easy, Medium and Hard hold six floors each and
+Expert the rest: Easy 1-6, Medium 7-12, Hard 13-18, Expert 19 to the top. No
+floor uses the Master search. Floors 16-18 moved from T6 to T5, which takes
+them from 79.2 to 64.8 on average on the same seeds, level with 13-15.
+
 ## Draft personas (Limited Bot Draft)
 
 The Bot Draft's seven bot seats are **draft personas** (shipped 2026-07-14) —

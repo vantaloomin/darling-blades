@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { bakeUiIcon, uiIconSize } from '../ui/uiIcons';
 import { formatCount, formatGold } from '../ui/goldFormat';
-import { floorBrain, floorDifficultyPips } from '../ai/tiers';
+import { floorDifficultyPips, floorLevel } from '../ai/tiers';
 import { fitMenuName } from '../ui/menuText';
 import { currentAccessibility } from '../ui/accessibility';
 import { gauntletPresentation, gauntletDetailLayout, gauntletNameLineLimit } from '../ui/playPresentation';
@@ -224,7 +224,7 @@ export class GauntletScene extends Phaser.Scene {
     // any tower length, and the layout subtracts the star column from the name
     // budget so the two can never overlap (they did at 22 rungs).
     const viewport = gauntletPresentation(heading.height).tower;
-    const starMeasure = this.add.text(0, 0, '★★★', { fontFamily: theme.fonts.ui, fontSize: `${theme.type.label}px` });
+    const starMeasure = this.add.text(0, 0, '★★★★', { fontFamily: theme.fonts.ui, fontSize: `${theme.type.label}px` });
     const labelMeasure = this.add.text(0, 0, 'Rung', { fontFamily: theme.fonts.display, fontSize: `${theme.type.body}px` });
     const rowHeight = Math.max(theme.control.minHitHeight, labelMeasure.height + theme.space(4), starMeasure.height + theme.space(4));
     const layout = gauntletTowerLayout(rungs, viewport, {
@@ -458,7 +458,7 @@ export class GauntletScene extends Phaser.Scene {
     // Spare canvas space protects italic overhangs without moving the column.
     if (currentAccessibility().textScale > 1) title.setPadding({ right: theme.space(1) });
     title.setData('a11yTextWidth', COL_W);
-    const rung = this.add.text(textX, 0, `Rung ${floor}   ${'★'.repeat(floorDifficultyPips(floor))}   (${floorBrain(floor)})`, {
+    const rung = this.add.text(textX, 0, `Rung ${floor}   ${'★'.repeat(floorDifficultyPips(floor))}   (${floorLevel(floor)})`, {
       fontFamily: theme.fonts.ui, fontSize: `${theme.type.label}px`, color: theme.colors.gold,
       wordWrap: { width: COL_W },
     });
@@ -580,18 +580,22 @@ export class GauntletScene extends Phaser.Scene {
     const rowH = GAUNTLET_COMPACT.rowH;
     const content = this.add.container(0, tower.y);
     const adapters: ThemedButton[] = [];
-    const starW = this.add.text(0, 0, '★★★', { fontFamily: theme.fonts.ui, fontSize: `${type.label}px` });
-    const starsWidth = starW.width;
+    // Four stars sit close, so a name that fitted beside three ("The Morrigan") still does.
+    const starStyle = { fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, letterSpacing: -1 };
+    const starRight = 9;
+    const starW = this.add.text(0, 0, '', starStyle);
+    const starsWidth = [1, 2, 3, 4].map((count) => starW.setText('★'.repeat(count)).width);
     starW.destroy();
     this.compactRows = [];
     // When any rung's name would be shortened, every row drops the word "Rung", so the rows read alike.
     const rowW = tower.width - 6;
     const labelX = 16 + 14;
-    const labelW = rowW - labelX - 12 - starsWidth - 10;
+    // Each row gives its name the room its own stars leave.
+    const labelW = (rung: number): number => rowW - labelX - starRight - starsWidth[floorDifficultyPips(rung) - 1] - 4;
     const fullText = (rung: number): string => `Rung ${rung} · ${rivalShortName(this.avatarForFloor(rung).name)}`;
     const probe = this.add.text(0, 0, '', { fontFamily: theme.fonts.display, fontSize: `${type.body}px`, fontStyle: theme.weight.w700 });
     let short = false;
-    for (let rung = 1; rung <= rungs && !short; rung++) short = probe.setText(fullText(rung)).width > labelW;
+    for (let rung = 1; rung <= rungs && !short; rung++) short = probe.setText(fullText(rung)).width > labelW(rung);
     probe.destroy();
     for (let rung = rungs; rung >= 1; rung--) {
       const top = gauntletRowTop(rung, rungs);
@@ -603,9 +607,9 @@ export class GauntletScene extends Phaser.Scene {
         fontFamily: theme.fonts.display, fontSize: `${type.body}px`, fontStyle: theme.weight.w700,
       }).setOrigin(0, 0.5);
       // The row's width less the scroll thumb's lane, the mark and the stars.
-      ellipsizeText(label, labelW);
-      const stars = this.add.text(rowW - 12, rowH / 2, '★'.repeat(floorDifficultyPips(rung)), {
-        fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.gold,
+      ellipsizeText(label, labelW(rung));
+      const stars = this.add.text(rowW - starRight, rowH / 2, '★'.repeat(floorDifficultyPips(rung)), {
+        ...starStyle, color: theme.colors.gold,
       }).setOrigin(1, 0.5);
       const zone = this.add.zone(rowW / 2, rowH / 2, rowW, rowH).setInteractive({ useHandCursor: true });
       bindTapButton(this, zone, (pointer) => {
@@ -710,7 +714,7 @@ export class GauntletScene extends Phaser.Scene {
       fontFamily: theme.fonts.display, fontSize: `${type.body}px`, fontStyle: 'italic', color: theme.colors.gold,
     }).setPadding({ right: 2 });
     ellipsizeText(title, w - 2);
-    const rungLine = this.add.text(info.x, 0, `Rung ${floor}   ${'★'.repeat(floorDifficultyPips(floor))}   (${floorBrain(floor)})`, {
+    const rungLine = this.add.text(info.x, 0, `Rung ${floor}   ${'★'.repeat(floorDifficultyPips(floor))}   (${floorLevel(floor)})`, {
       fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, fontStyle: theme.weight.w600, color: theme.colors.gold,
     });
     ellipsizeText(rungLine, w);

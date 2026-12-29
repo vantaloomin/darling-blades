@@ -201,32 +201,36 @@ export function buildTierAI(
 // `--floors` re-baseline.
 // Floors 27-28 are tier 6 PROVISIONAL (2026-10-01); their real floors
 // come from wave 4's measured band after the First Dawn tuning pass.
+// HARD WIDENED TO SIX FLOORS 2026-12-29 (owner: Hard gets as many floors as
+// Easy and Medium, and Expert stays the highest, so no Master floors). Floors
+// 16-18 moved from tier 6 to tier 5; the notes above about them being tier 6
+// are history. Easy 1-6, Medium 7-12, Hard 13-18, Expert 19 to the top.
 const FLOOR_TIERS: readonly TowerTier[] = [
   1, 1, 1,
   2, 2, 2,
   3, 3, 3,
   4, 4, 4,
   5, 5, 5,
-  6, 6, 6,
-  6, 6,
-  6, 6,
-  6, 6,
-  6, 6,
-  6, 6,
+  5, 5, 5,
 ];
 
 export function floorTier(floor: number): TowerTier {
-  if (floor >= FLOOR_TIERS.length) return 6;
+  if (floor > FLOOR_TIERS.length) return 6;
   return FLOOR_TIERS[Math.max(1, Math.trunc(floor)) - 1] ?? 1;
 }
 
-/** The base brain used for stats and difficulty-labelled Tower UI. */
+/** The base brain, which stats and play records count the floor as. */
 export function floorBrain(floor: number): Difficulty {
   return TIER_DEFS[floorTier(floor)].brain;
 }
 
-/** One pip per base-brain band; decision noise stays an invisible tier dial. */
-export function floorDifficultyPips(floor: number): 1 | 2 | 3 {
-  const brain = floorBrain(floor);
-  return brain === 'easy' ? 1 : brain === 'medium' ? 2 : 3;
+/** The level the Gauntlet screen names: the brain, or Expert where it has the wider search. */
+export function floorLevel(floor: number): Difficulty | 'expert' {
+  const def = TIER_DEFS[floorTier(floor)];
+  return def.search ? 'expert' : def.brain;
+}
+
+/** One star per level; decision noise stays an invisible tier dial. */
+export function floorDifficultyPips(floor: number): 1 | 2 | 3 | 4 {
+  return ({ easy: 1, medium: 2, hard: 3, expert: 4 } as const)[floorLevel(floor)];
 }
