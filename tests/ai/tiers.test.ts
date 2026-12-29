@@ -3,6 +3,7 @@ import { tierMonotonicityFlags } from '../../scripts/balance-matrix';
 import {
   floorBrain,
   floorDifficultyPips,
+  floorLevel,
   floorTier,
   TIER_DEFS,
   type TowerTier,
@@ -37,11 +38,12 @@ describe('tower AI tiers', () => {
     expect(floorTier(1000)).toBe(6);
   });
 
-  it('derives difficulty labels and pips from the floor brain', () => {
+  it('counts Expert floors as Hard for stats but shows them as Expert, with four stars', () => {
     expect([1, 6, 7, 12, 13, 18, 19, 32].map(floorBrain)).toEqual([
       'easy', 'easy', 'medium', 'medium', 'hard', 'hard', 'hard', 'hard',
     ]);
-    expect([1, 6, 7, 12, 13, 18, 19, 32].map(floorDifficultyPips)).toEqual([1, 1, 2, 2, 3, 3, 3, 3]);
+    expect([1, 6, 7, 12, 13, 18, 19, 32].map(floorDifficultyPips)).toEqual([1, 1, 2, 2, 3, 3, 4, 4]);
+    expect([13, 18, 19, 32].map(floorLevel)).toEqual(['hard', 'hard', 'expert', 'expert']);
   });
 
   it('accepts an exact 4pp matrix gap and flags a smaller adjacent gap', () => {

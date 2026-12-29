@@ -219,13 +219,18 @@ export function floorTier(floor: number): TowerTier {
   return FLOOR_TIERS[Math.max(1, Math.trunc(floor)) - 1] ?? 1;
 }
 
-/** The base brain used for stats and difficulty-labelled Tower UI. */
+/** The base brain, which stats and play records count the floor as. */
 export function floorBrain(floor: number): Difficulty {
   return TIER_DEFS[floorTier(floor)].brain;
 }
 
-/** One pip per base-brain band; decision noise stays an invisible tier dial. */
-export function floorDifficultyPips(floor: number): 1 | 2 | 3 {
-  const brain = floorBrain(floor);
-  return brain === 'easy' ? 1 : brain === 'medium' ? 2 : 3;
+/** The level the Gauntlet screen names: the brain, or Expert where it has the wider search. */
+export function floorLevel(floor: number): Difficulty | 'expert' {
+  const def = TIER_DEFS[floorTier(floor)];
+  return def.search ? 'expert' : def.brain;
+}
+
+/** One star per level; decision noise stays an invisible tier dial. */
+export function floorDifficultyPips(floor: number): 1 | 2 | 3 | 4 {
+  return ({ easy: 1, medium: 2, hard: 3, expert: 4 } as const)[floorLevel(floor)];
 }
