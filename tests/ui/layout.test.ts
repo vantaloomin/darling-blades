@@ -517,10 +517,10 @@ describe('layout geometry', () => {
 
   it('keeps each deck sub-tab view inside the design frame, clear of the sub-tab pills', () => {
     // One section per view since the Standard/Darling sub-tab split
-    // (2026-09-01). Representative rosters: 13 standard products, 5 Darlings.
+    // (2026-09-01). Representative rosters: 13 standard products, 14 Darlings.
     const subTabHit = measureThemedButton(110, 'sm', 160).hit;
     const subTabBottom = DECK_SHOP_LAYOUT.subTabY + subTabHit.y + subTabHit.height;
-    for (const count of [13, 5]) {
+    for (const count of [13, 14]) {
       const grid = deckShopLayout([count]);
       const section = grid.sections[0];
       const lastRowCenter = section.rowCenter(section.rows - 1);
