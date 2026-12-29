@@ -33,7 +33,7 @@ import { buildLadderAI } from '../../src/ai/ladder';
 import { MediumAI } from '../../src/ai/MediumAI';
 import { buildAI } from '../../src/ai/personality';
 import { CARD_DB } from '../../src/data/catalog';
-import { DARLINGS_PRECONS } from '../../src/data/darlingsPrecons';
+import { ALL_DARLINGS_PRECONS } from '../../src/data/darlingsPrecons';
 import { ALL_AVATARS } from '../../src/data/opponents';
 import { ALL_THEME_DECKS, STARTER_DECKS } from '../../src/data/starterDecks';
 import { WARCHEST_HAND_SIZE } from '../../src/meta/warchest';
@@ -62,7 +62,7 @@ interface ShopDeck {
 }
 
 function shopDecks(format: 'warchest' | 'darlings'): ShopDeck[] {
-  if (format === 'darlings') return DARLINGS_PRECONS.map((deck) => ({ ...deck }));
+  if (format === 'darlings') return ALL_DARLINGS_PRECONS.map((deck) => ({ ...deck }));
   return [...STARTER_DECKS, ...ALL_THEME_DECKS].map((deck) => {
     if (!deck.reserveCards || !deck.landReserve) throw new Error(`Deck ${deck.id} has no reserve build`);
     return { id: deck.id, name: deck.name, cards: deck.reserveCards, landReserve: deck.landReserve, darlingId: null };

@@ -7,7 +7,8 @@
 # TO RUN IT. Dispatch "Precon gauntlet" from the Actions tab (once this file is
 # on the default branch), or push a commit whose message contains
 # [precon-gauntlet] and touches this file or scripts/precon-gauntlet/.
-# [precon-gauntlet:master] plays the Master pass alone. The games of separate
+# [precon-gauntlet:master] plays the Master pass alone, and
+# [precon-gauntlet:darlings] the Darlings shop decks alone. The games of separate
 # runs can be read together: unpack them into one folder for report.ts.
 #
 # WHAT COMES BACK. The report is the run's summary page, and it is committed
@@ -25,6 +26,9 @@ on:
       pilots:
         description: Who plays the shop deck (any of medium, hard, master)
         default: 'medium hard master'
+      formats:
+        description: Which shop decks (warchest is the starters and theme decks)
+        default: 'warchest darlings'
   push:
     paths:
       - '.github/workflows/precon-gauntlet.yml'
@@ -43,6 +47,7 @@ concurrency:
 env:
   GAMES: ${{ inputs.games || '200' }}
   PILOTS: ${{ inputs.pilots || (contains(github.event.head_commit.message, '[precon-gauntlet:master]') && 'master' || 'medium hard master') }}
+  FORMATS: ${{ inputs.formats || (contains(github.event.head_commit.message, '[precon-gauntlet:darlings]') && 'darlings' || 'warchest darlings') }}
 
 jobs:
   play:
@@ -68,7 +73,7 @@ jobs:
           mkdir -p out
           slice() {
             for pilot in $PILOTS; do
-              for format in warchest darlings; do
+              for format in $FORMATS; do
                 npx tsx scripts/precon-gauntlet/run.ts --format "$format" --pilot "$pilot" --games "$GAMES" \
                   --shard "$1" --shards 64 --out "out/$format-$pilot-$1.jsonl"
               done
