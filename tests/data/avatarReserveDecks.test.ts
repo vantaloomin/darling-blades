@@ -26,8 +26,14 @@ import { runAvatarReserveMatrix } from '../../scripts/balance-matrix';
 const save = buildReserveMatrixFullOwnershipSave(CARD_DB);
 // Every committed tower list was authored before Core Set II went live in
 // 2.0.0, so the converter and builder are pinned to the pool they ran over.
+// The 88 Three Kingdoms creatures gained the Human type in 2.3, after these
+// lists were built and measured, so here they have only the types they had then.
+const FACTIONS = ['Shu', 'Wei', 'Wu', 'Jin'];
+const typesThen = (card: CardDef): CardDef => card.subtypes.some((type) => FACTIONS.includes(type))
+  ? { ...card, subtypes: card.subtypes.filter((type) => type !== 'Human') } : card;
 const PRE_CORE_SET_2_DB: CardDb = Object.fromEntries(
-  Object.entries(CARD_DB).filter(([id]) => !id.startsWith('cs2-') && !id.startsWith('pp-') && !id.startsWith('bc-')),
+  Object.entries(CARD_DB).filter(([id]) => !id.startsWith('cs2-') && !id.startsWith('pp-') && !id.startsWith('bc-') && !id.startsWith('bs-'))
+    .map(([id, card]) => [id, typesThen(card)]),
 ) as CardDb;
 const PRE_STARBORNE_DB: CardDb = Object.fromEntries(
   Object.entries(PRE_CORE_SET_2_DB).filter(([id]) => !id.startsWith('sb-')),

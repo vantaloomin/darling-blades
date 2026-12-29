@@ -52,17 +52,18 @@ describe('pool selection', () => {
   });
 
   it('adds a set that is switched off to the dev pool only', () => {
-    const previous = FEATURES.brassCourtLive;
+    const { brassCourtLive, brokenSkyLive } = FEATURES;
     const counts = (): number[] => ['all', 'dev'].map((pool) =>
-      cardsForPool(pool).filter((card) => card.set === 'brass-court').length);
+      cardsForPool(pool).filter((card) => card.set === 'broken-sky').length);
     try {
-      FEATURES.brassCourtLive = false;
-      expect(counts()).toEqual([0, 264]);
+      FEATURES.brokenSkyLive = false;
+      expect(counts()).toEqual([0, 151]);
+      FEATURES.brokenSkyLive = true;
+      expect(counts()).toEqual([151, 151]);
       FEATURES.brassCourtLive = true;
-      expect(counts()).toEqual([264, 264]);
       expect(cardsForPool('dev')).toEqual(cardsForPool('all'));
     } finally {
-      FEATURES.brassCourtLive = previous;
+      Object.assign(FEATURES, { brassCourtLive, brokenSkyLive });
     }
   });
 

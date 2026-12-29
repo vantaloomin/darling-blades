@@ -6,6 +6,7 @@ import { FIRST_DAWN } from './cards/first-dawn';
 import { CORE_SET_2 } from './cards/core-set-2';
 import { PEARLS_AND_PLUNDER } from './cards/pearls-and-plunder';
 import { BRASS_COURT } from './cards/brass-court';
+import { BROKEN_SKY } from './cards/broken-sky';
 import { TOKENS } from './cards/tokens';
 
 // ---------------------------------------------------------------------------
@@ -940,6 +941,31 @@ const BRASS_COURT_FX_RULES: typeof PEARLS_AND_PLUNDER_FX_RULES = [
 for (const card of [...BRASS_COURT, ...TOKENS.filter((token) => BRASS_COURT_TOKENS.has(token.id))]) {
   if (isType(card, 'creature') && !ATTACK_FX_MAP[card.id]) {
     const rule = BRASS_COURT_FX_RULES.find((candidate) => candidate.matches(card));
+    ATTACK_FX_MAP[card.id] = rule
+      ? { archetype: rule.archetype, heavy: rule.heavy(card) }
+      : { archetype: fallbackArchetype(card), heavy: fallbackHeavy(card) };
+  }
+}
+
+const BROKEN_SKY_TOKENS: ReadonlySet<string> = new Set(['tok-conscript', 'tok-magpie']);
+
+const BROKEN_SKY_FX_RULES: typeof PEARLS_AND_PLUNDER_FX_RULES = [
+  { matches: (card) => card.keywords?.includes('skyborne') === true, archetype: 'aerial', heavy: bigBody },
+  { matches: hasSubtype('Giant', 'Ox'), archetype: 'impact', heavy: () => true },
+  { matches: hasSubtype('Toad'), archetype: 'venom', heavy: () => false },
+  { matches: hasSubtype('Beastkin'), archetype: 'claw', heavy: bigBody },
+  { matches: hasSubtype('Alchemist', 'Astronomer', 'Clerk', 'Scholar', 'Poet', 'Weaver'), archetype: 'arcane', heavy: () => false },
+  { matches: hasSubtype('Spy', 'Assassin'), archetype: 'shadow', heavy: () => false },
+  { matches: hasSubtype('Archer', 'Guard', 'Rider'), archetype: 'pierce', heavy: bigBody },
+  { matches: hasSubtype('Celestial'), archetype: 'radiance', heavy: bigBody },
+  { matches: hasSubtype('Human'), archetype: 'slash', heavy: bigBody },
+];
+
+// The Broken Sky (2.3): giants strike with their weight, heaven with light,
+// and the Jin armies with blades, spears and arrows.
+for (const card of [...BROKEN_SKY, ...TOKENS.filter((token) => BROKEN_SKY_TOKENS.has(token.id))]) {
+  if (isType(card, 'creature') && !ATTACK_FX_MAP[card.id]) {
+    const rule = BROKEN_SKY_FX_RULES.find((candidate) => candidate.matches(card));
     ATTACK_FX_MAP[card.id] = rule
       ? { archetype: rule.archetype, heavy: rule.heavy(card) }
       : { archetype: fallbackArchetype(card), heavy: fallbackHeavy(card) };

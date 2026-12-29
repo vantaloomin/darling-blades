@@ -43,6 +43,7 @@ import { FIRST_DAWN } from '../../src/data/cards/first-dawn';
 import { PEARLS } from '../../src/data/cards/pearls';
 import { PEARLS_AND_PLUNDER } from '../../src/data/cards/pearls-and-plunder';
 import { BRASS_COURT } from '../../src/data/cards/brass-court';
+import { BROKEN_SKY } from '../../src/data/cards/broken-sky';
 import { CORE_SET_2 } from '../../src/data/cards/core-set-2';
 import { SORCERIES } from '../../src/data/cards/sorceries';
 import { TK_JIN } from '../../src/data/cards/tk-jin';
@@ -209,6 +210,7 @@ describe('catalog integrity', () => {
       [CORE_SET_2, 'cs2-'],
       [PEARLS_AND_PLUNDER, 'pp-'],
       [BRASS_COURT, 'bc-'],
+      [BROKEN_SKY, 'bs-'],
       [PEARLS, 'tok-'],
       [INSTANTS, 'in-'],
       [SORCERIES, 'so-'],
@@ -362,6 +364,8 @@ describe('catalog integrity', () => {
         expect(card.set, card.id + ' should be set:pearls-and-plunder').toBe('pearls-and-plunder');
       } else if (card.id.startsWith('bc-')) {
         expect(card.set, card.id + ' should be set:brass-court').toBe('brass-court');
+      } else if (card.id.startsWith('bs-')) {
+        expect(card.set, card.id + ' should be set:broken-sky').toBe('broken-sky');
       } else {
         expect(card.set ?? 'base', `${card.id} should be set:base`).toBe('base');
       }
@@ -453,6 +457,9 @@ describe('catalog integrity', () => {
       'bc-rag-market-reanimator', 'bc-racing-zeppelin-captain', 'bc-trial-by-exhibition', 'bc-walking-lighthouse',
       'bc-submarine-smuggler', 'bc-scrapyard-hydra', 'bc-dueling-clockmaker', 'bc-steam-plow', 'bc-botanical-balloonist',
       'bc-city-blackout', 'bc-machine-hall-riot', 'bc-feathered-encore', 'bc-parade-of-machines',
+      // The Broken Sky's locked list, 2026-12-29: signpost cards for its colour pairs.
+      'bs-magpies-over-the-capital', 'bs-lady-restored-to-rank', 'bs-lead-rider-of-the-prince-of-ye', 'bs-crane-rider-of-the-milky-way',
+      'bs-peach-harvest',
     ]);
     for (const card of ALL_CARDS) {
       if (card.types.includes('land') || card.colors.length < 2) continue;
