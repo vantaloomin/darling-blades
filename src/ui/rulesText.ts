@@ -388,15 +388,21 @@ function pearlPhrase(pearl: Pick<CardDef, 'name'>): string {
 }
 
 /**
- * Join an effect's clauses with ", then ". Two exceptions: "If it survived"
- * opens its own sentence after the effect it reads (A1.6), and a token made
- * after another player's clause names you as its maker.
+ * Join an effect's clauses with ", then ". Three exceptions: "If it survived"
+ * opens its own sentence after the effect it reads (A1.6), a token made after
+ * another player's clause names you as its maker, and a bonus on a creature
+ * just Marked says "It also gets", so it never reads as what the Mark does
+ * (owner, 2026-12-29).
  */
 function joinOpTexts(ops: readonly EffectOp[], texts: readonly string[]): string {
   return texts.reduce((body, text, index) => {
     if (index === 0) return text;
     const op = ops[index];
     if (op.op === 'ifTargetSurvives') return `${body}. ${capitalizeFirst(text)}`;
+    const above = ops[index - 1];
+    if (op.op === 'boost' && above.op === 'addCounters' && above.to === 'target' && opTargetIndex(op) === opTargetIndex(above) && text.startsWith('that creature gets ')) {
+      return `${body}. ${text.replace('that creature gets', 'It also gets')}`;
+    }
     // "Create a Tide Pearl and a Jade Pearl": one verb for a run of Pearls.
     const pearl = pearlMadeBy(op);
     if (pearl && pearlMadeBy(ops[index - 1])) return `${body} and ${pearlPhrase(pearl)}`;
