@@ -1,16 +1,16 @@
-<!-- source-of-truth: docs/expansions/drafts/broken-sky-brief.md · last-verified: 2026-12-29 · the owner's locked list, before the balance lab; it feeds src/data/cards/ when the cards are built, and the card file wins from then on -->
+<!-- source-of-truth: docs/expansions/drafts/broken-sky-brief.md · last-verified: 2026-12-29 · the owner's locked list with the balance lab's changes; src/data/cards/broken-sky.ts is the source from here on -->
 
 # The Broken Sky: the 151 and the reserve
 
-The owner locked these 151 cards on 2026-12-29: 7 UR, 10 SSR, 14 SR, 46 R and 74 C. That is one more than the brief's 150, because the owner kept both Village Levy and Keeper of the Imperial Seal. No card here is identical to one already in the game, or one number away from it. The same day, once the cards were in the game, the owner approved new text for Border Beacon and Official's Tablet, so that both keep doing something after they arrive. The balance lab is still to come, and its changes go back to the owner. The set's brief is [broken-sky-brief.md](broken-sky-brief.md), and the rules for Promote and Downfall are in [rules.md](../../rules.md#board-caps).
+The owner locked these 151 cards on 2026-12-29: 7 UR, 10 SSR, 14 SR, 46 R and 74 C. That is one more than the brief's 150, because the owner kept both Village Levy and Keeper of the Imperial Seal. No card here is identical to one already in the game, or one number away from it. The same day the owner approved nine changes: new text for Border Beacon and Official's Tablet, so that both keep doing something after they arrive, and seven changes from the balance lab ([ai.md](../../ai.md#the-broken-skys-balance-lab-23)). The set's brief is [broken-sky-brief.md](broken-sky-brief.md), and the rules for Promote and Downfall are in [rules.md](../../rules.md#board-caps).
 
 Two tokens come with the set: the Conscript, a 1/1, and the Magpie, a 1/1 with Skyborne.
 
 ## White (27)
 
-- **The Jade Emperor** {4}{W}{W}, UR, Legend Creature (Celestial Sovereign) 5/6. Sentinel / Other creatures you control get +1/+1. / Whenever another creature arrives under your control, you gain 1 life.
+- **The Jade Emperor** {4}{W}{W}, UR, Legend Creature (Celestial Sovereign) 4/4. Sentinel / Other creatures you control get +1/+1. / Whenever another creature arrives under your control, you gain 1 life.
 - **The Weaver Girl** {3}{W}, SSR, Legend Creature (Celestial Weaver) 2/4. During your Dawn, create one 1/1 Magpie token with Skyborne.
-- **Nongyu, Princess of Qin** {3}{W}{W}, SSR, Legend Creature (Celestial Princess) 4/4. Promote {1}{W}{W} from a Human. / Skyborne / When this arrives, Mark each other creature you control.
+- **Nongyu, Princess of Qin** {3}{W}{W}, SSR, Legend Creature (Celestial Princess) 3/3. Promote {1}{W}{W} from a Human. / Skyborne / When this arrives, Mark each other creature you control.
 - **Liu An, the Elixir Maker** {2}{W}, SR, Legend Creature (Human Alchemist) 2/3. {2}, {T}: Target creature you control gets +1/+0 and gains Skyborne until Sunset.
 - **Bridge of Magpies** {3}{W}, SR, Enchantment. When this arrives, create two 1/1 Magpie tokens with Skyborne. / Creature tokens you control get +1/+1.
 - **Captain of the Southern Gate** {3}{W}{W}, R, Creature (Celestial Guard) 4/5. Promote {2}{W} from a Celestial. / Sentinel / When this arrives, tap target creature an opponent controls.
@@ -38,7 +38,7 @@ Two tokens come with the set: the Conscript, a 1/1, and the Magpie, a 1/1 with S
 
 ## Blue (26)
 
-- **Chang’e, Lady of the Moon** {3}{U}{U}, UR, Legend Creature (Celestial Immortal) 4/4. Skyborne / When this arrives, return target creature an opponent controls to its owner's hand. / During your Dawn, Foresee 2.
+- **Chang’e, Lady of the Moon** {3}{U}{U}, UR, Legend Creature (Celestial Immortal) 3/4. Skyborne / When this arrives, return target creature an opponent controls to its owner's hand. / During your Dawn, Foresee 2.
 - **The Raft Traveler** {2}{U}, SR, Legend Creature (Human Traveler) 2/3. When this arrives, draw a card. / Whenever this attacks, Foresee 2.
 - **Chen Zhuo, the Grand Astrologer** {2}{U}, SR, Legend Creature (Human Jin Astronomer) 1/4. {4}, {T}: Draw a card. / During your Dawn, Foresee 1.
 - **Eighth-Month Raft** {2}{U}, SR, Enchantment. Chapter I: Foresee 2. / Chapter II: Tap all creatures an opponent controls. / Chapter III: Draw 2 cards.
@@ -123,7 +123,7 @@ Two tokens come with the set: the Conscript, a 1/1, and the Magpie, a 1/1 with S
 ## Green (23)
 
 - **Yi, Who Shot Nine Suns** {3}{G}{G}, SSR, Legend Creature (Human Archer) 5/5. Warding Gaze / When this arrives, destroy all creatures with Skyborne.
-- **Kua Fu, the Sun Chaser** {3}{G}{G}, SSR, Legend Creature (Giant) 8/7. Overrun / Downfall 7.
+- **Kua Fu, the Sun Chaser** {3}{G}{G}, SSR, Legend Creature (Giant) 7/5. Overrun / Downfall 7.
 - **Kua Fu’s Peach Grove** {2}{G}{G}, SR, Enchantment. Marked creatures you control gain Overrun. / During your Dawn, Mark target creature you control.
 - **Giant of the Broken Pillar** {4}{G}, R, Creature (Giant) 7/6. Downfall 5.
 - **Matron of the Magpie Flock** {4}{G}, R, Creature (Beastkin Bird) 3/4. Promote {2}{G} from a Beastkin. / When this arrives, create two 1/1 Magpie tokens with Skyborne.
@@ -154,14 +154,14 @@ Two tokens come with the set: the Conscript, a 1/1, and the Magpie, a 1/1 with S
 - **Gonggong, Who Tilted the Sky** {4}{G}{U}, UR, Legend Creature (Giant) 7/6. Overrun / When this arrives, tap all creatures an opponent controls.
 - **Erlang Shen, the Third Eye** {3}{W}{U}, SSR, Legend Creature (Celestial Hunter) 4/5. Sentinel, Warding Gaze / When this arrives, Foresee 3. / Whenever this attacks, tap target creature an opponent controls.
 - **Sima Ai, Defender of the Capital** {2}{G}{W}, SSR, Legend Creature (Human Jin Warlord) 4/5. Sentinel / Provoked: Mark this. / Other creatures you control get +0/+1.
-- **Sima Ying, the Prince of Ye** {2}{B}{R}, SSR, Legend Creature (Human Jin Warlord) 5/4. Warcry / Whenever this attacks, your opponent loses 2 life, then you gain 2 life. / Downfall 5.
+- **Sima Ying, the Prince of Ye** {2}{B}{R}, SSR, Legend Creature (Human Jin Warlord) 4/4. Warcry / Whenever this attacks, your opponent loses 2 life, then you gain 2 life. / Downfall 5.
 - **Zhang Hua, Collector of Wonders** {2}{U}{B}, SSR, Legend Creature (Human Jin Minister) 2/4. Dreaded / When this arrives, Foresee 3. / Whenever this deals combat damage to a player, draw a card.
 - **Lu Ji, the Poet General** {1}{U}{R}, SR, Legend Creature (Human Jin Poet) 3/2. First Blade / Whenever you cast a Charm, this deals 2 damage to your opponent.
 - **Wu Gang, the Tree Cutter** {1}{B}{G}, SR, Legend Creature (Human Immortal) 1/4. Remove a Mark from this: Your opponent loses 1 life, then you gain 1 life. / During your Dawn, Mark this.
 - **Liu Yuan, King of Han** {2}{R}{G}, SR, Legend Creature (Human Warlord) 3/4. When this arrives, create one 1/1 Conscript token. / Other Human creatures you control get +1/+0.
-- **Magpies over the Capital** {1}{W}{U}, SR, Enchantment. When this arrives, claim the Mandate. / During your Dawn: If you hold the Mandate, create one 1/1 Magpie token with Skyborne.
+- **Magpies over the Capital** {1}{W}{U}, SR, Enchantment. When this arrives, claim the Mandate, then create one 1/1 Magpie token with Skyborne. / During your Dawn: If you hold the Mandate, create one 1/1 Magpie token with Skyborne.
 - **Lady Restored to Rank** {3}{W}{B}, R, Creature (Human Jin Noble) 4/4. Promote {1}{W}{B} from a Human. / When this arrives, your opponent loses 2 life, then you gain 2 life.
-- **Lead Rider of the Prince of Ye** {1}{B}{R}, R, Creature (Human Jin Soldier) 4/3. Dreaded, Warcry / Downfall 4.
+- **Lead Rider of the Prince of Ye** {1}{B}{R}, R, Creature (Human Jin Soldier) 4/2. Dreaded, Warcry / Downfall 4.
 - **Crane Rider of the Milky Way** {3}{G}{U}, R, Creature (Celestial Rider) 4/4. Promote {1}{G}{U} from a Beastkin. / Skyborne
 - **Peach Harvest** {1}{G}{W}, R, Enchantment. When this arrives, Mark each creature you control. / Whenever a creature you control gets a Mark, you gain 1 life. This triggers only once each turn.
 
