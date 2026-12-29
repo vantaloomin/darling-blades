@@ -91,7 +91,7 @@ function section(cells: GauntletCell[]): string {
 
   const order = decks.map((_, i) => i).sort((a, b) => overall[b] - overall[a]);
   const lines = [
-    `## ${format === 'warchest' ? 'Shop decks' : 'Darlings shop decks'}, ${pilot === 'hard' ? 'Hard' : 'Medium'} AI playing the shop deck`,
+    `## ${format === 'warchest' ? 'Shop decks' : 'Darlings shop decks'}, ${pilot[0].toUpperCase()}${pilot.slice(1)} AI playing the shop deck`,
     '',
     `${decks.length} decks, ${rivals.length} rivals, ${seeds * 2} games per pairing (${seeds} seeds, both seats), ${(decks.length * rivals.length * seeds * 2).toLocaleString('en-US')} games.`,
     '',
@@ -121,7 +121,7 @@ const outAt = args.indexOf('--out');
 const dir = args[0];
 const cells = readdirSync(dir).filter((f) => f.endsWith('.jsonl')).sort().flatMap((f) =>
   readFileSync(join(dir, f), 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line) as GauntletCell));
-const report = (['warchest', 'darlings'] as const).flatMap((format) => (['medium', 'hard'] as const).map((pilot) =>
+const report = (['warchest', 'darlings'] as const).flatMap((format) => (['medium', 'hard', 'master'] as const).map((pilot) =>
   cells.filter((c) => c.format === format && c.pilot === pilot))).filter((group) => group.length > 0).map(section).join('\n');
 if (outAt >= 0) writeFileSync(args[outAt + 1], report);
 else console.log(report);

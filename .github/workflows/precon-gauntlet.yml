@@ -1,11 +1,14 @@
 # The precon gauntlet: every shop deck against every Gauntlet rival on the same
 # seeds, to rank the shop decks. scripts/precon-gauntlet/run.ts says how the
-# games are set up. About 21 runner hours at the defaults, 25 minutes on the
+# games are set up. It plays three passes, with Medium, Hard and Master AI on
+# the shop deck. About 55 runner-core hours at the defaults, an hour on the
 # clock. It measures and changes nothing.
 #
 # TO RUN IT. Dispatch "Precon gauntlet" from the Actions tab (once this file is
 # on the default branch), or push a commit whose message contains
 # [precon-gauntlet] and touches this file or scripts/precon-gauntlet/.
+# [precon-gauntlet:master] plays the Master pass alone. The games of separate
+# runs can be read together: unpack them into one folder for report.ts.
 #
 # WHAT COMES BACK. The report is the run's summary page, and it is committed
 # with every game's result to the orphan branch `study-data` under
@@ -19,6 +22,9 @@ on:
       games:
         description: Games per pairing (even, each seed is played from both seats)
         default: '200'
+      pilots:
+        description: Who plays the shop deck (any of medium, hard, master)
+        default: 'medium hard master'
   push:
     paths:
       - '.github/workflows/precon-gauntlet.yml'
@@ -31,15 +37,16 @@ permissions:
 # (skipped) run, and GitHub keeps one pending run per group, so in the shared
 # group it would cancel a run waiting its turn.
 concurrency:
-  group: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[precon-gauntlet]')) && 'precon-gauntlet' || format('precon-gauntlet-skip-{0}', github.run_id) }}
+  group: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[precon-gauntlet')) && 'precon-gauntlet-run' || format('precon-gauntlet-skip-{0}', github.run_id) }}
   cancel-in-progress: false
 
 env:
   GAMES: ${{ inputs.games || '200' }}
+  PILOTS: ${{ inputs.pilots || (contains(github.event.head_commit.message, '[precon-gauntlet:master]') && 'master' || 'medium hard master') }}
 
 jobs:
   play:
-    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[precon-gauntlet]') }}
+    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[precon-gauntlet') }}
     name: Play ${{ matrix.runner }}
     runs-on: ubuntu-latest
     timeout-minutes: 180
@@ -60,10 +67,11 @@ jobs:
           set -euo pipefail
           mkdir -p out
           slice() {
-            for pass in 'warchest medium' 'warchest hard' 'darlings medium' 'darlings hard'; do
-              read -r format pilot <<< "$pass"
-              npx tsx scripts/precon-gauntlet/run.ts --format "$format" --pilot "$pilot" --games "$GAMES" \
-                --shard "$1" --shards 64 --out "out/$format-$pilot-$1.jsonl"
+            for pilot in $PILOTS; do
+              for format in warchest darlings; do
+                npx tsx scripts/precon-gauntlet/run.ts --format "$format" --pilot "$pilot" --games "$GAMES" \
+                  --shard "$1" --shards 64 --out "out/$format-$pilot-$1.jsonl"
+              done
             done
           }
           pids=()

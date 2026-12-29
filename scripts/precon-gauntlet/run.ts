@@ -17,7 +17,8 @@
  *   npx tsx scripts/precon-gauntlet/run.ts --out <file.jsonl>
  *     --format warchest|darlings   default warchest (starters + theme decks);
  *                                  darlings plays the Darlings shop decks
- *     --pilot medium|hard          default medium
+ *     --pilot medium|hard|master   default medium; master is the strongest AI in
+ *                                  the game (src/ai/ladder.ts)
  *     --games <n>                  games per pairing, even (default 200)
  *     --from <n>                   first game number, even (default 0), to add
  *                                  games to an earlier run
@@ -27,7 +28,7 @@
  */
 import { appendFileSync, writeFileSync } from 'node:fs';
 import type { AIPlayer } from '../../src/ai/AIPlayer';
-import { HardAI } from '../../src/ai/HardAI';
+import { buildLadderAI } from '../../src/ai/ladder';
 import { MediumAI } from '../../src/ai/MediumAI';
 import { buildAI } from '../../src/ai/personality';
 import { CARD_DB } from '../../src/data/catalog';
@@ -39,7 +40,7 @@ import { playOut } from '../balance-matrix';
 
 export interface GauntletCell {
   format: 'warchest' | 'darlings';
-  pilot: 'medium' | 'hard';
+  pilot: 'medium' | 'hard' | 'master';
   deck: string;
   deckName: string;
   rival: string;
@@ -85,7 +86,7 @@ function main(): void {
   const pilot = opt('pilot', 'medium');
   const out = opt('out', '');
   if (format !== 'warchest' && format !== 'darlings') throw new Error('--format must be warchest or darlings');
-  if (pilot !== 'medium' && pilot !== 'hard') throw new Error('--pilot must be medium or hard');
+  if (pilot !== 'medium' && pilot !== 'hard' && pilot !== 'master') throw new Error('--pilot must be medium, hard or master');
   if (!out) throw new Error('--out is required');
   const games = even('games', '200', 2);
   const from = even('from', '0', 0);
@@ -113,7 +114,7 @@ function main(): void {
       const winner = playOut(
         seed,
         ...seats<AIPlayer>(
-          pilot === 'hard' ? new HardAI(CARD_DB) : new MediumAI(CARD_DB),
+          pilot === 'medium' ? new MediumAI(CARD_DB) : buildLadderAI(pilot, CARD_DB, deck.cards),
           buildAI(rival.difficulty, CARD_DB, seed * 7 + 1, rival.personality),
         ),
         seats(deck.cards, rivalCards),
