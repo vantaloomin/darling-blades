@@ -59,6 +59,15 @@ const SHOP_DARLING_TITLES: Readonly<Record<string, { title: string; name: string
   'darlings-aine': { title: 'The Sunlit Bargain', name: 'Aine' },
   'darlings-elizabeth': { title: 'The Blood Mirror', name: 'Elizabeth' },
   'darlings-warrior-ballad': { title: 'The Captain\'s Ballad', name: 'Warrior-Ballad Captain' },
+  'darlings-gawain': { title: 'Gawain\'s Oath', name: 'Gawain' },
+  'darlings-queenpin': { title: 'Fastest in the City', name: 'Redline Queenpin' },
+  'darlings-osiris': { title: 'After the Flood', name: 'Osiris' },
+  'darlings-voidflare': { title: 'Marked by the Empress', name: 'Voidflare Empress' },
+  'darlings-mother-hydra': { title: 'High Tide at Dunmarrow', name: 'Mother Hydra' },
+  'darlings-oru': { title: 'Biggest in the Valley', name: 'Oru' },
+  'darlings-lady-bian': { title: 'Lady Bian\'s Revenge', name: 'Lady Bian' },
+  'darlings-sinbad': { title: 'Home with the Pearls', name: 'Sinbad' },
+  'darlings-brass-queen': { title: 'Queen of the Exposition', name: 'the Brass Queen' },
 };
 const SHOP_DARLING_WINS = 3;
 

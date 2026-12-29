@@ -100,7 +100,7 @@ import type { HardSearchOptions } from '../src/ai/HardAI';
 import { LADDER_SEARCH } from '../src/ai/ladder';
 import { buildDialAI, buildTierAI, floorTier, TIER_DEFS, type TowerTier } from '../src/ai/tiers';
 import { CARD_DB } from '../src/data/catalog';
-import { DARLINGS_PRECON_MATRIX_FLEET } from '../src/data/darlingsPrecons';
+import { ALL_DARLINGS_PRECONS, DARLINGS_PRECON_MATRIX_FLEET } from '../src/data/darlingsPrecons';
 import { DUAT_ARCHETYPE_DECKS } from '../src/data/duatArchetypeDecks';
 import { ALL_AVATARS, AVATARS, type Avatar } from '../src/data/opponents';
 import { STARTER_DECKS, THEME_DECKS } from '../src/data/starterDecks';
@@ -1467,7 +1467,7 @@ export function runDarlingsPreconMatrix(
   ai: Difficulty,
   telemetry?: BalanceTelemetryCollector,
 ): ReserveMatrixReport {
-  return runReserveMatrix('DARLINGS PRECONS', 'darlings', DARLINGS_PRECON_MATRIX_FLEET, seedsPerCell, ai, 110_000, telemetry);
+  return runReserveMatrix('DARLINGS PRECONS', 'darlings', ALL_DARLINGS_PRECONS, seedsPerCell, ai, 110_000, telemetry);
 }
 
 export interface DifficultyMatrixReport {
@@ -1906,11 +1906,13 @@ export const FLOOR_BANDS: Readonly<Record<number, RungBand>> = Object.freeze({
   13: { minAvg: 0.59, maxAvg: 0.72 },
   14: { minAvg: 0.59, maxAvg: 0.72 },
   15: { minAvg: 0.59, maxAvg: 0.72 },
-  16: { minAvg: 0.73 },
-  // Measured 2026-07-24 at 80 seeds: F17 73.1 / F18 72.5 - the T6 plateau
-  // holds across the Dark Tales summit floors with 4.5pp+ margin over 68.
-  17: { minAvg: 0.73 },
-  18: { minAvg: 0.73 },
+  // Floors 16-18 moved from tier 6 to tier 5 on 2026-12-29 (owner: Hard gets
+  // six floors like Easy and Medium; src/ai/tiers.ts), so they take the T5 band.
+  // Same seeds, 80 a cell, 32 avatars: 78.2 / 78.8 / 80.5 on tier 6 before,
+  // 65.2 / 62.5 / 66.8 on tier 5 after.
+  16: { minAvg: 0.59, maxAvg: 0.72 },
+  17: { minAvg: 0.59, maxAvg: 0.72 },
+  18: { minAvg: 0.59, maxAvg: 0.72 },
   // Floors 19-20 were ungated until 2026-08-10 simply because the roster grew
   // to 20 after these bands were written. Reserve-native measurement at 80
   // seeds: F19 73.8 / F20 71.0, so the same T6 floor keeps 3.0pp+ margin.
@@ -1958,6 +1960,10 @@ export const FLOOR_BANDS: Readonly<Record<number, RungBand>> = Object.freeze({
   // 76.7-82.0 (F28 the low row, F29 77.0, F30 79.5).
   29: { minAvg: 0.73 },
   30: { minAvg: 0.73 },
+  // Floors 31-32 gated 2026-12-29 (The Brass Court's pair, behind its switch).
+  // Same T6 plateau band; 80 seeds a cell read F31 79.8 and F32 79.5.
+  31: { minAvg: 0.73 },
+  32: { minAvg: 0.73 },
 });
 
 /**

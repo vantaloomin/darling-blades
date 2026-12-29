@@ -19,6 +19,8 @@ historical Battle Box product name is now **Warchest** (see
 
 ## Curated precon slate (shipped)
 
+_Written for the first five decks. Since 2.2 every set has one, built only from cards of its own set and the sets before it; the first five are older than that rule and stay as they are (owner, 2026-12-29). The nine new decks are listed at the end of this section._
+
 The Shop's Darlings section carries five reviewed 79-spell singleton decks,
 each with its legend in the command zone and a 10-land Warchest. Red Cliffs
 Refrain is Zhou Yu's U/R spellslinger burn list and is a free, one-time claim.
@@ -33,6 +35,24 @@ deliberately above `ECONOMY.preconPrice` at 500g because singleton density
 grants roughly 80 unique cards; progression impact is re-measured before
 release promotion. The paid path shares normal precon purchase idempotence:
 it grants no strange duplicate payload and never recreates an owned deck.
+
+The nine decks added in 2.2, 750 gold each:
+
+| Set | Deck | Darling | Colors | Plan |
+| --- | --- | --- | --- | --- |
+| Grail Oath | Knights at Noon | Gawain of the Noonblade | R/W | First Blade, burn and two Quests |
+| Yokai Nights | The Redline Crew | Redline Queenpin | R | Fast attackers and burn |
+| Sands of the Duat | The Tomb of Osiris | Osiris, Green After Burial | B/G | Nine Lives, Preserve and the graveyard |
+| Starborne | The Empress's Fleet | Voidflare Empress | B/R | Marks that cost the opponent life |
+| Drowned Deep | Beneath Dunmarrow | Mother Hydra, Queen Beneath Dunmarrow | B | Tithe and Horrors |
+| First Dawn | The Tyrant's Herd | Oru, the Tyrant Queen | R/G | Dinokin, Provoked and Hunt |
+| Core Set II | Mourners of Wei | Lady Bian, Matriarch of Wei | W/B | Creatures that are worth losing |
+| Pearls and Plunder | The Eighth Voyage | Sinbad of the Seven Voyages | U/G | Pearls, Hoard and Skyborne creatures |
+| The Brass Court | The Winning Exhibit | The Brass Queen | W/R | Full Steam; hidden until the set is live |
+
+Readings from 2026-12-29: neutral Hard AI on both sides, every deck against the 13 others, 50 games a pairing (4,550 games). They are the share of decided games won, averaged over the 13 opponents: The Winning Exhibit 64, Mourners of Wei 60, The Eighth Voyage 59, The Redline Crew 59, Knights at Noon 54, The Empress's Fleet 53, Beneath Dunmarrow 50, Queen Below 48, Sable Warballad 46, The Tyrant's Herd 46, The Tomb of Osiris 45, Mirror-Blood Rush 44, Red Cliffs Refrain 41, Sunwell Ledger 33. One result can move by about 4 points at this size.
+
+Grail Oath was tried with three other leaders first. White-blue Artoria read 28 to 36 in six versions, because the four sets the rule allows have few strong cards in those colors. White-blue Guinevere read 28 to 43 and needs more Quests than those colors have. Green-white Percival read 40 and stalled against Sunwell Ledger: 36 of 50 games hit the turn limit.
 
 ## Owner-locked 2026-08-01 command-zone respec
 
