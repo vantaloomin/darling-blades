@@ -1135,6 +1135,35 @@ game prints them until the set goes live (`FEATURES.brassCourtLive`).
   - A rig that leaves the battlefield while worn goes where any card would, as its
     printed self.
 
+**Promote and Downfall (2.3, The Broken Sky; the owner chose both,
+2026-12-27).** The rules are in the engine; no card in the game prints them until
+the set goes live (`FEATURES.brokenSkyLive`).
+
+- **Promote {cost} from a [type]** is another way to cast a creature. Pay the
+  Promote cost and choose a creature you control of the named type; the new one is
+  cast on top of it (`promotePermanent` in `src/engine/battlefield.ts`). It follows
+  the timing of an ordinary cast, and it is offered even with 8 creatures out,
+  because it takes no new space.
+  - **Everything on the creature stays**: Marks, damage, Auras, linked Hauntlinks
+    and worn rigs, anything that lasts until Sunset, and whether it is tapped. The
+    new one can attack this turn if the old one could. If the damage already there
+    is enough to kill the new body, it dies.
+  - **It arrives.** Its own arrival effects happen, and whatever watches for a
+    creature arriving sees one. The old one did not die, leave or get severed, so
+    nothing that watches for those happens, and its Downfall is not paid.
+  - **The old card lies underneath** (`Permanent.under`), and both players can see
+    what is there. When the new creature leaves, however it leaves, each card
+    underneath goes to its owner's graveyard. It did not die, but an effect that
+    works when it reaches a graveyard does. A token leaves no card. A Darling
+    underneath goes back to its zone and costs no more than before.
+  - **If the chosen creature is gone** by the time the spell resolves, the new one
+    arrives as an ordinary creature.
+  - It can't be combined with X, Empower, Tithe, Rite, Retell, Whispers or
+    Hauntlink, on the card or in the cast.
+- **Downfall N** is on creatures: when it dies, its controller loses N life. It is
+  paid at once, before any other trigger from the same death. Severing it or
+  returning it to a hand costs nothing. It can cost its controller the game.
+
 Creating a creature token also respects the creature cap: `createToken` in
 `src/engine/effects/EffectInterpreter.ts` re-checks `RULES.maxCreatures` before
 each token. A token that would be created at the cap is **not created**; it

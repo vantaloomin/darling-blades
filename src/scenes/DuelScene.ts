@@ -233,7 +233,9 @@ import {
   shouldArmLandDrop,
   targetArrowShaftEnd,
   TARGET_PROMPT_LAYOUT,
+  promoteStepPrompt,
   targetPromptTitle,
+  underNote,
   type LandDropGuardInput,
   targetRingTone,
   toggleAttacker,
@@ -255,11 +257,11 @@ import { activeVisibleSavedDeck } from '../ui/deckBuilderHelpers';
 import { ModalGuard } from '../ui/Modal';
 import { castActionCost, handCastChoices, sacrificeCandidates, sacrificeSelection, toggleSacrifice, whispersDeadline, type HandCastAction } from '../ui/castSacrifice';
 import { confirmDeferredTarget, deferredTargetPrompt, dutyChoices, edictSacrificeSelection, lootDiscardSelection, toggleLootDiscard } from '../ui/drownedDeepChoices';
-import { confirmedTargetSelection, removeLastTargetSelection, targetSelectionStep, toggleTargetSelection, type TargetSelectionAction } from '../ui/targetSelection';
+import { actionPicks, confirmedTargetSelection, removeLastTargetSelection, targetSelectionStep, toggleTargetSelection, type TargetSelectionAction } from '../ui/targetSelection';
 import { showDutyPicker, showLootPicker, type ChoiceOverlay } from '../ui/choiceOverlays';
 import { renderManaText } from '../ui/ManaText';
 import { PHASE_TRACK_ROWS, phaseTrackRowForStep, type PhaseTrackRow } from '../ui/phaseTrack';
-import { activatedText, cardGlossaryEntries, empowerText, KEYWORD_NAMES, manaCostText, rigText, romanNumeral, rulesText, typeLine } from '../ui/rulesText';
+import { activatedText, cardGlossaryEntries, empowerText, KEYWORD_NAMES, manaCostText, promoteText, rigText, romanNumeral, rulesText, typeLine } from '../ui/rulesText';
 import { PileView } from '../ui/PileView';
 import { bakeKeywordIcons } from '../ui/KeywordIcons';
 import {
@@ -3577,8 +3579,7 @@ export class DuelScene extends Phaser.Scene {
       const step = this.pendingTargetStep();
       const card = def(CARD_DB, cardId);
       // A Hunt asks for its hunter, then its prey (1.9 A2.a); anything else keeps its title.
-      const huntPrompt = huntStepPrompt(card, this.huntTargetSource(duty), step.selected.length,
-        duty.type === 'activate' ? duty.abilityIndex ?? 0 : 0);
+      const huntPrompt = this.stepPrompt(card, duty, step.selected.length);
       // A spell with one target goes on the pick itself: nothing to count, confirm or undo.
       const oneTarget = this.pickIsTheCast();
       this.targetLine = mark ?? this.targetTitle(card, huntPrompt);
@@ -4606,6 +4607,13 @@ export class DuelScene extends Phaser.Scene {
       case 'awakened':
         this.log(`${this.cardRef(e.cardId)} awakens`, e.cardId);
         break;
+      case 'promoted':
+      case 'underReleased':
+      case 'downfallPaid': {
+        const line = eventHistoryLine(e, this.eventLineLookup(batch));
+        if (line) this.log(line, e.cardId);
+        break;
+      }
       case 'overcharged': {
         // A token refused at the creature cap powered up its namesake (1.9
         // A1.7). Said aloud, or the missing token reads as a bug, the lesson
@@ -5855,6 +5863,7 @@ export class DuelScene extends Phaser.Scene {
       }
       view.setKeywords(stats.keywords, scale);
       view.setAuraCount(perm.attachments.length);
+      view.setUnderCount(perm.under?.length ?? 0);
       view.setOvercharge(perm.overcharge ?? 0, scale);
       view.setProvokedSpent(provokedSpent(d.abilities, perm.firedThisTurn), scale);
       this.syncTileCue(view, perm, scale);
@@ -6136,6 +6145,8 @@ export class DuelScene extends Phaser.Scene {
   private permanentNote(iid: number): string | null {
     const perm = this.duel.state.battlefield.find((p) => p.iid === iid);
     if (!perm) return null;
+    const under = underNote((perm.under ?? []).map((card) => def(CARD_DB, card.cardId).name));
+    if (under) return under;
     const { chapters } = def(CARD_DB, perm.cardId);
     if (chapters && perm.chapter) return `Chapter ${perm.chapter} of ${chapters.length}.`;
     return provokedSpent(def(CARD_DB, perm.cardId).abilities, perm.firedThisTurn) ? PROVOKED_SPENT_NOTE : null;
@@ -6292,8 +6303,9 @@ export class DuelScene extends Phaser.Scene {
         action.type === 'castSpell' && action.hauntlinked === true, action.type === 'castSpell' && action.empowered === true);
     this.targetPicks = [];
     this.keyboardTarget = null;
-    this.targetPicksUnordered = specs.length === 1 && (specs[0].upTo !== undefined || specs[0].exactly !== undefined);
-    this.targetsExact = specs.length === 1 && specs[0].exactly !== undefined;
+    const promoting = action.type === 'castSpell' && action.promoteFrom !== undefined;
+    this.targetPicksUnordered = !promoting && specs.length === 1 && (specs[0].upTo !== undefined || specs[0].exactly !== undefined);
+    this.targetsExact = !promoting && specs.length === 1 && specs[0].exactly !== undefined;
     this.pendingCasts = actions;
     this.sync();
     if (this.targetsNeedPicker()) this.showGravePicker(actions);
@@ -7621,20 +7633,31 @@ export class DuelScene extends Phaser.Scene {
     const untapped = this.manaSlots(HUMAN).filter((slot) => slot.untapped > 0);
     const untappedCount = untapped.reduce((sum, slot) => sum + slot.untapped, 0);
     const empowerCost = empowerable ? combineManaCosts(d.cost!, d.empower!.cost) : null;
+    // Promote beside the ordinary cast, or as the only way to cast it.
+    const promotable = castable && casts.some((cast) => cast.promoteFrom !== undefined);
+    const promoteOnly = promotable && casts.every((cast) => cast.promoteFrom !== undefined);
+    const other: PhoneFocusPanel['other'] = castable && empowerCost
+      ? { label: 'Empower', cost: empowerCost, onTap: () => this.castFromPhoneFocus(true) }
+      : promotable && !promoteOnly
+        ? { label: 'Promote', cost: d.promote!.cost, onTap: () => this.castFromPhoneFocus(null, true) } : null;
     const panel: PhoneFocusPanel = {
       kind: 'focus',
-      title: empowerable ? 'Cast, or pay more to Empower?' : `Cast ${d.name}?`,
-      rider: empowerable ? empowerText(d) ?? null : null,
+      title: empowerable ? 'Cast, or pay more to Empower?' : promoteOnly ? `Promote to ${d.name}?` : promotable ? 'Cast, or Promote?' : `Cast ${d.name}?`,
+      rider: empowerable ? empowerText(d) ?? null : promotable ? promoteText(d) ?? null : null,
       untapped: untapped.map((slot) => ({ ...slot })),
-      leaves: castable ? castLeavesLine(untappedCount, manaValue(d.cost), empowerCost ? manaValue(empowerCost) : null) : reason ?? "You can't cast this right now.",
+      leaves: castable ? promoteOnly ? `Promote leaves ${Math.max(0, untappedCount - manaValue(d.promote!.cost))}`
+        : castLeavesLine(untappedCount, manaValue(d.cost), other ? manaValue(other.cost) : null, other?.label) : reason ?? "You can't cast this right now.",
       leavesTone: castable ? 'muted' : 'danger',
-      empower: castable && empowerCost ? { cost: empowerCost, onTap: () => this.castFromPhoneFocus(true) } : null,
+      other,
     };
     return {
       panel,
       foot: {
         left: { label: 'Cancel', onTap: () => this.closePhoneFocus() },
-        primary: { label: 'Cast', enabled: castable, onTap: () => this.castFromPhoneFocus(empowerable ? false : null) },
+        primary: {
+          label: promoteOnly ? 'Promote' : 'Cast', enabled: castable,
+          onTap: () => this.castFromPhoneFocus(empowerable ? false : null, promotable ? promoteOnly : null),
+        },
       },
     };
   }
@@ -7692,8 +7715,8 @@ export class DuelScene extends Phaser.Scene {
       if (!cardId) return null;
       const card = def(CARD_DB, cardId);
       const step = this.pendingTargetStep();
-      const huntPrompt = huntStepPrompt(card, this.huntTargetSource(pending), step.selected.length,
-        pending.type === 'activate' ? pending.abilityIndex ?? 0 : 0);
+      const huntPrompt = this.stepPrompt(card, pending, step.selected.length);
+      const promoting = pending.type === 'castSpell' && pending.promoteFrom !== undefined;
       const empowered = pending.type === 'castSpell' && pending.empowered === true;
       // A cast from the graveyard shows the price it is paying (Retell, Whispers), not the printed one.
       const grave = pending.type !== 'castSpell' ? null
@@ -7701,13 +7724,14 @@ export class DuelScene extends Phaser.Scene {
           : pending.whispers === true && card.whispers ? { name: 'Whispers', cost: card.whispers.cost } : null;
       const cost = pending.type === 'activate' ? null
         : grave ? grave.cost
-          : empowered && card.cost && card.empower ? combineManaCosts(card.cost, card.empower.cost) : card.cost ?? null;
+          : promoting ? card.promote!.cost
+            : empowered && card.cost && card.empower ? combineManaCosts(card.cost, card.empower.cost) : card.cost ?? null;
       return {
         panel: {
           kind: 'target',
           card,
           cost,
-          chip: empowered ? 'Empowered' : grave?.name ?? null,
+          chip: empowered ? 'Empowered' : promoting ? 'Promote' : grave?.name ?? null,
           // The card row above names the card, so a Hunt's step reads alone (N-13): "Choose its prey. (1 of 1)".
           title: huntPrompt === null ? targetStepTitle(card.name, huntPrompt, targetPromptTitle(card.name), step.countText)
             : `${huntPrompt} (${step.countText})`,
@@ -7715,6 +7739,7 @@ export class DuelScene extends Phaser.Scene {
           text: pending.type === 'activate'
             ? dutyChoices(card, pending.iid, [])[pending.abilityIndex ?? 0]?.line ?? this.rulesOf(card)
             : this.rulesOf(card),
+          ...(promoting && step.count === 1 ? { pickLabel: 'Creature to promote' } : {}),
           ...this.phoneHuntPicks(card, pending),
         },
         foot: {
@@ -7747,6 +7772,7 @@ export class DuelScene extends Phaser.Scene {
    */
   private phoneHuntPicks(card: CardDef, pending: TargetSelectionAction): Pick<PhoneTargetPanel, 'picks' | 'note'> {
     const picks = this.targetPicks.map((ref) => this.phonePickRow(ref));
+    if (pending.type === 'castSpell' && pending.promoteFrom !== undefined) return { picks, note: null };
     const source = this.huntTargetSource(pending);
     const abilityIndex = pending.type === 'activate' ? pending.abilityIndex ?? 0 : 0;
     if (huntStepPrompt(card, source, 0, abilityIndex) === null) return { picks, note: null };
@@ -7937,11 +7963,11 @@ export class DuelScene extends Phaser.Scene {
     this.tutorialTick();
   }
 
-  private castFromPhoneFocus(empowered: boolean | null): void {
+  private castFromPhoneFocus(empowered: boolean | null, promoted: boolean | null = null): void {
     const focus = this.phoneFocus;
     if (!focus) return;
     this.closePhoneFocus();
-    this.castFromHand(focus.handIndex, empowered);
+    this.castFromHand(focus.handIndex, empowered, promoted);
   }
 
   /** T-05: the card over the board, its live numbers and keyword guide in the column, Close at the foot. */
@@ -8330,7 +8356,9 @@ export class DuelScene extends Phaser.Scene {
     for (const item of this.duel.state.stack) {
       const from = this.stackDisplay.itemCenter(item.sid);
       if (!from) continue;
-      for (const target of item.targets) {
+      // A Promote on its way points at the creature it is cast on.
+      const aims: TargetRef[] = [...(item.promoteFrom === undefined ? [] : [{ kind: 'permanent' as const, iid: item.promoteFrom }]), ...item.targets];
+      for (const target of aims) {
         if (target.kind !== 'permanent' && target.kind !== 'player') continue;
         const controller = target.kind === 'player'
           ? target.player
@@ -8754,8 +8782,9 @@ export class DuelScene extends Phaser.Scene {
    * Play a hand card: a land at once; a spell through its choosers, then its
    * targets. `empowered` is the phone's choice already made in the card
    * focus (T-04); null asks in the desktop chooser when both are legal.
+   * `promoted` is the same choice for a card with Promote.
    */
-  private castFromHand(handIndex: number, empowered: boolean | null): void {
+  private castFromHand(handIndex: number, empowered: boolean | null, promoted: boolean | null = null): void {
     this.clearManaPlanPreview();
     // Dimmed-card feedback names the reason; enumerated Tithe casts also admit
     // a discounted play when the legacy explanation sees only the full price.
@@ -8813,11 +8842,20 @@ export class DuelScene extends Phaser.Scene {
     // exactly when the option is real (user decision 2026-07-17).
     const chosen = normalCasts.length > 0 ? normalCasts : hauntlinkedCasts;
     const narrowed = empowered === null ? chosen : chosen.filter((cast) => (cast.empowered ?? false) === empowered);
-    this.startCast(narrowed.length > 0 ? narrowed : chosen);
+    this.startCast(narrowed.length > 0 ? narrowed : chosen, promoted);
   }
 
-  private startCast(casts: Extract<Action, { type: 'castSpell' }>[]): void {
+  private startCast(casts: Extract<Action, { type: 'castSpell' }>[], promoted: boolean | null = null): void {
     const modalId = this.actionCardId(casts[0]);
+    // Promote: the creature to promote is the first pick on the board.
+    const promotions = casts.filter((cast) => cast.promoteFrom !== undefined);
+    if (modalId && promotions.length > 0) {
+      const printed = casts.filter((cast) => cast.promoteFrom === undefined);
+      if (promoted ?? printed.length === 0) this.beginTargetSelection(promotions);
+      else if (promoted === false) this.startCast(printed);
+      else this.showPromoteChooser(def(CARD_DB, modalId), printed, promotions);
+      return;
+    }
     if (modalId && def(CARD_DB, modalId).modal && casts.some((c) => c.modes !== undefined)) {
       this.showModeChooser(def(CARD_DB, modalId), casts);
       return;
@@ -8851,7 +8889,7 @@ export class DuelScene extends Phaser.Scene {
       this.sync();
       return;
     }
-    const targeted = casts.some(cast => (cast.targets?.length ?? 0) > 0);
+    const targeted = casts.some(cast => actionPicks(cast).length > 0);
     if (!targeted) {
       // untargeted; for X spells default to the biggest X
       const best = casts.reduce((x, y) => ((x.x ?? 0) >= (y.x ?? 0) ? x : y));
@@ -10768,7 +10806,7 @@ export class DuelScene extends Phaser.Scene {
     const card = def(CARD_DB, cardId);
     const step = this.pendingTargetStep();
     const abilityIndex = action.type === 'activate' ? action.abilityIndex ?? 0 : 0;
-    const huntPrompt = huntStepPrompt(card, this.huntTargetSource(action), step.selected.length, abilityIndex);
+    const huntPrompt = this.stepPrompt(card, action, step.selected.length);
     return {
       title: this.targetTitle(card, huntPrompt),
       text: action.type === 'activate' ? dutyChoices(card, action.iid, [])[abilityIndex]?.line ?? this.rulesOf(card) : this.rulesOf(card),
@@ -10971,6 +11009,14 @@ export class DuelScene extends Phaser.Scene {
     }).container);
     this.empowerChooser = c;
     this.empowerChooserGuard.open([...this.overlayGuardTargets(), this.undoBtn]);
+  }
+
+  /** What this pick of a pending cast or Duty is, where it has words of its own: a creature to promote, or a Hunt's step. */
+  private stepPrompt(card: CardDef, action: TargetSelectionAction, picked: number): string | null {
+    const lead = action.type === 'castSpell' && action.promoteFrom !== undefined ? 1 : 0;
+    // The phone holds the last pick until Cast, so a one-pick Promote keeps its question.
+    if (picked < lead || (lead === 1 && actionPicks(action).length === 1)) return promoteStepPrompt(card);
+    return huntStepPrompt(card, this.huntTargetSource(action), picked - lead, action.type === 'activate' ? action.abilityIndex ?? 0 : 0);
   }
 
   /** Which of the Hunt's target sources a pending cast or Duty is (`huntStepPrompt`). */
@@ -11460,6 +11506,51 @@ export class DuelScene extends Phaser.Scene {
       // Hauntlink skips startCast because it cannot carry an Empower choice.
       this.continueCast(hauntlinkedCasts);
     });
+    this.empowerChooser = c;
+    this.empowerChooserGuard.open(this.overlayGuardTargets());
+  }
+
+  /** Cast-or-Promote chooser, for a card that can be cast either way right now. */
+  private showPromoteChooser(d: CardDef, printed: HandCastAction[], promotions: HandCastAction[]): void {
+    if (this.phoneChrome) {
+      this.openPhoneChoice(d, 'Cast, or Promote?', this.rulesOf(d), [
+        { label: 'Promote', cost: d.promote!.cost, enabled: true, note: null, go: () => this.beginTargetSelection(promotions) },
+        { label: 'Cast', cost: d.cost ?? null, enabled: true, note: null, go: () => this.startCast(printed) },
+      ]);
+      return;
+    }
+    const c = this.add.container(0, 0).setDepth(105);
+    const dim = this.add.rectangle(640, 360, 1280, 720, theme.graphics.dim, theme.alpha.overlayDim).setInteractive();
+    bindTapButton(this, dim, (pointer) => {
+      if (!pointer.rightButtonReleased()) this.closeEmpowerChooser();
+    });
+    c.add(dim);
+    c.add(this.add.text(640, 130, 'Cast, or Promote?', {
+      fontFamily: theme.fonts.display, fontSize: `${theme.type.h1}px`, color: theme.colors.heading,
+    }).setOrigin(0.5));
+    const variant = displayVariantFor(Services.save.data, d.id);
+    const card = new CardView(this, 640, 340).setScale(0.62);
+    card.setCard(d, { fx: 'none', variant, fullArt: variant.fullArt });
+    c.add(card);
+    card.enableInput();
+    this.zoom.attach(card, d, variant);
+    const option = (x: number, label: string, cost: ManaCost, bg: string, select: () => void): void => {
+      const rendered = renderManaText(this, c, 0, 0, `${label} ${manaCostText(cost)}`, {
+        fontFamily: theme.fonts.display, fontSize: `${duelHudType(22, 'label')}px`, color: theme.colors.heading,
+        backgroundColor: bg, padding: { x: 18, y: 10 },
+      });
+      const text = rendered.text.setPosition(x - rendered.text.width / 2, 545 - rendered.text.height / 2)
+        .setInteractive({ useHandCursor: true });
+      rendered.reflow();
+      bindTapButton(this, text, (pointer) => {
+        if (pointer.rightButtonReleased()) return;
+        this.closeEmpowerChooser();
+        select();
+      });
+      inflateHitArea(text, 90, 60);
+    };
+    option(470, 'Cast', d.cost!, theme.colors.btnGhostBg, () => this.startCast(printed));
+    option(810, 'Promote', d.promote!.cost, theme.colors.dangerBg, () => this.beginTargetSelection(promotions));
     this.empowerChooser = c;
     this.empowerChooserGuard.open(this.overlayGuardTargets());
   }

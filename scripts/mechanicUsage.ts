@@ -413,6 +413,14 @@ export const MECHANIC_RULES: readonly MechanicRule[] = [
     match: castWith((a) => a.tithe === true),
   },
   {
+    id: 'promote',
+    label: 'Promote',
+    reportUses: true,
+    carries: (d, zone) => zone === 'deck' && d.promote !== undefined,
+    actionTypes: castOnly,
+    match: castWith((a) => a.promoteFrom !== undefined),
+  },
+  {
     id: 'rite',
     label: 'Rite',
     carries: (d, zone) => zone === 'deck' && d.rite !== undefined,

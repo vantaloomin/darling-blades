@@ -81,7 +81,8 @@ export function scorePick(
 ): number {
   const d = def(db, cardId);
   let score = scoreBasePick(d, profile) + huntProvokedPickScore(db, d, picks, profile) +
-    pearlPickScore(db, d, picks, profile) + machinePickScore(db, d, picks, profile);
+    pearlPickScore(db, d, picks, profile) + machinePickScore(db, d, picks, profile) +
+    promotePickScore(db, d, picks, profile) - (d.downfall ?? 0) * DOWNFALL_LIFE;
   const committed = profile.forcedColors?.length ? profile.forcedColors : committedColors(db, picks);
 
   if (picks.length >= profile.commitAfter && d.colors.length > 0) {
@@ -170,7 +171,7 @@ export function scoreBasePick(d: CardDef, profile: PickerProfile): number {
     p: d.rig.linked.p ?? 0, t: d.rig.linked.t ?? 0, keywords: d.rig.linked.grantKeywords });
 
   const mechanics = [d.empower, d.retell, d.whispers, d.tithe, d.preserve,
-    duties.length > 0, d.chapters, d.hauntlink, d.nineLives, d.salvage, d.rig].filter(Boolean).length;
+    duties.length > 0, d.chapters, d.hauntlink, d.nineLives, d.salvage, d.rig, d.promote].filter(Boolean).length;
 
   if (isType(d, 'creature')) {
     const attackWeight = 1.2 + profile.statBias * 0.8;
@@ -415,6 +416,27 @@ export function machinePickScore(db: CardDb, d: CardDef, picks: readonly string[
   }
   const partners = (n: number): number => Math.min(MACHINE_PARTNER_CAP, n) * MACHINE_PARTNER_STEP;
   return ((roles.wants ? partners(machines) : 0) + (roles.machine ? partners(wanting) : 0)) * profile.mechanicWeight;
+}
+
+/** What a life of Downfall takes off a pick: about 5 of them pay for the +1/+1 they come with (2.3 lab). */
+const DOWNFALL_LIFE = 0.4;
+/** Each creature a Promote card could start from, already drafted, and how many of them count. Untuned. */
+const PROMOTE_PARTNER_STEP = 0.25;
+const PROMOTE_PARTNER_CAP = 10;
+
+/**
+ * The pick term for Promote (2.3): a Promote card is weighted by the drafted
+ * creatures of the type it names, and such a creature by the Promote cards
+ * waiting for it. 0 until a pool holds a Promote card.
+ */
+function promotePickScore(db: CardDb, d: CardDef, picks: readonly string[], profile: PickerProfile): number {
+  let partners = 0;
+  for (const id of picks) {
+    const picked = def(db, id);
+    if (d.promote && isType(picked, 'creature') && picked.subtypes.includes(d.promote.subtype)) partners++;
+    if (picked.promote && isType(d, 'creature') && d.subtypes.includes(picked.promote.subtype)) partners++;
+  }
+  return Math.min(PROMOTE_PARTNER_CAP, partners) * PROMOTE_PARTNER_STEP * profile.mechanicWeight;
 }
 
 function committedColors(db: CardDb, picks: readonly string[]): Color[] {

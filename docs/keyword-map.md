@@ -120,6 +120,8 @@ text swap.
 | **Full Steam** | Metalcraft | "Full Steam: [effect]." Glossary: "active while you control 3 or more artifacts; Pearls don't count; a Full Steam ability works only while it is active." | **BUILT in the engine (2.2), waiting for The Brass Court:** `condition: 'fullSteam'` on an ability or a static; the count is in `src/engine/fullSteam.ts`. |
 | **Salvage** | Modular | "Salvage 2." Glossary: "arrives with this many Marks; when it dies, its Marks move to another artifact creature you control." | **BUILT in the engine (2.2), waiting for The Brass Court:** `CardDef.salvage`, artifact creatures only, never beside Nine Lives or Rig. The move is an ordinary trigger target choice. |
 | **Rig** | Equip / Reconfigure *(approx.)* | "Rig {2}: the creature wearing this gets +2/+2." Glossary: "pay the listed cost during your Morning or Afternoon to attach this to another creature you control; that creature gets the listed bonus; if it leaves, this stays behind as a creature." | **BUILT in the engine (2.2), waiting for The Brass Court:** `CardDef.rig {cost, linked}` and the `attachRig` action. A worn rig reads a second definition of its card (`wornRigId`), an artifact with one attached static, so nothing that asks for a creature finds it. Unlike Hauntlink it is a creature, moves only on your own turn and outlives its wearer. |
+| **Promote** | Mutate / level up from a named type *(approx.)* | "Promote {2}{W} from a Human." Glossary: "cast this for the listed cost on top of a creature you control of the named type; everything on that creature stays, including damage; this can attack this turn if that creature could; when this leaves, each card underneath goes to its owner's graveyard." | **BUILT in the engine (2.3), waiting for The Broken Sky:** `CardDef.promote {cost, subtype}` and `castSpell.promoteFrom`. The replaced card is kept in `Permanent.under`. Unlike Mutate, the new card's text replaces the old one's. |
+| **Downfall** | *(no close match; a death price, as "When this dies, you lose N life")* | "Downfall 3." Glossary: "when this dies, you lose the listed amount of life." | **BUILT in the engine (2.3), waiting for The Broken Sky:** `CardDef.downfall`, creatures only, paid at once on death. |
 
 ## Shipped format terms
 
@@ -178,6 +180,8 @@ text swap.
   and "Plunder" appear in Magic card names but are not Magic keywords.
 - **Full Steam / Salvage / Rig**, ruled 2026-12-26 for The Brass Court. July's
   draft called the first one Contraption, which is a card type in Magic.
+- **Promote / Downfall**, chosen 2026-12-27 for The Broken Sky. Neither is a
+  Magic keyword. "Ascend" was the first idea for Promote and is one.
 
 ## Cross-references
 

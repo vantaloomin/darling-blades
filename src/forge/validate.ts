@@ -71,6 +71,8 @@ export const FORGE_LIMITS = {
   /** The most marks a Tithe may give the creature for the mana it saved (2.0). */
   titheMarks: 9,
   salvageMarks: 9,
+  /** The owner's ceiling for The Broken Sky is 8 (2.3). */
+  downfallLife: 12,
   /** A modal spell's modes (the game allows 2 to 5). */
   modes: 5,
   targets: 4,
@@ -470,7 +472,7 @@ function readModal(value: unknown): ModalDef {
 const CARD_FIELDS = [
   'id', 'name', 'types', 'subtypes', 'supertypes', 'cost', 'colors', 'attack', 'defense', 'keywords', 'x',
   'abilities', 'empower', 'rite', 'nineLives', 'preserve', 'skim', 'retell', 'hauntlink', 'awakening',
-  'chapters', 'manaAbility', 'entersTapped', 'activated', 'manaActivated', 'whispers', 'tithe', 'salvage', 'rig', 'modal', 'crownless',
+  'chapters', 'manaAbility', 'entersTapped', 'activated', 'manaActivated', 'whispers', 'tithe', 'salvage', 'rig', 'promote', 'downfall', 'modal', 'crownless',
   'rarity', 'set',
 ] as const satisfies readonly (keyof ScorableCardDef)[];
 
@@ -553,6 +555,11 @@ function readCard(value: unknown): ScorableCardDef {
     };
   }
   if (raw.salvage !== undefined) card.salvage = int(raw.salvage, 1, FORGE_LIMITS.salvageMarks);
+  if (raw.downfall !== undefined) card.downfall = int(raw.downfall, 1, FORGE_LIMITS.downfallLife);
+  if (raw.promote !== undefined) {
+    const promote = object(raw.promote, ['cost', 'subtype']);
+    card.promote = { cost: readCost(promote.cost), subtype: text(promote.subtype, 1, FORGE_LIMITS.subtypeLength) };
+  }
   if (raw.rig !== undefined) {
     const rig = object(raw.rig, ['cost', 'linked']);
     card.rig = { cost: readCost(rig.cost), linked: readStatBlock(rig.linked, 'grantKeywords') };

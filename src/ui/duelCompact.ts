@@ -282,10 +282,10 @@ export function focusCard(L: DuelPhoneLayout, cardW: number, cardH: number): { x
 }
 
 /** What a cast leaves untapped (T-04): "Cast leaves 4 · Empower leaves 2". */
-export function castLeavesLine(untapped: number, castCost: number, empowerCost: number | null): string {
+export function castLeavesLine(untapped: number, castCost: number, otherCost: number | null, other = 'Empower'): string {
   const left = (cost: number): number => Math.max(0, untapped - cost);
   const cast = `Cast leaves ${left(castCost)}`;
-  return empowerCost === null ? cast : `${cast} · Empower leaves ${left(empowerCost)}`;
+  return otherCost === null ? cast : `${cast} · ${other} leaves ${left(otherCost)}`;
 }
 
 /** The Undo toast's words for the move it takes back (M20). */

@@ -51,7 +51,8 @@ import { RULES, type GameFormat, type ReserveFormat } from '../config/rules';
 // Pearls (2.1) need no bump either: only cards that make or read a Pearl play
 // differently, and the db stamp already refuses a log from before those cards.
 // The Brass Court (2.2) needs none for the same reason: its `attachRig` action
-// and its Salvage choice exist only for cards that print them.
+// and its Salvage choice exist only for cards that print them. The Broken Sky
+// (2.3) needs none either: `promoteFrom` exists only for cards with Promote.
 export const REPLAY_LOG_VERSION = 17 as const;
 /** Every log before v17 was recorded at this starting life. */
 const LEGACY_REPLAY_STARTING_LIFE = 20;

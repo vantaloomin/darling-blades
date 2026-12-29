@@ -178,7 +178,7 @@ export function destroyPermanent(
 ): boolean {
   const idx = state.battlefield.findIndex((p) => p.iid === perm.iid);
   if (idx < 0) return false;
-  if (perm.severBranded) return severPermanent(state, db, perm, emit);
+  if (perm.severBranded) return severPermanent(state, db, perm, emit, onGraveyardEntry);
   if (firesDiesForDestroy(state, db, perm) && isType(def(db, perm.cardId), 'creature') && tracksCreatureDeaths(db)) {
     state.creatureDiedThisTurn = true;
   }
@@ -192,6 +192,7 @@ export function destroyPermanent(
     const card = pushMovedCard(state, perm, zone);
     if (zone === 'graveyard') onGraveyardEntry?.(card, perm.owner);
   }
+  releaseUnder(state, perm, emit, onGraveyardEntry);
   if (firesDiesForDestroy(state, db, perm)) {
     emit({ e: 'died', iid: perm.iid, cardId: perm.cardId, owner: perm.owner });
   }
@@ -204,6 +205,7 @@ export function severPermanent(
   db: CardDb,
   perm: Permanent,
   emit: Emit,
+  onGraveyardEntry?: GraveyardEntry,
 ): boolean {
   const idx = state.battlefield.findIndex((p) => p.iid === perm.iid);
   if (idx < 0) return false;
@@ -213,6 +215,7 @@ export function severPermanent(
   const isToken = isTokenPermanent(db, perm);
   if (!isToken && isDarlingPermanent(state, perm)) returnDarlingToZone(state, perm, emit, 'severed');
   else if (!isToken) pushMovedCard(state, perm, 'severed');
+  releaseUnder(state, perm, emit, onGraveyardEntry);
   emit({
     e: 'severed',
     player: perm.owner,
@@ -229,6 +232,7 @@ export function recallPermanent(
   db: CardDb,
   perm: Permanent,
   emit: Emit,
+  onGraveyardEntry?: GraveyardEntry,
 ): boolean {
   const idx = state.battlefield.findIndex((p) => p.iid === perm.iid);
   if (idx < 0) return false;
@@ -247,10 +251,64 @@ export function recallPermanent(
     pushMovedCard(state, perm, toReserve ? 'landReserve' : 'hand');
     emit({ e: 'cardsBottomed', player: perm.owner, count: 0 }); // no dedicated event; UI resyncs
   }
+  releaseUnder(state, perm, emit, onGraveyardEntry);
   if (!basicToReserve && !darlingToZone) {
     emit({ e: 'recalled', iid: perm.iid, cardId: perm.cardId, owner: perm.owner, ...(isToken ? { token: true as const } : {}) });
   }
   return true;
+}
+
+/**
+ * Promote (2.3): `next` takes `base`'s place on the battlefield. Everything on
+ * the creature stays on it: Marks, damage, attachments, effects until Sunset
+ * and whether it is ready. The base is neither dead nor severed, so nothing
+ * triggers for it. Its card goes underneath `next`; a token leaves none.
+ */
+export function promotePermanent(
+  state: GameState,
+  db: CardDb,
+  base: Permanent,
+  next: Permanent,
+  emit: Emit,
+): void {
+  next.plusOneCounters += base.plusOneCounters;
+  next.tapped = base.tapped;
+  next.enteredThisTurn = base.enteredThisTurn;
+  next.damage = base.damage;
+  next.deathtouched = base.deathtouched;
+  next.severBranded = base.severBranded;
+  next.untilEotMods = base.untilEotMods;
+  if (base.grantedKeywords) next.grantedKeywords = [...new Set([...base.grantedKeywords, ...(next.grantedKeywords ?? [])])];
+  if (base.combatDamagePrevented) next.combatDamagePrevented = true;
+  for (const worn of state.battlefield.filter((perm) => perm.attachedTo === base.iid)) attachPermanent(state, worn, next);
+  // The same spot on the board too, not the newest one.
+  state.battlefield.splice(state.battlefield.indexOf(next), 1);
+  state.battlefield.splice(state.battlefield.indexOf(base), 1, next);
+  const under = [...(base.under ?? []), ...(isTokenPermanent(db, base) ? [] : [{
+    ...(base.instanceId === undefined ? {} : { instanceId: base.instanceId }),
+    cardId: printedCardId(base.cardId), variantKey: base.variantKey ?? null, owner: base.owner,
+  }])];
+  if (under.length > 0) next.under = under;
+  emit({ e: 'promoted', iid: next.iid, cardId: next.cardId, fromIid: base.iid, fromCardId: base.cardId, controller: next.controller });
+}
+
+/**
+ * The cards under a Promoted creature leave with it, whichever way it goes:
+ * each to its owner's graveyard, without having died. A Darling returns to its
+ * zone instead, with no tax, as on a recall.
+ */
+function releaseUnder(state: GameState, perm: Permanent, emit: Emit, onGraveyardEntry?: GraveyardEntry): void {
+  for (const card of perm.under ?? []) {
+    const owner = state.players[card.owner];
+    const moved: Permanent = { ...perm, ...card, iid: card.instanceId ?? perm.iid };
+    if (owner.darlingZone !== undefined && owner.darlingInstanceId === card.instanceId) {
+      returnDarlingToZone(state, moved, emit, 'recalled');
+    } else {
+      const entry = pushMovedCard(state, moved, 'graveyard');
+      emit({ e: 'underReleased', iid: perm.iid, cardId: card.cardId, owner: card.owner });
+      onGraveyardEntry?.(entry, card.owner);
+    }
+  }
 }
 
 /** Preserve legacy string fixtures while keeping every Game-created move physical. */

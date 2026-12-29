@@ -40,6 +40,10 @@ const ROMAN_CHAPTERS = ['', 'I', 'II', 'III', 'IV', 'V'] as const;
 export const TILE_W = 156;
 export const TILE_H = 170;
 
+/** How far each card under a Promoted creature shows past the one above it, and how many are drawn. */
+const UNDER_EDGE_STEP = 5;
+const UNDER_EDGE_MAX = 2;
+
 const FRAME_M = 4; // frame margin around the art window
 const ART_W = TILE_W - FRAME_M * 2; // 148
 const ART_H = TILE_H - FRAME_M * 2; // 162 — a 4:5 source shows ~88% of its height
@@ -221,6 +225,9 @@ export class BoardCardView extends Phaser.GameObjects.Container {
   private medallionKey: string | null = null;
   private ptText: Phaser.GameObjects.Text;
   private auraBadge: Phaser.GameObjects.Text;
+  /** The edges of the cards lying under a Promoted creature. */
+  private underEdge: Phaser.GameObjects.Graphics | null = null;
+  private underCount = 0;
   private actionBadge: Phaser.GameObjects.Text;
   /** Round mode: what the action chip says, as an icon disc at top right (T-07, T-08, `ROLE_ICON`). */
   private roleBadge: Phaser.GameObjects.Container | null = null;
@@ -611,6 +618,26 @@ export class BoardCardView extends Phaser.GameObjects.Container {
         this.statsGlyphs.beginPath().moveTo(x, end).lineTo(x + size / 2, tip).lineTo(x + size, end).strokePath();
       }
     });
+    return this;
+  }
+
+  /** Show the edges of the cards lying under a Promoted creature (0 hides them). */
+  setUnderCount(n: number): this {
+    const shown = Math.min(n, UNDER_EDGE_MAX);
+    if (shown === this.underCount) return this;
+    this.underCount = shown;
+    this.underEdge ??= this.scene.add.graphics();
+    this.addAt(this.underEdge, 0);
+    this.underEdge.clear();
+    for (let i = shown; i > 0; i--) {
+      const at = -i * UNDER_EDGE_STEP;
+      this.underEdge.fillStyle(0x0d0b16, 1).lineStyle(2, colorInt(theme.colors.goldHover), 0.95);
+      if (this.round) this.underEdge.fillCircle(at, at, this.round / 2).strokeCircle(at, at, this.round / 2);
+      else {
+        this.underEdge.fillRect(at - TILE_W / 2, at - TILE_H / 2, TILE_W, TILE_H)
+          .strokeRect(at - TILE_W / 2, at - TILE_H / 2, TILE_W, TILE_H);
+      }
+    }
     return this;
   }
 

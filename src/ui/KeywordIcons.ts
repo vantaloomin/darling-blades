@@ -58,6 +58,8 @@ export const MECHANIC_ICON_KEY: Record<MechanicIconId, string> = {
   fullSteam: 'mechanic-fullSteam',
   salvage: 'mechanic-salvage',
   rig: 'mechanic-rig',
+  promote: 'mechanic-promote',
+  downfall: 'mechanic-downfall',
 };
 
 /** The phase glossary uses one shared day-cycle glyph for all five rows. */
@@ -223,6 +225,14 @@ const MECHANIC_ICON_PATH: Record<Exclude<MechanicIconId, 'duty'>, string> = {
   rig:
     'M17 8 A5 5 0 1 1 27 8 A5 5 0 1 1 17 8 Z M16 15 L28 15 L26 29 L18 29 Z ' +
     'M5 14 L11 14 L11 34 L33 34 L33 14 L39 14 L39 40 L5 40 Z',
+  // A star at the head of the stairs: the next rank up.
+  promote:
+    'M4 33 L15 33 L15 25 L26 25 L26 17 L40 17 L40 40 L4 40 Z ' +
+    'M16 2 L18.4 8 L24.8 8.4 L19.9 12.5 L21.5 18.8 L16 15.3 L10.5 18.8 L12.1 12.5 L7.2 8.4 L13.6 8 Z',
+  // A heart split down the middle: the life her death takes.
+  downfall:
+    'M20 11 Q15 4 9 6 Q2 9 4 18 Q7 29 20 40 L23 31 L17 24 L23 18 Z ' +
+    'M25 9 Q31 3 36 6 Q42 10 40 19 Q37 29 25 39 L28 30 L22 24 L28 17 Z',
 };
 
 /** A rising and setting sun marks the shared day-cycle phase vocabulary. */

@@ -710,6 +710,8 @@ function renderMechanicMarkup(): void {
   if (mechanics.hauntlink.enabled) panels.push(`<details open><summary>${names.hauntlink}</summary>${costEditor('hauntlink', mechanics.hauntlink.cost, 'The value includes the linked bonus and the cost to relink.')}<div class="field-grid two-up">${statInput('Linked Attack', 'hauntlink', 'p', mechanics.hauntlink.p)}${statInput('Linked Defense', 'hauntlink', 't', mechanics.hauntlink.t)}</div>${mechanicKeywordEditor('hauntlink', mechanics.hauntlink.keywords)}</details>`);
   if (mechanics.rig.enabled) panels.push(`<details open><summary>${names.rig}</summary>${costEditor('rig', mechanics.rig.cost, 'What it costs to attach. The value is 0.6 of the bonus, less 0.1 for each mana, and never below 0.2.')}<div class="field-grid two-up">${statInput('Attack Bonus', 'rig', 'p', mechanics.rig.p)}${statInput('Defense Bonus', 'rig', 't', mechanics.rig.t)}</div>${mechanicKeywordEditor('rig', mechanics.rig.keywords)}</details>`);
   if (mechanics.salvage.enabled) panels.push(`<details open><summary>${names.salvage}</summary><label>Marks<input type="number" min="1" max="${FORGE_LIMITS.salvageMarks}" value="${mechanics.salvage.n}" data-mechanic-number="salvage" /></label>${note(`Each Mark counts 1.3, or 1.95 with ${KEYWORD_NAMES.twinBlades}.`)}</details>`);
+  if (mechanics.promote.enabled) panels.push(`<details open><summary>${names.promote}</summary>${costEditor('promote', mechanics.promote.cost, 'What it costs on top of a creature you control. Each mana it saves counts 0.15.')}<label>From a<input type="text" maxlength="${SUBTYPE_MAX}" value="${escapeHtml(mechanics.promote.subtype)}" data-promote-subtype /></label></details>`);
+  if (mechanics.downfall.enabled) panels.push(`<details open><summary>${names.downfall}</summary><label>Life Lost<input type="number" min="1" max="${FORGE_LIMITS.downfallLife}" value="${mechanics.downfall.n}" data-mechanic-number="downfall" /></label>${note('Each life counts -0.20.')}</details>`);
   if (mechanics.awakening.enabled) panels.push(`<details open><summary>${names.championAwakening}</summary><div class="field-grid two-up">${statInput('Awakened Attack', 'awakening', 'p', mechanics.awakening.p)}${statInput('Awakened Defense', 'awakening', 't', mechanics.awakening.t)}</div>${mechanicKeywordEditor('awakening', mechanics.awakening.keywords)}</details>`);
   if (mechanics.chapters.enabled) {
     const full = mechanics.chapters.chapters.length >= FORGE_LIMITS.chapters;
@@ -887,6 +889,14 @@ document.addEventListener('input', (event) => {
     mutate((next) => { next.mechanics.salvage.n = clampInt(Number(input.value), 1, FORGE_LIMITS.salvageMarks); });
     return;
   }
+  if (mechanicNumber === 'downfall') {
+    mutate((next) => { next.mechanics.downfall.n = clampInt(Number(input.value), 1, FORGE_LIMITS.downfallLife); });
+    return;
+  }
+  if (input.matches('[data-promote-subtype]')) {
+    mutate((next) => { next.mechanics.promote.subtype = input.value; });
+    return;
+  }
   if (mechanicNumber === 'duty-marks') {
     mutate((next) => { next.mechanics.activated.marks = clampInt(Number(input.value), 1, FORGE_LIMITS.markCost); });
     return;
@@ -895,7 +905,7 @@ document.addEventListener('input', (event) => {
     mutate((next) => { next.mechanics.tithe.marks = clampInt(Number(input.value), 0, FORGE_LIMITS.titheMarks); });
     return;
   }
-  const mechanicCost = input.dataset.mechanicCost as 'empower' | 'preserve' | 'skim' | 'retell' | 'hauntlink' | 'activated' | 'whispers' | 'rig' | undefined;
+  const mechanicCost = input.dataset.mechanicCost as 'empower' | 'preserve' | 'skim' | 'retell' | 'hauntlink' | 'activated' | 'whispers' | 'rig' | 'promote' | undefined;
   if (mechanicCost) {
     mutate((next) => {
       const cost = next.mechanics[mechanicCost].cost;

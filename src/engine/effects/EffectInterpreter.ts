@@ -303,6 +303,8 @@ function runOp(state: GameState, db: CardDb, emit: Emit, ctx: EffectContext, op:
   // A source with no awakening block is a true no-op, including no event.
   // Successful awakenings retain the normal EffectOp log ordering.
   if (op.op !== 'awaken') emit({ e: 'effectApplied', op: op.op });
+  const graveyardEntry = (card: CardEntry, owner: PlayerId): void =>
+    fireGraveyardTriggers(state, db, emit, card, owner, ctx.markTriggerDepth);
   switch (op.op) {
     case 'awaken': {
       const awakened: Permanent[] = [];
@@ -435,13 +437,13 @@ function runOp(state: GameState, db: CardDb, emit: Emit, ctx: EffectContext, op:
         const perm = targetPermanent(state, ref);
         // Sever removes the permanent and lets SBAs clean up orphaned auras, but
         // deliberately does not fire `dies` triggers.
-        if (perm) severPermanent(state, db, perm, emit);
+        if (perm) severPermanent(state, db, perm, emit, graveyardEntry);
       }
       return;
     }
     case 'severSelf': {
       const source = state.battlefield.find((perm) => perm.iid === ctx.sourceIid);
-      if (source) severPermanent(state, db, source, emit);
+      if (source) severPermanent(state, db, source, emit, graveyardEntry);
       return;
     }
     case 'destroyArtifactOrSeverEnchantment': {
@@ -463,7 +465,7 @@ function runOp(state: GameState, db: CardDb, emit: Emit, ctx: EffectContext, op:
             fireTriggers(state, db, emit, 'dies', perm, { markTriggerDepth: ctx.markTriggerDepth, observers });
           }
         } else if (isType(d, 'enchantment')) {
-          severPermanent(state, db, perm, emit);
+          severPermanent(state, db, perm, emit, graveyardEntry);
         }
       }
       return;
@@ -493,7 +495,7 @@ function runOp(state: GameState, db: CardDb, emit: Emit, ctx: EffectContext, op:
     case 'recall': {
       for (const ref of targetRefsForOp(ctx)) {
         const perm = targetPermanent(state, ref);
-        if (perm) recallPermanent(state, db, perm, emit);
+        if (perm) recallPermanent(state, db, perm, emit, graveyardEntry);
       }
       return;
     }
@@ -1357,6 +1359,14 @@ export function fireTriggers(
       },
       ab.ops,
     );
+  }
+
+  // Downfall (2.3) is a price, not a choice: it is paid at once, even where a
+  // held dies trigger would wait for a Hauntlink window.
+  if (when === 'dies' && d.downfall) {
+    fired = true;
+    emit({ e: 'downfallPaid', iid: perm.iid, cardId: perm.cardId, player: perm.controller, life: d.downfall });
+    dealPlayerDamage(state, emit, perm.controller, d.downfall);
   }
 
   if (when === 'dies' && queueSalvage(state, db, emit, perm)) fired = true;

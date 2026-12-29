@@ -80,6 +80,8 @@ export function classifyPermanent(card: CardDef): PermanentClassResult {
   if (card.tithe) riders.push('Tithe (optional creature sacrifice discount)');
   if (card.nineLives) riders.push('Nine Lives (returns once)');
   if (card.salvage) riders.push(`Salvage ${card.salvage} (its Marks move on when it dies)`);
+  if (card.promote) riders.push('Promote (cast on top of a creature)');
+  if (card.downfall) riders.push(`Downfall ${card.downfall} (life lost when it dies)`);
   if (card.rig) riders.push('Rig (attaches to another creature)');
   if (card.preserve) riders.push('Preserve (graveyard activation)');
   if (card.activated) riders.push('Duty (battlefield tap activation)');

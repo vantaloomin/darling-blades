@@ -52,6 +52,12 @@ export type GameEvent =
   | { e: 'rigAttached'; rigIid: number; hostIid: number; cardId: string; controller: PlayerId }
   /** A rig came off and is a creature again, without having left the battlefield. */
   | { e: 'rigReleased'; rigIid: number; hostIid: number; cardId: string; controller: PlayerId }
+  /** A creature took another's place (Promote). The replaced card did not die: it lies underneath. */
+  | { e: 'promoted'; iid: number; cardId: string; fromIid: number; fromCardId: string; controller: PlayerId }
+  /** A card that lay under a Promoted creature went to its owner's graveyard as that creature left. */
+  | { e: 'underReleased'; iid: number; cardId: string; owner: PlayerId }
+  /** A creature with Downfall died, so its controller loses this much life. The `lifeChanged` comes next. */
+  | { e: 'downfallPaid'; iid: number; cardId: string; player: PlayerId; life: number }
   | { e: 'chapterAdvanced'; iid: number; cardId: string; chapter: number }
   | { e: 'awakened'; iid: number; cardId: string }
   | { e: 'attackersDeclared'; iids: number[] }

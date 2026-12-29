@@ -286,6 +286,17 @@ export interface TitheDef {
   marks?: number; // 2.0 (Nüwa): arrives with a mark per {1} the Tithe saved, at most this many
 }
 
+/**
+ * Promote (2.3, The Broken Sky): cast this for `cost` on top of a creature of
+ * `subtype` you control. It takes that creature's place with everything on it,
+ * and can attack if that creature could. The card underneath stays there until
+ * this leaves, then goes to its owner's graveyard.
+ */
+export interface PromoteDef {
+  cost: ManaCost;
+  subtype: string;
+}
+
 /** Additional creature-sacrifice cost paid while casting the card. */
 export interface RiteDef {
   n: number;
@@ -729,6 +740,8 @@ export interface CardDef {
   whispers?: WhispersDef;
   /** Optional any-number creature sacrifice discount paid while casting. */
   tithe?: TitheDef;
+  /** Optional alternative cost that upgrades a creature already in play. */
+  promote?: PromoteDef;
   /** A modal Ritual or Charm: "Choose up to N —" (2.0). */
   modal?: ModalDef;
   /** Optional additional cast cost that sacrifices controlled creatures. */
@@ -745,6 +758,8 @@ export interface CardDef {
   hauntlink?: HauntlinkDef;
   /** Salvage N (2.2): arrives with N Marks, and its Marks move to another artifact creature when it dies. */
   salvage?: number;
+  /** Downfall N (2.3): its controller loses N life when it dies. */
+  downfall?: number;
   /** Optional main-phase ability that attaches this artifact creature to another creature you control (2.2). */
   rig?: RigDef;
   manaAbility?: (Color | 'C')[]; // lands & mana creatures
@@ -1024,6 +1039,28 @@ export function validateTitheDef(d: CardDef): string[] {
   return errors;
 }
 
+/** Promote is its own way to pay, so it shares a card with no other cost option. */
+export function validatePromoteDef(d: CardDef): string[] {
+  if (!d.promote) return [];
+  const errors: string[] = [];
+  if (!isType(d, 'creature')) errors.push('Promote carrier must be a creature');
+  if (!d.promote.subtype) errors.push('Promote needs a creature type');
+  if (!d.cost) errors.push('Promote carrier needs a normal mana cost');
+  if (d.x || d.empower || d.retell || d.whispers || d.tithe || d.rite || d.hauntlink) {
+    errors.push('Promote cannot combine with another cost option');
+  }
+  return errors;
+}
+
+/** Catalog-facing Downfall validation (2.3): a whole number of life, on a creature that really dies. */
+export function validateDownfallDef(d: CardDef): string[] {
+  if (d.downfall === undefined) return [];
+  const errors: string[] = [];
+  if (!Number.isInteger(d.downfall) || d.downfall < 1) errors.push('Downfall needs a whole number of life, 1 or more');
+  if (!isType(d, 'creature')) errors.push('Downfall carrier must be a creature');
+  return errors;
+}
+
 /** Catalog-facing validation for the v1 Nine Lives authoring contract. */
 export function validateNineLivesDef(d: CardDef): string[] {
   if (!d.nineLives) return [];
@@ -1201,6 +1238,11 @@ export interface Permanent {
   deathtouched: boolean; // took damage from a deathtouch source this turn
   severBranded: boolean; // Redline Supernova replacement brand, cleared at cleanup
   attachments: number[]; // aura/Hauntlink/worn rig iids attached to me
+  /**
+   * The cards this creature was Promoted from (2.3), oldest first. Public, and
+   * absent on every other permanent. They go where they belong when it leaves.
+   */
+  under?: UnderCard[];
   attachedTo?: number; // set if I am an attached aura, Hauntlink permanent or worn rig
   plusOneCounters: number;
   /**
@@ -1224,6 +1266,14 @@ export interface Permanent {
   struck?: true;
 }
 
+/** A card lying under a Promoted creature. A token leaves nothing underneath. */
+export interface UnderCard {
+  instanceId?: number;
+  cardId: string;
+  variantKey?: string | null;
+  owner: PlayerId;
+}
+
 export interface StackItem {
   sid: number;
   /** Physical card identity; present on all Game-created stack items. */
@@ -1244,6 +1294,8 @@ export interface StackItem {
   hauntlinked?: boolean;
   /** Marks the creature arrives with: one per {1} its Tithe saved, capped by `TitheDef.marks` (2.0). */
   titheMarks?: number;
+  /** The creature this is being Promoted from. If it has left by resolution, the card arrives as an ordinary creature. */
+  promoteFrom?: number;
   /** A modal spell's chosen modes, ascending; `targets` holds each targeted mode's target in that order (2.0). */
   modes?: number[];
 }

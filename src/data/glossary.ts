@@ -88,7 +88,9 @@ export type MechanicId =
   | 'hoard'
   | 'fullSteam'
   | 'salvage'
-  | 'rig';
+  | 'rig'
+  | 'promote'
+  | 'downfall';
 
 export const MECHANIC_NAMES: Record<MechanicId, string> = {
   sever: 'Sever',
@@ -117,6 +119,8 @@ export const MECHANIC_NAMES: Record<MechanicId, string> = {
   fullSteam: 'Full Steam',
   salvage: 'Salvage',
   rig: 'Rig',
+  promote: 'Promote',
+  downfall: 'Downfall',
 };
 
 /**
@@ -157,6 +161,8 @@ export const MECHANIC_DEFINITIONS: Record<MechanicId, string> = {
   fullSteam: `active while you control ${RULES.fullSteamArtifacts} or more artifacts; Pearls don't count; a Full Steam ability works only while it is active`,
   salvage: 'arrives with this many Marks; when it dies, its Marks move to another artifact creature you control',
   rig: 'pay the listed cost during your Morning or Afternoon to attach this to another creature you control; that creature gets the listed bonus; if it leaves, this stays behind as a creature',
+  promote: "cast this for the listed cost on top of a creature you control of the named type; everything on that creature stays, including damage; this can attack this turn if that creature could; when this leaves, each card underneath goes to its owner's graveyard",
+  downfall: 'when this dies, you lose the listed amount of life',
 };
 
 /** Mechanic definitions the owner ruled as full sentences rather than the fragment house style. */
@@ -398,6 +404,8 @@ export function cardMechanics(d: CardDef): MechanicId[] {
   if (conditions.includes('fullSteam')) present.push('fullSteam');
   if (d.salvage) present.push('salvage');
   if (d.rig) present.push('rig');
+  if (d.promote) present.push('promote');
+  if (d.downfall) present.push('downfall');
   return present;
 }
 
@@ -605,12 +613,16 @@ const MECHANIC_ORDER: MechanicId[] = [
   'fullSteam',
   'salvage',
   'rig',
+  'promote',
+  'downfall',
 ];
 
 /** Taught by Pearls and Plunder alone, so hidden until the set is live. */
 const PEARL_TERMS: ReadonlySet<string> = new Set([MECHANIC_NAMES.pearl, MECHANIC_NAMES.plunder, MECHANIC_NAMES.hoard]);
 /** Taught by The Brass Court alone, so hidden until the set is live. */
 const BRASS_COURT_TERMS: ReadonlySet<string> = new Set([MECHANIC_NAMES.fullSteam, MECHANIC_NAMES.salvage, MECHANIC_NAMES.rig]);
+/** Taught by The Broken Sky alone, so hidden until the set is live. */
+const BROKEN_SKY_TERMS: ReadonlySet<string> = new Set([MECHANIC_NAMES.promote, MECHANIC_NAMES.downfall]);
 
 export const GLOSSARY_SECTIONS: readonly GlossarySection[] = [
   {
@@ -722,7 +734,8 @@ export function glossarySections(): readonly GlossarySection[] {
       ? section
       : { ...section, terms: section.terms.filter((term) =>
         (FEATURES.pearlsAndPlunderLive || !PEARL_TERMS.has(term.name)) &&
-        (FEATURES.brassCourtLive || !BRASS_COURT_TERMS.has(term.name))) });
+        (FEATURES.brassCourtLive || !BRASS_COURT_TERMS.has(term.name)) &&
+        (FEATURES.brokenSkyLive || !BROKEN_SKY_TERMS.has(term.name))) });
 }
 
 export function glossarySection(id: GlossarySectionId): GlossarySection {
