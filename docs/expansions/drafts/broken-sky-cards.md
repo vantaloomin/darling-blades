@@ -2,7 +2,7 @@
 
 # The Broken Sky: the 151 and the reserve
 
-The owner locked these 151 cards on 2026-12-29: 7 UR, 10 SSR, 14 SR, 46 R and 74 C. That is one more than the brief's 150, because the owner kept both Village Levy and Keeper of the Imperial Seal. No card here is identical to one already in the game, or one number away from it. The balance lab is still to come, and its changes go back to the owner. The set's brief is [broken-sky-brief.md](broken-sky-brief.md), and the rules for Promote and Downfall are in [rules.md](../../rules.md#board-caps).
+The owner locked these 151 cards on 2026-12-29: 7 UR, 10 SSR, 14 SR, 46 R and 74 C. That is one more than the brief's 150, because the owner kept both Village Levy and Keeper of the Imperial Seal. No card here is identical to one already in the game, or one number away from it. The same day, once the cards were in the game, the owner approved new text for Border Beacon and Official's Tablet, so that both keep doing something after they arrive. The balance lab is still to come, and its changes go back to the owner. The set's brief is [broken-sky-brief.md](broken-sky-brief.md), and the rules for Promote and Downfall are in [rules.md](../../rules.md#board-caps).
 
 Two tokens come with the set: the Conscript, a 1/1, and the Magpie, a 1/1 with Skyborne.
 
@@ -173,9 +173,9 @@ Two tokens come with the set: the Conscript, a 1/1, and the Magpie, a 1/1 with S
 - **Loom of the Milky Way** {3}, R, Artifact. {3}, {T}: Create one 1/1 Magpie token with Skyborne.
 - **Bronze Thunder Drum** {3}, R, Artifact. {2}, {T}: Deal 1 damage to any target.
 - **Elixir Furnace** {2}, R, Artifact. {3}, {T}: Mark target creature you control.
-- **Official’s Tablet** {1}, C, Artifact. Skim {1} / When this arrives, Foresee 2.
+- **Official’s Tablet** {1}, C, Artifact. Skim {1} / {1}, {T}: Foresee 1.
 - **Ladder to the Clouds** {2}, C, Artifact. {2}, {T}: Target creature you control gains Skyborne until Sunset.
-- **Border Beacon** {3}, C, Artifact. When this arrives, create two 1/1 Conscript tokens.
+- **Border Beacon** {3}, C, Artifact. {2}, {T}: Target creature you control gains Sentinel until Sunset. / When this arrives, create two 1/1 Conscript tokens.
 - **Tax Chest** {3}, C, Artifact. {T}: Add {C}. / When this arrives, you gain 1 life.
 
 # In reserve (8)
