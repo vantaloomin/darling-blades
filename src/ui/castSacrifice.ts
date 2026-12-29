@@ -32,7 +32,7 @@ export function castActionCost(state: GameState, db: CardDb, player: PlayerId, a
     ? side.graveyard[action.graveIndex ?? action.handIndex] : side.hand[action.handIndex];
   if (source === undefined) return undefined;
   return castCost(def(db, cardIdOf(source)), action.empowered === true, action.retell === true, action.hauntlinked === true, {
-    whispers: action.whispers, tithe: action.tithe, sacrifices: action.sacrifices, state, db,
+    whispers: action.whispers, tithe: action.tithe, promoteFrom: action.promoteFrom, sacrifices: action.sacrifices, state, db,
   });
 }
 

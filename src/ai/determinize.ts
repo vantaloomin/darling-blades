@@ -259,6 +259,7 @@ function ownLibrary(view: PlayerView, db: CardDb, ownDeck: readonly string[], rn
   for (const id of ownDeck) left.set(id, (left.get(id) ?? 0) + 1);
   const seen = [
     ...view.battlefield.filter((perm) => perm.owner === view.myId).map((perm) => printedCardId(perm.cardId)),
+    ...view.battlefield.flatMap((perm) => perm.under ?? []).filter((card) => card.owner === view.myId).map((card) => card.cardId),
     ...view.you.graveyard,
     ...view.you.hand,
     ...view.you.severed,
@@ -319,7 +320,8 @@ export function determinize(view: PlayerView, db: CardDb, seed = 1, ownDeck?: re
   const fillRng = createRngState((seed ^ 0x51ab17e5) >>> 0);
 
   const owned = (p: PlayerId): string[] =>
-    view.battlefield.filter((perm) => perm.owner === p).map((perm) => perm.cardId);
+    [...view.battlefield, ...view.battlefield.flatMap((perm) => perm.under ?? [])]
+      .filter((card) => card.owner === p).map((card) => card.cardId);
 
   // My side: I can see my hand, so only the deck is hidden.
   const mySeen = countSeen(db, [

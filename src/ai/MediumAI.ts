@@ -24,6 +24,7 @@ import { scoredRigs, type ScoredRig } from './rigPolicy';
 import { choosePlayDraw } from './playDraw';
 import { choosePreserve } from './preservePolicy';
 import { chooseSimplePump } from './pumpPolicy';
+import { applyPromotePolicy, promoteAdjust } from './promotePolicy';
 import { applyRitePolicy, riteSacrificeValue } from './ritePolicy';
 import { applyTithePolicy, titheManaSaved } from './tithePolicy';
 import { applyWhispersPolicy } from './whispersPolicy';
@@ -31,6 +32,7 @@ import { applyVocabularyTargetPolicy, chooseTargetAction } from './targeting';
 import { applyDarlingPreyPolicy, applyHuntPolicy, castNamesArrivalPrey, HUNT_SPEND_MARGIN, huntOptionValue, isFriendlyHuntOrSource, SELF_PROVOKE_MARGIN } from './huntPolicy';
 import {
   cardValue,
+  downfallOf,
   actionManaCost,
   arrivalHuntCastValue,
   manaPlanKeeping,
@@ -85,6 +87,7 @@ export class MediumAI implements AIPlayer {
     legal = applyVocabularyTargetPolicy(view, this.db, legal, true);
     legal = applyTithePolicy(view, this.db, legal, this.pers);
     legal = applyRitePolicy(view, this.db, legal);
+    legal = applyPromotePolicy(view, this.db, legal);
     legal = applyWhispersPolicy(view, this.db, legal, (cast) => this.faceDamage(view, cast) >= view.opp.life
       ? 1e6 - this.manaForCast(view, cast) : this.castScore(view, cast));
     switch (view.awaiting.kind) {
@@ -273,7 +276,7 @@ export class MediumAI implements AIPlayer {
     // Printed value cannot see that Propagate and mark-all multiply by the
     // board; on an empty one they are the wrong card to lead with.
     return value + Math.max(0, this.markCastValue(view, cast)) + titheManaSaved(view, this.db, cast) + markBoardAdjust(view.battlefield, this.db, view.myId, cardId) -
-      riteSacrificeValue(view, this.db, cast) + this.arrivalHuntValue(view, cast, cardId) +
+      riteSacrificeValue(view, this.db, cast) + promoteAdjust(view, this.db, cast) + this.arrivalHuntValue(view, cast, cardId) +
       (hunt ? hunt.value - hunt.printed : 0);
   }
 
@@ -408,7 +411,7 @@ export class MediumAI implements AIPlayer {
   private manaForCast(view: PlayerView, cast: Cast): number {
     const d = def(this.db, this.cardIdFor(view, cast));
     if (cast.type === 'castDarling') return manaValue(d.cost) + (view.you.darlingTax ?? 0);
-    return manaValue(castCost(d, !!cast.empowered, !!cast.retell, !!cast.hauntlinked, { whispers: cast.whispers })) +
+    return manaValue(castCost(d, !!cast.empowered, !!cast.retell, !!cast.hauntlinked, { whispers: cast.whispers, promoteFrom: cast.promoteFrom })) +
       (cast.x ?? 0) - titheManaSaved(view, this.db, cast);
   }
 
@@ -440,6 +443,12 @@ export class MediumAI implements AIPlayer {
         ? op.n === 'X' ? cast.x ?? 0 : op.n : op.op === 'boost' && op.scope === 'target' ? -op.t : 0), 0);
       return damage > 0 && damage >= remaining;
     });
+  }
+
+  /** Life their own Downfall costs them if this cast kills what it targets (a sever or a recall is no death). */
+  private downfallDamage(view: PlayerView, cast: Cast): number {
+    if (!this.castOps(view, cast).some((op) => op.op === 'destroy' || op.op === 'damage' || op.op === 'boost')) return 0;
+    return this.removedTargets(view, cast).reduce((sum, perm) => sum + downfallOf(def(this.db, perm.cardId)), 0);
   }
 
   private removalKills(view: PlayerView, cast: Cast): boolean {
@@ -917,7 +926,7 @@ export class MediumAI implements AIPlayer {
     }
     if (casts.length > 0) {
       // 1. One spell's combined face damage, at its actual legal cast cost.
-      const lethal = casts.filter((c) => this.faceDamage(view, c) >= view.opp.life)
+      const lethal = casts.filter((c) => this.faceDamage(view, c) + this.downfallDamage(view, c) >= view.opp.life)
         .sort((a, b) => this.manaForCast(view, a) - this.manaForCast(view, b))[0];
       if (lethal) return lethal;
 

@@ -1,4 +1,4 @@
-<!-- source-of-truth: src/ai/AIPlayer.ts, src/ai/EasyAI.ts, src/ai/MediumAI.ts, src/ai/HardAI.ts, src/ai/ScriptAI.ts, src/ai/determinize.ts, src/ai/evaluate.ts, src/ai/value.ts, src/ai/combatPlans.ts, src/ai/targeting.ts, src/ai/activatedPolicy.ts, src/ai/ritePolicy.ts, src/ai/tithePolicy.ts, src/ai/whispersPolicy.ts, src/ai/discardPolicy.ts, src/ai/sacrificePolicy.ts, src/ai/preservePolicy.ts, src/ai/hauntlinkPolicy.ts, src/ai/landPolicy.ts, src/ai/darlingPolicy.ts, src/ai/foresee.ts, src/ai/huntPolicy.ts, src/ai/personality.ts, src/ai/NoisyAI.ts, src/ai/tiers.ts, src/data/opponents.ts, src/data/draftPersonas.ts, src/meta/draftPicker.ts, scripts/balance-matrix.ts, tests/ai/winrate.test.ts, tests/ai/rungSmokes.test.ts, tests/ai/documentedBehaviour.test.ts, tests/ai/huntProvoked.test.ts, tests/ai/huntPolicyA2b.test.ts, tests/ai/huntSpend.test.ts, tests/ai/creatureDutyMorning.test.ts, tests/ai/aiGaps191.test.ts, tests/meta/draftHuntProvoked.test.ts, docs/plan-ai-modernization.md · last-verified: 2026-10-23
+<!-- source-of-truth: src/ai/AIPlayer.ts, src/ai/EasyAI.ts, src/ai/MediumAI.ts, src/ai/HardAI.ts, src/ai/ScriptAI.ts, src/ai/determinize.ts, src/ai/evaluate.ts, src/ai/value.ts, src/ai/combatPlans.ts, src/ai/targeting.ts, src/ai/activatedPolicy.ts, src/ai/ritePolicy.ts, src/ai/tithePolicy.ts, src/ai/whispersPolicy.ts, src/ai/discardPolicy.ts, src/ai/sacrificePolicy.ts, src/ai/preservePolicy.ts, src/ai/hauntlinkPolicy.ts, src/ai/promotePolicy.ts, src/ai/landPolicy.ts, src/ai/darlingPolicy.ts, src/ai/foresee.ts, src/ai/huntPolicy.ts, src/ai/personality.ts, src/ai/NoisyAI.ts, src/ai/tiers.ts, src/data/opponents.ts, src/data/draftPersonas.ts, src/meta/draftPicker.ts, scripts/balance-matrix.ts, tests/ai/winrate.test.ts, tests/ai/rungSmokes.test.ts, tests/ai/documentedBehaviour.test.ts, tests/ai/huntProvoked.test.ts, tests/ai/huntPolicyA2b.test.ts, tests/ai/huntSpend.test.ts, tests/ai/creatureDutyMorning.test.ts, tests/ai/aiGaps191.test.ts, tests/meta/draftHuntProvoked.test.ts, docs/plan-ai-modernization.md · last-verified: 2026-10-23
      If you change those files, update this doc or re-verify the date. -->
 
 # AI
@@ -641,6 +641,29 @@ likely. The most Marks on one creature was 2 in the median game and passed 16 in
 readings on draw cards are not a reason to change them. The owner approved nine
 card changes from it. The rates the lab gave
 the scorer are in `src/power/scoreCore.ts`.
+
+## Promote and Downfall (2.3)
+
+`src/ai/promotePolicy.ts` and the Downfall terms in `src/ai/value.ts`. They are
+zero unless a card with one of the two is involved, so games between other decks
+play move for move as before. Pinned in `tests/engine/promote.test.ts`.
+
+- **Promoting.** A Promote is worth the card it plays, plus the mana it saves and
+  a share (0.35) of its Attack when the creature under it is ready to attack, less
+  that creature's body and 4.5 for the second card it uses up. The brain sees at
+  most one creature to promote for each card, the one it gives up least by
+  covering, and only when the sum is above zero. It never covers a creature whose
+  damage would kill the new one. The 4.5 was tuned on Medium with stand-in cards
+  (2,280 games each, win rate against the same deck without Promote): 0 read -0.8
+  points, 3 read +1.2, 6 read +1.6 and 9 read +0.3.
+- **Downfall.** A creature is worth a little less to cast for each life it would
+  cost, and losing it in combat costs that life at 0.5 each. No brain blocks with
+  one when its death would lose the game, and Medium counts a Downfall as damage
+  when it looks for a kill.
+- **Drafting.** `promotePickScore` in `src/meta/draftPicker.ts` gives a Promote
+  card 0.25 for each creature of its type already drafted, and such a creature 0.25
+  for each Promote card, up to ten. Each life of Downfall takes 0.4 off a pick.
+  Untuned. Pinned in `tests/meta/brokenSkyDrafting.test.ts`.
 
 ## Hunt and Provoked: Medium, Easy and the draft (1.9, A2.b)
 

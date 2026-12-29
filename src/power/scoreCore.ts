@@ -933,6 +933,15 @@ export const COND_FULL_STEAM = 0.5;
 export const SALVAGE_PER_MARK = 1.3;
 /** Twin Blades deals each Mark's damage twice. */
 const SALVAGE_TWIN_BLADES_MULT = 1.5;
+/**
+ * 2.3 The Broken Sky. PROVISIONAL until the set's balance lab. The brief lab
+ * (560 to 800 Medium games a row, eight stand-ins a deck, 2026-12-27) read 5
+ * life of Downfall as the price of +1/+1. The Promote experiment (PR #789,
+ * 2,280 games) read a Promote two mana cheaper at +2 points of win rate for a
+ * deck with ten, so each mana saved is a small option, not a discount.
+ */
+export const DOWNFALL_PER_LIFE = -0.2;
+export const PROMOTE_PER_MANA_SAVED = 0.15;
 /** Rig: the share of its bonus kept after giving up the body, less a little for each mana it asks. */
 const RIG_BONUS_SHARE = 0.35;
 const RIG_COST_RATE = 0.1;
@@ -2123,6 +2132,17 @@ export function scoreCard(card: ScorableCardDef): Score {
     mechanics.push('salvage');
     const rate = SALVAGE_PER_MARK * (card.keywords?.includes('twinBlades') ? SALVAGE_TWIN_BLADES_MULT : 1);
     parts.push({ label: `salvage ${card.salvage}`, v: round(rate * card.salvage) });
+  }
+
+  if (card.downfall) {
+    mechanics.push('downfall');
+    parts.push({ label: `downfall ${card.downfall}`, v: round(DOWNFALL_PER_LIFE * card.downfall) });
+  }
+
+  if (card.promote) {
+    mechanics.push('promote');
+    const saved = Math.max(0, manaValue(card.cost) - manaValue(card.promote.cost));
+    parts.push({ label: `promote option (${saved} saved)`, v: round(PROMOTE_PER_MANA_SAVED * saved) });
   }
 
   if (card.rig) {

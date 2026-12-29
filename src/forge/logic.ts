@@ -128,6 +128,10 @@ export interface BuilderMechanics {
   salvage: { enabled: boolean; n: number };
   /** Rig (2.2): what attaching it costs, and what the creature wearing it gets. */
   rig: { enabled: boolean; cost: CostState; p: number; t: number; keywords: Keyword[] };
+  /** Promote (2.3): what it costs on top of a creature, and the type that creature must have. */
+  promote: { enabled: boolean; cost: CostState; subtype: string };
+  /** Downfall (2.3): the life its controller loses when it dies. */
+  downfall: { enabled: boolean; n: number };
 }
 
 export interface BuilderState {
@@ -258,6 +262,8 @@ export function createInitialBuilderState(): BuilderState {
       tithe: { enabled: false, marks: 0 },
       salvage: { enabled: false, n: 1 },
       rig: { enabled: false, cost: emptyCost(2), p: 2, t: 2, keywords: [] },
+      promote: { enabled: false, cost: emptyCost(1), subtype: 'Human' },
+      downfall: { enabled: false, n: 3 },
     },
     modal: null,
     crownless: false,
@@ -520,6 +526,10 @@ export function fromCardDef(card: ScorableCardDef): BuilderState {
         keywords: [...(card.rig.linked.grantKeywords ?? [])],
       }
     : state.mechanics.rig;
+  state.mechanics.promote = card.promote
+    ? { enabled: true, cost: fromManaCost(card.promote.cost), subtype: card.promote.subtype }
+    : state.mechanics.promote;
+  state.mechanics.downfall = card.downfall ? { enabled: true, n: card.downfall } : state.mechanics.downfall;
   state.modal = card.modal ? structuredClone(card.modal) : null;
   state.crownless = card.crownless === true;
 
@@ -603,6 +613,10 @@ export function toCardDef(state: BuilderState): ScorableCardDef {
       ? { per: 2, ...(mechanics.tithe.marks > 0 ? { marks: mechanics.tithe.marks } : {}) }
       : undefined,
     salvage: mechanics.salvage.enabled ? mechanics.salvage.n : undefined,
+    promote: mechanics.promote.enabled
+      ? { cost: toManaCost(mechanics.promote.cost), subtype: mechanics.promote.subtype.trim() }
+      : undefined,
+    downfall: mechanics.downfall.enabled ? mechanics.downfall.n : undefined,
     rig: mechanics.rig.enabled
       ? {
           cost: toManaCost(mechanics.rig.cost),
@@ -758,6 +772,22 @@ export function warningsFor(state: BuilderState, score: Score): ForgeWarning[] {
       m.awakening.enabled || m.chapters.enabled || m.manaAbility.enabled || m.activated.enabled || m.manaActivated.enabled) {
       add('rig-with-abilities', 'illegal', `A card with ${rig} can't have other abilities, because they would stop while it is worn.`);
     }
+  }
+  const { promote, downfall } = MECHANIC_NAMES;
+  if (m.promote.enabled) {
+    if (!builderHasType(state, 'creature')) add('promote-carrier', 'illegal', `${promote} goes on creatures only.`);
+    if (!m.promote.subtype.trim()) add('promote-no-type', 'illegal', `${promote} needs a creature type.`);
+    if (state.isX || m.empower.enabled || m.retell.enabled || m.whispers.enabled || m.tithe.enabled || m.rite.enabled || m.hauntlink.enabled) {
+      add('promote-with-cost', 'illegal', `${promote} can't share a card with X, ${empower}, ${tithe}, ${rite}, ${retell}, ${whispers} or ${hauntlink}.`);
+    }
+    if (manaValue(toManaCost(m.promote.cost)) >= printedManaValue(state)) {
+      add('promote-not-lower', 'note', `The ${promote} cost isn't lower than the printed cost, so it adds nothing to the score.`);
+    }
+    add('promote-rate', 'estimate', `${promote} counts 0.15 for each mana it saves. That rate is a first estimate.`);
+  }
+  if (m.downfall.enabled) {
+    if (!builderHasType(state, 'creature')) add('downfall-carrier', 'illegal', `${downfall} goes on creatures only.`);
+    add('downfall-rate', 'estimate', `${downfall} counts -0.20 for each life, so 5 life pays for about +1/+1. That rate is a first estimate.`);
   }
   if (m.whispers.enabled) {
     if (m.retell.enabled) add('whispers-with-retell', 'illegal', `${whispers} can't share a card with ${retell}.`);

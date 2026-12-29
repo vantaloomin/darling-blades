@@ -545,6 +545,7 @@ export function dominates(a: CardDef, b: CardDef): Cmp | null {
     ['Whispers', a.whispers, b.whispers],
     ['Preserve', a.preserve, b.preserve],
     ['Hauntlink', a.hauntlink, b.hauntlink],
+    ['Promote', a.promote, b.promote],
   ];
   for (const [name, av, bv] of priced) {
     if (!bv) {
@@ -580,6 +581,11 @@ export function dominates(a: CardDef, b: CardDef): Cmp | null {
     better = true;
     notes.push('no Rite cost');
   }
+  if ((a.downfall ?? 0) > (b.downfall ?? 0)) return null;
+  if ((a.downfall ?? 0) < (b.downfall ?? 0)) {
+    better = true;
+    notes.push(a.downfall ? `Downfall ${a.downfall} vs ${b.downfall}` : 'no Downfall');
+  }
   if (!!a.entersTapped && !b.entersTapped) return null;
   if (!a.entersTapped && !!b.entersTapped) {
     better = true;
@@ -598,7 +604,7 @@ export function dominates(a: CardDef, b: CardDef): Cmp | null {
 const RANKED: ReadonlySet<string> = new Set([
   'cost', 'colors', 'types', 'subtypes', 'supertypes', 'attack', 'defense', 'keywords', 'abilities',
   'chapters', 'awakening', 'nineLives', 'manaAbility', 'x', 'tithe',
-  'empower', 'skim', 'retell', 'whispers', 'preserve', 'hauntlink', 'activated', 'rite', 'entersTapped',
+  'empower', 'skim', 'retell', 'whispers', 'preserve', 'hauntlink', 'activated', 'rite', 'entersTapped', 'promote', 'downfall',
 ]);
 const ZERO: ManaCost = { generic: 0, pips: {} };
 
@@ -1044,6 +1050,8 @@ function textOf(d: CardDef): string {
   if (d.hauntlink) parts.push(`Hauntlink ${costStr(d.hauntlink.cost)} ${j(d.hauntlink.linked)}`);
   if (d.nineLives) parts.push('Nine Lives');
   if (d.salvage) parts.push(`Salvage ${d.salvage}`);
+  if (d.promote) parts.push(`Promote ${costStr(d.promote.cost)} from ${d.promote.subtype}`);
+  if (d.downfall) parts.push(`Downfall ${d.downfall}`);
   if (d.rig) parts.push(`Rig ${costStr(d.rig.cost)} ${j(d.rig.linked)}`);
   if (d.rite) parts.push(`Rite ${d.rite.n}`);
   if (d.awakening) parts.push(`Awaken ${j(d.awakening)}`);

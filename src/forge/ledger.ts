@@ -157,6 +157,8 @@ function cardLevelText(label: string, card: ScorableCardDef | undefined): string
   if (label === 'nine lives') return MECHANIC_NAMES.nineLives;
   if (label.startsWith('tithe option')) return MECHANIC_NAMES.tithe;
   if ((match = /^salvage (\d+)$/.exec(label))) return `${MECHANIC_NAMES.salvage} ${match[1]}`;
+  if ((match = /^downfall (\d+)$/.exec(label))) return `${MECHANIC_NAMES.downfall} ${match[1]}`;
+  if ((match = /^promote option \((\d+) saved\)$/.exec(label))) return `${MECHANIC_NAMES.promote} (${match[1]} mana saved)`;
   if (label === 'rig option') return MECHANIC_NAMES.rig;
   if ((match = /^rite (\d+)$/.exec(label))) return `${MECHANIC_NAMES.rite} (sacrifice ${match[1]})`;
   if ((match = /^chapter (\d+)$/.exec(label))) return `${MECHANIC_NAMES.quest} chapter ${match[1]}`;

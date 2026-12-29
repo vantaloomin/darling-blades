@@ -30,6 +30,7 @@ import {
   validateManaActivatedDef,
   validateModalDef,
   validatePreserveDef,
+  validatePromoteDef,
   validateTitheDef,
   validateWhispersDef,
 } from './types';
@@ -121,6 +122,8 @@ export type Action =
       whispers?: true;
       /** Apply the optional discount from the chosen creature sacrifices. */
       tithe?: true;
+      /** Cast for promote.cost on top of this creature (its battlefield iid). */
+      promoteFrom?: number;
       /** Cast this card for hauntlink.cost and attach it to targets[0]. */
       hauntlinked?: boolean;
       /** A modal spell's chosen modes, ascending (2.0); `targets` lists each targeted mode's target in that order. */
@@ -238,7 +241,7 @@ function pushCastActions(
   d: CardDef,
   retell = false,
   hauntlinked = false,
-  mode: { whispers?: true; tithe?: true } = {},
+  mode: { whispers?: true; tithe?: true; promoteFrom?: number } = {},
 ): void {
   if (d.modal) {
     if (!retell && !hauntlinked && !mode.whispers && !mode.tithe) pushModalCastActions(out, state, db, player, sourceIndex, d);
@@ -270,7 +273,7 @@ function pushCastActions(
     // The ordinary cast already represents the empty set; never duplicate it.
     if (mode.tithe && fodder?.length === 0) continue;
     const options = { ...mode, sacrifices: fodder, state, db, graveIndex: sourceIndex };
-    if ((mode.whispers || mode.tithe) &&
+    if ((mode.whispers || mode.tithe || mode.promoteFrom !== undefined) &&
       castBlockers(state, db, player, d, empowered, 0, retell, hauntlinked, options) !== null) continue;
     const cost = castCost(d, empowered, retell, hauntlinked, options);
     if (!cost) continue;
@@ -294,6 +297,7 @@ function pushCastActions(
           ...(retell ? { graveIndex: sourceIndex, ...graveSource, retell: true } : {}),
           ...(mode.whispers ? { graveIndex: sourceIndex, ...graveSource, whispers: true } : {}),
           ...(mode.tithe ? { tithe: true } : {}),
+          ...(mode.promoteFrom === undefined ? {} : { promoteFrom: mode.promoteFrom }),
           ...(hauntlinked ? { hauntlinked: true } : {}),
           ...(targets ? { targets } : {}),
           ...(fodder ? { sacrifices: fodder } : {}),
@@ -353,6 +357,8 @@ function canEmpower(d: CardDef): boolean {
 export interface CastCostOptions {
   whispers?: boolean;
   tithe?: boolean;
+  /** Set when the card is cast for its Promote cost. */
+  promoteFrom?: number;
   sacrifices?: readonly number[];
   /** Required when calculating a Tithe discount from battlefield instances. */
   state?: GameState;
@@ -366,6 +372,10 @@ export function castCost(
   hauntlinked = false,
   options: CastCostOptions = {},
 ): CardDef['cost'] {
+  if (options.promoteFrom !== undefined) {
+    if (empowered || retell || hauntlinked || options.whispers || options.tithe || validatePromoteDef(d).length > 0) return undefined;
+    return d.promote?.cost;
+  }
   if (options.whispers) {
     if (empowered || retell || hauntlinked || validateWhispersDef(d).length > 0) return undefined;
     if (options.tithe && (!d.tithe || validateTitheDef(d).length > 0)) return undefined;
@@ -425,6 +435,13 @@ function whispersCastableNow(state: GameState, player: PlayerId, d: CardDef): bo
     ((state.step === 'main1' || state.step === 'main2') && state.stack.length === 0));
 }
 
+/** May `d` be Promoted onto `base`? A worn rig is no creature, so it cannot be built on. */
+function canPromoteFrom(db: CardDb, player: PlayerId, d: CardDef, base: Permanent | undefined): boolean {
+  if (!d.promote || !base || base.controller !== player) return false;
+  const on = def(db, base.cardId);
+  return isType(on, 'creature') && on.subtypes.includes(d.promote.subtype);
+}
+
 /** Add the new riders without changing any awaiting-kind dispatcher. */
 function pushAdditionalCastActions(out: Action[], state: GameState, db: CardDb, player: PlayerId): void {
   const kind = state.awaiting.kind;
@@ -440,9 +457,15 @@ function pushAdditionalCastActions(out: Action[], state: GameState, db: CardDb, 
   const seen = new Set<string>();
   state.players[player].hand.forEach((card, index) => {
     const d = def(db, card);
-    if (!d.tithe || seen.has(d.id) || !castableNow(state, player, d)) return;
+    if (!d.tithe && !d.promote || seen.has(d.id) || !castableNow(state, player, d)) return;
     seen.add(d.id);
-    pushCastActions(out, state, db, player, index, d, false, false, { tithe: true });
+    if (d.tithe) pushCastActions(out, state, db, player, index, d, false, false, { tithe: true });
+    if (!d.promote) return;
+    for (const base of state.battlefield) {
+      if (canPromoteFrom(db, player, d, base)) {
+        pushCastActions(out, state, db, player, index, d, false, false, { promoteFrom: base.iid });
+      }
+    }
   });
 }
 
@@ -987,6 +1010,8 @@ function castBlockers(
     if (!liveWhispers(state, player, options.graveIndex, d)) return 'Whispers marker is not live';
   }
   if (options.tithe && (!d.tithe || validateTitheDef(d).length > 0 || retell || hauntlinked)) return 'invalid Tithe cast';
+  if (options.promoteFrom !== undefined &&
+    !canPromoteFrom(db, player, d, state.battlefield.find((perm) => perm.iid === options.promoteFrom))) return 'invalid Promote cast';
   if (empowered && d.empower && validateEmpowerDef(d).length > 0) return 'invalid Empower definition';
   if (hauntlinked && !isHauntlinkCarrier(d)) return 'invalid Hauntlink carrier';
   if (!retell && !options.whispers && !d.cost) return 'card has no mana cost';
@@ -994,7 +1019,7 @@ function castBlockers(
   if (d.rite && creatureCount(state, db, player) < d.rite.n) return 'not enough creatures for Rite';
   if (
     isType(d, 'creature') && !(retell && d.retell?.ops) &&
-    creatureSpaces(state.battlefield, db, player) - (options.tithe ? options.sacrifices?.length ?? 0 : d.rite?.n ?? 0) >= RULES.maxCreatures
+    creatureSpaces(state.battlefield, db, player) - (options.promoteFrom !== undefined ? 1 : options.tithe ? options.sacrifices?.length ?? 0 : d.rite?.n ?? 0) >= RULES.maxCreatures
   )
     return 'creature battlefield cap reached';
   if (
@@ -1387,6 +1412,9 @@ export function validateAction(
         return 'Whispers cannot combine with Retell, Hauntlink, Empower or X';
       }
       if (isTithe && (isRetell || isHauntlinked || action.x !== undefined)) return 'Tithe cannot combine with Retell, Hauntlink or X';
+      if (action.promoteFrom !== undefined && (fromGrave || isHauntlinked || isTithe || action.empowered || action.x !== undefined)) {
+        return 'Promote cannot combine with another cost option';
+      }
       if (isRetell && isHauntlinked) return 'Retell and Hauntlink cannot be combined';
       if (isRetell && action.empowered) return 'Retell and Empower cannot be combined';
       if (isRetell && action.graveIndex === undefined) return 'Retell needs a graveyard index';
@@ -1425,7 +1453,7 @@ export function validateAction(
         const sacrificeError = sacrificeListError(state, db, player, action.sacrifices ?? [], isTithe ? 'Tithe' : 'Rite');
         if (sacrificeError) return sacrificeError;
       }
-      const options = { whispers: isWhispers, tithe: isTithe, sacrifices: action.sacrifices, graveIndex: action.graveIndex, state, db };
+      const options = { whispers: isWhispers, tithe: isTithe, promoteFrom: action.promoteFrom, sacrifices: action.sacrifices, graveIndex: action.graveIndex, state, db };
       const blocked = castBlockers(
         state,
         db,
@@ -1706,6 +1734,10 @@ export function reasonUncastable(
     if (a.kind === 'main' && player !== state.activePlayer) return 'You can only cast this on your own turn.';
     return "You can't cast this right now.";
   }
+
+  // Promote can be the only way to cast it: cheaper, and it needs no free place.
+  if (d.promote && state.battlefield.some((base) => canPromoteFrom(db, player, d, base) &&
+    castBlockers(state, db, player, d, false, 0, false, false, { promoteFrom: base.iid, state, db }) === null)) return null;
 
   const blocked = castBlockers(state, db, player, d);
   if (blocked) {

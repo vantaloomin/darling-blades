@@ -181,6 +181,15 @@ describe('audit-overlap domination sees Duty, Tithe and Whispers', () => {
     expect(dominates(paid, free)).toBeNull();
   });
 
+  it('ranks a cheaper Promote and a smaller Downfall higher', () => {
+    const promote = (generic: number) => creature(`p${generic}`, { cost: cost(5), promote: { cost: cost(generic), subtype: 'Human' } });
+    expect(dominates(promote(2), promote(3))).not.toBeNull();
+    expect(dominates(promote(3), promote(2))).toBeNull();
+    expect(dominates(creature('none'), creature('df', { downfall: 2 }))).not.toBeNull();
+    expect(dominates(creature('df', { downfall: 2 }), creature('none'))).toBeNull();
+    expect(dominates(creature('small', { downfall: 2 }), creature('big', { downfall: 4 }))).not.toBeNull();
+  });
+
   it('never lets a card without a Duty, Tithe or Whispers dominate one that has it', () => {
     const plain = creature('plain', { attack: 2 });
     expect(dominates(plain, creature('duty', { activated: scry }))).toBeNull();

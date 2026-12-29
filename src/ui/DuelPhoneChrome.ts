@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { HandConditionChip } from './conditionPresentation';
+import { MECHANIC_ICON_KEY } from './KeywordIcons';
 import { Art } from '../art/ArtResolver';
 import { holdArt } from '../art/artWatch';
 import type { CardDef, ManaCost } from '../engine/types';
@@ -89,19 +90,19 @@ export interface PhoneFoot {
   wide?: boolean;
 }
 
-/** A card opened from the hand (T-04, T-13b): the column asks Cast or Empower. */
+/** A card opened from the hand (T-04, T-13b): the column asks Cast, or Empower or Promote. */
 export interface PhoneFocusPanel {
   kind: 'focus';
   title: string;
-  /** The Empower rider in its box, with mana symbols ("Empower {1}{R}: ..."). */
+  /** The Empower or Promote line in its box, with mana symbols ("Empower {1}{R}: ..."). */
   rider: string | null;
   /** Your untapped mana by colour. */
   untapped: readonly PhoneManaSlot[];
   /** "Cast leaves 4 · Empower leaves 2", or why it cannot be cast. */
   leaves: string;
   leavesTone?: 'muted' | 'danger';
-  /** The wide Empower button above the foot, with its whole cost. */
-  empower: { cost: ManaCost; onTap: () => void } | null;
+  /** The other way to cast it, as a wide button above the foot with its whole cost. */
+  other: { label: 'Empower' | 'Promote'; cost: ManaCost; onTap: () => void } | null;
 }
 
 /** A spell waiting on its target (T-06): the spell, the question, and what is picked. */
@@ -980,26 +981,26 @@ export class DuelPhoneChrome {
       wordWrap: { width, useAdvancedWrap: true },
     }).setDepth(theme.depth.hand);
     this.handObjects.push(leaves);
-    if (panel.empower) {
-      // Empower sits above the foot, Cast stays under the thumb (T-04).
+    if (panel.other) {
+      // It sits above the foot, Cast stays under the thumb (T-04).
       const h = Math.max(COMPACT.touch, Math.round(this.type.h2 * 2.4));
       const rect = { x: pane.x, y: pane.y + pane.height - h, width: pane.width, height: h };
-      const onTap = panel.empower.onTap;
+      const onTap = panel.other.onTap;
       const plate = this.rowPlate(rect, theme.colors.gold, 0.95);
       plate.setDepth(theme.depth.hand);
-      const label = scene.add.text(0, rect.y + rect.height / 2, 'Empower', {
+      const label = scene.add.text(0, rect.y + rect.height / 2, panel.other.label, {
         fontFamily: theme.fonts.ui, fontSize: `${this.type.h2}px`, fontStyle: theme.weight.w700, color: theme.colors.gold,
       }).setOrigin(0, 0.5).setDepth(theme.depth.hand + 1);
-      const icon = scene.add.image(0, label.y, bakeUiIcon(scene, 'bolt')).setDisplaySize(20, 20)
+      const icon = scene.add.image(0, label.y, panel.other.label === 'Empower' ? bakeUiIcon(scene, 'bolt') : MECHANIC_ICON_KEY.promote).setDisplaySize(20, 20)
         .setTint(colorInt(theme.colors.gold)).setDepth(theme.depth.hand + 1);
-      const pipW = pipsFor(panel.empower.cost).length * (pip + 2);
+      const pipW = pipsFor(panel.other.cost).length * (pip + 2);
       const total = 20 + 8 + label.width + 10 + pipW;
       const left = rect.x + (rect.width - total) / 2;
       icon.setX(left + 10);
       label.setX(left + 28);
-      this.costPips(panel.empower.cost, left + total, label.y, pip);
+      this.costPips(panel.other.cost, left + total, label.y, pip);
       this.handObjects.push(label, icon);
-      this.rowZone(rect, onTap).setName('focus:empower');
+      this.rowZone(rect, onTap).setName(`focus:${panel.other.label.toLowerCase()}`);
     }
   }
 

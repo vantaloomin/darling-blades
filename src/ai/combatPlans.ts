@@ -5,7 +5,7 @@ import { def, isType, opponentOf } from '../engine/types';
 import { plunderValue } from './pearls';
 import { DEFAULT_PERSONALITY, type Personality } from './personality';
 import { salvageKept } from './machines';
-import { createPermanentValuer, dawnSelfBleed, MANDATE_COMBAT_VALUE, provokedValue } from './value';
+import { createPermanentValuer, dawnSelfBleed, downfallCost, downfallOf, MANDATE_COMBAT_VALUE, provokedValue } from './value';
 
 /**
  * Combat planning shared by Medium and Hard. Works on public information
@@ -196,7 +196,7 @@ class BoardMemo {
       // same pure function of the board as `permValue`'s own.
       this.valuer ??= createPermanentValuer(this.bf, this.db);
       const perm = this.bf.find((p) => p.iid === iid);
-      v = this.valuer(iid) - (perm ? salvageKept(this.bf, this.db, perm) : 0);
+      v = this.valuer(iid) + (perm ? downfallCost(this.db, perm.cardId) - salvageKept(this.bf, this.db, perm) : 0);
       this.values.set(iid, v);
     }
     return v;
@@ -595,7 +595,7 @@ function chooseBlocksWith(
   trickBuff: number,
   pers: Personality,
 ): { blocker: number; attacker: number }[] {
-  const bf = memo.bf;
+  const { bf, db } = memo;
   const attackers = combat.attackers.filter((iid) => bf.some((p) => p.iid === iid));
   const myCreatures = memo.untappedBlockers(me);
   if (attackers.length === 0 || myCreatures.length === 0) return [];
@@ -616,6 +616,9 @@ function chooseBlocksWith(
     for (const aIid of attackers) {
       if (!memo.canBlock(me, B.iid, aIid)) continue;
       const { iKill, iDie, provoked } = memo.duel(B.iid, aIid, trickBuff);
+      // A block that dies to its own Downfall loses the game it was made to save.
+      const downfall = downfallOf(def(db, B.cardId));
+      if (iDie && downfall > 0 && downfall >= myLife) continue;
       const score =
         (iKill ? memo.value(aIid) : 0) -
         (iDie ? memo.value(B.iid) : 0) +

@@ -454,6 +454,20 @@ export function salvageText(d: CardDef): string | undefined {
   return d.salvage ? `Salvage ${d.salvage}.` : undefined;
 }
 
+/** "a Human", "an Olympian": the creature a Promote card is cast on. */
+export function promoteBase(d: CardDef): string | undefined {
+  return d.promote && `${/^[aeiou]/i.test(d.promote.subtype) ? 'an' : 'a'} ${d.promote.subtype}`;
+}
+
+export function promoteText(d: CardDef): string | undefined {
+  if (!d.promote) return undefined;
+  return `Promote ${manaCostText(d.promote.cost)} from ${promoteBase(d)}.`;
+}
+
+export function downfallText(d: CardDef): string | undefined {
+  return d.downfall ? `Downfall ${d.downfall}.` : undefined;
+}
+
 export function rigText(d: CardDef): string | undefined {
   if (!d.rig) return undefined;
   const { p = 0, t = 0, grantKeywords } = d.rig.linked;
@@ -808,6 +822,8 @@ export function rulesText(d: CardDef, opts?: { reminders?: boolean }): string {
   const lines: string[] = [];
   const skim = skimText(d);
   if (skim) lines.push(skim);
+  const promote = promoteText(d);
+  if (promote) lines.push(promote);
   const activated = activatedText(d);
   if (activated) lines.push(activated);
   const manaActivated = manaActivatedText(d);
@@ -850,6 +866,8 @@ export function rulesText(d: CardDef, opts?: { reminders?: boolean }): string {
   }
   const salvage = salvageText(d);
   if (salvage) lines.push(salvage);
+  const downfall = downfallText(d);
+  if (downfall) lines.push(downfall);
   const rig = rigText(d);
   if (rig) lines.push(rig);
   const modal = modalText(d);

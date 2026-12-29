@@ -11,6 +11,8 @@ export const FEATURES = {
   pearlsAndPlunderLive: true,
   /** The Brass Court (docs/expansions/drafts/brass-court-brief.md): off until the 2.2 cut. */
   brassCourtLive: false,
+  /** The Broken Sky (docs/expansions/drafts/broken-sky-brief.md): off until the 2.3 cut. */
+  brokenSkyLive: false,
   /** Story Mode (docs/plan-story-mode.md) went live with 2.0.0. Gates the Play screen's Story entry. */
   storyLive: true,
   /**

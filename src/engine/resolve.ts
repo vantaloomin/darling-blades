@@ -1,5 +1,5 @@
 import type { Emit } from './battlefield';
-import { enterBattlefield } from './battlefield';
+import { enterBattlefield, promotePermanent } from './battlefield';
 import {
   arrivalHuntIndex,
   conditionSatisfied,
@@ -144,6 +144,11 @@ export function resolveStackItem(
     const perm = enterBattlefield(state, db, stackCard(state, item), item.controller, emit, {
       attachedTo, ...(item.titheMarks ? { plusOneCounters: item.titheMarks } : {}),
     });
+    const base = item.promoteFrom === undefined ? undefined
+      : state.battlefield.find((p) => p.iid === item.promoteFrom && p.controller === item.controller);
+    if (base) {
+      promotePermanent(state, db, base, perm, emit);
+    }
     if (item.hauntlinked && attachedTo !== undefined) {
       emit({
         e: 'hauntlinkFormed',

@@ -59,6 +59,8 @@ export function wants(card: CardDef): Tag[] {
   }
   // Salvage's Marks need another artifact creature to go to.
   if (card.salvage) tags.add('machine');
+  // A Promote card costs full price until a creature of its type is out.
+  if (card.promote) tags.add(`tribe:${card.promote.subtype}`);
   for (const { targets } of effects(card)) {
     for (const target of targets) {
       if (target.what === 'yourCreature' && target.minAttack !== undefined) tags.add(`attack:${target.minAttack}`);

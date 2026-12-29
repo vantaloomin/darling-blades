@@ -28,6 +28,16 @@ export function sameTargetRef(a: TargetRef, b: TargetRef): boolean {
   return a.kind === 'grave' && b.kind === 'grave' && sameGraveCard(a, b);
 }
 
+/**
+ * What a player picks on the board for this action, in order. A Promote cast
+ * asks for the creature it is cast on first, then for the spell's own targets.
+ */
+export function actionPicks(action: TargetSelectionAction): readonly TargetRef[] {
+  const targets = action.targets ?? [];
+  return action.type === 'castSpell' && action.promoteFrom !== undefined
+    ? [{ kind: 'permanent', iid: action.promoteFrom }, ...targets] : targets;
+}
+
 function chosenX(action: TargetSelectionAction): number {
   return action.type === 'activate' ? 0 : action.x ?? 0;
 }
@@ -47,7 +57,7 @@ export function targetSelectionStep<T extends TargetSelectionAction>(
     picked.slice(0, index).some((previous) => sameTargetRef(previous, target)),
   );
   const matches = duplicate ? [] : actions.filter((action) => {
-    const targets = action.targets ?? [];
+    const targets = actionPicks(action);
     return picked.every((target, index) => unordered
       ? targets.some((candidate) => sameTargetRef(candidate, target))
       : targets[index] !== undefined && sameTargetRef(targets[index], target));
@@ -55,17 +65,17 @@ export function targetSelectionStep<T extends TargetSelectionAction>(
   const targets: TargetRef[] = [];
   for (const action of matches) {
     const remaining = unordered
-      ? (action.targets ?? []).filter((target) => !picked.some((chosen) => sameTargetRef(chosen, target)))
-      : (action.targets ?? []).slice(picked.length, picked.length + 1);
+      ? actionPicks(action).filter((target) => !picked.some((chosen) => sameTargetRef(chosen, target)))
+      : actionPicks(action).slice(picked.length, picked.length + 1);
     for (const target of remaining) {
       if (!targets.some((candidate) => sameTargetRef(candidate, target))) targets.push(target);
     }
   }
   const complete = matches.reduce<T | null>((best, action) => {
-    if ((action.targets?.length ?? 0) !== picked.length) return best;
+    if (actionPicks(action).length !== picked.length) return best;
     return best === null || chosenX(action) > chosenX(best) ? action : best;
   }, null);
-  const count = actions.reduce((maximum, action) => Math.max(maximum, action.targets?.length ?? 0), 0);
+  const count = actions.reduce((maximum, action) => Math.max(maximum, actionPicks(action).length), 0);
   return { actions: matches, targets, selected: [...picked], complete, count, countText: `${picked.length} of ${count}` };
 }
 

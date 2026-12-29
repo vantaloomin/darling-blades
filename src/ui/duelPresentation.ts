@@ -14,7 +14,7 @@ import { activatedAbilitiesOf, def, markCostOf, opponentOf } from '../engine/typ
 import { BOOST_CHIP_LABEL, cueIn, tileChipLabel, type BoardCueState, type CueContext, type TileChipInput } from './boardCuePresentation';
 import { foreseeRank } from './duelCompact';
 import { manaActivatedEffectText } from './manaPumpPresentation';
-import { SALVAGE_MOVE_TEXT, activatedText, rulesText } from './rulesText';
+import { SALVAGE_MOVE_TEXT, activatedText, promoteBase, rulesText } from './rulesText';
 import { sameTargetRef } from './targetSelection';
 
 export type DuelSide = 'you' | 'opponent';
@@ -78,6 +78,16 @@ export const TARGET_PROMPT_LAYOUT = {
 
 export function targetPromptTitle(cardName: string): string {
   return `Choose a target for ${cardName}`;
+}
+
+/** What a Promote cast asks for first: the creature the new one takes the place of. */
+export function promoteStepPrompt(card: CardDef): string | null {
+  return card.promote ? `Choose ${promoteBase(card)} to promote.` : null;
+}
+
+/** The state line of a creature with cards underneath it, for the zoom and the inspect view. */
+export function underNote(names: readonly string[]): string | null {
+  return names.length === 0 ? null : `Promoted from ${names.join(', then ')}.`;
 }
 
 /**
@@ -811,6 +821,8 @@ function whose(side: DuelSide, leading: boolean): string {
  * - `overcharged`: the approved Overcharge line.
  * - `tokenRefused`: the approved board-full explanation when no Overcharge is possible.
  * - `pearlSold` (2.1): a duplicate Pearl became life instead of entering.
+ * - `promoted`, `underReleased`, `downfallPaid` (2.3): "You promote [Farmer] to
+ *   [Captain]", the card underneath leaving with it, and a Downfall's price.
  * - `mandateChanged` (2.0): "You claim the Mandate", or "Your opponent takes the
  *   Mandate in combat" when combat damage took it.
  * - `mandateDraw` (2.0): the holder's extra dawn draw, said once before it.
@@ -847,6 +859,14 @@ export function eventHistoryLine(e: GameEvent, lookup: EventLineLookup): string 
       const you = lookup.sideOf(e.player) === 'you';
       return `${you ? 'You sell' : 'Your opponent sells'} a second ${lookup.cardRef(e.tokenCardId)} for ${e.life} life`;
     }
+    case 'promoted': {
+      const you = lookup.sideOf(e.controller) === 'you';
+      return `${you ? 'You promote' : 'Opponent promotes'} ${lookup.cardRef(e.fromCardId)} to ${lookup.cardRef(e.cardId)}`;
+    }
+    case 'underReleased':
+      return `${lookup.cardRef(e.cardId)} was underneath and goes to ${whose(lookup.sideOf(e.owner), false)} graveyard`;
+    case 'downfallPaid':
+      return `Downfall of ${lookup.cardRef(e.cardId)}: ${lookup.sideOf(e.player) === 'you' ? 'you lose' : 'your opponent loses'} ${e.life} life`;
     case 'mandateChanged': {
       const you = lookup.sideOf(e.to) === 'you';
       if (e.reason === 'combat') return you ? 'You take the Mandate in combat' : 'Your opponent takes the Mandate in combat';
