@@ -2,7 +2,7 @@
  * migration, reward plumbing, and picker policy can share one catalog. */
 import { FEATURES } from '../config/features';
 import { ECONOMY } from '../config/rules';
-import { BRASS_COURT_SET, PEARLS_AND_PLUNDER_SET, isLiveSet } from '../data/liveness';
+import { BRASS_COURT_SET, BROKEN_SKY_SET, PEARLS_AND_PLUNDER_SET, isLiveSet } from '../data/liveness';
 import type { HoloFinish } from './variants';
 
 export type CosmeticUnlock = 'default' | { readonly achievementId: string };
@@ -100,6 +100,13 @@ export const CARD_BACKS = [
     blurb: 'A brass gear with a clock face in it.',
     unlock: 'default',
     set: BRASS_COURT_SET,
+  },
+  {
+    id: 'back-broken-sky-crane',
+    name: 'Silver Crane',
+    blurb: 'A silver crane in front of a crack in the sky.',
+    unlock: 'default',
+    set: BROKEN_SKY_SET,
   },
   {
     id: 'back-grail-oath-chalice',
@@ -278,6 +285,22 @@ export const PLAYMATS = [
       opponentZone: { fill: 0x33251a, alpha: 0.5 },
       playerZone: { fill: 0x3f2d1e, alpha: 0.55 },
       zoneStroke: 0xb58a4a,
+      zoneStrokeAlpha: 0.78,
+    },
+  },
+  {
+    id: 'playmat-broken-sky-luoyang',
+    name: 'Night over Luoyang',
+    blurb: 'Dark teal with gold edges.',
+    unlock: 'default',
+    set: BROKEN_SKY_SET,
+    colors: {
+      backdrop: { tint: 0x0c2026, alpha: 0.52, fallbackTop: 0x1f4048, fallbackBottom: 0x0a181d },
+      stageLight: 0xffdf9a,
+      stageLightAlpha: 0.07,
+      opponentZone: { fill: 0x16323a, alpha: 0.5 },
+      playerZone: { fill: 0x1b3c45, alpha: 0.55 },
+      zoneStroke: 0xcfa658,
       zoneStrokeAlpha: 0.78,
     },
   },

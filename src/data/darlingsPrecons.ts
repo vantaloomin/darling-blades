@@ -497,12 +497,45 @@ export const ALL_DARLINGS_PRECONS: readonly DarlingsPrecon[] = [
       'land-mountain', 'land-mountain', 'land-mountain', 'land-mountain',
     ],
   }),
+  precon({
+    id: 'darlings-sun-wukong',
+    name: 'Havoc in Heaven',
+    darlingId: 'bs-sun-wukong',
+    colors: ['R'],
+    blurb: "Sun Wukong deals her combat damage twice, and your opponent can't target her. Raise her Attack, and use burn spells on creatures that could block her.",
+    cards: [
+      // Creatures, cheapest first
+      'bs-conscript-spearwoman', 'cs2-wolf-pup-raider', 'tk-wu-handang', 'bk-harpy-skirmisher', 'bk-wolfkin-raider',
+      'bs-apprentice-thunder-drummer', 'bs-horse-thief-of-the-north', 'bs-hot-headed-lieutenant', 'cf-redcap-skirmisher', 'cs2-canglang',
+      'cs2-tiger-cub', 'pp-boarding-rope-swinger', 'pp-first-over-the-rail', 'pp-scarlet-macaw-lookout', 'pp-smoke-pot-thrower',
+      'tk-wu-sunce', 'ac-tournament-favorite', 'bc-spring-boots', 'bk-boarkin-rioter', 'bs-fire-cart-driver',
+      'bs-fledgling-sun-crow', 'bs-princess-at-the-head-of-the-column', 'bs-rooftop-archer', 'cs2-guan-xing', 'cs2-hero-of-the-shore',
+      'cs2-huodou', 'cs2-liang-raider', 'cs2-southern-fire-hound', 'dd-wrecker', 'tk-wei-xiahoudun',
+      'tk-wei-xiahouyuan', 'bk-dragonmaid', 'bs-cavalry-captain', 'bs-rebel-cavalry', 'bs-siege-engineer-of-ye',
+      'bs-three-legged-sun-crow', 'cs2-dailai-dongzhu', 'cs2-red-wolf-pack-leader', 'cs2-tiger-stripe-reaver', 'dd-wrecker-captain-lesser',
+      'rg-berserker-duelist', 'sd-blade-dancer', 'sd-twinblade-at-the-prow', 'tk-other-lubu', 'bs-chief-thunder-drummer',
+      'bs-mutinous-halberdier', 'pp-twin-cutlass-captain', 'rg-berserker-chieftain', 'rg-xuchu', 'sd-ashwake-twinblade',
+      'sd-zahira-who-lights-the-prow', 'bs-xihe', 'pp-dragon-of-the-breaking-storm', 'pp-thunderhead-dragon',
+      // Spells, artifacts and enchantments
+      'bs-officials-tablet', 'cs2-duelists-edge', 'cs2-ember-of-red-cliffs', 'en-battle-fervor', 'gm-red-curtain-cut',
+      'in-fire-attack', 'pp-saint-elmos-fire', 'bs-cavalry-charge', 'bs-elixir-furnace', 'bs-ladder-to-the-clouds',
+      'bs-thunder-from-a-clear-sky', 'cf-brigid-ember-blessing', 'cs2-foxfire-flash', 'in-char', 'pp-all-hands',
+      'so-flame-lash', 'bs-border-beacon', 'bs-burn-the-supply-carts', 'bs-heirloom-seal-of-the-realm', 'bs-loom-of-the-milky-way',
+      'bs-scorched-fields', 'bs-storm-the-capital', 'pp-chain-shot', 'bs-falling-star', 'bs-war-of-the-eight-princes',
+    ],
+    landReserve: [
+      'land-mountain', 'land-mountain', 'land-mountain', 'land-mountain', 'land-mountain',
+      'land-mountain', 'land-mountain', 'land-mountain', 'land-mountain', 'land-mountain',
+    ],
+  }),
 ] as const;
 
 /** The Darlings decks the shop sells. A set's deck joins them when the set goes live. */
-export const DARLINGS_PRECONS: readonly DarlingsPrecon[] = ALL_DARLINGS_PRECONS.filter((deck) =>
-  deck.id === 'darlings-brass-queen' ? FEATURES.brassCourtLive : true,
-);
+export const DARLINGS_PRECONS: readonly DarlingsPrecon[] = ALL_DARLINGS_PRECONS.filter((deck) => {
+  if (deck.id === 'darlings-brass-queen') return FEATURES.brassCourtLive;
+  if (deck.id === 'darlings-sun-wukong') return FEATURES.brokenSkyLive;
+  return true;
+});
 
 /**
  * The first five decks, which the Darlings balance gates and usage audits play

@@ -178,7 +178,8 @@ You approved everything in this table.
 | Tower | Rung 33 Sima Yue (white and blue) and rung 34 Gonggong (green and blue). They swap if the balance lab finds Sima Yue harder |
 | Achievements | Six: own 25%, 50% and all of the set, all seven URs, every Promote card, every Downfall card |
 | Card back and playmat | Yes to both |
-| Land style, shop Darlings deck, sweep persona | No |
+| Shop Darlings deck | Yes, since your December 29 rule that every expansion has one: Havoc in Heaven, red, led by Sun Wukong |
+| Land style, sweep persona | No |
 | Story Mode | None of these cards join the heroines until Act 3. Both rivals stay out of the endless run until then |
 
 The set comes out before Act 3, so I would choose cards with that in mind. Each heroine should find about 15 she can use: Humans and Promote for Guan Yu, Downfall and Wu Gang’s tree for Persephone, and rabbits, magpies and sun crows for Yutu.
@@ -226,7 +227,8 @@ Every line from sections 1 to 8 of the expansion checklist. **In** means 2.3 inc
 | Set achievements | In | Six goals. Their names come with the card list |
 | Story Mode | Later | Cards join the heroines with Act 3. Both rivals are held out of the endless run until then |
 | Card back and playmat | In | S4 |
-| Land style, shop Darlings deck, sweep personas | Out |  |
+| Shop Darlings deck | In | Added on December 29, when you asked for one per expansion |
+| Land style, sweep personas | Out |  |
 | Locked card list and reserve | Later | After you cut about 190 candidates to 150 |
 | Brief and list saved in the repo | Later | Once each is approved |
 

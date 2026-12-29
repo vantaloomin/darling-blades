@@ -79,6 +79,72 @@ function crown(ctx: Ctx, y: number, width: number, height: number, color: string
 const WUBRG = ['#f5edcf', '#5aa9f0', '#6d5a86', '#f0644c', '#5fc47a'] as const;
 
 export const DRAWN_CARD_BACKS: Readonly<Record<string, DrawnCardBack>> = {
+  'back-broken-sky-crane': {
+    shell: '#0a1420',
+    innerTop: '#2b5661',
+    innerBottom: '#101c33',
+    accent: '#e0b75e',
+    softAccent: 'rgba(224,183,94,0.5)',
+    draw(ctx) {
+      const silver = '#dbe5ea';
+      const dark = '#101c33';
+      // The crack runs the height of the card, dark inside with gold edges.
+      polygon(ctx, [
+        [14, -330], [-26, -214], [30, -140], [-22, -36], [26, 62], [-24, 168], [18, 250], [-8, 336],
+        [36, 246], [4, 168], [54, 58], [10, -36], [62, -146], [6, -214],
+      ]);
+      ctx.fillStyle = '#070d18';
+      ctx.fill();
+      ctx.lineWidth = 7;
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#e0b75e';
+      ctx.stroke();
+      // Two raised wings, the same on both sides.
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.scale(side, 1);
+        polygon(ctx, [
+          [10, 34], [60, -40], [132, -118], [188, -138], [174, -98], [196, -84], [166, -56],
+          [178, -34], [142, -16], [146, 8], [104, 16], [96, 40], [52, 44], [14, 78],
+        ]);
+        ctx.fillStyle = silver;
+        ctx.fill();
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = dark;
+        ctx.stroke();
+        ctx.restore();
+      }
+      // Body and tail, then the neck, head and beak.
+      polygon(ctx, [[0, -10], [30, 40], [24, 96], [0, 146], [-24, 96], [-30, 40]]);
+      ctx.fillStyle = silver;
+      ctx.fill();
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = dark;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, 16);
+      ctx.bezierCurveTo(-34, -34, 30, -74, 0, -122);
+      ctx.lineWidth = 24;
+      ctx.strokeStyle = dark;
+      ctx.stroke();
+      ctx.lineWidth = 14;
+      ctx.strokeStyle = silver;
+      ctx.stroke();
+      polygon(ctx, [[-8, -140], [-62, -118], [-8, -118]]);
+      ctx.fillStyle = '#e0b75e';
+      ctx.fill();
+      circle(ctx, 0, -128, 18);
+      ctx.fillStyle = silver;
+      ctx.fill();
+      circle(ctx, 3, -140, 9);
+      ctx.fillStyle = '#c8553d';
+      ctx.fill();
+      corners(ctx, 'rgba(224,183,94,0.6)', (c) => {
+        polygon(c, [[10, 10], [44, 14], [30, 30], [14, 44]]);
+        c.stroke();
+      });
+    },
+  },
   'back-grail-oath-chalice': {
     shell: '#0b1226',
     innerTop: '#2a4a86',

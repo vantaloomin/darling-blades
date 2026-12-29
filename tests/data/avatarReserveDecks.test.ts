@@ -527,7 +527,7 @@ describe('avatar reserve-native deck data (1.6 migration stage 2)', () => {
     }
   });
 
-  // Rungs 29-32 (Pearls and Plunder, The Brass Court) are not in this loop: all their lists
+  // Rungs 29-34 (Pearls and Plunder, The Brass Court, The Broken Sky) are not in this loop: all their lists
   // are measured hand tunes, with the readings beside them in opponents.ts.
   it('untuned committed data IS the deterministic converter output', () => {
     // Card-content identity, order-insensitive: the committed literals group

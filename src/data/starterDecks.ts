@@ -1759,11 +1759,75 @@ export const ALL_THEME_DECKS: DeckList[] = [
       ['land-plains', 1],
     ]),
   },
+  {
+    id: 'theme-broken-sky',
+    name: 'Four Times Restored',
+    // W/B Downfall and Promote. Cheap creatures with Downfall attack early, and the Humans promoted over them never pay it. The Warchest list is tuned by hand (2026-12-29): 56% of 440 games at Hard against the 22 older decks. Crimson Muster is its worst matchup (about 15%), as it is for the Celtic Fae and Drowned Deep decks (10% each). Lists with more early blockers read 45 and 56% (176 games each) and still lost to Crimson Muster four times in five.
+    cards: expand([
+      ['land-plains', 12],
+      ['land-swamp', 12],
+      ['bs-palace-schemer', 3],
+      ['bs-regents-food-taster', 1],
+      ['bs-masked-messenger', 1],
+      ['bs-palace-gate-guard', 1],
+      ['bs-officer-who-changed-sides', 3],
+      ['bs-princes-champion', 3],
+      ['bs-general-without-a-prince', 1],
+      ['bs-chief-palace-attendant', 3],
+      ['bs-recruiting-sergeant', 1],
+      ['bs-newly-risen-maiden', 3],
+      ['bs-greedy-quartermaster', 2],
+      ['bs-night-watch-captain', 1],
+      ['bs-ambitious-regent', 1],
+      ['bs-informer-turned-minister', 1],
+      ['bs-sima-lun', 1],
+      ['bs-yang-xianrong', 1],
+      ['bs-lady-restored-to-rank', 1],
+      ['bs-rampart-captain', 1],
+      ['bs-newly-crowned-empress', 1],
+      ['bs-assassin-in-the-womens-quarters', 1],
+      ['bs-poisoned-letter', 1],
+      ['bs-seized-by-the-guards', 2],
+      ['bs-regent-is-arrested', 1],
+      ['bs-whole-clan-pays', 1],
+    ]),
+    reserveCards: expand([
+      ['bs-palace-schemer', 3],
+      ['bs-regents-food-taster', 1],
+      ['bs-masked-messenger', 2],
+      ['bs-palace-gate-guard', 2],
+      ['bs-officer-who-changed-sides', 3],
+      ['bs-princes-champion', 3],
+      ['bs-general-without-a-prince', 1],
+      ['bs-chief-palace-attendant', 3],
+      ['bs-recruiting-sergeant', 2],
+      ['bs-newly-risen-maiden', 3],
+      ['bs-greedy-quartermaster', 2],
+      ['bs-night-watch-captain', 2],
+      ['bs-ambitious-regent', 1],
+      ['bs-informer-turned-minister', 1],
+      ['bs-sima-lun', 1],
+      ['bs-yang-xianrong', 1],
+      ['bs-lady-restored-to-rank', 1],
+      ['bs-rampart-captain', 1],
+      ['bs-newly-crowned-empress', 1],
+      ['bs-assassin-in-the-womens-quarters', 1],
+      ['bs-poisoned-letter', 1],
+      ['bs-seized-by-the-guards', 2],
+      ['bs-regent-is-arrested', 1],
+      ['bs-whole-clan-pays', 1],
+    ]),
+    landReserve: expand([
+      ['land-plains', 5],
+      ['land-swamp', 5],
+    ]),
+  },
 ];
 
 /** The theme decks the shop sells. A set's decks join them when the set goes live. */
 export const THEME_DECKS: DeckList[] = ALL_THEME_DECKS.filter((deck) => {
   if (deck.id === 'theme-pearls-and-plunder') return FEATURES.pearlsAndPlunderLive;
   if (deck.id.startsWith('theme-brass-court-')) return FEATURES.brassCourtLive;
+  if (deck.id === 'theme-broken-sky') return FEATURES.brokenSkyLive;
   return true;
 });

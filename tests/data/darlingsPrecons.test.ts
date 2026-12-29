@@ -17,7 +17,7 @@ const BEFORE_THE_CARD_RULE = [
 ];
 
 /** Sets still being built, whose deck comes with the theme decks. A set can't go live from this list. */
-const AWAITING_DECK: readonly SetId[] = ['broken-sky'];
+const AWAITING_DECK: readonly SetId[] = [];
 
 describe('Darlings precon slate', () => {
   it('has a deck led by a legend of every set in the game', () => {
@@ -34,9 +34,11 @@ describe('Darlings precon slate', () => {
     }
   });
 
-  it('sells the Brass Queen only once her set is live', () => {
-    expect(DARLINGS_PRECONS.some((deck) => deck.id === 'darlings-brass-queen')).toBe(FEATURES.brassCourtLive);
-  });
+  it.each([['darlings-brass-queen', 'brassCourtLive'], ['darlings-sun-wukong', 'brokenSkyLive']] as const)(
+    'sells %s only once her set is live', (id, flag) => {
+      expect(DARLINGS_PRECONS.some((deck) => deck.id === id)).toBe(FEATURES[flag]);
+    },
+  );
 
   it('keeps every reviewed singleton list legal against a full-ownership save', () => {
     const fullOwnership = buildReserveMatrixFullOwnershipSave(CARD_DB);
