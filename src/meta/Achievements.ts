@@ -237,6 +237,8 @@ const isPearlsAndPlunder = (card: CardDef): boolean => card.set === 'pearls-and-
 const pearlsAndPlunderLive = (): boolean => FEATURES.pearlsAndPlunderLive;
 const isBrassCourt = (card: CardDef): boolean => card.set === 'brass-court';
 const brassCourtLive = (): boolean => FEATURES.brassCourtLive;
+const isBrokenSky = (card: CardDef): boolean => card.set === 'broken-sky';
+const brokenSkyLive = (): boolean => FEATURES.brokenSkyLive;
 const YOKAI_NIGHTS_UR = [
   'yn-queen-of-the-lanterned-roof',
   'yn-hauntlink-apex',
@@ -1303,6 +1305,60 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     reward: { gold: 250 },
     progress: themedCollection((card) => card.id === 'bc-nellie-bly' || card.id === 'bc-phileas-fogg'),
     live: brassCourtLive,
+  },
+  {
+    id: 'theme-broken-sky-25',
+    bucket: 'theme',
+    title: 'A Crack over the Capital',
+    description: 'Own 25% of The Broken Sky cards.',
+    reward: { gold: 200 },
+    progress: themedCollection(isBrokenSky, 0.25),
+    live: brokenSkyLive,
+  },
+  {
+    id: 'theme-broken-sky-50',
+    bucket: 'theme',
+    title: 'Half the Court',
+    description: 'Own 50% of The Broken Sky cards.',
+    reward: { gold: 400 },
+    progress: themedCollection(isBrokenSky, 0.5),
+    live: brokenSkyLive,
+  },
+  {
+    id: 'theme-broken-sky-complete',
+    bucket: 'theme',
+    title: 'The Broken Sky Complete',
+    description: 'Own every card in The Broken Sky.',
+    reward: { gold: 1500 },
+    progress: themedCollection(isBrokenSky),
+    live: brokenSkyLive,
+  },
+  {
+    id: 'theme-broken-sky-ur',
+    bucket: 'theme',
+    title: 'Audience with the Jade Emperor',
+    description: 'Own all 7 UR cards in The Broken Sky.',
+    reward: { gold: 850 },
+    progress: themedCollection((card) => isBrokenSky(card) && card.rarity === 'ur'),
+    live: brokenSkyLive,
+  },
+  {
+    id: 'theme-broken-sky-promote',
+    bucket: 'theme',
+    title: 'Twenty-Two Promotions',
+    description: 'Own every Promote card in The Broken Sky.',
+    reward: { gold: 450 },
+    progress: themedCollection((card) => isBrokenSky(card) && card.promote !== undefined),
+    live: brokenSkyLive,
+  },
+  {
+    id: 'theme-broken-sky-downfall',
+    bucket: 'theme',
+    title: 'Eighteen Falls from Power',
+    description: 'Own every Downfall card in The Broken Sky.',
+    reward: { gold: 400 },
+    progress: themedCollection((card) => isBrokenSky(card) && card.downfall !== undefined),
+    live: brokenSkyLive,
   },
   {
     id: 'first-win',

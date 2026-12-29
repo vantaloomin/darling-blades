@@ -261,6 +261,17 @@ const BRASS_COURT_PACK_TINT: PackTint = {
   mist: '#8c7a66',
 };
 
+// The Broken Sky: Jin slate teal under a gold-edged crack.
+// Procedural until the set's pack art lands.
+const BROKEN_SKY_PACK_TINT: PackTint = {
+  start: '#4d7f8a',
+  middle: '#1f4048',
+  end: '#101c33',
+  trim: '#e0b75e',
+  foil: '#fff0c9',
+  mist: '#8fb4bd',
+};
+
 const packRR = (
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -434,6 +445,12 @@ export const PEARLS_AND_PLUNDER_PACK_ART: PackArtOpts = {
   tint: PEARLS_AND_PLUNDER_PACK_TINT,
 };
 
+export const BROKEN_SKY_PACK_ART: PackArtOpts = {
+  key: 'packart-broken-sky',
+  sceneArtKey: 'scene-pack-art-broken-sky',
+  tint: BROKEN_SKY_PACK_TINT,
+};
+
 export const BRASS_COURT_PACK_ART: PackArtOpts = {
   key: 'packart-brass-court',
   sceneArtKey: 'scene-pack-art-brass-court',
@@ -454,6 +471,7 @@ export function packTextureForSku(sku: BoosterSku): string {
   if (sku === 'core-set-2') return 'packart-core-set-2';
   if (sku === 'pearls-and-plunder') return 'packart-pearls-and-plunder';
   if (sku === 'brass-court') return 'packart-brass-court';
+  if (sku === 'broken-sky') return 'packart-broken-sky';
   return 'packart';
 }
 
@@ -996,6 +1014,7 @@ export class ShopScene extends Phaser.Scene {
     bakePackArt(this, CORE_SET_2_PACK_ART);
     if (isLiveSet('pearls-and-plunder')) bakePackArt(this, PEARLS_AND_PLUNDER_PACK_ART);
     if (isLiveSet('brass-court')) bakePackArt(this, BRASS_COURT_PACK_ART);
+    if (isLiveSet('broken-sky')) bakePackArt(this, BROKEN_SKY_PACK_ART);
     this.input.on('gameobjectup', () => Sfx.play('click'));
     Music.setMood('shop');
   }

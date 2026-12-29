@@ -180,4 +180,11 @@ export const DECK_INFO: Record<string, DeckInfo> = {
       'Your Skyborne creatures attack over your opponent\'s ground creatures. Red Charms deal damage to creatures that could block them, and Disqualified destroys a creature with 4 or more attack. Late in the duel, Robur the Conqueror gives your other creatures +1/+0.',
     featured: ['bc-phileas-fogg', 'bc-robur-the-conqueror', 'bc-nellie-bly'],
   },
+  'theme-broken-sky': {
+    colors: 'W/B',
+    archetype: 'Broken Sky Downfall and Promote',
+    plays:
+      'Creatures with Downfall are big for their cost, but you lose life when they die. Promote plays a new creature on top of a Human you control, and you never pay the Downfall of the one underneath. When Yang Xianrong dies, she returns to your hand.',
+    featured: ['bs-yang-xianrong', 'bs-sima-lun', 'bs-newly-crowned-empress'],
+  },
 };

@@ -497,12 +497,47 @@ export const ALL_DARLINGS_PRECONS: readonly DarlingsPrecon[] = [
       'land-mountain', 'land-mountain', 'land-mountain', 'land-mountain',
     ],
   }),
+  precon({
+    id: 'darlings-erlang-shen',
+    name: "The Jade Emperor's Niece",
+    darlingId: 'bs-erlang-shen',
+    colors: ['W', 'U'],
+    blurb: "Flying creatures, backed by clerks and guards. Each time Erlang Shen attacks, she taps one of your opponent's creatures so it can't block.",
+    cards: [
+      // Creatures, cheapest first
+      'bc-wind-up-pigeon', 'bs-gate-clerk-of-heaven', 'bs-junior-archivist', 'cs2-moon-palace-kitten', 'tk-wu-xiaoqiao',
+      'yn-network-sprite', 'bs-cloud-clerk', 'bs-cloud-stair-sentry', 'bs-listener-at-the-screen', 'bs-palace-gate-guard',
+      'bs-peach-orchard-keeper', 'cf-mistwing-pixie', 'cf-torclight-envoy', 'cs2-moon-palace-cat', 'cs2-otter-thief',
+      'cs2-tide-nymph', 'dd-mermaid-of-the-shallows', 'fd-ice-speaker', 'fd-scar-singer', 'gk-hoplite',
+      'sd-channel-watch-diver', 'tk-wei-zhanghe', 'tk-wu-daqiao', 'bs-chen-zhuo', 'bs-defender-of-luoyang',
+      'bs-junior-star-maiden', 'bs-keeper-of-the-imperial-seal', 'bs-light-rain-maiden', 'bs-liu-an', 'bs-overconfident-alchemist',
+      'bs-princes-champion', 'bs-raft-traveler', 'bs-recruiting-sergeant', 'sd-chart-keeper-of-the-two-ways', 'sd-current-bend-navigator',
+      'tk-wei-zhenji', 'yn-data-river-stalker', 'bs-cloud-ferry-pilot', 'bs-commander-of-the-palace-guard', 'bs-court-astronomer',
+      'bs-crane-of-huating', 'bs-mist-robed-attendant', 'bs-newly-risen-maiden', 'bs-registrar-of-heaven', 'bs-weaver-girl',
+      'fd-sky-herder', 'yn-skyline-yokai', 'bc-silver-swan', 'bs-captain-of-the-southern-gate', 'bs-chang-e',
+      'bs-night-star-counter', 'bs-nongyu', 'bs-star-maiden-of-the-loom', 'dd-watch-sergeant', 'bs-jade-emperor',
+      'bs-minister-of-rain', 'cs2-moon-seal-elder', 'fd-sky-riders-pact',
+      // Spells, artifacts and enchantments
+      'bs-letter-of-safe-passage', 'bs-new-robes-of-office', 'bs-officials-tablet', 'bs-sudden-cloudbank', 'bs-cloud-walking-shoes',
+      'bs-imperial-pardon', 'bs-ladder-to-the-clouds', 'bs-petition-returned', 'in-tidal-slip', 'bs-eighth-month-raft',
+      'bs-look-up-at-the-crack', 'bs-loom-of-the-milky-way', 'bs-magpies-over-the-capital', 'bs-request-refused', 'bs-riding-the-wind',
+      'bs-seized-by-the-guards', 'bs-village-levy', 'bs-bridge-of-magpies', 'bs-copy-out-the-records', 'bs-lost-in-the-files',
+      'bs-summoned-before-the-throne',
+    ],
+    landReserve: [
+      'ld-misty-palace-terrace', 'ac-avalon-shore',
+      'land-plains', 'land-plains', 'land-plains', 'land-plains',
+      'land-island', 'land-island', 'land-island', 'land-island',
+    ],
+  }),
 ] as const;
 
 /** The Darlings decks the shop sells. A set's deck joins them when the set goes live. */
-export const DARLINGS_PRECONS: readonly DarlingsPrecon[] = ALL_DARLINGS_PRECONS.filter((deck) =>
-  deck.id === 'darlings-brass-queen' ? FEATURES.brassCourtLive : true,
-);
+export const DARLINGS_PRECONS: readonly DarlingsPrecon[] = ALL_DARLINGS_PRECONS.filter((deck) => {
+  if (deck.id === 'darlings-brass-queen') return FEATURES.brassCourtLive;
+  if (deck.id === 'darlings-erlang-shen') return FEATURES.brokenSkyLive;
+  return true;
+});
 
 /**
  * The first five decks, which the Darlings balance gates and usage audits play

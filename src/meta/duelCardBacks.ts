@@ -29,6 +29,7 @@ const SET_CARD_BACKS: Partial<Record<SetId, CardBackId>> = {
   'drowned-deep': 'back-drowned-deep-lantern',
   'pearls-and-plunder': 'back-pearls-and-plunder-cutlasses',
   'brass-court': 'back-brass-court-clock',
+  'broken-sky': 'back-broken-sky-crane',
 };
 
 const HEROINE_CARD_BACKS: Readonly<Record<string, CardBackId>> = {

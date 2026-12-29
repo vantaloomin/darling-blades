@@ -24,17 +24,17 @@ import {
 } from '../../src/meta/cosmetics';
 
 describe('cosmetics catalog', () => {
-  const brassWasLive = FEATURES.brassCourtLive;
+  const { brassCourtLive, brokenSkyLive } = FEATURES;
   afterEach(() => {
-    FEATURES.brassCourtLive = brassWasLive;
+    Object.assign(FEATURES, { brassCourtLive, brokenSkyLive });
   });
 
-  it("hides a set's styles from the pickers until the set is live", () => {
+  it.each([['brass-court', 'brassCourtLive'], ['broken-sky', 'brokenSkyLive']] as const)("hides %s's styles from the pickers until the set is live", (id, flag) => {
     const sets = (): (string | undefined)[] => [...liveCardBacks(), ...livePlaymats()].map((entry) => entry.set);
-    FEATURES.brassCourtLive = false;
-    expect(sets()).not.toContain('brass-court');
-    FEATURES.brassCourtLive = true;
-    expect(sets().filter((set) => set === 'brass-court')).toHaveLength(2);
+    FEATURES[flag] = false;
+    expect(sets()).not.toContain(id);
+    FEATURES[flag] = true;
+    expect(sets().filter((set) => set === id)).toHaveLength(2);
   });
 
   it('gives every earned style exactly one goal, and that goal hands over that style', () => {

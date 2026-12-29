@@ -127,8 +127,8 @@ describe.each(STARTER_DECKS.map((d) => [d.name, d] as const))('starter deck lega
   });
 });
 
-// Theme decks authored with every legend as a one-of (First Dawn; Core Set II's three, 2026-10-25; Red Flag Raiders; The Brass Court's three).
-const SINGLETON_LEGEND_THEMES = new Set(['theme-first-dawn', 'theme-core-set-2-tk', 'theme-core-set-2-beastkin', 'theme-core-set-2-gods', 'theme-pearls-and-plunder', 'theme-brass-court-queen', 'theme-brass-court-garden', 'theme-brass-court-flying']);
+// Theme decks authored with every legend as a one-of (First Dawn; Core Set II's three, 2026-10-25; Red Flag Raiders; The Brass Court's three; Four Times Restored).
+const SINGLETON_LEGEND_THEMES = new Set(['theme-first-dawn', 'theme-core-set-2-tk', 'theme-core-set-2-beastkin', 'theme-core-set-2-gods', 'theme-pearls-and-plunder', 'theme-brass-court-queen', 'theme-brass-court-garden', 'theme-brass-court-flying', 'theme-broken-sky']);
 
 describe.each(ALL_THEME_DECKS.map((d) => [d.name, d] as const))('theme deck legality — %s', (_name, deck) => {
   const counts = new Map<string, number>();
@@ -200,6 +200,7 @@ describe.each([
   ['theme-brass-court-queen', ['W', 'R'], ['land-plains', 'land-mountain'], 'brass-court'],
   ['theme-brass-court-garden', ['B', 'G'], ['land-swamp', 'land-forest'], 'brass-court'],
   ['theme-brass-court-flying', ['W', 'U', 'R'], ['land-plains', 'land-island', 'land-mountain'], 'brass-court'],
+  ['theme-broken-sky', ['W', 'B'], ['land-plains', 'land-swamp'], 'broken-sky'],
 ] as const)('theme deck identity: %s', (deckId, colors, lands, set) => {
   it('offers a legal list of its own set and colors and features cards the deck contains', () => {
     const deck = ALL_THEME_DECKS.find((entry) => entry.id === deckId)!;

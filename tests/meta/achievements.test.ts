@@ -681,7 +681,7 @@ describe('Starborne, Drowned Deep, and First Dawn achievements', () => {
   }
 });
 
-describe('Core Set II, Pearls and Plunder and Brass Court achievements', () => {
+describe('the achievements of Core Set II and the sets after it', () => {
   // The owner approved each goal with the number of cards it asks for, and the
   // UR goals print theirs, so a card that joins or leaves a group fails here.
   const APPROVED = [
@@ -692,19 +692,22 @@ describe('Core Set II, Pearls and Plunder and Brass Court achievements', () => {
     ['theme-brass-court-25', 66], ['theme-brass-court-50', 132], ['theme-brass-court-complete', 264],
     ['theme-brass-court-ur', 13], ['theme-brass-court-full-steam', 28], ['theme-brass-court-salvage', 20],
     ['theme-brass-court-rigs', 12], ['theme-brass-court-around-the-world', 2],
+    ['theme-broken-sky-25', 38], ['theme-broken-sky-50', 76], ['theme-broken-sky-complete', 151],
+    ['theme-broken-sky-ur', 7], ['theme-broken-sky-promote', 22], ['theme-broken-sky-downfall', 18],
   ] as const;
 
   it.each([false, true])('lists the approved goals, each switched set only while it is live (%s)', (live) => {
-    const { pearlsAndPlunderLive, brassCourtLive } = FEATURES;
+    const { pearlsAndPlunderLive, brassCourtLive, brokenSkyLive } = FEATURES;
     FEATURES.pearlsAndPlunderLive = live;
     FEATURES.brassCourtLive = live;
+    FEATURES.brokenSkyLive = live;
     try {
       const listed = evaluateAchievements(freshSave(0), CARD_DB)
-        .filter(({ def }) => /^theme-(core-set-2|pearls-and-plunder|brass-court)-/.test(def.id))
+        .filter(({ def }) => /^theme-(core-set-2|pearls-and-plunder|brass-court|broken-sky)-/.test(def.id))
         .map(({ def, target }) => [def.id, target]);
       expect(listed).toEqual(APPROVED.filter(([id]) => live || id.startsWith('theme-core')));
     } finally {
-      Object.assign(FEATURES, { pearlsAndPlunderLive, brassCourtLive });
+      Object.assign(FEATURES, { pearlsAndPlunderLive, brassCourtLive, brokenSkyLive });
     }
   });
 });
@@ -720,13 +723,14 @@ describe('every Darlings deck in the shop has a goal', () => {
 
 describe('every live set has achievements', () => {
   // The Base Set has no theme goals: the collection and color goals cover it. A
-  // set joins this list when its switch goes on; The Brass Court is checked
-  // ahead of that.
-  const sets = SET_IDS.filter((id) => id !== 'base' && (isLiveSet(id) || id === 'brass-court'));
+  // set joins this list when its switch goes on; The Brass Court and The Broken
+  // Sky are checked ahead of that.
+  const sets = SET_IDS.filter((id) => id !== 'base' && (isLiveSet(id) || id === 'brass-court' || id === 'broken-sky'));
 
   it.each(sets)('%s: owning every card of the set completes a goal of its own', (set) => {
-    const previous = FEATURES.brassCourtLive;
+    const { brassCourtLive, brokenSkyLive } = FEATURES;
     if (set === 'brass-court') FEATURES.brassCourtLive = true;
+    if (set === 'broken-sky') FEATURES.brokenSkyLive = true;
     try {
       const save = freshSave(0);
       const ids = collectiblePool(Object.values(CARD_DB)).filter((card) => card.set === set).map((card) => card.id);
@@ -735,7 +739,7 @@ describe('every live set has achievements', () => {
         .filter(({ def, target, unlocked }) => def.bucket === 'theme' && target === ids.length && unlocked);
       expect(whole.length, `${set} has no "own every card" achievement`).toBeGreaterThan(0);
     } finally {
-      FEATURES.brassCourtLive = previous;
+      Object.assign(FEATURES, { brassCourtLive, brokenSkyLive });
     }
   });
 });

@@ -568,4 +568,23 @@ describe('AI win-rate gates', () => {
     });
   }, 900_000);
 
+  // FLOORS SET 2026-12-29 from 200 seeds a cell, 0 draws, same minus-6.5pp rule
+  // rounded down to the half point. This pair also waits behind its set's switch.
+  it('The Broken Sky rungs 33-34 clear their floors in both formats, with no draws', () => {
+    // R33 Sima Yue 79/92/65/95/97 avg 85.4 · R34 Gonggong 80/94/74/91/88 avg 85.0
+    const floors: Record<string, number> = { 'sima-yue': 0.785, 'gonggong': 0.785 };
+    const report = runAvatarMatrix(40, Object.keys(floors));
+    reportAvatarRates(report);
+    expect(report.rows.map((row) => row.avatar.id)).toEqual(Object.keys(floors));
+    for (const row of report.rows) {
+      expect(row.cells.map((cell) => [cell.games, cell.draws]), row.avatar.id).toEqual(Array(5).fill([40, 0]));
+      expect(row.avg, `${row.avatar.id} floor`).toBeGreaterThanOrEqual(floors[row.avatar.id]);
+    }
+    // Darlings: R33 74/66/99/74/83 avg 79.1 · R34 66/79/98/84/79 avg 80.8
+    darlingsSummitGate({
+      'sima-yue': { floor: 0.725, drawCeiling: 2 },
+      'gonggong': { floor: 0.74, drawCeiling: 2 },
+    });
+  }, 900_000);
+
 });

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { FEATURES } from '../../src/config/features';
 import { ALL_CARDS, CARD_DB } from '../../src/data/catalog';
 import { BROKEN_SKY } from '../../src/data/cards/broken-sky';
@@ -28,6 +28,30 @@ describe('The Broken Sky', () => {
       expect(livenessStamp()).not.toBe(stamp);
     } finally {
       FEATURES.brokenSkyLive = was;
+    }
+  });
+
+  it('its rungs, their gold and its decks join the game with the switch', async () => {
+    const load = async (live: boolean) => {
+      vi.resetModules();
+      Object.assign((await import('../../src/config/features')).FEATURES, { brassCourtLive: true, brokenSkyLive: live });
+      const { AVATARS } = await import('../../src/data/opponents');
+      const { THEME_DECKS } = await import('../../src/data/starterDecks');
+      const { DARLINGS_PRECONS } = await import('../../src/data/darlingsPrecons');
+      const { ECONOMY } = await import('../../src/config/rules');
+      const { ENDLESS_ROSTER } = await import('../../src/data/story/endless');
+      return {
+        rungs: Math.max(...AVATARS.map((a) => a.tier)), gold: ECONOMY.gauntletRungGold.length,
+        theme: THEME_DECKS.some((d) => d.id === 'theme-broken-sky'),
+        darlings: DARLINGS_PRECONS.some((d) => d.id === 'darlings-erlang-shen'),
+        endless: ENDLESS_ROSTER.filter((id) => id === 'sima-yue' || id === 'gonggong').length,
+      };
+    };
+    try {
+      expect(await load(false)).toEqual({ rungs: 32, gold: 32, theme: false, darlings: false, endless: 0 });
+      expect(await load(true)).toEqual({ rungs: 34, gold: 34, theme: true, darlings: true, endless: 0 });
+    } finally {
+      vi.resetModules();
     }
   });
 

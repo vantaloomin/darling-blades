@@ -598,6 +598,9 @@ export const RUNG_BANDS: Readonly<Record<number, RungBand>> = Object.freeze({
   // Rungs 31-32 (The Brass Court, not live): the winrate.test.ts floors.
   31: { minAvg: 0.815 },
   32: { minAvg: 0.855 },
+  // Rungs 33-34 (The Broken Sky, not live): the winrate.test.ts floors.
+  33: { minAvg: 0.785 },
+  34: { minAvg: 0.785 },
 });
 
 // ---------------------------------------------------------------------------
