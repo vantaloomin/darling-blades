@@ -9,7 +9,7 @@ import { cost } from '../cardTypes';
  * **Promote** is `promote` and **Downfall** is `downfall`. The rules are in
  * docs/rules.md, under Board caps.
  *
- * Costs and sizes are the design draft until the balance lab. Not live until
+ * Costs and sizes are from the balance lab (2026-12-29, docs/ai.md). Not live until
  * `FEATURES.brokenSkyLive`.
  */
 export const BROKEN_SKY: readonly CardDef[] = [
@@ -22,8 +22,8 @@ export const BROKEN_SKY: readonly CardDef[] = [
     supertypes: ['legendary'],
     cost: cost(4, 'WW'),
     colors: ['W'],
-    attack: 5,
-    defense: 6,
+    attack: 4,
+    defense: 4,
     keywords: ['sentinel'],
     abilities: [
       { when: 'static', static: { scope: 'filter', filter: { other: true }, p: 1, t: 1 } },
@@ -54,8 +54,8 @@ export const BROKEN_SKY: readonly CardDef[] = [
     supertypes: ['legendary'],
     cost: cost(3, 'WW'),
     colors: ['W'],
-    attack: 4,
-    defense: 4,
+    attack: 3,
+    defense: 3,
     keywords: ['skyborne'],
     promote: { cost: cost(1, 'WW'), subtype: 'Human' },
     abilities: [
@@ -382,14 +382,14 @@ export const BROKEN_SKY: readonly CardDef[] = [
   },
   // --- Blue ---
   {
-    id: 'bs-change',
+    id: 'bs-chang-e',
     name: "Chang'e, Lady of the Moon",
     types: ['creature'],
     subtypes: ['Celestial', 'Immortal'],
     supertypes: ['legendary'],
     cost: cost(3, 'UU'),
     colors: ['U'],
-    attack: 4,
+    attack: 3,
     defense: 4,
     keywords: ['skyborne'],
     abilities: [
@@ -1403,8 +1403,8 @@ export const BROKEN_SKY: readonly CardDef[] = [
     supertypes: ['legendary'],
     cost: cost(3, 'GG'),
     colors: ['G'],
-    attack: 8,
-    defense: 7,
+    attack: 7,
+    defense: 5,
     keywords: ['overrun'],
     downfall: 7,
     rarity: 'ssr',
@@ -1786,7 +1786,7 @@ export const BROKEN_SKY: readonly CardDef[] = [
     supertypes: ['legendary'],
     cost: cost(2, 'BR'),
     colors: ['B', 'R'],
-    attack: 5,
+    attack: 4,
     defense: 4,
     keywords: ['warcry'],
     downfall: 5,
@@ -1868,7 +1868,7 @@ export const BROKEN_SKY: readonly CardDef[] = [
     cost: cost(1, 'WU'),
     colors: ['W', 'U'],
     abilities: [
-      { when: 'arrives', ops: [{ op: 'claimMandate' }] },
+      { when: 'arrives', ops: [{ op: 'claimMandate' }, { op: 'createToken', token: 'tok-magpie', count: 1 }] },
       { when: 'dawn', ops: [{ op: 'createToken', token: 'tok-magpie', count: 1 }], condition: 'youHoldMandate' },
     ],
     rarity: 'sr',
@@ -1896,7 +1896,7 @@ export const BROKEN_SKY: readonly CardDef[] = [
     cost: cost(1, 'BR'),
     colors: ['B', 'R'],
     attack: 4,
-    defense: 3,
+    defense: 2,
     keywords: ['dreaded', 'warcry'],
     downfall: 4,
     rarity: 'r',

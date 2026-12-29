@@ -665,6 +665,37 @@ play move for move as before. Pinned in `tests/engine/promote.test.ts`.
   for each Promote card, up to ten. Each life of Downfall takes 0.4 off a pick.
   Untuned. Pinned in `tests/meta/brokenSkyDrafting.test.ts`.
 
+## The Broken Sky's balance lab (2.3)
+
+Run 2026-12-29 on Medium, with random two-color decks. Each card's number is
+how many points it adds to a game's win chance when it is among the first 18
+cards of the deck, from a regression over 26,000 games that mix the set with
+every older card, and 16,000 games with the set alone. The set's commons and
+rares read level with the older ones.
+
+The owner approved seven changes. "After" is from 12,000 new games, about 2 to 3
+points either way, and the place is among older cards of the same rarity.
+
+| Card | Change | Before | After | Place after |
+| --- | --- | --- | --- | --- |
+| Chang'e | 4/4 to 3/4 | +16.4 | +13.7 | the top |
+| The Jade Emperor | 5/6 to 4/4 | +15.5 | +7.2 | 78th percentile |
+| Kua Fu | 8/7 to 7/5 | +14.0 | +3.8 | 75th |
+| Sima Ying | 5/4 to 4/4 | +11.3 | +6.9 | 92nd |
+| Nongyu | 4/4 to 3/3 | +10.2 | +5.4 | 82nd |
+| Lead Rider of the Prince of Ye | 4/3 to 4/2 | +8.0 | +4.0 | 90th |
+| Magpies over the Capital | also makes a Magpie on arrival | -4.3 | -1.6 | 29th |
+
+- **Downfall** cards read a little above the set's average and need no change.
+  The commons with Promote read a little below it, partly because a random deck
+  rarely holds the right creature (0.37 Promotes a game in the set alone).
+- **Foresee reads as nothing.** `chooseForesee` only puts back lands and, up to
+  two mana sources, cards that cost too much. A deck with a land reserve holds no
+  lands, so from three sources on every brain keeps what it sees. Chang'e with
+  and without her Foresee played 800 games to the same results. Card draw is
+  undervalued too, as in earlier labs. Don't raise a Foresee or draw card on
+  these readings.
+
 ## Hunt and Provoked: Medium, Easy and the draft (1.9, A2.b)
 
 The shared reads above take a self-Hunt (an `any` or `yours` Hunt on your
