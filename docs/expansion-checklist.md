@@ -63,6 +63,7 @@ Art takes the longest. Start it the day the card list locks.
 - [ ] **(silent)** Prompts for every card that is not a creature: [spell-art.md](spell-art.md).
 - [ ] **(silent)** A picture for every card and token in `public/assets/art/cards/`. A live card with no picture shows a drawn placeholder and nothing fails, so count them.
 - [ ] **(silent)** A full-size check of every picture for hands, feet, weapons and stray figures, before the owner sees it.
+- [ ] **(silent)** A look at every card's full-art face beside its regular one, and a hand setting where the text or the name hides what the picture is about: [art-pipeline.md](art-pipeline.md#full-art-framing).
 - [ ] **(owner)** The owner's review, in the [art tracker](../scripts/art-tracker/README.md). Changed prompts go back into the art bible.
 - [ ] **(owner) (silent)** The set icon: `src/art/setIcons.ts`. It must read at 21 px.
 - [ ] **(owner)** The painted pack front, `pack-art-<set>.webp`, in the shared style, with its brief in [scene-art.md](scene-art.md#booster-pack-fronts-the-shared-style). `verify:docs` fails without it once the set is live.

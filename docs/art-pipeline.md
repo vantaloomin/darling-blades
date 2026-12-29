@@ -319,7 +319,10 @@ encoded to WebP before it reaches the shipped directory. `--apply-ids <file>`
 applies only the listed ids from an existing staging run (its `results.json`
 and staged PNGs), for a set chosen by review; `--apply` copies every row of
 the current run. Point `PYTHON` at the `.venv-art` interpreter (from a worktree,
-the main checkout's): the default `python` has no detector.
+the main checkout's): the default `python` has no detector. A Windows cleanup can
+empty those folders: on 2026-12-29 all three were empty on the owner's PC, and only
+Core Set II, Pearls and Plunder and the Brass Court had their raws kept elsewhere
+(`DarlingBlades-art`), so older sets cannot be re-cropped.
 
 **The 1.9 catalogue re-crop (2026-09-28, owner ruling P16).** Shipped art was
 re-cropped so its heads sit on the y 179 line like new art. Of 755 cached raws,
@@ -605,6 +608,38 @@ drives the scale and the **top and bottom of the source are cropped away**.
 **Keep faces and focal detail in that middle ~65% band** — anything above
 y≈138 or below y≈662 (at 640×800) will be cropped off. The top of a head sits
 at or below y≈179 (the art bible's headroom rule, §3).
+
+### Full art framing
+
+Full art reads the same file as the regular card but frames it on its own. Its
+window (`FULL_ART_FACE.art`, 282×402) shows the file's full height and the middle
+88% of its width, with the name plate over the top and the text over the bottom.
+Left centered, as it was before 2.2.1, the text covered over a quarter of what the
+regular card shows on 289 of 2,317 cards, while empty sky filled the top.
+
+**The automatic framing** (`autoFullArtFraming` in `src/config/cardFaceGeometry.ts`)
+moves the picture up by as much of the regular card's picture as this card's text
+would cover. It stops at `FULL_ART_MAX_AUTO_SHIFT` (8.8% of the window), where the
+top edge of what the regular card shows reaches the name plate. Because it follows
+the text, a card whose rules get longer or shorter is reframed by itself.
+
+**The hand settings** (`src/data/fullArtFraming.ts`) replace it for a picture where
+that is not enough: something that matters is still behind the text or the name, or
+is cut off at a side. `shift` is how far the picture moves up, as a fraction of the
+window's height. `zoom` 1 fills the height and `FULL_ART_MIN_ZOOM` (0.877) shows the
+full width.
+
+A picture moved up stops short of the card's foot. `CardView` fills that strip with
+the picture's own last rows, mirrored and darkening toward the foot, behind the text
+and the badges. The shader foils run across it too, or the foil would end in a hard
+edge behind the text.
+A player's own image in the Forge stays centered, because the player framed it.
+
+**Check a new set.** Run `npm run cardproof`, pick the set, tick **Full Art** and
+**Beside the regular card**, and page through. Give a card a hand setting when its
+full-art face hides something the regular one shows and the card is about: a face, a
+hand, the thing its name says. A longer rules text on an old card is worth the same
+look.
 
 ### Display sizes at each card scale
 
