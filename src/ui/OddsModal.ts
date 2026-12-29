@@ -41,6 +41,7 @@ const PACK_ODDS_META: Record<BoosterSku, PackOddsMeta> = {
   'core-set-2': { packName: SET_TITLES['core-set-2'], setName: SET_TITLES['core-set-2'] },
   'pearls-and-plunder': { packName: SET_TITLES['pearls-and-plunder'], setName: SET_TITLES['pearls-and-plunder'] },
   'brass-court': { packName: SET_TITLES['brass-court'], setName: SET_TITLES['brass-court'] },
+  'broken-sky': { packName: SET_TITLES['broken-sky'], setName: SET_TITLES['broken-sky'] },
 };
 
 const FRAME_LABELS: Record<string, string> = {

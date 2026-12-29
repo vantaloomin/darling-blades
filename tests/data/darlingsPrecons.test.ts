@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CARD_DB } from '../../src/data/catalog';
 import { FEATURES } from '../../src/config/features';
 import { ALL_DARLINGS_PRECONS, DARLINGS_PRECONS } from '../../src/data/darlingsPrecons';
+import { isLiveSet } from '../../src/data/liveness';
 import { SET_IDS, type SetId } from '../../src/data/setTitles';
 import { validateDarlingsDeck } from '../../src/meta/darlings';
 import { DARLINGS_DECK_SIZE, isDualLand } from '../../src/meta/warchest';
@@ -15,10 +16,14 @@ const BEFORE_THE_CARD_RULE = [
   'darlings-zhou-yu', 'darlings-hel', 'darlings-aine', 'darlings-elizabeth', 'darlings-warrior-ballad',
 ];
 
+/** Sets still being built, whose deck comes with the theme decks. A set can't go live from this list. */
+const AWAITING_DECK: readonly SetId[] = ['broken-sky'];
+
 describe('Darlings precon slate', () => {
   it('has a deck led by a legend of every set in the game', () => {
     const led = new Set(ALL_DARLINGS_PRECONS.map((deck) => CARD_DB[deck.darlingId].set ?? 'base'));
-    expect(SET_IDS.filter((id) => !led.has(id))).toEqual([]);
+    expect(SET_IDS.filter((id) => !led.has(id))).toEqual(AWAITING_DECK);
+    expect(AWAITING_DECK.filter(isLiveSet)).toEqual([]);
   });
 
   it("builds each deck from its Darling's own set and the sets before it", () => {
