@@ -21,10 +21,11 @@ Everything a card set needs, from the first idea to release day.
 - [ ] Keywords and returning mechanics. Every set carries all 13 keywords, and 2 or 3 older named mechanics at low rarity. A Large set carries every named mechanic.
 - [ ] Color pie, tribes, legends and tokens. Every token needs a card in the set that makes it.
 - [ ] **(owner)** Theme decks: how many, which colors, which names.
+- [ ] **(owner)** The set's Darlings deck for the shop: which legend leads it, and its name. Every set has one (owner, 2026-12-29).
 - [ ] **(owner)** Gauntlet rungs: how many, which bosses.
 - [ ] **(owner)** Set achievements: names and goals (section 6).
 - [ ] **(owner)** Story Mode: whether the set's cards join the heroines' starter decks and reward pools, and whether a boss is held back for a later act.
-- [ ] **(owner)** Extras, each a yes or no: card back, playmat, basic land style, Darlings deck for the shop, new sweep personas.
+- [ ] **(owner)** Extras, each a yes or no: card back, playmat, basic land style, new sweep personas.
 - [ ] **(owner)** The locked card list, plus the good cards that were cut, kept in reserve.
 - [ ] **(silent)** The approved brief and the locked list saved in `docs/expansions/drafts/`.
 
@@ -78,11 +79,12 @@ Art takes the longest. Start it the day the card list locks.
 
 - [ ] **(owner)** Set achievements in `src/meta/Achievements.ts`. A test fails when a live set has no goal for owning every card. Past sets have six to nine: own 25%, 50% and all of the set, own the headline legends or every UR, then one goal per new mechanic or main tribe. Rainbow and special versions are optional. The goal for winning with a deck of the set is built by itself (`src/meta/moreGoals.ts`). New legends need nothing: each one's first win pays 50 gold.
 - [ ] **(silent)** Gauntlet bosses in `src/data/opponents.ts`: a Warchest deck, a Darlings deck, a portrait, a personality and a title each. Players also meet them in Practice.
+- [ ] The set's Darlings deck, added at the end of `ALL_DARLINGS_PRECONS` in `src/data/darlingsPrecons.ts`, and hidden there until the set is live. Tests fail when a set has no deck, when a deck uses a card from a later set, and when a deck in the shop has no goal (`SHOP_DARLING_TITLES` in `src/meta/moreGoals.ts`). Measure it against the other Darlings decks with `npx tsx scripts/balance-matrix.ts --darlings-precons`.
 - [ ] Gold for each new rung: `gauntletRungGold` in `src/config/rules.ts`.
 - [ ] The highest rung in `worker/src/schema.ts`, so play stats accept it. The Worker then needs a redeploy (section 8).
 - [ ] **(silent)** Story's endless run picks up new bosses by itself. Hold one back in `src/data/story/endless.ts`.
 - [ ] **(silent)** Story starter decks and reward pools are fixed lists in `src/data/story/characters.ts`. New cards never join them by themselves. Run `npm run check-story` and the Story matrix after a change.
-- [ ] **(silent)** The extras the owner said yes to: card backs and playmats in `src/meta/cosmetics.ts` (name the `set`, so the pickers hide them until it is live; a card back also needs a style in `src/ui/CardFrameFactory.ts` or `src/ui/cardBackSigils.ts` and a picture brief in [scene-art.md](scene-art.md), a playmat is colors only; `unlock` is `'default'` for a free one or the id of the achievement that grants it), land styles in [land-art.md](land-art.md), Darlings decks in `src/data/darlingsPrecons.ts`. A set's card back also goes in `SET_CARD_BACKS` in `src/meta/duelCardBacks.ts`, so its opponents play with it.
+- [ ] **(silent)** The extras the owner said yes to: card backs and playmats in `src/meta/cosmetics.ts` (name the `set`, so the pickers hide them until it is live; a card back also needs a style in `src/ui/CardFrameFactory.ts` or `src/ui/cardBackSigils.ts` and a picture brief in [scene-art.md](scene-art.md), a playmat is colors only; `unlock` is `'default'` for a free one or the id of the achievement that grants it), land styles in [land-art.md](land-art.md). A set's card back also goes in `SET_CARD_BACKS` in `src/meta/duelCardBacks.ts`, so its opponents play with it.
 
 ## 7. Balance
 
