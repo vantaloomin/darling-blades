@@ -17,6 +17,7 @@ import { chooseHauntlinkWindow, chooseUnlinkedHauntlink } from './hauntlinkPolic
 import { chooseReserveLand } from './landPolicy';
 import { choosePlayDraw } from './playDraw';
 import { choosePreserve, type MainCast } from './preservePolicy';
+import { applyPromotePolicy, promoteAdjust } from './promotePolicy';
 import { applyRitePolicy, riteSacrificeValue } from './ritePolicy';
 import { applyTithePolicy, titheManaSaved } from './tithePolicy';
 import { applyWhispersPolicy } from './whispersPolicy';
@@ -76,6 +77,7 @@ export class EasyAI implements AIPlayer {
       return planned.type === 'declareAttackers' ? planned.attackers : [];
     });
     legal = applyRitePolicy(view, this.db, legal);
+    legal = applyPromotePolicy(view, this.db, legal);
     legal = applyWhispersPolicy(view, this.db, legal, (cast) => this.castScore(view, cast));
     const a = view.awaiting;
     switch (a.kind) {
@@ -142,7 +144,7 @@ export class EasyAI implements AIPlayer {
       : manaValue(d.cost) + nineLivesValue(d) + conditionalAbilityValue(this.db, cardId) + (action.x ?? 0) +
           (action.empowered ? empowerValue(this.db, cardId, view, action) + 0.01 -
             empowerOpportunityCost(view, this.db, action, (otherView, other) => this.castScore(otherView, other)) : 0);
-    return castValue + titheManaSaved(view, this.db, action) - riteSacrificeValue(view, this.db, action) +
+    return castValue + titheManaSaved(view, this.db, action) - riteSacrificeValue(view, this.db, action) + promoteAdjust(view, this.db, action) +
       modalCastValue(view, this.db, cardId, action);
   }
 

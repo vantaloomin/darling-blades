@@ -57,7 +57,7 @@ export function actionManaPayment(
       const card = fromGrave ? me.graveyard[action.graveIndex ?? action.handIndex] : me.hand[action.handIndex];
       if (card === undefined) return undefined;
       return priced(castCost(def(db, card), action.empowered === true, action.retell === true, action.hauntlinked === true, {
-        whispers: action.whispers, tithe: action.tithe, sacrifices: action.sacrifices, state, db,
+        whispers: action.whispers, tithe: action.tithe, promoteFrom: action.promoteFrom, sacrifices: action.sacrifices, state, db,
       }), action.x ?? 0);
     }
     case 'castDarling': {

@@ -253,6 +253,36 @@ export function recallPermanent(
   return true;
 }
 
+/**
+ * Promote: `next` takes `base`'s place. Marks, attachments and readiness carry
+ * over; damage and until-Sunset effects stay behind with the old card, which
+ * goes to its owner's graveyard. That is neither a death nor a sever, so no
+ * dies trigger fires. A token evaporates and a Darling returns to its zone
+ * without tax, as on a recall.
+ */
+export function promotePermanent(
+  state: GameState,
+  db: CardDb,
+  base: Permanent,
+  next: Permanent,
+  emit: Emit,
+  onGraveyardEntry?: GraveyardEntry,
+): void {
+  next.plusOneCounters += base.plusOneCounters;
+  next.tapped = base.tapped;
+  next.enteredThisTurn = base.enteredThisTurn;
+  for (const worn of state.battlefield.filter((perm) => perm.attachedTo === base.iid)) attachPermanent(state, worn, next);
+  state.battlefield.splice(state.battlefield.indexOf(base), 1);
+  if (!isTokenPermanent(db, base)) {
+    if (isDarlingPermanent(state, base)) returnDarlingToZone(state, base, emit, 'recalled');
+    else {
+      const card = pushMovedCard(state, base, 'graveyard');
+      onGraveyardEntry?.(card, base.owner);
+    }
+  }
+  emit({ e: 'promoted', iid: next.iid, cardId: next.cardId, fromIid: base.iid, fromCardId: base.cardId, controller: next.controller });
+}
+
 /** Preserve legacy string fixtures while keeping every Game-created move physical. */
 function pushMovedCard(
   state: GameState,

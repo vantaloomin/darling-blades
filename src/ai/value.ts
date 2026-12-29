@@ -33,7 +33,7 @@ export function actionManaCost(view: PlayerView, db: CardDb, action: ManaSpendAc
   if (action.type === 'castDarling') return d.cost && {
     generic: d.cost.generic + (view.you.darlingTax ?? 0) + (action.x ?? 0), pips: d.cost.pips,
   };
-  const cost = castCost(d, !!action.empowered, !!action.retell, !!action.hauntlinked, { whispers: action.whispers });
+  const cost = castCost(d, !!action.empowered, !!action.retell, !!action.hauntlinked, { whispers: action.whispers, promoteFrom: action.promoteFrom });
   if (!cost) return undefined;
   const discount = action.tithe ? Math.floor((action.sacrifices ?? []).reduce((sum, iid) =>
     sum + getEffectiveStats(view, db, iid).defense, 0) / 2) : 0;
@@ -1521,15 +1521,31 @@ const steamPricing = {
   trigger: (ability: AbilityDef): number => (ability.ops ?? []).reduce((sum, op) => sum + opImpactValue(op), 0),
 };
 
-/** What its controller is out when this permanent dies: its board value, less the Marks Salvage hands on. */
+/** One life of Downfall, in card value: between life gained (0.35) and damage dealt (0.9). */
+const DOWNFALL_LIFE_VALUE = 0.5;
+/** How much of its Downfall a creature in hand is charged: about half of them die (47 to 57% at four mana and up). */
+const DOWNFALL_CAST_SHARE = 0.5;
+
+/** Downfall N (experiment for 2.3): the life its controller loses when this dies. */
+export function downfallOf(d: ReturnType<typeof def>): number {
+  return (d.abilities ?? []).reduce((sum, ab) => ab.when !== 'dies' ? sum : sum + (ab.ops ?? []).reduce(
+    (n, op) => n + (op.op === 'damage' && op.to === 'controller' && op.n !== 'X' ? op.n : 0), 0), 0);
+}
+
+/** What a Downfall death costs beyond the body. */
+export function downfallCost(db: CardDb, cardId: string): number {
+  return downfallOf(def(db, cardId)) * DOWNFALL_LIFE_VALUE;
+}
+
+/** What its controller is out when this permanent dies: its board value and its Downfall, less the Marks Salvage hands on. */
 export function deathCost(battlefield: readonly Permanent[], db: CardDb, iid: number): number {
   const perm = battlefield.find((p) => p.iid === iid);
-  return perm ? permValue(battlefield, db, iid) - salvageKept(battlefield, db, perm) : 0;
+  return perm ? permValue(battlefield, db, iid) + downfallCost(db, perm.cardId) - salvageKept(battlefield, db, perm) : 0;
 }
 
 /** Removing it by killing it, for the player who would: `removalTargetValue` with Salvage's Marks left behind. */
 function killTargetValue(battlefield: readonly Permanent[], db: CardDb, perm: Permanent): number {
-  return Math.max(0, removalTargetValue(battlefield, db, perm) - salvageKept(battlefield, db, perm));
+  return Math.max(0, removalTargetValue(battlefield, db, perm) + downfallCost(db, perm.cardId) - salvageKept(battlefield, db, perm));
 }
 
 export type RemovalKind =
@@ -1961,7 +1977,9 @@ export function cardValue(db: CardDb, cardId: string, view?: PlayerView, mode: S
       keywordScore(d.rig.linked.grantKeywords ?? [], KEYWORD_REFERENCE_ATTACK));
   }
   if (isLordOrLegendary(db, cardId)) v += 1;
-  if (hasTriggeredAbility(db, cardId, view)) v += 0.75;
+  const downfall = downfallCost(db, cardId);
+  if (downfall > 0) v -= downfall * DOWNFALL_CAST_SHARE;
+  else if (hasTriggeredAbility(db, cardId, view)) v += 0.75;
   if (view) {
     for (const ab of d.abilities ?? []) {
       if (ab.when !== 'arrives' && ab.when !== 'dawn') continue;
