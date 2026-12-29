@@ -23,6 +23,7 @@
  *     --from <n>                   first game number, even (default 0), to add
  *                                  games to an earlier run
  *     --decks <id,...>             only these shop decks
+ *     --rivals <id,...>            only these rivals
  *     --shard <k> --shards <n>     play slice k of n
  *   npx tsx scripts/precon-gauntlet/report.ts <dir> [--out report.md]
  */
@@ -71,6 +72,9 @@ function shopDecks(format: 'warchest' | 'darlings'): ShopDeck[] {
 /** Clear of every cell-index band in balance-matrix.ts's registry (they stop near 210_000 * 100_000). */
 const SEED_BASE = 30_000_000_000;
 
+/** Games of one pairing played in one go (even, so a seed's two games stay together). */
+const STRETCH = 20;
+
 function main(): void {
   const args = process.argv.slice(2);
   const opt = (name: string, fallback: string): string => {
@@ -98,16 +102,24 @@ function main(): void {
   const unknown = only.filter((id) => !all.some((deck) => deck.id === id));
   if (unknown.length > 0) throw new Error(`Unknown decks: ${unknown.join(', ')}`);
   const decks = all.filter((deck) => only.length === 0 || only.includes(deck.id));
-  const rivals = [...ALL_AVATARS].sort((a, b) => a.tier - b.tier);
+  const onlyRivals = opt('rivals', '').split(',').filter(Boolean);
+  const strangers = onlyRivals.filter((id) => !ALL_AVATARS.some((rival) => rival.id === id));
+  if (strangers.length > 0) throw new Error(`Unknown rivals: ${strangers.join(', ')}`);
+  const rivals = ALL_AVATARS.filter((rival) => onlyRivals.length === 0 || onlyRivals.includes(rival.id))
+    .sort((a, b) => a.tier - b.tier);
 
   writeFileSync(out, '');
-  // Rivals take turns across the shards, so the slow ones do not pile into one.
-  const pairings = rivals.flatMap((rival) => decks.map((deck) => ({ rival, deck })));
-  pairings.forEach(({ rival, deck }, index) => {
-    if (index % shards !== shard) return;
+  // A few pairings run a hundred times longer than the rest, so each one is cut
+  // into short stretches that land on different shards.
+  const stretches = rivals.flatMap((rival) => decks.flatMap((deck) =>
+    Array.from({ length: Math.ceil(games / STRETCH) }, (_, part) => ({ rival, deck, part }))));
+  stretches.forEach(({ rival, deck, part }, index) => {
+    if ((index + part) % shards !== shard) return;
+    const first = from + part * STRETCH;
+    const end = Math.min(first + STRETCH, from + games);
     const rivalCards = format === 'warchest' ? rival.reserveDeck : rival.darlingsDeck;
     let results = '';
-    for (let game = from; game < from + games; game++) {
+    for (let game = first; game < end; game++) {
       const seed = SEED_BASE + rival.tier * 1_000_000 + Math.floor(game / 2);
       const deckSeat = game % 2;
       const seats = <T>(shop: T, foe: T): [T, T] => (deckSeat === 0 ? [shop, foe] : [foe, shop]);
@@ -130,7 +142,7 @@ function main(): void {
     }
     const cell: GauntletCell = {
       format, pilot, deck: deck.id, deckName: deck.name,
-      rival: rival.id, rivalName: rival.name, rung: rival.tier, from, results,
+      rival: rival.id, rivalName: rival.name, rung: rival.tier, from: first, results,
     };
     appendFileSync(out, JSON.stringify(cell) + '\n');
   });
