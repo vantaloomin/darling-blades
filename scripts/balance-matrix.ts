@@ -100,7 +100,7 @@ import type { HardSearchOptions } from '../src/ai/HardAI';
 import { LADDER_SEARCH } from '../src/ai/ladder';
 import { buildDialAI, buildTierAI, floorTier, TIER_DEFS, type TowerTier } from '../src/ai/tiers';
 import { CARD_DB } from '../src/data/catalog';
-import { DARLINGS_PRECON_MATRIX_FLEET } from '../src/data/darlingsPrecons';
+import { ALL_DARLINGS_PRECONS, DARLINGS_PRECON_MATRIX_FLEET } from '../src/data/darlingsPrecons';
 import { DUAT_ARCHETYPE_DECKS } from '../src/data/duatArchetypeDecks';
 import { ALL_AVATARS, AVATARS, type Avatar } from '../src/data/opponents';
 import { STARTER_DECKS, THEME_DECKS } from '../src/data/starterDecks';
@@ -1467,7 +1467,7 @@ export function runDarlingsPreconMatrix(
   ai: Difficulty,
   telemetry?: BalanceTelemetryCollector,
 ): ReserveMatrixReport {
-  return runReserveMatrix('DARLINGS PRECONS', 'darlings', DARLINGS_PRECON_MATRIX_FLEET, seedsPerCell, ai, 110_000, telemetry);
+  return runReserveMatrix('DARLINGS PRECONS', 'darlings', ALL_DARLINGS_PRECONS, seedsPerCell, ai, 110_000, telemetry);
 }
 
 export interface DifficultyMatrixReport {

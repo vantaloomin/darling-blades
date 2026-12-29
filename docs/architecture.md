@@ -287,7 +287,7 @@ Boot → Preload → MainMenu → { Gauntlet→Duel, Duel, Shop→PackOpening, C
   the boot loading label shows while they arrive, and the build runs
   synchronously once they are in — which is every case after the session has
   finished loading. A gate covers only what that scene actually draws, so the
-  Shop waits on its 19 deck-grid faces and each deck preview waits on its own
+  Shop waits on its deck-grid faces and each deck preview waits on its own
   list; something that opens OVER a built scene (a modal) uses `awaitArt`
   instead — the same wait without the full-screen overlay, drawing the loading
   line in its own chrome. `ArtResolver.getArt` returns the neutral

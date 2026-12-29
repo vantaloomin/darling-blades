@@ -14,6 +14,7 @@ import { addCard, craftCard } from '../../src/meta/Collection';
 import { CARD_BACKS } from '../../src/meta/cosmetics';
 import { collectiblePool } from '../../src/meta/collectionFilter';
 import { cardMechanics } from '../../src/data/glossary';
+import { DARLINGS_PRECONS } from '../../src/data/darlingsPrecons';
 import { DROWNED_DEEP_SET, DUAT_SET, FIRST_DAWN_SET, isLiveSet, STARBORNE_SET } from '../../src/data/liveness';
 import { SET_IDS } from '../../src/data/setTitles';
 import { freshSave } from '../../src/meta/SaveManager';
@@ -705,6 +706,15 @@ describe('Core Set II, Pearls and Plunder and Brass Court achievements', () => {
     } finally {
       Object.assign(FEATURES, { pearlsAndPlunderLive, brassCourtLive });
     }
+  });
+});
+
+describe('every Darlings deck in the shop has a goal', () => {
+  it.each(DARLINGS_PRECONS.map((deck) => [deck.name, deck] as const))('%s: three wins with its Darling complete one', (_name, deck) => {
+    const save = freshSave(0);
+    save.deckWins.darlings[deck.darlingId] = 3;
+    const goal = evaluateAchievements(save, CARD_DB).find(({ def }) => def.id === `lead-${deck.id}`);
+    expect(goal).toMatchObject({ current: 3, target: 3, unlocked: true });
   });
 });
 

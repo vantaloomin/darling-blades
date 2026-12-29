@@ -831,8 +831,8 @@ export class ShopScene extends Phaser.Scene {
   }
 
   /**
-   * The create gate waits on the 19 purchasable decks' grid faces and nothing
-   * else (19 distinct art files, measured 2026-09-21). The Shop is the
+   * The create gate waits on the purchasable decks' grid faces and nothing else
+   * (one art file a deck). The Shop is the
    * onboarding path — a new player claims the free starter here, right after
    * the tutorial — so gating it on every card in every purchasable deck (427
    * distinct files, ~4.3 s from cold at the loader's ~100 files/s) would put
