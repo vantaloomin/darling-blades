@@ -201,22 +201,21 @@ export function buildTierAI(
 // `--floors` re-baseline.
 // Floors 27-28 are tier 6 PROVISIONAL (2026-10-01); their real floors
 // come from wave 4's measured band after the First Dawn tuning pass.
+// HARD WIDENED TO SIX FLOORS 2026-12-29 (owner: Hard gets as many floors as
+// Easy and Medium, and Expert stays the highest, so no Master floors). Floors
+// 16-18 moved from tier 6 to tier 5; the notes above about them being tier 6
+// are history. Easy 1-6, Medium 7-12, Hard 13-18, Expert 19 to the top.
 const FLOOR_TIERS: readonly TowerTier[] = [
   1, 1, 1,
   2, 2, 2,
   3, 3, 3,
   4, 4, 4,
   5, 5, 5,
-  6, 6, 6,
-  6, 6,
-  6, 6,
-  6, 6,
-  6, 6,
-  6, 6,
+  5, 5, 5,
 ];
 
 export function floorTier(floor: number): TowerTier {
-  if (floor >= FLOOR_TIERS.length) return 6;
+  if (floor > FLOOR_TIERS.length) return 6;
   return FLOOR_TIERS[Math.max(1, Math.trunc(floor)) - 1] ?? 1;
 }
 
