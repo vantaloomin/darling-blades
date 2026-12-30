@@ -992,8 +992,8 @@ export const BROKEN_SKY: readonly CardDef[] = [
     rarity: 'c',
   },
   {
-    id: 'bs-battlefield-scavenger',
-    name: 'Battlefield Scavenger',
+    id: 'bs-soldier-who-went-back',
+    name: 'Soldier Who Went Back',
     types: ['creature'],
     subtypes: ['Human', 'Soldier'],
     cost: cost(2, 'B'),
@@ -1174,8 +1174,8 @@ export const BROKEN_SKY: readonly CardDef[] = [
     rarity: 'r',
   },
   {
-    id: 'bs-falling-star',
-    name: 'Falling Star',
+    id: 'bs-a-star-falls-on-the-camp',
+    name: 'A Star Falls on the Camp',
     types: ['charm'],
     subtypes: [],
     cost: cost(3, 'R'),

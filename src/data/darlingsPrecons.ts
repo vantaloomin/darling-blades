@@ -521,7 +521,7 @@ export const ALL_DARLINGS_PRECONS: readonly DarlingsPrecon[] = [
       'in-fire-attack', 'pp-saint-elmos-fire', 'bs-cavalry-charge', 'bs-elixir-furnace', 'bs-ladder-to-the-clouds',
       'bs-thunder-from-a-clear-sky', 'cf-brigid-ember-blessing', 'cs2-foxfire-flash', 'in-char', 'pp-all-hands',
       'so-flame-lash', 'bs-border-beacon', 'bs-burn-the-supply-carts', 'bs-heirloom-seal-of-the-realm', 'bs-loom-of-the-milky-way',
-      'bs-scorched-fields', 'bs-storm-the-capital', 'pp-chain-shot', 'bs-falling-star', 'bs-war-of-the-eight-princes',
+      'bs-scorched-fields', 'bs-storm-the-capital', 'pp-chain-shot', 'bs-a-star-falls-on-the-camp', 'bs-war-of-the-eight-princes',
     ],
     landReserve: [
       'land-mountain', 'land-mountain', 'land-mountain', 'land-mountain', 'land-mountain',
