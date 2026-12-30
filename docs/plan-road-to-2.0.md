@@ -84,7 +84,7 @@ pools as the two from that commit still ahead of their sets.
 - **2.1's set is Pearls and Plunder**, 150 cards with the mechanics Plunder and Hoard. The tone is "Fun Fantasy Adventure" in daylight. It ships before Story Mode's Act 2 on purpose. Its rules, cards, Red Flag Raiders theme deck and Gauntlet rungs 29-30 (Zheng Yi Sao, Ao Guang) went live with 2.1.0.
 - **2.1 can resume a duel.** This lifts the "no mid-duel saves" non-goal in [plan-story-mode.md](plan-story-mode.md). Shipped in 2.1.0 for every mode but the tutorial, on choices the owner confirmed the same day; how it works is in [architecture.md](architecture.md#the-meta-layer), under the saved duel.
 - **Act 2 (2.2) is a sea voyage** whose boss is Ao Guang, the Dragon Queen. **The Jin court moves to Act 3 (2.4).**
-- **2.2's scope (2026-12-26):** Act 2 of Story Mode; The Brass Court as the Large set, 264 cards ([locked the same day](expansions/drafts/brass-court-cards.md)) from a fresh card list rather than the July draft pool; and all three QOL items, which are the condition chips, playing with a keyboard, and choosing your own lands in Draft.
+- **2.2's scope (2026-12-26):** Act 2 of Story Mode; The Brass Court as the Large set, 264 cards ([locked the same day](expansions/drafts/brass-court-cards.md)) from a fresh card list rather than the July draft pool; and all three QOL items, which are the condition chips, playing with a keyboard, and choosing your own lands in Draft. All of it shipped in 2.2.0.
 - **Story runs carry on from Act 1 into Act 2 with the same deck** (2026-12-26). Once Act 1 has been cleared, the menu also offers a run that starts at Act 2.
 - **The Act 2 script is approved** (2026-12-26). Its art prompts are in [art-bible/story-act-2.md](art-bible/story-act-2.md).
 - **2.3's set is the broken sky with the Jin court as one side of it**, about 150 cards (2026-12-27). It is called **The Broken Sky**, with Promote and Downfall as its mechanics ([brief](expansions/drafts/broken-sky-brief.md), approved the same day). It replaces the plan for a Jin court set of its own. Whether Act 3 still ships in 2.4 has not been reopened.
@@ -301,7 +301,7 @@ Every Road-to-2.0 feature, and where it lands.
 
 | Feature | Status | Placement |
 | --- | --- | --- |
-| Expansions | Every set through Pearls and Plunder (2.1) is shipped | 2.2 to 3.0, one each |
+| Expansions | Every set through The Brass Court (2.2) is shipped | 2.3 to 3.0, one each |
 | Darling Mode | **Shipped 1.5.5** | — |
 | Variant decks | **Shipped** (`SavedDeck.variantPins`) | — |
 | Save codes | **Shipped** (`src/meta/SaveCode.ts`) | — |
@@ -312,7 +312,7 @@ Every Road-to-2.0 feature, and where it lands.
 | itch.io launch | **DROPPED 2026-12-24** (owner); the build target was never made | — |
 | Resume a duel | Shipped in 2.1.0 (`src/meta/savedDuel.ts`) | 2.1 |
 | AI suggested decks | Shipped in 2.1.0 ([what shipped](plan-suggested-decks.md#what-shipped-in-21)) | 2.1 (owner, 2026-12-24) |
-| Story Mode | **Act 1 and endless shipped 2.0** ([plan](plan-story-mode.md)) | Act 2 in 2.2, Act 3 in 2.4 (owner, 2026-12-24) |
+| Story Mode | **Act 1 and endless shipped 2.0, Act 2 shipped 2.2** ([plan](plan-story-mode.md)) | Act 3 in 2.4 (owner, 2026-12-24) |
 | AI replay coaching | Spec'd, no code; needs suggested decks first | 2.3 (owner, 2026-12-24) |
 | Cloud saves / accounts | **DROPPED 2026-12-24** (owner); no code was written. The [spec](plan-telemetry-and-accounts.md) stays as a record | — |
 | Anonymous telemetry | **Shipped 1.8** (save v35, `playSignals`, the Worker, the first-run notice) | — |

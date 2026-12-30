@@ -214,14 +214,14 @@ This lands before any card data.
 
 Art takes the longest. Start it the day the card list locks.
 
-- [ ] **in** · **(owner)** The look, approved on a small first batch before the full run.
-- [ ] **in** · Art bible entries for every creature and token, with the set added to `FILE_MAP` in `scripts/check-art-bible.ts`. `verify:docs` fails without them once the set is live.
-- [ ] **in** · **(silent)** Prompts for every card that is not a creature: [spell-art.md](../../spell-art.md).
-- [ ] **in** · **(silent)** A picture for every card and token in `public/assets/art/cards/`. A live card with no picture shows a drawn placeholder and nothing fails, so count them.
-- [ ] **in** · **(silent)** A full-size check of every picture for hands, feet, weapons and stray figures, before the owner sees it.
-- [ ] **in** · **(owner)** The owner's review, in the [art tracker](../../../scripts/art-tracker/README.md). Changed prompts go back into the art bible.
-- [ ] **in** · **(owner) (silent)** The set icon: `src/art/setIcons.ts`. It must read at 21 px.
-- [ ] **in** · **(owner)** The painted pack front, `pack-art-<set>.webp`, with its brief in [scene-art.md](../../scene-art.md). `verify:docs` fails without it once the set is live.
+- [x] **in** · **(owner)** The look, approved on a small first batch before the full run.
+- [x] **in** · Art bible entries for every creature and token, with the set added to `FILE_MAP` in `scripts/check-art-bible.ts`. `verify:docs` fails without them once the set is live.
+- [x] **in** · **(silent)** Prompts for every card that is not a creature: [spell-art.md](../../spell-art.md).
+- [x] **in** · **(silent)** A picture for every card and token in `public/assets/art/cards/`. A live card with no picture shows a drawn placeholder and nothing fails, so count them.
+- [x] **in** · **(silent)** A full-size check of every picture for hands, feet, weapons and stray figures, before the owner sees it.
+- [x] **in** · **(owner)** The owner's review, in the [art tracker](../../../scripts/art-tracker/README.md). Changed prompts go back into the art bible.
+- [x] **in** · **(owner) (silent)** The set icon: `src/art/setIcons.ts`. It must read at 21 px.
+- [x] **in** · **(owner)** The painted pack front, `pack-art-<set>.webp`, with its brief in [scene-art.md](../../scene-art.md). `verify:docs` fails without it once the set is live.
 
 ### 5. The shop
 
@@ -254,10 +254,10 @@ Art takes the longest. Start it the day the card list locks.
 The general release steps are in [git-workflow.md](../../git-workflow.md#desktop-release-tags). These are the ones a set adds:
 
 - [ ] **in** · **(silent)** Redeploy the play-stats Worker from the owner's PC before the release PR merges, if section 6 changed it.
-- [ ] **in** · Turn the set's switch on.
-- [ ] **in** · Update the tests that name the newest set, the rung count or the full-run gold. For Pearls and Plunder these are `opponents`, `boosterSkus`, `meta`, `reserveMatrixDecks` and `shopRetail`.
+- [x] **in** · Turn the set's switch on.
+- [x] **in** · Update the tests that name the newest set, the rung count or the full-run gold. For Pearls and Plunder these are `opponents`, `boosterSkus`, `meta`, `reserveMatrixDecks` and `shopRetail`.
 - [ ] **in** · Run `npm run verify:docs`. It checks the pack front and the art bible only for live sets, so this is its first real run.
 - [ ] **in** · **(silent)** Open the game with the switch on, on desktop and phone: shop, pack opening, Collection set filter, drop rates, glossary, the new decks and the new rungs.
-- [ ] **in** · **(silent)** The set in the release notes, and the card count, set count and rung count in [README.md](../../../README.md).
-- [ ] **in** · **(silent)** Status lines in [roadmap.md](../../roadmap.md), [plan-road-to-2.0.md](../../plan-road-to-2.0.md) and [plan-expansion-slate.md](../../plan-expansion-slate.md).
+- [x] **in** · **(silent)** The set in the release notes, and the card count, set count and rung count in [README.md](../../../README.md).
+- [x] **in** · **(silent)** Status lines in [roadmap.md](../../roadmap.md), [plan-road-to-2.0.md](../../plan-road-to-2.0.md) and [plan-expansion-slate.md](../../plan-expansion-slate.md).
 - [ ] **in** · **(silent)** Trailer, screenshots and store listings, if the owner wants them for this set.
