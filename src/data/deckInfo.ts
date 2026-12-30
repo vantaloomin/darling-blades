@@ -60,15 +60,15 @@ export const DECK_INFO: Record<string, DeckInfo> = {
     colors: 'B/G',
     archetype: 'Ragnarök reanimator',
     plays:
-      'Mill your own creatures into the graveyard, then cheat the fattest Jotun back with Call the Einherjar. Explosive once the yard fills; awkward when the pieces arrive in the wrong order.',
+      'Mill your own creatures into the graveyard, then cheat the fattest Jotun back with Call the Einherjar. Doom Bolt and Reaper’s Due destroy what you cannot fight. Explosive once the yard fills; awkward when the pieces arrive in the wrong order.',
     featured: ['rg-draugr-jarl', 'rg-jotun-earthshaker', 'rg-call-the-einherjar'],
   },
   'theme-celtic-fae': {
     colors: 'U/B/G',
     archetype: 'Silver Veil tempo-control',
     plays:
-      'Evasive fae chip in while Foresee smooths your draws and bounce effects hold the board back. Every turn is a tempo decision; this is the highest-skill deck in the shop.',
-    featured: ['cf-morrigan-black-wing', 'cf-selkie-tide-queen', 'cf-bargain-for-time'],
+      'Evasive fae chip in while Foresee smooths your draws. Apple of Endless Sleep and Clouded Memory clear away blockers. Every turn is a tempo decision; this is the highest-skill deck in the shop.',
+    featured: ['cf-morrigan-black-wing', 'cf-selkie-tide-queen', 'dt-thorn-fairy-uninvited'],
   },
   'theme-arthurian-court': {
     colors: 'W/U',
@@ -121,7 +121,7 @@ export const DECK_INFO: Record<string, DeckInfo> = {
     colors: 'U/B',
     archetype: 'Drowned Deep tide-and-whisper control',
     plays:
-      'Cheap bodies hold the ground while the divers and the mermaids seed the graveyard. The looters turn dead draws into tagged Whispers, the Whispers Charms and Rituals are the value engine, Black Water resets a board that gets ahead, and a curve of Deep Ones and Horrors closes with Tithe as the tempo lever, the Hierophants draining on arrival.',
+      'Cheap bodies hold the ground while the divers and the mermaids seed the graveyard. The Low Street Witches turn dead draws into tagged Whispers, the Whispers Charms and Rituals are the value engine, Black Water resets a board that gets ahead, and a curve of Deep Ones and Horrors closes with Tithe as the tempo lever, the Hierophants draining on arrival.',
     featured: ['dd-mother-hydra', 'dd-the-price', 'dd-black-water'],
   },
   'theme-first-dawn': {

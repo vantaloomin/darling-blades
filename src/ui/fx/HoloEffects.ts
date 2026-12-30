@@ -198,10 +198,11 @@ export function applyHolo(
   finish: HoloFinish,
   artRect: ArtRect,
   faceRect: ArtRect = artRect,
-  opts: { maskSafe?: boolean } = {},
+  /** `fill`: a second image that continues the art (full art's mirrored foot), so the shader foils run on across it. */
+  opts: { maskSafe?: boolean; fill?: Phaser.GameObjects.Image } = {},
 ): HoloHandle {
   const cleanups: (() => void)[] = [];
-  let pointerFx: IridescencePostFX | null = null;
+  const pointerFx: IridescencePostFX[] = [];
   // Quality-tier gate: on lite/canvas, shader foils degrade to drifting
   // TileSprite overlays (TileSprites + sparse emitters measured trivial).
   // maskSafe: a view rendered under a GeometryMask (the Atelier compare
@@ -212,12 +213,15 @@ export function applyHolo(
   const allowShaderPasses = !opts.maskSafe;
 
   const addShaderFx = (mode: number): void => {
-    art.setPostPipeline(IridescencePostFX);
-    const fx = art.getPostPipeline(IridescencePostFX);
-    if (fx instanceof IridescencePostFX) {
-      fx.mode = mode;
-      pointerFx = fx;
-      cleanups.push(() => art.removePostPipeline(fx));
+    // The shader draws its bands in screen space, so they meet across the two images.
+    for (const image of opts.fill ? [art, opts.fill] : [art]) {
+      image.setPostPipeline(IridescencePostFX);
+      const fx = image.getPostPipeline(IridescencePostFX);
+      if (fx instanceof IridescencePostFX) {
+        fx.mode = mode;
+        pointerFx.push(fx);
+        cleanups.push(() => image.removePostPipeline(fx));
+      }
     }
   };
 
@@ -360,15 +364,15 @@ export function applyHolo(
 
   return {
     setPointer(x: number, y: number): void {
-      if (pointerFx) {
-        pointerFx.pointerX = x;
-        pointerFx.pointerY = y;
+      for (const fx of pointerFx) {
+        fx.pointerX = x;
+        fx.pointerY = y;
       }
     },
     destroy(): void {
       for (const fn of cleanups.reverse()) fn();
       cleanups.length = 0;
-      pointerFx = null;
+      pointerFx.length = 0;
     },
   };
 }

@@ -29,13 +29,51 @@ const AUDITED_HOOVES_RESERVE = expand([
   ['fd-blaze-horn-charge', 3],
 ]);
 
+/** Valhalla's Muster and Sunwell Ledger as audited (earlyRamp, darlingAlone, emptyTrial): 2.2
+ * changed both shipped lists, so their replays keep the recorded ones too. */
+const AUDITED_VALHALLA_RESERVE = expand([
+  ['rg-corpse-taker', 4], ['rg-hels-handmaiden', 3], ['rg-verdant-seidr', 3],
+  ['rg-worldroot-tender', 2], ['rg-plaguebearer-draugr', 3], ['rg-barrow-wight', 2],
+  ['rg-draugr-jarl', 3], ['rg-jotun-earthshaker', 1], ['rg-thanatos', 2],
+  ['rg-call-the-einherjar', 4], ['rg-verdant-seidr', 1], ['cf-badb-cathas-warning', 1],
+  ['gk-artemis', 1], ['cf-blackthorn-duelist', 1], ['cf-cauldron-of-dagda', 1],
+  ['cf-hounds-of-annwn', 1], ['cf-thornmaze-patrol', 1], ['gm-madame-macabre', 1],
+  ['gm-ravenloft-heiress', 1], ['ac-ashwood-ranger', 1], ['ac-oathbroken-knight', 1],
+  ['gm-batcloak-cutthroat', 1], ['cf-raven-torc-envoy', 1],
+]);
+const AUDITED_SUNWELL_CARDS = [
+  'cf-thorn-sprite', 'cf-blackthorn-duelist', 'cf-cold-moon-archer', 'cf-hazelwand-mystic', 'cf-heatherblade-scout',
+  'cf-moorland-guide', 'cf-mushroom-ring-guard', 'cf-sidhe-page', 'cf-torclight-envoy', 'cf-veil-touched-hart',
+  'cf-fae-court-tokenmaker', 'cf-hounds-of-annwn', 'cf-otter-familiar', 'cf-sidhe-silver-lancer', 'cf-thornmaze-patrol',
+  'cf-willow-wisp-guide', 'cf-green-knoll-champion', 'cf-moundlight-midwife', 'ac-novice-squire', 'ac-ashwood-ranger',
+  'ac-borderland-huntress', 'ac-camelot-banneret', 'ac-chapel-mender', 'ac-chapel-questant', 'ac-court-archer',
+  'ac-keep-watchwoman', 'ac-pennant-carrier', 'ac-riverford-guard', 'ac-white-horse', 'ac-galahad-silver-oath',
+  'ac-grail-hermit', 'ac-questing-beast-maiden', 'ac-root-chapel-warden', 'dt-briar-sentinel', 'ac-percival-clear-heart',
+  'dt-forest-grandmother', 'dt-princess-of-thorns', 'dt-rose-petal-knight', 'dt-thorn-castle-warden', 'dt-wind-painted-scout',
+  'dt-casita-miracle-keeper', 'dt-forest-colors-diplomat', 'dt-bayou-star-proprietor', 'dt-beast-manor-belle', 'cf-apple-of-emain',
+  'cf-dawn-torc', 'cf-oak-shield-vow', 'cf-thornsnare', 'dt-satin-slipper', 'cf-ash-and-mistletoe',
+  'cf-cauldron-of-dagda', 'cf-cold-iron-taboo', 'cf-fade-beyond-veil', 'cf-hill-feast', 'cf-silver-thread',
+  'cf-thorn-crown-geas', 'ac-questing-map', 'ac-squire-to-champion', 'ac-steel-prayer', 'dt-bookmark-charm',
+  'dt-brass-lamp-charm', 'dt-ice-lace-gloves', 'dt-once-more-with-magic', 'dt-plaid-arrow', 'dt-ragged-ballgown',
+  'dt-rose-petal-shield', 'ac-candlelit-vigil', 'ac-hunt-the-boar', 'ac-knights-breakfast', 'ac-lion-standard',
+  'ac-quest-for-the-grail', 'ac-round-table-vow', 'ac-shieldwall-call', 'ac-sword-test-stone', 'cf-briar-veil-banishing',
+  'cf-ogham-fate-stones', 'dt-apple-basket', 'dt-bayou-lantern', 'dt-candle-in-window',
+];
+const AUDITED_LISTS: Readonly<Record<string, string[]>> = {
+  'theme-first-dawn': AUDITED_HOOVES_RESERVE,
+  'theme-ragnarok': AUDITED_VALHALLA_RESERVE,
+  'darlings-aine': AUDITED_SUNWELL_CARDS,
+};
+
 export function usageAuditGame(name: keyof typeof positions): Game {
   const position = positions[name];
   const avatar = AVATARS.find((entry) => entry.tier === position.rung)!;
-  const decks = [...STARTER_DECKS, ...THEME_DECKS];
-  const proxy = position.matrix === 'darlings' ? DARLINGS_PRECON_MATRIX_FLEET[position.column] : {
-    cards: decks[position.column].id === 'theme-first-dawn' ? AUDITED_HOOVES_RESERVE : decks[position.column].reserveCards!,
-    landReserve: decks[position.column].landReserve!, darlingId: null,
+  const deck = position.matrix === 'darlings'
+    ? DARLINGS_PRECON_MATRIX_FLEET[position.column]
+    : [...STARTER_DECKS, ...THEME_DECKS][position.column];
+  const proxy = {
+    cards: AUDITED_LISTS[deck.id] ?? ('reserveCards' in deck ? deck.reserveCards! : deck.cards),
+    landReserve: deck.landReserve!, darlingId: 'darlingId' in deck ? deck.darlingId : null,
   };
   const seats = <T>(row: T, column: T): [T, T] => position.game % 2 === 0 ? [row, column] : [column, row];
   const game = new Game({

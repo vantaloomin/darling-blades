@@ -2,9 +2,10 @@ import { createHash } from 'node:crypto';
 import { deflateSync, strToU8 } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { CARD_DB } from '../../src/data/catalog';
+import { DARLINGS_PRECONS } from '../../src/data/darlingsPrecons';
 import { STARTER_DECKS, THEME_DECKS } from '../../src/data/starterDecks';
 import { deckHealth } from '../../src/meta/deckRepair';
-import { buyThemeDeck, grantDeckCards } from '../../src/meta/Economy';
+import { buyThemeDeck, grantDeckCards, ownsEveryDeckCard } from '../../src/meta/Economy';
 import { startDraftRun } from '../../src/meta/Limited';
 import { decode, encode } from '../../src/meta/SaveCode';
 import {
@@ -12,6 +13,7 @@ import {
   freshSave,
   HOOVES_AND_FIRE_1_9_1_ADDS,
   SaveManager,
+  SHOP_DECK_2_2_ADDS,
   storedPremiumGrant,
   type SaveData,
 } from '../../src/meta/SaveManager';
@@ -1797,5 +1799,71 @@ describe('SaveData v41 migration (Darling and set wins, card back finishes)', ()
     expect(loaded.deckWins).toEqual({ darlings: {}, sets: {} });
     expect(loaded.cosmetics.finishes).toEqual([`${BACK}|void`]);
     expect(loaded.decks[0].cardBackFinish).toBeNull();
+  });
+});
+
+/** v42 gives earlier buyers of the four shop decks changed in 2.2 the cards those decks gained. */
+describe('SaveData v42 migration (2.2 shop deck gifts)', () => {
+  const CHANGED = [...THEME_DECKS, ...DARLINGS_PRECONS].filter((deck) => deck.id in SHOP_DECK_2_2_ADDS);
+
+  function load(blob: unknown): SaveData {
+    const storage = fakeStorage();
+    storage.raw.set('darlingblades.save.v1', JSON.stringify(blob));
+    return new SaveManager(storage, 456).data;
+  }
+
+  /** A v41 save that bought the deck before 2.2, so it holds none of the added cards. */
+  function earlierBuyer(deck: (typeof CHANGED)[number]): SaveData {
+    const save = freshSave(1);
+    save.gold = 10_000;
+    expect(buyThemeDeck(save, CARD_DB, deck)).toBe(true);
+    for (const id of SHOP_DECK_2_2_ADDS[deck.id]) {
+      delete save.collection[id];
+      delete save.collectionVariants[id];
+    }
+    const owned = save.decks[0];
+    owned.cards = owned.cards.filter((id) => !SHOP_DECK_2_2_ADDS[deck.id].includes(id));
+    owned.variantPins = owned.cards.map(() => null);
+    return { ...structuredClone(save), version: 41 } as unknown as SaveData;
+  }
+
+  it('covers all four changed decks', () => {
+    expect(CHANGED).toHaveLength(Object.keys(SHOP_DECK_2_2_ADDS).length);
+  });
+
+  it.each(CHANGED.map((deck) => [deck.name, deck] as const))(
+    '%s: an earlier buyer can build the new list, and their saved deck and gold are untouched',
+    (_name, deck) => {
+      const before = earlierBuyer(deck);
+      expect(ownsEveryDeckCard(before, CARD_DB, deck)).toBe(false);
+
+      const migrated = load(before);
+
+      expect(migrated.version).toBe(CURRENT_SAVE_VERSION);
+      expect(ownsEveryDeckCard(migrated, CARD_DB, deck)).toBe(true);
+      expect(migrated.decks[0].cards).toEqual(before.decks[0].cards);
+      expect(migrated.gold).toBe(before.gold);
+    },
+  );
+
+  it('tops up instead of adding, and gifts only once', () => {
+    const deck = CHANGED.find((entry) => entry.id === 'theme-ragnarok')!;
+    const before = earlierBuyer(deck);
+    before.collection['in-doom-bolt'] = 4;
+    before.collectionVariants['in-doom-bolt'] = { [variantKey(PLAIN_VARIANT)]: 4 };
+    const migrated = load(before);
+    expect(migrated.collection['in-doom-bolt']).toBe(4);
+    expect(migrated.collection['gk-nyx']).toBe(2);
+
+    delete migrated.collection['gk-nyx'];
+    delete migrated.collectionVariants['gk-nyx'];
+    expect(load(migrated).collection['gk-nyx']).toBeUndefined();
+  });
+
+  it('gives nothing to a player who owns none of the four decks', () => {
+    const save = freshSave(1);
+    save.gold = 10_000;
+    expect(buyThemeDeck(save, CARD_DB, THEME_DECKS.find((deck) => !(deck.id in SHOP_DECK_2_2_ADDS))!)).toBe(true);
+    expect(load({ ...structuredClone(save), version: 41 }).collection).toEqual(save.collection);
   });
 });

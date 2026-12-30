@@ -117,7 +117,7 @@ A large set carries every keyword and every older named mechanic, at least once 
 - **Type:** 161 creatures, 21 other artifacts, 33 charms, 30 rituals, 19 enchantments. No lands.
 - **Color:** 41 or 42 in each color, 29 with two colors, 26 colorless.
 - **Machines:** 77 of the 161 creatures are artifacts, so the set has 98 artifacts in all. Core Set II had 24.
-- **New mechanics:** 28 Full Steam cards, 20 with Salvage, 12 rigs and 18 that make a Wind-Up token.
+- **New mechanics:** 30 Full Steam cards, 20 with Salvage, 12 rigs and 18 that make a Wind-Up token.
 
 Most artifacts have to be creatures because a player can only have four artifacts and enchantments that aren't creatures.
 

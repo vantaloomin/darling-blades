@@ -173,7 +173,9 @@ source px = **65.5 % of the image height**, centered (rows 17.3 % to 82.7 %;
   (before 1.9 it was the middle 58.2 %, y ≈ 167 → 633; art composed for that band
   still sits inside this one, with more room showing above every head).
   Everything above/below is bleed — paint it (it must extend coherently; the full
-  image may appear in future full-art contexts), but tell **no story** there.
+  image shows on the full-art face, which moves the picture up from behind its
+  text: [art-pipeline.md](../art-pipeline.md#full-art-framing)), but tell **no
+  story** there.
 - **Face fully inside y 200–560.** Ideal **eye line ≈ y 270–350** (y 300–380
   under the 192 window; it moved up with the band, as the headroom rule did, and
   `scripts/smartcrop.py` puts a detected head's focal point at y ≈ 291).

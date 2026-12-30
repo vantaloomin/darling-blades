@@ -493,6 +493,10 @@ export const STARTER_DECKS: DeckList[] = [
  * and the balance harness (which measures the 5 starters) are untouched. Sold
  * in the shop for ECONOMY.preconPrice via Economy.buyThemeDeck.
  *
+ * `reserveCards` is the list sold and played. `cards` is the retired 60-card
+ * list: the save migration compares it with old saves to find unedited decks,
+ * so a later change to a deck leaves `cards` alone.
+ *
  * Valhalla's Muster — B/G Ragnarök reanimator: mill your own creatures into the
  * yard, then return the fattest Jotun with Call the Einherjar / Barrow-Jarl.
  * Glimmer Bargain — U/B/G Celtic Fae tempo-control: evasive fae pressure while
@@ -528,21 +532,20 @@ export const ALL_THEME_DECKS: DeckList[] = [
       ['rg-thanatos', 2],
       ['rg-call-the-einherjar', 3],
     ]),
+    // 2.2: seven slow cards out for the deck's first removal and two Nyx. Win rate
+    // over the 32 Gauntlet rivals, Medium / Hard / Master: 15 / 32 / 50 to 33 / 51 / 72.
     reserveCards: expand([
       ['rg-corpse-taker', 4],
       ['rg-hels-handmaiden', 3],
       ['rg-verdant-seidr', 3],
-      ['rg-worldroot-tender', 2],
       ['rg-plaguebearer-draugr', 3],
       ['rg-barrow-wight', 2],
-      ['rg-draugr-jarl', 3],
+      ['rg-draugr-jarl', 1],
       ['rg-jotun-earthshaker', 1],
       ['rg-thanatos', 2],
       ['rg-call-the-einherjar', 4],
       ['rg-verdant-seidr', 1],
-      ['cf-badb-cathas-warning', 1],
       ['gk-artemis', 1],
-      ['cf-blackthorn-duelist', 1],
       ['cf-cauldron-of-dagda', 1],
       ['cf-hounds-of-annwn', 1],
       ['cf-thornmaze-patrol', 1],
@@ -551,7 +554,9 @@ export const ALL_THEME_DECKS: DeckList[] = [
       ['ac-ashwood-ranger', 1],
       ['ac-oathbroken-knight', 1],
       ['gm-batcloak-cutthroat', 1],
-      ['cf-raven-torc-envoy', 1],
+      ['in-doom-bolt', 3],
+      ['in-reapers-due', 2],
+      ['gk-nyx', 2],
     ]),
     landReserve: expand([
       ['ld-asphodel-meadow', 4],
@@ -581,6 +586,10 @@ export const ALL_THEME_DECKS: DeckList[] = [
       ['cf-glimmerdust-trick', 3],
       ['cf-bargain-for-time', 3],
     ]),
+    // 2.2: fourteen low-impact cards out for flyers and removal, and one Forest for a
+    // Swamp. The best all-Celtic Fae list tried reached 39% on Hard, so the Thorn
+    // Fairy and the Apple come from Dark Tales. Win rate over the 32 Gauntlet
+    // rivals, Medium / Hard / Master: 17 / 25 / 33 to 35 / 50 / 61.
     reserveCards: expand([
       ['cf-morrigan-black-wing', 2],
       ['cf-queen-mab-midnight', 2],
@@ -588,22 +597,22 @@ export const ALL_THEME_DECKS: DeckList[] = [
       ['cf-mistwing-pixie', 4],
       ['cf-selkie-runner', 4],
       ['cf-blackthorn-duelist', 4],
-      ['cf-silver-branch-oracle', 4],
-      ['cf-moon-pool-selkie', 3],
+      ['cf-silver-branch-oracle', 2],
       ['cf-hounds-of-annwn', 3],
       ['cf-raven-torc-envoy', 2],
-      ['cf-glimmerdust-trick', 3],
-      ['cf-bargain-for-time', 4],
-      ['cf-glimmerdust-trick', 1],
       ['cf-hounds-of-annwn', 1],
-      ['cf-moon-pool-selkie', 1],
+      ['cf-bog-banshee', 4],
+      ['dt-thorn-fairy-uninvited', 2],
+      ['dt-apple-of-endless-sleep', 3],
+      ['cf-bean-sidhe-keening', 3],
+      ['cf-clouded-memory', 2],
     ]),
     landReserve: expand([
       ['cf-moonlit-barrow', 3],
       ['cf-blackthorn-crossing', 2],
       ['land-island', 2],
-      ['land-swamp', 1],
-      ['land-forest', 2],
+      ['land-swamp', 2],
+      ['land-forest', 1],
     ]),
   },
   {
@@ -1164,7 +1173,7 @@ export const ALL_THEME_DECKS: DeckList[] = [
   {
     id: 'theme-drowned-deep',
     name: 'Lanterns Below',
-    // Lanterns Below: U/B Drowned Deep tide-and-whisper control. Cheap bodies and tappers hold the ground, self-mill fills the graveyard on schedule, the looters turn dead draws into tagged Whispers, and the Whispers spells are the value engine; two or three Horrors on the curve with Tithe as the tempo lever, Mother Hydra at the top.
+    // Lanterns Below: U/B Drowned Deep tide-and-whisper control. Cheap bodies and tappers hold the ground, self-mill fills the graveyard on schedule, the Low Street Witches turn dead draws into tagged Whispers, and the Whispers spells are the value engine; two or three Horrors on the curve with Tithe as the tempo lever, Mother Hydra at the top.
     cards: expand([
       ['land-island', 12],
       ['land-swamp', 12],
@@ -1195,9 +1204,7 @@ export const ALL_THEME_DECKS: DeckList[] = [
       ['dd-drowned-child', 2],
       ['dd-deep-one-cultist', 2],
       ['dd-low-street-witch', 2],
-      ['dd-low-street-looter', 2],
       ['dd-harbour-mermaid', 2],
-      ['dd-deep-one-scout', 2],
       ['dd-cold-water-diver', 2],
       ['dd-deep-one-bride', 2],
       ['dd-tithe-collector', 1],
@@ -1210,9 +1217,14 @@ export const ALL_THEME_DECKS: DeckList[] = [
       ['dd-tithe-to-the-deep', 1],
       ['dd-black-water', 2],
       ['dd-low-tide-grave', 1],
-      ['dd-still-harbour', 2],
-      ['dd-what-the-sea-wants', 2],
+      ['dd-wharf-rat', 4],
+      ['dd-drowned-lighthouse-keeper', 2],
+      ['dd-drowned-fisherman', 2],
     ]),
+    // 2.2: Looter, Scout, Still Harbour and What the Sea Wants (2 each) out for
+    // Wharf Rat, the Keeper and the Fisherman. Win rate over the 32 Gauntlet rivals,
+    // Medium / Hard / Master: 17 / 29 / 33 to 42 / 56 / 69. The readings below are
+    // of the list before that change.
     // MEASURED 2026-09-16: owner-ruling L1+L3+L4, hard AI, 150 seeds/cell:
     // 31.30% (845/2700 decided, zero draws), from frozen V0 14.60%
     // (394/2699 decided, one Neon draw). All 18 baseline cells improved.

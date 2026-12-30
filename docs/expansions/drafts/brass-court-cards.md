@@ -2,7 +2,7 @@
 
 # The Brass Court: the 264 and the ones left out
 
-The owner locked 262 of these cards on 2026-12-26 and added Sherlock Holmes and Dr. Watson the same day. They are in the game's files, switched off until 2.2. Nine took new numbers from the balance lab, approved by the owner the same day: Verdigris, The Boiler Gives Way, Automatic Orchestra, Ada Lovelace, Hertha Ayrton, Race Timekeeper, Spring Boots, Coal-Cart Bull and Armored Diving Bell. Five changed when the cards went into the game, because they broke older rulings: Commemorative Plate, Hot Metal Spill, Rope-Ladder Acrobat, Notes in the Margin and Read the Obituaries. The last section holds the 58 candidates that were left out. The set's brief is [brass-court-brief.md](brass-court-brief.md).
+The owner locked 262 of these cards on 2026-12-26 and added Sherlock Holmes and Dr. Watson the same day. They are in the game's files, switched off until 2.2. Nine took new numbers from the balance lab, approved by the owner the same day: Verdigris, The Boiler Gives Way, Automatic Orchestra, Ada Lovelace, Hertha Ayrton, Race Timekeeper, Spring Boots, Coal-Cart Bull and Armored Diving Bell. Five changed when the cards went into the game, because they broke older rulings: Commemorative Plate, Hot Metal Spill, Rope-Ladder Acrobat, Notes in the Margin and Read the Obituaries. Seven copied older cards and were reworked with the owner's approval on 2026-12-30: Unpack the Crates, Notes in the Margin, Slow Leak, Topiary Stag, Potting-Shed Tinkerer, Climbing Clematis and Portable Boiler. The last section holds the 58 candidates that were left out. The set's brief is [brass-court-brief.md](brass-court-brief.md).
 
 Two tokens go with the set: the **Wind-Up** (1/1 artifact creature) and the **Boiler Hound** (2/1 artifact creature with Warcry).
 
@@ -41,7 +41,7 @@ Two tokens go with the set: the **Wind-Up** (1/1 artifact creature) and the **Bo
 - **Clock-Tower Gargoyle** {3}{W}, C, Artifact Creature (Construct Gargoyle) 2/3. Skyborne
 - **Crowd Marshal** {2}{W}, C, Creature (Human Guard) 2/2. When this arrives, tap target creature an opponent controls.
 - **First-Aid Nurse** {2}{W}, C, Creature (Human Healer) 2/4. Provoked: You gain 2 life.
-- **Unpack the Crates** {2}{W}, C, Ritual. Create two 1/1 Wind-Up tokens, then Foresee 1.
+- **Unpack the Crates** {2}{W}, C, Ritual. Create two 1/1 Wind-Up tokens. / Full Steam: creatures you control get +1/+1 until Sunset.
 - **Second-Place Ribbon** {1}{W}, C, Ritual. Mark target creature you control, then you gain 3 life.
 - **Sent Home by the Judges** {3}{W}, C, Ritual. Sever target tapped creature, then you gain 1 life.
 - **Condemned Machinery** {1}{W}, C, Charm. Destroy target artifact or sever target enchantment, then Foresee 1.
@@ -90,7 +90,7 @@ Two tokens go with the set: the **Wind-Up** (1/1 artifact creature) and the **Bo
 - **Blown Fuse** {1}{U}, C, Charm. Return target artifact to its owner's hand, then Foresee 1.
 - **Fogged Goggles** {1}{U}, C, Charm. Target creature gets -2/+0 until Sunset. / Draw a card.
 - **Hold That Pose** {1}{U}, C, Charm. Tap target creature. / Foresee 2. / Retell {2}{U}: You may cast this from your graveyard, then sever it.
-- **Notes in the Margin** {1}{U}, C, Charm. Foresee 2, then draw a card.
+- **Notes in the Margin** {1}{U}, C, Charm. Target creature you control gets +1/+0 and gains Skyborne until Sunset, then draw a card.
 - **Workbench Prototype** {2}{U}, C, Ritual. Create one 1/1 Wind-Up token, then draw a card.
 - **Jury's Report** {2}{U}, C, Ritual. Draw a card. / Full Steam: draw another card.
 - **Tangled in the Rigging** {1}{U}, C, Enchantment (Aura). Enchanted creature gets -4/+0.
@@ -138,7 +138,7 @@ Two tokens go with the set: the **Wind-Up** (1/1 artifact creature) and the **Bo
 - **Loose Floorboard** {B}, C, Charm. Target creature gets -1/-1 until Sunset. / Retell {2}{B}: You may cast this from your graveyard, then sever it.
 - **Last of the Steam** {1}{B}, C, Charm. Target creature you control gets +2/+2 and gains Deathblade until Sunset.
 - **Corroded Joints** {2}{B}, C, Charm. Target creature gets -4/-4 until Sunset.
-- **Slow Leak** {1}{B}, C, Enchantment (Aura). Enchanted creature gets -2/-2.
+- **Slow Leak** {1}{B}, C, Enchantment (Aura). Enchanted creature gets -1/-1. / During your Dawn, your opponent loses 1 life.
 - **Funeral Music Box** {1}{B}, C, Artifact. Skim {1} / When this arrives, your opponent loses 1 life, then you gain 1 life. / When this dies, your opponent loses 1 life.
 
 ## Red (41)
@@ -209,10 +209,10 @@ Two tokens go with the set: the **Wind-Up** (1/1 artifact creature) and the **Bo
 - **Giant Venus Flytrap** {3}{G}, R, Creature (Plant) 4/4. Bulwark, Warding Gaze / Provoked: Deal 2 damage to target creature an opponent controls.
 - **Wind-Up Tortoise** {1}{G}, C, Artifact Creature (Construct Turtle) 1/1. Salvage 1.
 - **Bronze Garden Bear** {3}{G}, C, Artifact Creature (Construct Beast) 3/3. Salvage 1.
-- **Topiary Stag** {2}{G}, C, Creature (Plant Beast) 3/3.
+- **Topiary Stag** {2}{G}, C, Creature (Plant Beast) 3/2. When this dies, Mark target creature you control.
 - **Steam Lawn Mower** {4}{G}, C, Artifact Creature (Construct) 4/4. Overrun
 - **Trellis Climber** {1}{G}, C, Creature (Human Gardener) 1/3. Warding Gaze / When this arrives, you gain 1 life.
-- **Potting-Shed Tinkerer** {1}{G}, C, Creature (Human Gardener) 1/2. {T}: Add {G}.
+- **Potting-Shed Tinkerer** {1}{G}, C, Creature (Human Gardener) 1/1. {T}: Add {G}. / Full Steam: this gets +1/+2.
 - **Brass Snail** {3}{G}, C, Artifact Creature (Construct Beast) 2/5. Warding Gaze
 - **Suffragette Gardener** {2}{G}, C, Creature (Human Rebel) 2/2. When this arrives, Mark target creature you control.
 - **Runaway Hedge** {4}{G}, C, Creature (Plant) 5/4. Skim {G}
@@ -227,7 +227,7 @@ Two tokens go with the set: the **Wind-Up** (1/1 artifact creature) and the **Bo
 - **Menagerie Escape** {1}{G}, C, Ritual. Target creature you control Hunts.
 - **Feed the Garden** {1}{G}, C, Ritual. Mark target creature you control. / Propagate.
 - **Botanist's Trunk** {1}{G}, C, Ritual. Put the first land of your Warchest onto the battlefield tapped, then you gain 1 life.
-- **Climbing Clematis** {1}{G}, C, Enchantment (Aura). Enchanted creature gets +2/+2.
+- **Climbing Clematis** {1}{G}, C, Enchantment (Aura). Enchanted creature gets +1/+3 and gains Warding Gaze.
 - **Pruning Shears** {G}, C, Artifact. Hauntlink {1}: At Charm speed, link this to a creature you control or move it to another. Linked: The linked creature gets +1/+1. This dies with its host. / When this arrives, you gain 1 life.
 
 ## Two colors (29)
@@ -287,7 +287,7 @@ Two tokens go with the set: the **Wind-Up** (1/1 artifact creature) and the **Bo
 - **Pressure Gauge** {2}, C, Artifact. {T}: Foresee 1.
 - **Fortune Teller Booth** {2}, C, Artifact. {3}, {T}: Draw a card, then sever this. / When this arrives, Foresee 1.
 - **Tin of Assorted Screws** {1}, C, Artifact. {1}, {T}: Mark target creature you control, then sever this.
-- **Portable Boiler** {2}, C, Artifact. {T}: Add {C}. / When this arrives, you gain 1 life.
+- **Portable Boiler** {2}, C, Artifact. Skim {1}. / {T}: Add {C}.
 - **Leather Flying Coat** {1}, C, Artifact. Hauntlink {1}: At Charm speed, link this to a creature you control or move it to another. Linked: The linked creature gets +1/+1. This dies with its host.
 - **Exhibition Fireworks** {1}, C, Artifact. {2}, {T}: Deal 2 damage to target creature, then sever this.
 

@@ -439,9 +439,12 @@ describe('Lanterns Below composition', () => {
   it('uses the exact approved U/B Drowned Deep list and 40-card reserve', () => {
     const expectedCards = Object.entries(expectedCounts).flatMap(([id, count]) => Array<string>(count).fill(id));
     const expectedReserveCounts = {
-      ...Object.fromEntries(Object.entries(expectedCounts).filter(([id]) => id.startsWith('dd-'))),
-      'dd-still-harbour': 2,
-      'dd-what-the-sea-wants': 2,
+      // 2.2 took the Looter and the Scout out of the reserve list only.
+      ...Object.fromEntries(Object.entries(expectedCounts).filter(([id]) =>
+        id.startsWith('dd-') && id !== 'dd-low-street-looter' && id !== 'dd-deep-one-scout')),
+      'dd-wharf-rat': 4,
+      'dd-drowned-lighthouse-keeper': 2,
+      'dd-drowned-fisherman': 2,
     };
     const expectedReserve = Object.entries(expectedReserveCounts).flatMap(([id, count]) => Array<string>(count).fill(id));
 
@@ -473,7 +476,7 @@ describe('Lanterns Below composition', () => {
       colors: 'U/B',
       archetype: 'Drowned Deep tide-and-whisper control',
       plays:
-        'Cheap bodies hold the ground while the divers and the mermaids seed the graveyard. The looters turn dead draws into tagged Whispers, the Whispers Charms and Rituals are the value engine, Black Water resets a board that gets ahead, and a curve of Deep Ones and Horrors closes with Tithe as the tempo lever, the Hierophants draining on arrival.',
+        'Cheap bodies hold the ground while the divers and the mermaids seed the graveyard. The Low Street Witches turn dead draws into tagged Whispers, the Whispers Charms and Rituals are the value engine, Black Water resets a board that gets ahead, and a curve of Deep Ones and Horrors closes with Tithe as the tempo lever, the Hierophants draining on arrival.',
       // Owner-ruling L3 featured card: dd-drowned-bell -> dd-black-water.
       featured: ['dd-mother-hydra', 'dd-the-price', 'dd-black-water'],
     });
