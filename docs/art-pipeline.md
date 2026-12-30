@@ -614,7 +614,7 @@ at or below y≈179 (the art bible's headroom rule, §3).
 Full art reads the same file as the regular card but frames it on its own. Its
 window (`FULL_ART_FACE.art`, 282×402) shows the file's full height and the middle
 88% of its width, with the name plate over the top and the text over the bottom.
-Left centered, as it was before 2.2.1, the text covered over a quarter of what the
+Left centered, as it was before 2.2, the text covered over a quarter of what the
 regular card shows on 289 of 2,317 cards, while empty sky filled the top.
 
 **The automatic framing** (`autoFullArtFraming` in `src/config/cardFaceGeometry.ts`)
