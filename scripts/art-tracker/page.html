@@ -370,7 +370,8 @@ function showReal(id, c, ct, src){
   return true;
 }
 let mList = [], mIdx = -1;
-function openModal(id){ mIdx = mList.indexOf(id); fillModal(); const b=document.getElementById("mback"); b.hidden=false; document.documentElement.classList.add("modal-open"); document.getElementById("mclose").focus(); }
+/* Shown before it is filled: the card preview takes its size from the open window. */
+function openModal(id){ mIdx = mList.indexOf(id); document.getElementById("mback").hidden=false; fillModal(); document.documentElement.classList.add("modal-open"); document.getElementById("mclose").focus(); }
 function closeModal(){ document.getElementById("mback").hidden=true; document.documentElement.classList.remove("modal-open"); mIdx=-1; }
 function fillModal(){
   if (mIdx<0 || !state) return;
@@ -454,6 +455,7 @@ function render(){
 
   const lanes = document.getElementById("lanes"); lanes.replaceChildren();
   const L = state.lanes || {};
+  lanes.parentElement.hidden = !Object.keys(L).length;
   for (const k of Object.keys(L).sort()){
     const ln=L[k]||{}; const box=el("div","lane");
     const cur = ln.current ? (state.cards?.[ln.current]?.n || ln.current) : "";
