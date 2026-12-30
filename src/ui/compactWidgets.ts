@@ -661,7 +661,7 @@ export function compactDialog(
     const field = opts.field;
     const top = body.y + bodyH + paragraphGap + optionsH;
     input = createSearchInput(scene, body.x + body.width / 2, top + COMPACT.touch / 2, {
-      width: body.width, placeholder: field.placeholder ?? '', accessibleName: field.accessibleName, onChange: () => undefined,
+      width: body.width, height: COMPACT.touch, fontSize: Math.max(16, type.body), placeholder: field.placeholder ?? '', accessibleName: field.accessibleName, onChange: () => undefined,
     });
     const el = input.inputElement;
     if (field.maxLength !== undefined) el.maxLength = field.maxLength;
@@ -670,8 +670,6 @@ export function compactDialog(
       el.inputMode = 'numeric';
       el.pattern = '[0-9]*';
     }
-    // 16 px or more, or a phone's browser zooms the page when the field takes focus.
-    Object.assign(el.style, { height: `${COMPACT.touch}px`, fontSize: `${Math.max(16, type.body)}px` });
     const handle = input;
     el.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter') return;

@@ -257,7 +257,7 @@ The general release steps are in [git-workflow.md](../../git-workflow.md#desktop
 - [x] **in** · Turn the set's switch on.
 - [x] **in** · Update the tests that name the newest set, the rung count or the full-run gold. For Pearls and Plunder these are `opponents`, `boosterSkus`, `meta`, `reserveMatrixDecks` and `shopRetail`.
 - [x] **in** · Run `npm run verify:docs`. It checks the pack front and the art bible only for live sets, so this is its first real run.
-- [ ] **in** · **(silent)** Open the game with the switch on, on desktop and phone: shop, pack opening, Collection set filter, drop rates, glossary, the new decks and the new rungs.
+- [x] **in** · **(silent)** Open the game with the switch on, on desktop and phone: shop, pack opening, Collection set filter, drop rates, glossary, the new decks and the new rungs. *2026-12-30, production build, at 1280x720 and at 844x390 with touch. Not on a real phone.*
 - [x] **in** · **(silent)** The set in the release notes, and the card count, set count and rung count in [README.md](../../../README.md).
 - [x] **in** · **(silent)** Status lines in [roadmap.md](../../roadmap.md), [plan-road-to-2.0.md](../../plan-road-to-2.0.md) and [plan-expansion-slate.md](../../plan-expansion-slate.md).
 - [ ] **in** · **(silent)** Trailer, screenshots and store listings, if the owner wants them for this set.
