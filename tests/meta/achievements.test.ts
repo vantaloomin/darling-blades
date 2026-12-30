@@ -690,7 +690,7 @@ describe('Core Set II, Pearls and Plunder and Brass Court achievements', () => {
     ['theme-pearls-and-plunder-25', 38], ['theme-pearls-and-plunder-50', 75], ['theme-pearls-and-plunder-complete', 150],
     ['theme-pearls-and-plunder-ur', 7], ['theme-pearls-and-plunder-pirates', 28], ['theme-pearls-and-plunder-draconic', 15],
     ['theme-brass-court-25', 66], ['theme-brass-court-50', 132], ['theme-brass-court-complete', 264],
-    ['theme-brass-court-ur', 13], ['theme-brass-court-full-steam', 28], ['theme-brass-court-salvage', 20],
+    ['theme-brass-court-ur', 13], ['theme-brass-court-full-steam', 30], ['theme-brass-court-salvage', 20],
     ['theme-brass-court-rigs', 12], ['theme-brass-court-around-the-world', 2],
   ] as const;
 
