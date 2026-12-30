@@ -201,7 +201,7 @@ The set comes out before Act 3, so I would choose cards with that in mind. Each 
 - **Too many fliers.** The game already has 162 creatures with Skyborne. I would add about 14 at most, and give red and green common answers to them.
 - **Losing two cards at once.** Promote feels bad against removal. Most Promote cards should do something the moment they arrive, so the turn is never wasted.
 - **Yang Huiyu gets better.** She gives other Jin creatures +1/+1, and only 22 Jin creatures exist today. This set could double that, so her price needs another look.
-- **Names.** Wikipedia’s list of Magic keywords has neither Promote nor Downfall. “Ascend” would suit heaven, but Magic uses it. Card names still need the check against the Magic list on your PC.
+- **Names.** Wikipedia’s list of Magic keywords has neither Promote nor Downfall. “Ascend” would suit heaven, but Magic uses it. On December 30 I compared every name with the Magic list on your PC. Two were taken, and you chose new ones: Soldier Who Went Back (was Battlefield Scavenger) and A Star Falls on the Camp (was Falling Star). Minister of Rain stays, though Magic has a Minister of Pain, and so does the set name, which Magic uses only on the back of one card.
 
 ## How I tested the mechanics
 

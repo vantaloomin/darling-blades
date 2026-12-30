@@ -86,7 +86,7 @@ Two tokens come with the set: the Conscript, a 1/1, and the Magpie, a 1/1 with S
 - **Kitchen Spy** {2}{B}, C, Creature (Human Jin Spy) 2/2. Deathblade / When this arrives, Foresee 1.
 - **Masked Messenger** {1}{B}, C, Creature (Human Jin Spy) 2/1. Whenever this attacks, your opponent loses 1 life.
 - **Toad on the Moon** {2}{B}, C, Creature (Beastkin Toad) 2/4. When this dies, your opponent loses 2 life.
-- **Battlefield Scavenger** {2}{B}, C, Creature (Human Soldier) 2/2. When this arrives, return target creature card from your graveyard to your hand.
+- **Soldier Who Went Back** {2}{B}, C, Creature (Human Soldier) 2/2. When this arrives, return target creature card from your graveyard to your hand.
 - **Sent Away from Court** {2}{B}, C, Ritual. Opponent sacrifices a creature, then your opponent discards a card at random.
 - **Confession** {1}{B}, C, Ritual. Your opponent discards a card at random, then your opponent loses 1 life.
 - **Called Back to Service** {3}{B}, C, Ritual. Return target creature card with cost 4 or less from your graveyard to play.
@@ -103,7 +103,7 @@ Two tokens come with the set: the Conscript, a 1/1, and the Magpie, a 1/1 with S
 - **Princess at the Head of the Column** {2}{R}, R, Creature (Human Jin Warlord) 5/3. Warcry / Downfall 5.
 - **Siege Engineer of Ye** {3}{R}, R, Creature (Human Jin Engineer) 3/4. {2}, {T}: Deal 1 damage to any target.
 - **Rebel Cavalry** {2}{R}{R}, R, Creature (Human Soldier) 5/5. Rage / Downfall 3.
-- **Falling Star** {3}{R}, R, Charm. Deal 5 damage to target creature, then claim the Mandate.
+- **A Star Falls on the Camp** {3}{R}, R, Charm. Deal 5 damage to target creature, then claim the Mandate.
 - **War of the Eight Princes** {3}{R}, R, Enchantment. When this arrives, create two 1/1 Conscript tokens. / Creatures you control get +1/+0.
 - **Conscript Spearwoman** {R}, C, Creature (Human Soldier) 1/1. First Blade
 - **Hot-Headed Lieutenant** {1}{R}, C, Creature (Human Jin Soldier) 3/2. Warcry / Downfall 3.
