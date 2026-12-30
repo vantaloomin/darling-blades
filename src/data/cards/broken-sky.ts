@@ -1617,7 +1617,7 @@ export const BROKEN_SKY: readonly CardDef[] = [
     attack: 3,
     defense: 2,
     abilities: [
-      { when: 'dies', ops: [{ op: 'addCounters', n: 1, to: 'target' }], targets: [{ what: 'yourCreature' }] },
+      { when: 'dies', ops: [{ op: 'fetchLand' }] },
     ],
     rarity: 'c',
   },

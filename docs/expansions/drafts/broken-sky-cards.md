@@ -2,7 +2,7 @@
 
 # The Broken Sky: the 151 and the reserve
 
-The owner locked these 151 cards on 2026-12-29: 7 UR, 10 SSR, 14 SR, 46 R and 74 C. That is one more than the brief's 150, because the owner kept both Village Levy and Keeper of the Imperial Seal. No card here is identical to one already in the game, or one number away from it. The same day the owner approved nine changes: new text for Border Beacon and Official's Tablet, so that both keep doing something after they arrive, and seven changes from the balance lab ([ai.md](../../ai.md#the-broken-skys-balance-lab-23)). The set's brief is [broken-sky-brief.md](broken-sky-brief.md), and the rules for Promote and Downfall are in [rules.md](../../rules.md#board-caps).
+The owner locked these 151 cards on 2026-12-29: 7 UR, 10 SSR, 14 SR, 46 R and 74 C. That is one more than the brief's 150, because the owner kept both Village Levy and Keeper of the Imperial Seal. No card here is identical to one already in the game, or one number away from it. The same day the owner approved nine changes: new text for Border Beacon and Official's Tablet, so that both keep doing something after they arrive, and seven changes from the balance lab ([ai.md](../../ai.md#the-broken-skys-balance-lab-23)). On 2026-12-30 the owner approved a new ability for Ox by the River, because The Brass Court's reworked Topiary Stag had become the same card. The set's brief is [broken-sky-brief.md](broken-sky-brief.md), and the rules for Promote and Downfall are in [rules.md](../../rules.md#board-caps).
 
 Two tokens come with the set: the Conscript, a 1/1, and the Magpie, a 1/1 with Skyborne.
 
@@ -139,7 +139,7 @@ Two tokens come with the set: the Conscript, a 1/1, and the Magpie, a 1/1 with S
 - **Northern Horsewoman** {3}{G}, C, Creature (Human Rider) 4/4. Promote {1}{G} from a Human.
 - **Chieftain’s Bodyguard** {4}{G}, C, Creature (Human Soldier) 5/5. Promote {2}{G} from a Human.
 - **Thirsty Giant** {3}{G}, C, Creature (Giant) 6/4. Downfall 4.
-- **Ox by the River** {2}{G}, C, Creature (Beastkin Ox) 3/2. When this dies, Mark target creature you control.
+- **Ox by the River** {2}{G}, C, Creature (Beastkin Ox) 3/2. When this dies, put the first land of your Warchest onto the battlefield tapped.
 - **Restless Giant** {4}{G}, C, Creature (Giant) 5/6. Rage
 - **Magpie with a Twig** {1}{G}, C, Creature (Beastkin Bird) 1/1. Skyborne
 - **Fight at the Well** {2}{G}, C, Ritual. Target creature you control Hunts, then you gain 3 life.
