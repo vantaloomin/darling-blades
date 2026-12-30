@@ -177,7 +177,7 @@ Copied from [expansion-checklist.md](../../expansion-checklist.md) on 2026-12-26
 - [x] **in** · **(owner)** New mechanics. Original names, simple enough for the AI to play well ([house rules](../../plan-expansion-slate.md#house-rules-for-every-new-mechanic)).
 - [x] **in** · Keywords and returning mechanics. Every set carries all 13 keywords, and 2 or 3 older named mechanics at low rarity. A Large set carries every named mechanic.
 - [x] **in** · Color pie, tribes, legends and tokens. Every token needs a card in the set that makes it.
-- [ ] **in** · **(owner)** Theme decks: how many, which colors, which names. *Two: white and red Full Steam, black and green Salvage. Names to come.*
+- [x] **in** · **(owner)** Theme decks: how many, which colors, which names. *Three: The Queen's Machines (white and red), Scrapyard Garden (black and green) and Flying Machines (white, blue and red).*
 - [x] **in** · **(owner)** Gauntlet rungs: how many, which bosses. *31 Captain Nemo, 32 the Brass Queen.*
 - [x] **in** · **(owner)** Set achievements: names and goals (section 6). *Eight goals ruled, names approved.*
 - [x] **in** · **(owner)** Story Mode: whether the set's cards join the heroines' starter decks and reward pools, and whether a boss is held back for a later act. *No cards join the heroines. The two bosses can appear in the endless run.*
@@ -229,7 +229,7 @@ Art takes the longest. Start it the day the card list locks.
 - [x] **in** · **(silent)** The pack front in `src/scenes/ShopScene.ts` (tint, art entry, `packTextureForSku` and the bake call) and in `src/scenes/PackOpeningScene.ts`. A missed step shows the Base Set pack.
 - [x] **in** · **(silent)** Theme decks in `src/data/starterDecks.ts`, at 500 gold, each with some SR or better cards, behind the set's switch.
 - [x] **in** · Shop text and featured cards for each deck: `src/data/deckInfo.ts`.
-- [ ] **in** · **(silent)** A seeded pack test: only this set's cards, all of them reachable, at the shown rates.
+- [x] **in** · **(silent)** A seeded pack test: only this set's cards, all of them reachable, at the shown rates. *2026-12-30: 4,000 packs, 36,000 cards. All 264 came up, nothing from another set, and the rarity rates match the shown ones to within 0.25 points.*
 
 ### 6. Things to win and play against
 
@@ -238,7 +238,7 @@ Art takes the longest. Start it the day the card list locks.
 - [x] **in** · Gold for each new rung: `gauntletRungGold` in `src/config/rules.ts`.
 - [x] **in** · The highest rung in `worker/src/schema.ts`, so play stats accept it. The Worker then needs a redeploy (section 8).
 - [x] **in** · **(silent)** Story's endless run picks up new bosses by itself. Hold one back in `src/data/story/endless.ts`.
-- [ ] **in** · **(silent)** Story starter decks and reward pools are fixed lists in `src/data/story/characters.ts`. New cards never join them by themselves. Run `npm run check-story` and the Story matrix after a change.
+- [x] **in** · **(silent)** Story starter decks and reward pools are fixed lists in `src/data/story/characters.ts`. New cards never join them by themselves. Run `npm run check-story` and the Story matrix after a change. *This set changes none of those lists; `npm run check-story` is clean at the 2.2.0 cut.*
 - [x] **in** · **(silent)** The extras the owner said yes to: card backs and playmats in `src/meta/cosmetics.ts` (name the `set`, so the pickers hide them until it is live; a card back also needs a style in `src/ui/CardFrameFactory.ts` and a picture brief in [scene-art.md](../../scene-art.md), a playmat is colors only), land styles in [land-art.md](../../land-art.md), Darlings decks in `src/data/darlingsPrecons.ts`.
 
 ### 7. Balance
@@ -256,7 +256,7 @@ The general release steps are in [git-workflow.md](../../git-workflow.md#desktop
 - [ ] **in** · **(silent)** Redeploy the play-stats Worker from the owner's PC before the release PR merges, if section 6 changed it.
 - [x] **in** · Turn the set's switch on.
 - [x] **in** · Update the tests that name the newest set, the rung count or the full-run gold. For Pearls and Plunder these are `opponents`, `boosterSkus`, `meta`, `reserveMatrixDecks` and `shopRetail`.
-- [ ] **in** · Run `npm run verify:docs`. It checks the pack front and the art bible only for live sets, so this is its first real run.
+- [x] **in** · Run `npm run verify:docs`. It checks the pack front and the art bible only for live sets, so this is its first real run.
 - [ ] **in** · **(silent)** Open the game with the switch on, on desktop and phone: shop, pack opening, Collection set filter, drop rates, glossary, the new decks and the new rungs.
 - [x] **in** · **(silent)** The set in the release notes, and the card count, set count and rung count in [README.md](../../../README.md).
 - [x] **in** · **(silent)** Status lines in [roadmap.md](../../roadmap.md), [plan-road-to-2.0.md](../../plan-road-to-2.0.md) and [plan-expansion-slate.md](../../plan-expansion-slate.md).
