@@ -116,8 +116,14 @@ export const SET_ICON_PATHS: Record<CardSetId, string> = {
     'L62 95 L62 82 L57 82 L57 44 C58 43 62 45 69 47 C81 50 93 43 95 30 C97 19 92 8 80 6 C68 4 56 10 50 24 Z ' +
     'M14.5 27 A9.5 9.5 0 1 1 33.5 27 A9.5 9.5 0 1 1 14.5 27 Z ' +
     'M66.5 27 A9.5 9.5 0 1 1 85.5 27 A9.5 9.5 0 1 1 66.5 27 Z',
-  // A disc split by a crack (The Broken Sky). Placeholder until the owner picks the set's icon.
+  // Palace roof split by the crack in the sky (The Broken Sky, owner-picked
+  // 2026-12-30): two halves of one roof with upturned corners, then three
+  // columns and a step. The halves stop short of each other and of the columns.
   'broken-sky':
-    'M47 8 A42 42 0 0 0 41 91 L49 66 L36 55 L51 36 L41 26 Z ' +
-    'M57 8.6 A42 42 0 0 1 51 92 L60 63 L48 53 L62 34 L51 24 Z',
+    'M44 8 L46.8 8 L41.5 18 L52.5 31 L39.5 44 L45 56 L12 56 L4 49 L1 36 L12 41 L23 38 L34 29 L42 16 Z ' +
+    'M55.2 8 L56 8 L58 16 L66 29 L77 38 L88 41 L99 36 L96 49 L88 56 L53.5 56 L48.5 44 L61.5 31 L50.5 18 Z ' +
+    'M17 62 L29 62 L29 86 L17 86 Z ' +
+    'M41 62 L59 62 L59 86 L41 86 Z ' +
+    'M71 62 L83 62 L83 86 L71 86 Z ' +
+    'M8 90 L92 90 L92 99 L8 99 Z',
 };
