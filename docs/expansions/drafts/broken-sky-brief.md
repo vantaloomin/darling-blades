@@ -74,7 +74,9 @@ For Pearls and Plunder you ruled out sea goddesses people still worship. For thi
 | The Queen Mother of the West | Out | [Organized worship in Taiwan](https://en.wikipedia.org/wiki/Xiwangmu) today |
 | The Jade Emperor, Nezha, Erlang Shen | In, as you chose | They have temples today, and games use them freely. [Nezha](https://en.wikipedia.org/wiki/Nezha) is playable in Smite, and [Erlang Shen](https://en.wikipedia.org/wiki/Erlang_Shen) is a boss in Black Myth: Wukong |
 | The Eight Immortals | Out | Left out from the start, and not researched further |
-| Gonggong, Kua Fu, Xihe, Wu Gang, Yi | In | The pages I read mention no worship today. That is not proof, so I will check again before the names are final |
+| Xihe | In, as you chose on December 30 | She has a [temple in Rizhao](https://regional.chinadaily.com.cn/shandong/sdct/2017-10/10/c_521868.htm), where the city has held a sun ceremony every New Year’s Day since 2010. I found no wider worship |
+| Yi | In | Older [temples in Shanxi](https://www.mdpi.com/2077-1444/12/12/1105) were his, and I could not tell if they are still used. He is also in the [Honor of Kings games](https://thegameswiki.com/honor-of-kings-world/wiki/hou-yi) |
+| Gonggong, Kua Fu, Wu Gang | In | Checked twice, the second time on December 29. I found no worship today, though that is not proof |
 | Liu An | In | A real king. Tofu makers once [held a memorial on his birthday](https://en.wikipedia.org/wiki/Liu_An), which I read as honoring an inventor |
 
 The Weaver Girl’s sisters, the seven fairies, get no card of their own. The loom, the magpies and the peach garden can all appear.
