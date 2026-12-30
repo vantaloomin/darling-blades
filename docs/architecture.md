@@ -612,7 +612,9 @@ anywhere:
   Practice's Expert and Master wins and losses apart from Hard, and v39 -> v40
   gives the music its own level and adds `firstWinPack`. v40 -> v41 adds
   `deckWins` (wins by Darling and by set), Act 2 clears by heroine, owned
-  card back finishes and each deck's `cardBackFinish`. Decks with rules or
+  card back finishes and each deck's `cardBackFinish`. v41 -> v42 gives owners
+  of the four shop decks changed in 2.2 the cards those decks gained. Decks
+  with rules or
   ownership problems and their `activeDeckId` stay available for the Deck
   Builder repair flow. Tests inject a plain storage object.
 - **Saved duel** (`savedDuel.ts`): the one unfinished duel, in its own
