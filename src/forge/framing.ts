@@ -6,7 +6,9 @@
  * art file fills, which CardView cover-crops into the card's art window (a
  * centered band for the standard frame, a taller one for Full Art). The page
  * composes the image into exactly that canvas, so what the card shows is what
- * this module computes, in both frames.
+ * this module computes, in both frames. In Full Art the game moves its own
+ * pictures up from under the text (`autoFullArtFraming`); a player's image is
+ * left centered there, because this framing is already the player's choice.
  *
  * The model:
  * - `zoom` 1 means the image exactly covers the 640 x 800 art file (and so
@@ -25,7 +27,7 @@
  * Headless: no Phaser, no DOM.
  */
 
-import { CARD_FACE, FULL_ART_FACE } from '../config/cardFaceGeometry';
+import { CARD_FACE, FULL_ART_FACE, placeArt } from '../config/cardFaceGeometry';
 
 /** The art file every card window is cropped from (src/art/ArtResolver.ts). */
 export const ART_FILE_W = 640;
@@ -83,10 +85,8 @@ export interface ArtWindow {
 /** The part of the art file a frame shows, as CardView crops it. */
 export function artWindow(frame: ArtFrame): ArtWindow {
   const rect = CARD_ART_RECTS[frame];
-  const scale = Math.max(rect.w / ART_FILE_W, rect.h / ART_FILE_H);
-  const w = rect.w / scale;
-  const h = rect.h / scale;
-  return { x: (ART_FILE_W - w) / 2, y: (ART_FILE_H - h) / 2, w, h, cardPxPerArtPx: scale };
+  const { scale, crop } = placeArt(ART_FILE_W, ART_FILE_H, rect);
+  return { ...crop, cardPxPerArtPx: scale };
 }
 
 /** Where an art-file point shows on the card, in card-local pixels (center origin). */

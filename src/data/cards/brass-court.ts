@@ -465,7 +465,8 @@ export const BRASS_COURT: readonly CardDef[] = [
     cost: cost(2, 'W'),
     colors: ['W'],
     abilities: [
-      { when: 'spell', ops: [{ op: 'createToken', token: 'tok-wind-up', count: 2 }, { op: 'foresee', n: 1 }] },
+      { when: 'spell', ops: [{ op: 'createToken', token: 'tok-wind-up', count: 2 }] },
+      { when: 'spell', ops: [{ op: 'boost', p: 1, t: 1, scope: 'allYours' }], condition: 'fullSteam' },
     ],
     rarity: 'c',
   },
@@ -1076,7 +1077,11 @@ export const BRASS_COURT: readonly CardDef[] = [
     cost: cost(1, 'U'),
     colors: ['U'],
     abilities: [
-      { when: 'spell', ops: [{ op: 'foresee', n: 2 }, { op: 'draw', n: 1 }] },
+      {
+        when: 'spell',
+        ops: [{ op: 'boost', p: 1, t: 0, keywords: ['skyborne'], scope: 'target' }, { op: 'draw', n: 1 }],
+        targets: [{ what: 'yourCreature' }],
+      },
     ],
     rarity: 'c',
   },
@@ -1667,7 +1672,8 @@ export const BRASS_COURT: readonly CardDef[] = [
     cost: cost(1, 'B'),
     colors: ['B'],
     abilities: [
-      { when: 'static', static: { scope: 'attached', p: -2, t: -2 } },
+      { when: 'static', static: { scope: 'attached', p: -1, t: -1 } },
+      { when: 'dawn', ops: [{ op: 'loseLife', n: 1, who: 'opponent' }] },
     ],
     rarity: 'c',
   },
@@ -2531,7 +2537,10 @@ export const BRASS_COURT: readonly CardDef[] = [
     cost: cost(2, 'G'),
     colors: ['G'],
     attack: 3,
-    defense: 3,
+    defense: 2,
+    abilities: [
+      { when: 'dies', ops: [{ op: 'addCounters', n: 1, to: 'target' }], targets: [{ what: 'yourCreature' }] },
+    ],
     rarity: 'c',
   },
   {
@@ -2569,8 +2578,11 @@ export const BRASS_COURT: readonly CardDef[] = [
     cost: cost(1, 'G'),
     colors: ['G'],
     attack: 1,
-    defense: 2,
+    defense: 1,
     manaAbility: ['G'],
+    abilities: [
+      { when: 'static', static: { scope: 'self', p: 1, t: 2, condition: 'fullSteam' } },
+    ],
     rarity: 'c',
   },
   {
@@ -2756,7 +2768,7 @@ export const BRASS_COURT: readonly CardDef[] = [
     cost: cost(1, 'G'),
     colors: ['G'],
     abilities: [
-      { when: 'static', static: { scope: 'attached', p: 2, t: 2 } },
+      { when: 'static', static: { scope: 'attached', p: 1, t: 3, grantKeywords: ['wardingGaze'] } },
     ],
     rarity: 'c',
   },
@@ -3485,9 +3497,7 @@ export const BRASS_COURT: readonly CardDef[] = [
     cost: cost(2),
     colors: [],
     manaAbility: ['C'],
-    abilities: [
-      { when: 'arrives', ops: [{ op: 'gainLife', n: 1 }] },
-    ],
+    skim: { cost: cost(1) },
     rarity: 'c',
   },
   {

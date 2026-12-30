@@ -690,7 +690,7 @@ describe('the achievements of Core Set II and the sets after it', () => {
     ['theme-pearls-and-plunder-25', 38], ['theme-pearls-and-plunder-50', 75], ['theme-pearls-and-plunder-complete', 150],
     ['theme-pearls-and-plunder-ur', 7], ['theme-pearls-and-plunder-pirates', 28], ['theme-pearls-and-plunder-draconic', 15],
     ['theme-brass-court-25', 66], ['theme-brass-court-50', 132], ['theme-brass-court-complete', 264],
-    ['theme-brass-court-ur', 13], ['theme-brass-court-full-steam', 28], ['theme-brass-court-salvage', 20],
+    ['theme-brass-court-ur', 13], ['theme-brass-court-full-steam', 30], ['theme-brass-court-salvage', 20],
     ['theme-brass-court-rigs', 12], ['theme-brass-court-around-the-world', 2],
     ['theme-broken-sky-25', 38], ['theme-broken-sky-50', 76], ['theme-broken-sky-complete', 151],
     ['theme-broken-sky-ur', 7], ['theme-broken-sky-promote', 22], ['theme-broken-sky-downfall', 18],

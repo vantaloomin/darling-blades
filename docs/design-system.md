@@ -570,7 +570,9 @@ shrinks to fit (cards carry no flavor text since 1.9, owner ruling R13), with
 the cost, set-symbol and P/T badges along the foot. The numbers live in
 `src/config/cardFaceGeometry.ts`, which `CardView` lays out from and the frame bake
 draws, so the two cannot drift. Full-art faces put the same chrome on plates
-over art that fills the frame.
+over art that fills the frame, with the picture framed on its own so the text
+covers as little of it as it can
+([art-pipeline.md](art-pipeline.md#full-art-framing)).
 Material golds, WUBRG colors, foil spectra, and impact colors are domain values,
 not substitutions for interface action/status colors.
 

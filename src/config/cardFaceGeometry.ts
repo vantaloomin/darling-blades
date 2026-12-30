@@ -115,6 +115,9 @@ export const FULL_ART_FACE: CardFaceLayout = {
   landRowY: { bare: 128, belowRules: 108 },
 };
 
+/** The full-art face's name plate, card-local. */
+export const FULL_ART_NAME_PLATE: Rect = { x: -PANEL_W / 2, y: -195, w: PANEL_W, h: 26 };
+
 /** Land mana-row sizes: one output, or two or more (`[T] -> [W] or [U]`). */
 export const LAND_MANA_ROW = {
   mono: { pip: 48, gap: 10, arrowW: 24, orW: 26, arrowFont: 24, orFont: 20 },
@@ -137,4 +140,89 @@ export function artBand(srcW = 640, srcH = 800, window: Rect = CARD_FACE.art): A
   const scale = Math.max(window.w / srcW, window.h / srcH);
   const visible = window.h / scale / srcH;
   return { top: (1 - visible) / 2, bottom: 1 - (1 - visible) / 2 };
+}
+
+/**
+ * How a card's picture sits in the full-art face.
+ *
+ * Both frames read the same art file, but full art lays its text over the
+ * picture's lower half and leaves its top as empty sky. So its picture is
+ * framed on its own: moved up out from under the text, and pulled back when
+ * that is what it takes to show everything (docs/art-pipeline.md, "Full art
+ * framing").
+ */
+export interface FullArtFraming {
+  /** How far the picture moves up, as a fraction of the full-art window's height. */
+  shift: number;
+  /** 1 fills the window's height; the smallest, `FULL_ART_MIN_ZOOM`, shows the picture's full width. */
+  zoom: number;
+}
+
+/** The picture centred and filling the window: what a player's own Forge image keeps. */
+export const FULL_ART_CENTRED: FullArtFraming = { shift: 0, zoom: 1 };
+
+/** Zoom at which a 4:5 file's whole width fits the full-art window. */
+export const FULL_ART_MIN_ZOOM = (FULL_ART_FACE.art.w / FULL_ART_FACE.art.h) * (800 / 640);
+
+/** Clear space kept between the name plate and what the standard window shows. */
+const NAME_PLATE_GAP = 2;
+
+/** A card-local y as a fraction of the full-art window's height. */
+const fullArtRow = (y: number): number => (y - FULL_ART_FACE.art.y) / FULL_ART_FACE.art.h;
+
+/**
+ * The furthest the picture moves up by itself: what the standard window shows
+ * at its top edge then sits just under the name plate, so nothing a player
+ * knows from the regular card can end up behind the name.
+ */
+export const FULL_ART_MAX_AUTO_SHIFT =
+  artBand().top - fullArtRow(FULL_ART_NAME_PLATE.y + FULL_ART_NAME_PLATE.h + NAME_PLATE_GAP);
+
+/**
+ * The framing a card gets when nobody set one by hand: up by as much of the
+ * standard window's picture as the text would cover, to the limit above.
+ * `textTop` is the top edge of the type plate, card-local.
+ */
+export function autoFullArtFraming(textTop: number): FullArtFraming {
+  const covered = artBand().bottom - fullArtRow(textTop);
+  return { shift: Math.min(FULL_ART_MAX_AUTO_SHIFT, Math.max(0, covered)), zoom: 1 };
+}
+
+/** Where a picture lands in an art window, and what is left under it. */
+export interface ArtPlacement {
+  /** Card pixels per source pixel. */
+  scale: number;
+  /** The part of the source that shows, in source pixels. */
+  crop: Rect;
+  /** The uncropped picture's centre, card-local (a cropped Phaser image keeps its full footprint). */
+  x: number;
+  y: number;
+  /** Height of the strip under the picture's bottom edge that it does not reach; 0 when it covers the window. */
+  gap: number;
+}
+
+/**
+ * Cover `window` with a `srcW` x `srcH` picture: centred by default, or as
+ * `framing` says. The picture never leaves a side or the top uncovered; a
+ * framing that moves it up can leave a `gap` at the foot.
+ */
+export function placeArt(srcW: number, srcH: number, window: Rect, framing: FullArtFraming = FULL_ART_CENTRED): ArtPlacement {
+  const cover = Math.max(window.w / srcW, window.h / srcH);
+  const scale = Math.max(window.w / srcW, cover * framing.zoom);
+  // The rows of the picture above the window's top edge: half of what a tall
+  // picture has to spare, plus the shift.
+  const above = Math.max(0, (srcH * scale - window.h) / 2) + framing.shift * window.h;
+  const bottom = Math.min(window.h, srcH * scale - above);
+  return {
+    scale,
+    crop: {
+      x: (srcW - window.w / scale) / 2,
+      y: above / scale,
+      w: window.w / scale,
+      h: bottom / scale,
+    },
+    x: window.x + window.w / 2,
+    y: window.y - above + (srcH * scale) / 2,
+    gap: window.h - bottom,
+  };
 }
