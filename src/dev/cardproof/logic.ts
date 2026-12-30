@@ -15,8 +15,13 @@ import type { CardVariant, FrameStyle, HoloFinish } from '../../meta/variants';
 export const CARDPROOF_PAGE_SIZE = 12;
 /** Large scale (>= 0.8) audits at near-native size: fewer, bigger faces. */
 export const CARDPROOF_PAGE_SIZE_LARGE = 6;
-export function cardproofPageSize(scale: number): number {
-  return scale >= 0.8 ? CARDPROOF_PAGE_SIZE_LARGE : CARDPROOF_PAGE_SIZE;
+/** With each full-art face beside its regular one, a card takes two of the grid's places. */
+export const CARDPROOF_PAGE_SIZE_PAIRS = 6;
+export const CARDPROOF_PAGE_SIZE_PAIRS_LARGE = 4;
+export function cardproofPageSize({ scale, fullArt, besideRegular }: CardProofState): number {
+  const large = scale >= 0.8;
+  if (fullArt && besideRegular) return large ? CARDPROOF_PAGE_SIZE_PAIRS_LARGE : CARDPROOF_PAGE_SIZE_PAIRS;
+  return large ? CARDPROOF_PAGE_SIZE_LARGE : CARDPROOF_PAGE_SIZE;
 }
 
 export type FrameChoice = FrameStyle | 'default';
@@ -28,6 +33,8 @@ export interface CardProofState {
   frame: FrameChoice;
   holo: HoloChoice;
   fullArt: boolean;
+  /** With Full Art on: draw the regular face beside each one, to compare what each shows. */
+  besideRegular: boolean;
   scale: number;
   page: number;
 }
@@ -42,6 +49,7 @@ export function createInitialState(): CardProofState {
     frame: 'default',
     holo: 'default',
     fullArt: false,
+    besideRegular: false,
     scale: 0.56,
     page: 0,
   };
@@ -61,10 +69,10 @@ export interface CardProofPage {
 
 export function visiblePage(state: CardProofState, cards: readonly CardDef[] = ALL_CARDS): CardProofPage {
   const matches = filteredCards(state, cards);
-  const pages = pageCount(matches.length, cardproofPageSize(state.scale));
-  const page = clampPage(state.page, matches.length, cardproofPageSize(state.scale));
+  const pages = pageCount(matches.length, cardproofPageSize(state));
+  const page = clampPage(state.page, matches.length, cardproofPageSize(state));
   return {
-    matches: pageSlice(matches, page, cardproofPageSize(state.scale)),
+    matches: pageSlice(matches, page, cardproofPageSize(state)),
     page,
     pages,
     total: matches.length,
@@ -84,7 +92,7 @@ export function withFilter<K extends keyof CollectionFilterState>(
 }
 
 export function withPage(state: CardProofState, page: number): CardProofState {
-  return { ...state, page: clampPage(page, filteredCards(state).length, cardproofPageSize(state.scale)) };
+  return { ...state, page: clampPage(page, filteredCards(state).length, cardproofPageSize(state)) };
 }
 
 export function variantForChoices(state: CardProofState): CardVariant | undefined {

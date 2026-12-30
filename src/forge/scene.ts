@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import manifest from '../data/art-manifest.json';
 import { ART_LOADING_TEXTURE, Art, ArtResolver, bakeArtLoadingTexture, type ArtRef } from '../art/ArtResolver';
 import { artFileUrl, artKeyFor, artTextureKey } from '../art/artLoader';
+import { FULL_ART_CENTRED } from '../config/cardFaceGeometry';
 import { CARD_DB } from '../data/catalog';
 import type { CardDb, CardDef } from '../engine/types';
 import type { CardVariant } from '../meta/variants';
@@ -322,6 +323,7 @@ export class CardBuilderScene extends Phaser.Scene {
       fx: 'full',
       variant: appearanceVariant(state),
       fullArt: state.appearance.fullArt,
+      ...(customTexture ? { fullArtFraming: FULL_ART_CENTRED } : {}),
     });
     this.renderedArtTexture = Art.resolver?.getArt(card.id).textureKey ?? null;
     if (this.firstDrawnAt === null) this.firstDrawnAt = performance.now();
@@ -581,6 +583,7 @@ export class CardBuilderScene extends Phaser.Scene {
           fx: 'static',
           variant: face.frame === 'white' && !face.fullArt ? undefined : { frame: face.frame, holo: 'none', fullArt: face.fullArt },
           fullArt: face.fullArt,
+          ...(ownImage ? { fullArtFraming: FULL_ART_CENTRED } : {}),
         });
         images.push(await encodePng(await this.nextFramePixels(rect, timeoutMs), rect.w, rect.h));
         onFace(images.length);

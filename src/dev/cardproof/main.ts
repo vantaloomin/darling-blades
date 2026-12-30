@@ -31,6 +31,7 @@ const sortFilter = byId<HTMLSelectElement>('filter-sort');
 const frameSelect = byId<HTMLSelectElement>('frame-select');
 const holoSelect = byId<HTMLSelectElement>('holo-select');
 const fullArtToggle = byId<HTMLInputElement>('full-art');
+const besideRegularToggle = byId<HTMLInputElement>('beside-regular');
 const scaleSelect = byId<HTMLSelectElement>('scale-select');
 const includeTokens = byId<HTMLInputElement>('include-tokens');
 const matchCount = byId<HTMLParagraphElement>('match-count');
@@ -68,7 +69,10 @@ holoSelect.addEventListener('change', () => {
   store.update((state) => ({ ...state, holo: holoSelect.value as HoloChoice }));
 });
 fullArtToggle.addEventListener('change', () => {
-  store.update((state) => ({ ...state, fullArt: fullArtToggle.checked }));
+  store.update((state) => ({ ...state, fullArt: fullArtToggle.checked, page: 0 }));
+});
+besideRegularToggle.addEventListener('change', () => {
+  store.update((state) => ({ ...state, besideRegular: besideRegularToggle.checked, page: 0 }));
 });
 scaleSelect.addEventListener('change', () => {
   const scale = Number(scaleSelect.value);
@@ -85,12 +89,13 @@ previousPage.addEventListener('click', () => movePage(store.getState().page - 1)
 nextPage.addEventListener('click', () => movePage(store.getState().page + 1));
 lastPage.addEventListener('click', () => {
   const total = filteredCards(store.getState()).length;
-  movePage(Math.ceil(total / cardproofPageSize(store.getState().scale)) - 1);
+  movePage(Math.ceil(total / cardproofPageSize(store.getState())) - 1);
 });
 
 store.subscribe(() => {
   const state = store.getState();
   const page = visiblePage(state);
+  besideRegularToggle.disabled = !state.fullArt;
   matchCount.textContent = `${page.total} cards · page ${page.page + 1}/${page.pages}`;
   pageLabel.textContent = `Page ${page.page + 1} / ${page.pages}`;
   const atStart = page.page === 0;
