@@ -116,23 +116,23 @@ export const ALL_DARLINGS_PRECONS: readonly DarlingsPrecon[] = [
       'cf-moorland-guide', 'cf-mushroom-ring-guard', 'cf-sidhe-page', 'cf-torclight-envoy', 'cf-veil-touched-hart',
       'cf-fae-court-tokenmaker', 'cf-hounds-of-annwn', 'cf-sidhe-silver-lancer', 'cf-thornmaze-patrol', 'cf-willow-wisp-guide',
       'cf-green-knoll-champion', 'cf-moundlight-midwife', 'ac-novice-squire', 'ac-ashwood-ranger', 'ac-borderland-huntress',
-      'ac-chapel-mender', 'ac-chapel-questant', 'ac-court-archer', 'ac-keep-watchwoman', 'ac-pennant-carrier',
-      'ac-white-horse', 'ac-galahad-silver-oath', 'ac-grail-hermit', 'ac-questing-beast-maiden', 'ac-root-chapel-warden',
-      'dt-briar-sentinel', 'ac-percival-clear-heart', 'dt-forest-grandmother', 'dt-princess-of-thorns', 'dt-rose-petal-knight',
-      'dt-thorn-castle-warden', 'dt-wind-painted-scout', 'dt-forest-colors-diplomat', 'dt-bayou-star-proprietor', 'dt-beast-manor-belle',
+      'ac-camelot-banneret', 'ac-chapel-mender', 'ac-chapel-questant', 'ac-court-archer', 'ac-keep-watchwoman',
+      'ac-pennant-carrier', 'ac-white-horse', 'ac-galahad-silver-oath', 'ac-grail-hermit', 'ac-questing-beast-maiden',
+      'ac-root-chapel-warden', 'dt-briar-sentinel', 'ac-percival-clear-heart', 'dt-forest-grandmother', 'dt-princess-of-thorns',
+      'dt-rose-petal-knight', 'dt-thorn-castle-warden', 'dt-wind-painted-scout', 'dt-forest-colors-diplomat', 'dt-bayou-star-proprietor',
+      'dt-beast-manor-belle',
       // Cheap protection and steady life/value engines
       'cf-apple-of-emain', 'cf-dawn-torc', 'cf-ash-and-mistletoe', 'cf-cauldron-of-dagda', 'cf-fade-beyond-veil',
-      'cf-hill-feast', 'cf-silver-thread', 'cf-thorn-crown-geas', 'ac-squire-to-champion', 'dt-once-more-with-magic',
-      'dt-plaid-arrow', 'dt-ragged-ballgown',
+      'cf-hill-feast', 'cf-silver-thread', 'cf-thorn-crown-geas', 'ac-squire-to-champion', 'ac-steel-prayer',
+      'dt-once-more-with-magic', 'dt-plaid-arrow', 'dt-ragged-ballgown', 'dt-rose-petal-shield',
       // Answers and durable payoffs round out a non-greedy curve
-      'ac-candlelit-vigil', 'ac-quest-for-the-grail', 'ac-round-table-vow', 'cf-briar-veil-banishing', 'dt-apple-basket',
-      'dt-bayou-lantern', 'dt-candle-in-window',
-      // 2.2: flyers, lifegain and finishers, in for twenty tricks and trinkets. All are Celtic Fae or earlier.
-      // Win rate over the 32 Gauntlet rivals, Medium / Hard / Master: 13 / 31 / 38 to 28 / 56 / 66
+      'ac-candlelit-vigil', 'ac-knights-breakfast', 'ac-quest-for-the-grail', 'ac-round-table-vow', 'ac-shieldwall-call',
+      'cf-briar-veil-banishing', 'cf-ogham-fate-stones', 'dt-apple-basket', 'dt-bayou-lantern', 'dt-candle-in-window',
+      // 2.2: flyers, lifegain and finishers, in for fourteen tricks, trinkets and small bodies. All are Celtic Fae or
+      // earlier. Win rate over the 32 Gauntlet rivals, Medium / Hard / Master: 13 / 31 / 38 to 23 / 50 / 57
       'rg-valkyrie-scout', 'gk-nike', 'rg-dawn-valkyrie', 'gk-eos', 'bk-foxfire-priestess',
-      'rg-valkyrie-vanguard', 'rg-idun', 'bk-deerkin-grovekeeper', 'rg-elder-jotun', 'gk-artemis',
-      'tk-other-menghuo', 'rg-jotun-warleader', 'rg-jotun-earthshaker', 'rg-great-stag', 'ar-siege-juggernaut',
-      'en-wings-of-dawn', 'so-stampede-season', 'cf-tithe-of-seasons', 'gk-hestia', 'gk-demeter',
+      'rg-valkyrie-vanguard', 'rg-idun', 'gk-artemis', 'rg-jotun-earthshaker', 'rg-great-stag',
+      'ar-siege-juggernaut', 'en-wings-of-dawn', 'so-stampede-season', 'gk-hestia',
     ],
     landReserve: [
       'ld-peach-garden-orchard', 'cf-sunwell-grove', 'ac-holy-well', 'dt-dreaming-castle', 'yn-rooftop-shrine-garden',

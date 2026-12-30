@@ -48,10 +48,9 @@ export const SHOP_DECK_2_2_ADDS: Readonly<Record<string, readonly string[]>> = {
     'dd-drowned-fisherman', 'dd-drowned-fisherman',
   ],
   'darlings-aine': [
-      'rg-valkyrie-scout', 'gk-nike', 'rg-dawn-valkyrie', 'gk-eos', 'bk-foxfire-priestess',
-      'rg-valkyrie-vanguard', 'rg-idun', 'bk-deerkin-grovekeeper', 'rg-elder-jotun', 'gk-artemis',
-      'tk-other-menghuo', 'rg-jotun-warleader', 'rg-jotun-earthshaker', 'rg-great-stag', 'ar-siege-juggernaut',
-      'en-wings-of-dawn', 'so-stampede-season', 'cf-tithe-of-seasons', 'gk-hestia', 'gk-demeter',
+    'rg-valkyrie-scout', 'gk-nike', 'rg-dawn-valkyrie', 'gk-eos', 'bk-foxfire-priestess',
+    'rg-valkyrie-vanguard', 'rg-idun', 'gk-artemis', 'rg-jotun-earthshaker', 'rg-great-stag',
+    'ar-siege-juggernaut', 'en-wings-of-dawn', 'so-stampede-season', 'gk-hestia',
   ],
 };
 
