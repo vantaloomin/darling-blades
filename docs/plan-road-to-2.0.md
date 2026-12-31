@@ -34,7 +34,7 @@ Expansions alternate **Large / Small / Large**, with **Large on even patches**:
 | **2.2** | **The Brass Court** (steampunk) · Large, 264 cards locked 2026-12-26 | Salvage, Full Steam, Rig | Rigs: a creature another creature can wear | Story Mode Act 2 |
 | **2.3** | **The broken sky and the Jin court** · Small ~150 | Promote, Downfall | none | Replay coaching |
 | **2.4** | **The Thrice-Nine Lands** (Slavic folklore) · Large, 260 | Scene, Spellbound | not chosen | Story Mode Act 3, perhaps the first animated cards |
-| **2.5** | **The adventurers' guild** · size open | Masterstroke | not chosen | Open |
+| **2.5** | **[The Adventurers' Guild](expansions/drafts/adventurers-guild-brief.md)** · Small, 175 cards | Masterstroke | not chosen | Open |
 | **2.6** | **Angels and demons** · size open | Sway, Last Stand | not chosen | Open |
 | **2.7** | **[Smoke and Steel](expansions/drafts/smoke-and-steel-brief.md)** (samurai and ninja) · Small, 150 cards planned | Apparition | none | Open |
 | **2.8** | **The midnight circus**, perhaps with the Ghost Market · size open | Snare, Flourish | not chosen | Open |
