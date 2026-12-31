@@ -33,7 +33,7 @@ Expansions alternate **Large / Small / Large**, with **Large on even patches**:
 | **2.1** | **Pearls and Plunder** (pirates of the Eastern Sea) · Small 150 | Plunder, Hoard | none | Resume a duel, Suggest a deck |
 | **2.2** | **The Brass Court** (steampunk) · Large, 264 cards locked 2026-12-26 | Salvage, Full Steam, Rig | Rigs: a creature another creature can wear | Story Mode Act 2 |
 | **2.3** | **The broken sky and the Jin court** · Small ~150 | Promote, Downfall | none | Replay coaching |
-| **2.4** | **Slavic folklore** · Large 250+ | Scene, Spellbound | not chosen | Story Mode Act 3, perhaps the first animated cards |
+| **2.4** | **The Thrice-Nine Lands** (Slavic folklore) · Large, 260 | Scene, Spellbound | not chosen | Story Mode Act 3, perhaps the first animated cards |
 | **2.5** | **The adventurers' guild** · size open | Masterstroke | not chosen | Open |
 | **2.6** | **Angels and demons** · size open | Sway, Last Stand | not chosen | Open |
 | **2.7** | **Samurai and ninja** · size open | Apparition | not chosen | Open |
@@ -88,6 +88,7 @@ pools as the two from that commit still ahead of their sets.
 - **Story runs carry on from Act 1 into Act 2 with the same deck** (2026-12-26). Once Act 1 has been cleared, the menu also offers a run that starts at Act 2.
 - **The Act 2 script is approved** (2026-12-26). Its art prompts are in [art-bible/story-act-2.md](art-bible/story-act-2.md).
 - **2.3's set is the broken sky with the Jin court as one side of it**, about 150 cards (2026-12-27). It is called **The Broken Sky**, with Promote and Downfall as its mechanics ([brief](expansions/drafts/broken-sky-brief.md), approved the same day). It replaces the plan for a Jin court set of its own. Whether Act 3 still ships in 2.4 has not been reopened.
+- **2.4's set is The Thrice-Nine Lands**, 260 cards of Slavic folklore with Scene and Spellbound as its mechanics ([brief](expansions/drafts/thrice-nine-lands-brief.md), [cards](expansions/drafts/thrice-nine-lands-cards.md), both ruled 2026-12-31).
 - **Replay coaching comes after Suggest a deck**, because it reuses that feature's scoring ([plan-suggested-decks.md](plan-suggested-decks.md)). Suggest a deck shipped in 2.1.0; the coach has not been started.
 - **The itch.io launch is dropped.** The owner does not think it is worth the effort under itch's new AI policies. No itch build was ever made. The card art packs that were sized for itch's file limit stay, because the website uses them.
 - **Cloud saves and accounts are dropped** ([below](#feature-placement)).
