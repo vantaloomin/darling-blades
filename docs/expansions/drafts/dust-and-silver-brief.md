@@ -1,4 +1,4 @@
-<!-- source-of-truth: docs/expansion-checklist.md, docs/plan-road-to-2.0.md · last-verified: 2026-12-31 · set identity brief; the owner answered its four questions and took the card list on 2026-12-31. The look, the set icon, the shop line and the deck, rival and cosmetic names are still proposals -->
+<!-- source-of-truth: docs/expansion-checklist.md, docs/plan-road-to-2.0.md · last-verified: 2026-12-31 · set identity brief; the owner answered its four questions and took the card list on 2026-12-31. The look, the set icon and the shop line are still proposals -->
 
 # Dust and Silver: set brief
 
@@ -106,15 +106,15 @@ Paul Bunyan (green, UR), Pecos Bill (red and green, UR), Babe, the Blue Ox (gree
 
 ## What ships with the set
 
-You approved the items with W4. The shop line, the achievement goals and every name are still proposals.
+You approved the items with W4. The names, the shop texts, the achievement goals and both deck lists are in [dust-and-silver-decks.md](dust-and-silver-decks.md). The shop line is still a proposal.
 
 | Item | Plan |
 | --- | --- |
 | Booster | Yes, with a painted pack front and a set icon |
-| Theme deck, 500 gold | White and red: Deputies and fast riders who call out blockers |
-| Darlings deck | Calamity Jane, red |
+| Theme deck, 500 gold | Three Thousand Arrests, white and red: Bass Reeves, Deputies and fast riders who call out blockers |
+| Darlings deck | The Most Reckless Rider, red, led by Calamity Jane |
 | Rivals | Belle Starr (black and red) and Pecos Bill (red and green), on rungs 45 and 46 if every set before this one adds two |
-| Achievements | Own 25%, 50% and all of the set, own every UR, win blocks with Call Out, set off Snares |
+| Achievements | Own 25%, 50% and all of the set, own every UR, every Call Out card and every Snare |
 | Card back and playmat | One of each |
 | Story Mode | No tie to a planned act |
 | Land style, sweep persona | No |
@@ -163,9 +163,9 @@ Every line of the repo’s [expansion checklist](../../expansion-checklist.md), 
 - **In, settled:** the new mechanic, Call Out
 - **In, done:** all 13 keywords, with Snare, Skim, Provoked and Duty returning
 - **In, done:** color pie, tribes, legends and tokens
-- **In:** one theme deck and Calamity Jane’s Darlings deck (W4, answered). **Waits for you:** their names
+- **In:** one theme deck and Calamity Jane’s Darlings deck (W4, answered), both drafted
 - **In:** two Gauntlet rungs (W4, answered)
-- **In:** six achievements (W4, answered). **Waits for you:** their names and goals
+- **In:** six achievements (W4, answered), with names and goals
 - **Out:** cards for the Story heroines
 - **In:** card back and playmat (W4, answered). **Out:** a land style and a sweep persona
 - **In, done:** the card list, 150 cards and 31 in reserve
