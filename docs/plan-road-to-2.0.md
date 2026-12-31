@@ -33,15 +33,15 @@ Expansions alternate **Large / Small / Large**, with **Large on even patches**:
 | **2.1** | **Pearls and Plunder** (pirates of the Eastern Sea) · Small 150 | Plunder, Hoard | none | Resume a duel, Suggest a deck |
 | **2.2** | **The Brass Court** (steampunk) · Large, 264 cards locked 2026-12-26 | Salvage, Full Steam, Rig | Rigs: a creature another creature can wear | Story Mode Act 2 |
 | **2.3** | **The broken sky and the Jin court** · Small ~150 | Promote, Downfall | none | Replay coaching |
-| **2.4** | **Slavic folklore** · Large 250+ | Scene, Spellbound | not chosen | Story Mode Act 3, perhaps the first animated cards |
+| **2.4** | **The Thrice-Nine Lands** (Slavic folklore) · Large, 260 | Scene, Spellbound | not chosen | Story Mode Act 3, perhaps the first animated cards |
 | **2.5** | **[The Adventurers' Guild](expansions/drafts/adventurers-guild-brief.md)** · Small, 175 cards | Masterstroke | not chosen | Open |
 | **2.6** | **Angels and demons** · size open | Sway, Last Stand | not chosen | Open |
 | **2.7** | **Samurai and ninja** · size open | Apparition | not chosen | Open |
 | **2.8** | **The midnight circus**, perhaps with the Ghost Market · size open | Snare, Flourish | not chosen | Open |
 | **2.9** | **The wild frontier** · size open | Call Out | not chosen | Open |
-| **3.0** | Core Set III, not settled | — | not chosen | Open |
+| **3.0** | **Core Set III** · Large, 260 ([brief](expansions/drafts/core-set-3-brief.md)) | Sow | every named mechanic | Open |
 
-**The set order from 2.3 to 3.0 is the owner's, 2026-12-27.** The question marks on the Ghost Market and on Core Set III are the owner's too. The new mechanics of each set are ruled too (2.3 on 2026-12-27, the rest on 2026-12-28); apart from 2.3's, their names are placeholders. A Scene is an enchantment with the type Scene, not a new card type. Which older mechanics return in which set is for each set's brief. 2.3 is Small and 2.4 is Large (owner, 2026-12-27), which keeps the pattern above. Sizes from 2.5 on are not settled.
+**The set order from 2.3 to 3.0 is the owner's, 2026-12-27.** The question mark on the Ghost Market is the owner's too. Core Set III had one until 2026-12-31, when the owner chose its theme (the golden apples of the Greek and Norse gods), its size and Sow as its new mechanic. The new mechanics of each set are ruled too (2.3 on 2026-12-27, the rest on 2026-12-28); apart from 2.3's, their names are placeholders. A Scene is an enchantment with the type Scene, not a new card type. Which older mechanics return in which set is for each set's brief. 2.3 is Small and 2.4 is Large (owner, 2026-12-27), which keeps the pattern above. Sizes from 2.5 on are not settled.
 
 What is ruled and what is only proposed for 2.1 to 2.5 is [below](#after-20-21-to-25).
 
@@ -88,6 +88,7 @@ pools as the two from that commit still ahead of their sets.
 - **Story runs carry on from Act 1 into Act 2 with the same deck** (2026-12-26). Once Act 1 has been cleared, the menu also offers a run that starts at Act 2.
 - **The Act 2 script is approved** (2026-12-26). Its art prompts are in [art-bible/story-act-2.md](art-bible/story-act-2.md).
 - **2.3's set is the broken sky with the Jin court as one side of it**, about 150 cards (2026-12-27). It is called **The Broken Sky**, with Promote and Downfall as its mechanics ([brief](expansions/drafts/broken-sky-brief.md), approved the same day). It replaces the plan for a Jin court set of its own. Whether Act 3 still ships in 2.4 has not been reopened.
+- **2.4's set is The Thrice-Nine Lands**, 260 cards of Slavic folklore with Scene and Spellbound as its mechanics ([brief](expansions/drafts/thrice-nine-lands-brief.md), [cards](expansions/drafts/thrice-nine-lands-cards.md), both ruled 2026-12-31).
 - **Replay coaching comes after Suggest a deck**, because it reuses that feature's scoring ([plan-suggested-decks.md](plan-suggested-decks.md)). Suggest a deck shipped in 2.1.0; the coach has not been started.
 - **The itch.io launch is dropped.** The owner does not think it is worth the effort under itch's new AI policies. No itch build was ever made. The card art packs that were sized for itch's file limit stay, because the website uses them.
 - **Cloud saves and accounts are dropped** ([below](#feature-placement)).
