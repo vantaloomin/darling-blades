@@ -136,7 +136,7 @@ No card is identical to one already in the game or in 2.3, and none shares a nam
 
 ## What ships with the set
 
-This follows your answer to S3. The theme deck’s colors are my pick. Deck lists and names come after the cards are locked.
+This follows your answer to S3. The theme deck’s colors are my pick. You approved the names, texts and deck drafts on 2026-12-31, and they are in [smoke-and-steel-decks.md](smoke-and-steel-decks.md).
 
 | Item | Plan |
 | --- | --- |
@@ -180,7 +180,7 @@ These rules hold in every look:
 
 1. The seven URs are drawn in three looks when this set’s drawing turn comes, and you pick one.
 2. The rest of the pictures follow.
-3. The rules work waits until 2.5 has built Masterstroke. The balance lab, the decks and their names come after it.
+3. The rules work waits until 2.5 has built Masterstroke. The balance lab and the final deck lists come after it.
 
 ## Release checklist
 
@@ -195,10 +195,10 @@ Every line from sections 1 to 8 of the expansion checklist. **In** means 2.7 inc
 | New mechanics | In | S2: Apparition, in the wording you approved |
 | Keywords and returning mechanics | In | All 13 keywords, plus Masterstroke, Foresee, Duty, Sworn and Hunt |
 | Colors, creature types, legends and tokens | In | 23 legends, two new types (Samurai and Ninja), three tokens |
-| Theme decks | In | S3: one, blue and black Ninja (the colors are my pick). Its name comes with the decks |
+| Theme decks | In | S3: one, blue and black Ninja (the colors are my pick), called In by the Kitchen Door |
 | Shop Darlings deck | In | S3: led by Tomoe Gozen |
 | Tower rungs | In | S3: Hattori Hanzō and Oda Nobunaga, 41 and 42 if the three sets before add two each |
-| Set achievements | In | Six goals. Their names come with the decks |
+| Set achievements | In | Six goals, named in [smoke-and-steel-decks.md](smoke-and-steel-decks.md) |
 | Story Mode | Out | No act sits beside this set yet. Neither boss is held back from the endless run |
 | Card back and playmat | In | S3 |
 | Land style, sweep personas | Out |  |
