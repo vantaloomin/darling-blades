@@ -81,7 +81,7 @@ Gold follows The Brass Court, the last large set in the game.
 | --- | --- | --- |
 | Doors Open at Midnight | Own 25% of the set | 200 |
 | Half the House | Own 50% of the set | 400 |
-| Midnight Circus Complete | Own every card | 2,500 |
+| Last Show before Dawn | Own every card | 2,500 |
 | Thirteen Names on the Poster | Own all 13 UR cards | 1,650 |
 | The Whole Program | Own all 49 Flourish cards | 500 |
 | A Trunk Full of Tricks | Own all 23 Snares | 450 |
