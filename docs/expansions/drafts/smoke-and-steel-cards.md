@@ -54,7 +54,7 @@ Three tokens come with the set: the Foot Soldier, a 1/1, the Giant Toad, a 4/4 w
 - **Lamp Snuffer** {3}{U}, C, Creature (Human Ninja) 2/4. Apparition {U} / When this arrives, tap target creature an opponent controls.
 - **Moat Swimmer** {4}{U}, C, Creature (Human Ninja) 4/3. Apparition {2}{U} / When this arrives, return target creature an opponent controls with cost 3 or less to its owner's hand.
 - **Fishmonger Spy** {1}{U}, C, Creature (Human Ninja) 1/3. {1}, {T}: Foresee 1.
-- **Rooftop Runner** {2}{U}, C, Creature (Human Ninja) 2/1. Apparition {U} / Skyborne / Whenever this deals combat damage to a player, Foresee 2.
+- **Rooftop Runner** {2}{U}, C, Creature (Human Ninja) 2/1. Apparition {U} / Skyborne / When this arrives, Foresee 1.
 - **Reed-Breathing Ninja** {1}{U}, C, Creature (Human Ninja) 0/4. Bulwark, Untouchable
 - **Mapmaker on the Pilgrim Road** {2}{U}, C, Creature (Human Traveler) 2/2. When this dies, Foresee 1, then draw a card.
 - **Trained Messenger Crow** {1}{U}, C, Creature (Beastkin Bird) 1/1. Skyborne / Whenever this attacks, Foresee 1.
