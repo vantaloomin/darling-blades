@@ -36,7 +36,7 @@ Expansions alternate **Large / Small / Large**, with **Large on even patches**:
 | **2.4** | **The Thrice-Nine Lands** (Slavic folklore) · Large, 260 | Scene, Spellbound | not chosen | Story Mode Act 3, perhaps the first animated cards |
 | **2.5** | **[The Adventurers' Guild](expansions/drafts/adventurers-guild-brief.md)** · Small, 175 cards | Masterstroke | not chosen | Open |
 | **2.6** | **Angels and demons** · size open | Sway, Last Stand | not chosen | Open |
-| **2.7** | **[Smoke and Steel](expansions/drafts/smoke-and-steel-brief.md)** (samurai and ninja) · Small, 150 cards planned | Apparition | none | Open |
+| **2.7** | **[Smoke and Steel](expansions/drafts/smoke-and-steel-brief.md)** (samurai and ninja) · Small, [150 cards locked](expansions/drafts/smoke-and-steel-cards.md) | Apparition | none | Open |
 | **2.8** | **The midnight circus**, perhaps with the Ghost Market · size open | Snare, Flourish | not chosen | Open |
 | **2.9** | **Dust and Silver**, the wild frontier · Small, 150 ([brief](expansions/drafts/dust-and-silver-brief.md)) | Call Out | none: small, and Snare comes from 2.8 | Open |
 | **3.0** | **Core Set III** · Large, 260 ([brief](expansions/drafts/core-set-3-brief.md)) | Sow | every named mechanic | Open |
