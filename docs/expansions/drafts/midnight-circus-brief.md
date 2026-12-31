@@ -1,8 +1,8 @@
-<!-- source-of-truth: docs/expansion-checklist.md, docs/plan-road-to-2.0.md · last-verified: 2026-12-31 · set identity brief; the owner answered its four questions and took the card list on 2026-12-31. The look and the deck, rival and cosmetic names are still proposals -->
+<!-- source-of-truth: docs/expansion-checklist.md, docs/plan-road-to-2.0.md · last-verified: 2026-12-31 · set identity brief; the owner answered its four questions and took the card list on 2026-12-31. The look is still open -->
 
 # The Midnight Circus: set brief
 
-2.8 is a large set of 264 cards about a circus that performs from midnight to dawn on the ground where the dead hold their market. It brings Snare and Flourish, and Apparition returns from 2.7. The owner answered the brief's questions and took the card list on 2026-12-31. This file is the record: “you” is the owner and “I” is Claude. The cards are in [midnight-circus-cards.md](midnight-circus-cards.md), and the first deck lists, rivals and achievements are in [midnight-circus-decks.md](midnight-circus-decks.md). The [working copy](https://claude.ai/artifact/DFQwRcSkkVgNdmzP4TGJW7) opens for the owner only.
+2.8 is a large set of 264 cards about a circus that performs from midnight to dawn on the ground where the dead hold their market. It brings Snare and Flourish, and Apparition returns from 2.7. The owner answered the brief's questions and took the card list on 2026-12-31. This file is the record: “you” is the owner and “I” is Claude. The cards are in [midnight-circus-cards.md](midnight-circus-cards.md), and the decks, rivals and achievements are in [midnight-circus-decks.md](midnight-circus-decks.md). The [working copy](https://claude.ai/artifact/DFQwRcSkkVgNdmzP4TGJW7) opens for the owner only.
 
 ## What you decided
 
@@ -12,6 +12,7 @@
 - **C4 A.** The set ships with boosters, three theme decks, a Darlings deck, two rivals, eight achievements, a card back and a playmat.
 - **The cards.** You took my 264 suggestions as they stood. I then reworked four of them that were identical to cards planned for 2.4 or 2.6.
 - **The set icon.** The striped tent.
+- **Decks, rivals and names.** You approved all of them.
 - **Earlier:** Snare and Flourish are the set's mechanics (2026-12-28).
 
 ## The world
@@ -214,7 +215,7 @@ Every line of the repo’s expansion checklist, marked in, out or later. In mean
 - **In, done:** all 13 keywords and every named mechanic
 - **In, done:** color pie, tribes, legends and tokens. Each of the four tokens has cards that make it
 - **In:** three theme decks (C4, answered). The first lists are in [midnight-circus-decks.md](midnight-circus-decks.md)
-- **In, waits for you:** the leader of the Darlings deck. The deck itself is in (C4, answered)
+- **In:** the Darlings deck, led by Ellen Chapman (approved)
 - **In:** two Gauntlet rungs (C4, answered)
 - **In:** eight achievements (C4, answered)
 - **Out:** cards for the Story heroines. **Later:** whether a rival is held back for a later act, once that act is written

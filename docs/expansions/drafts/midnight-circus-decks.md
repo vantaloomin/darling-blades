@@ -1,8 +1,8 @@
-<!-- source-of-truth: docs/expansions/drafts/midnight-circus-brief.md · last-verified: 2026-12-31 · first drafts, waiting for the owner; the lists change after the balance lab -->
+<!-- source-of-truth: docs/expansions/drafts/midnight-circus-brief.md · last-verified: 2026-12-31 · approved by the owner on 2026-12-31; the lists change after the balance lab -->
 
 # Midnight Circus decks, rivals and names
 
-The three theme decks, the Darlings deck, two rivals, eight achievements, a card back and a playmat finish what you approved under C4. The names, the shop texts and the lists here are new, and all of them are drafts. I can’t play any of these decks against another until Snare, Flourish and Apparition are in the game, so there are no win rates yet and the lists will change when there are.
+The three theme decks, the Darlings deck, two rivals, eight achievements, a card back and a playmat finish what you approved under C4. You approved all of it on December 31, 2026. I can’t play any of these decks against another until Snare, Flourish and Apparition are in the game, so there are no win rates yet and the lists will change when there are.
 
 ## Theme deck: Two Shows Nightly (white and red, 500 gold)
 
