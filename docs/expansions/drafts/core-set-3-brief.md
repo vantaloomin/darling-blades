@@ -143,7 +143,7 @@ These are the points from the project’s expansion checklist. “In” is plann
 | Off switch, set id, card file, set tests | Later | On the 3.0 release branch |
 | Duplicate check | In | Done once. It runs again when the list locks |
 | Art look | In | First batch of 13 UR cards in three looks |
-| Prompts and pictures for every card and token | In | Drawn when it is this set’s turn on your PC |
+| Prompts and pictures for every card and token | In | All prompts are written. They are drawn when it is this set’s turn on your PC |
 | Art bible, full-size check, full-art framing | Later | During the art run |
 | Set icon, pack front, card back picture | Later | After you pick a look |
 | Booster, pack front in the shop, drop rates | Later | With the card data |
@@ -153,4 +153,4 @@ These are the points from the project’s expansion checklist. “In” is plann
 
 ## What happens next
 
-I write the prompts for the other cards. The prompts for the first batch are written, and drawing starts when it is this set’s turn on your PC. The full run waits until you have picked a look.
+The art prompts for all 260 cards, the Hoplite and the Golden Apple are written. Drawing starts with the 13 UR cards in three looks, when it is this set’s turn on your PC. The full run waits until you have picked a look.
