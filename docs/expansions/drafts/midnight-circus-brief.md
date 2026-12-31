@@ -1,4 +1,4 @@
-<!-- source-of-truth: docs/expansion-checklist.md, docs/plan-road-to-2.0.md · last-verified: 2026-12-31 · set identity brief; the owner answered its four questions and took the card list on 2026-12-31. The look is still open -->
+<!-- source-of-truth: docs/expansion-checklist.md, docs/plan-road-to-2.0.md · last-verified: 2026-12-31 · set identity brief; the owner answered its four questions and took the card list and picked the look on 2026-12-31 -->
 
 # The Midnight Circus: set brief
 
@@ -182,7 +182,7 @@ Every card, token, the set icon, the pack front and the card back get a prompt b
 - **Look B, lantern light:** paper lanterns and oil lamps from below and the side, deep blue night, bright faces.
 - **Look C, circus poster:** flat bright backgrounds and strong outlines, like a printed poster from about 1890.
 
-My recommendation is A for the circus and B for the market, so a player sees at a glance which side a card is on. This is the same idea as your pick for The Broken Sky.
+On December 31 you picked A for the circus and B for the market, so a player sees at a glance which side a card is on, and C for some cards. The posters go to twelve real performers, the acts a circus of the time would have billed: Philip Astley, Harry Houdini, Joseph Grimaldi, Ellen Chapman, Jules Léotard, Madame Saqui, Ching Ling Foo, Josephine Blatt, Maria Spelterini, Annie Edson Taylor, Jumbo and Toby the Sapient Pig. There are six poster backgrounds, with two cards on each.
 
 **Every picture follows these rules:**
 
@@ -248,7 +248,7 @@ Every line of the repo’s expansion checklist, marked in, out or later. In mean
 
 ### 4. Art
 
-- **In, waits for you:** the look, picked from the 13 unique rares
+- **In:** the look. You picked show lights for the circus, lantern light for the market and posters for some cards on December 31
 - **Later:** art bible entries for every creature and token
 - **In:** prompts for every card, creatures or not
 - **In:** a picture for every card and token
