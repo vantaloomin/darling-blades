@@ -20,7 +20,7 @@ The theme and the new mechanic, Masterstroke, were settled before.
 
 Every card is in the [list](adventurers-guild-cards.md), with the 17 spares at the end.
 
-Still open: the look of the art. The first pictures drawn are the seven URs in three looks each, and you choose from those.
+You also picked the look of the art: C in the dungeon and B above ground, from [the seven URs drawn in three looks](https://claude.ai/artifact/TPc68QCxxRibb9S6RFDZdp).
 
 ## The world
 
@@ -161,14 +161,14 @@ The two deck names are my proposals, and so are these for the achievements. Any 
 | --- | --- |
 | Name on the Board | Own 25% of the set |
 | Halfway Down the Stairs | Own 50% of the set |
-| The Adventurers’ Guild Complete | Own every card |
+| Everyone Came Back Up | Own every card |
 | Supper with the Dragon | Own all seven URs |
 | Twenty-Eight Masterstrokes | Own every card with a Masterstroke |
 | The Board Is Empty | Own all five jobs from the board |
 
 ## Art direction
 
-- **You choose the look later.** Three are ready to compare on the seven URs. A is a dark close portrait by lamplight, like Rose Red. B is a busy daylight scene in the hall, like the Brass Court. C lets each dungeon floor light its own picture, with one strong color from below and a warm lamp on her face. I lean to C for the dungeon, and you can mix them as you did for 2.3.
+- **The look is a mix you picked from the seven URs.** In the dungeon, 132 cards and both tokens are lit by their floor, with one strong color from below and a warm lamp on her face. Above ground, 36 cards are busy scenes in daylight or by evening lamps, with the guild at work. Hawise uses her above-ground picture, and the other six URs use the dungeon one.
 - **Every floor has a color.** Lamp orange in the cellars, forge red on the Fire Floor, teal in the Mushroom Halls, green in the library, violet by the lake.
 - **One guild badge.** A round brooch with three stair steps, in iron, silver or gold for the ranks. It gets a master picture first, so it looks the same on every card.
 - **Working clothes.** Wool gowns, padded jackets, hoods, mail, plain steel. No bikini armor. The slimes are dressed in things people dropped.
@@ -188,6 +188,6 @@ The prompts are written: all 175 cards, two tokens, the badge, two pack fronts a
 
 ## What happens next
 
-1. When it is this set’s turn on your PC, the badge and the 21 test pictures get drawn, and you pick a look.
-2. The other cards, the tokens, the pack front and the card back follow in that look.
+1. A trial of 24 pictures checks the mix, when it is this set’s turn on your PC.
+2. The other 144 cards, the two tokens, the pack front and the card back follow.
 3. The rules and cards get built on a 2.5 branch once 2.3 and 2.4 are in.

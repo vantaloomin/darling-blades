@@ -2,7 +2,7 @@
 
 # Smoke and Steel: set brief
 
-2.7 is a small set of 150 cards set in Japan’s civil wars, around 1580. The samurai of the great houses fight in the open by day, and the ninja of Iga and Kōga come at night. The owner answered the brief’s three questions on 2026-12-31. This file is the record of what was approved: “you” is the owner and “I” is Claude. The [working copy](https://claude.ai/artifact/9TCxNRJAdaa4i8bvu6qPoM) opens for the owner only.
+2.7 is a small set of 150 cards set in Japan’s civil wars, around 1580. The samurai of the great houses fight in the open by day, and the ninja of Iga and Kōga come at night. The owner answered the brief’s three questions on 2026-12-31 and locked the [150 cards](smoke-and-steel-cards.md) the same day. This file is the record of what was approved: “you” is the owner and “I” is Claude. The [working copy](https://claude.ai/artifact/9TCxNRJAdaa4i8bvu6qPoM) opens for the owner only.
 
 ## What you decided
 
@@ -10,7 +10,7 @@
 - **S2 A.** Apparition works as written below, and Masterstroke comes back on 21 cards. An Apparition creature attacks on the turn it arrives only if its card says Warcry.
 - **S3 B.** The set ships with one theme deck, a Tomoe Gozen Darlings deck, Hattori Hanzō and Oda Nobunaga in the Tower, six achievements, a card back and a playmat.
 
-Two things are still open. The cards have their own page, where you can mark Keep or Cut: [Smoke and Steel card list](https://claude.ai/artifact/X8ADzCgUaDWx9CDTsdvZ5Z). The art look waits until you have pictures to compare: the seven URs come first, each drawn in three looks.
+The [150 cards](smoke-and-steel-cards.md) are locked. The art look is still open. It waits until you have pictures to compare: the seven URs come first, each drawn in three looks.
 
 ## The world
 
@@ -114,7 +114,7 @@ All 13 keywords appear at least once.
 
 ## The cards
 
-I wrote 182 cards and marked 150 of them, so you have 32 spares to swap in. The [card list](https://claude.ai/artifact/X8ADzCgUaDWx9CDTsdvZ5Z) saves your Keep and Cut marks and any comments, and each of my 150 has a picture idea you can open.
+I wrote 182 cards and marked 150 of them. You kept those 150 on 2026-12-31, and the other 32 are in reserve. All of them are in [smoke-and-steel-cards.md](smoke-and-steel-cards.md). The [card list](https://claude.ai/artifact/X8ADzCgUaDWx9CDTsdvZ5Z) has a picture idea for each of the 150.
 
 - **Rarity:** 74 commons, 45 rares, 14 SR, 10 SSR and 7 UR, the same split as the last two small sets.
 - **Type:** 94 creatures (two of them mechanical dolls), 20 rituals, 19 charms, 9 enchantments and 8 other artifacts. No lands.
@@ -178,9 +178,9 @@ These rules hold in every look:
 
 ## What happens next
 
-1. You mark the card list.
-2. The seven URs are drawn in three looks when this set’s drawing turn comes, and you pick one.
-3. The rest of the pictures follow for the cards you kept. The rules work waits until 2.5 has built Masterstroke.
+1. The seven URs are drawn in three looks when this set’s drawing turn comes, and you pick one.
+2. The rest of the pictures follow.
+3. The rules work waits until 2.5 has built Masterstroke. The balance lab, the decks and their names come after it.
 
 ## Release checklist
 
@@ -195,15 +195,15 @@ Every line from sections 1 to 8 of the expansion checklist. **In** means 2.7 inc
 | New mechanics | In | S2: Apparition, in the wording you approved |
 | Keywords and returning mechanics | In | All 13 keywords, plus Masterstroke, Foresee, Duty, Sworn and Hunt |
 | Colors, creature types, legends and tokens | In | 23 legends, two new types (Samurai and Ninja), three tokens |
-| Theme decks | In | S3: one, blue and black Ninja (the colors are my pick). Its name comes with the card list |
+| Theme decks | In | S3: one, blue and black Ninja (the colors are my pick). Its name comes with the decks |
 | Shop Darlings deck | In | S3: led by Tomoe Gozen |
 | Tower rungs | In | S3: Hattori Hanzō and Oda Nobunaga, 41 and 42 if the three sets before add two each |
-| Set achievements | In | Six goals. Their names come with the card list |
+| Set achievements | In | Six goals. Their names come with the decks |
 | Story Mode | Out | No act sits beside this set yet. Neither boss is held back from the endless run |
 | Card back and playmat | In | S3 |
 | Land style, sweep personas | Out |  |
-| Locked card list and reserve | Later | After your Keep and Cut marks |
-| Brief and list saved in the repo | In | This file. The list follows once it is locked |
+| Locked card list and reserve | In | 150 cards and 32 in reserve, locked on 2026-12-31 |
+| Brief and list saved in the repo | In | This file and [smoke-and-steel-cards.md](smoke-and-steel-cards.md) |
 
 ### 2. Rules and AI
 
@@ -267,7 +267,7 @@ Every line from sections 1 to 8 of the expansion checklist. **In** means 2.7 inc
 | Highest rung for play stats | In | Goes to 42 if the sets before add two rungs each |
 | Endless run | In | Both bosses join by themselves |
 | Story starter decks and reward pools | Out |  |
-| Card back and playmat | In | How players earn them comes with the card list |
+| Card back and playmat | In | How players earn them comes with the decks |
 | Land style | Out |  |
 
 ### 7. Balance
