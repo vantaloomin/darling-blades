@@ -1,4 +1,4 @@
-<!-- source-of-truth: docs/plan-expansion-slate.md, docs/roadmap.md, docs/plan-1.6.md, docs/plan-mobile-overhaul.md, docs/plan-accessibility-i18n.md, docs/plan-story-mode.md, docs/plan-save-cards.md, docs/plan-1.9.md, docs/plan-1.8.5.md, src/engine/types.ts · last-verified: 2026-12-27 · program doc — the release spine from 1.7 to 3.0; re-verify when a release closes or the slate moves -->
+<!-- source-of-truth: docs/plan-expansion-slate.md, docs/roadmap.md, docs/plan-1.6.md, docs/plan-mobile-overhaul.md, docs/plan-accessibility-i18n.md, docs/plan-story-mode.md, docs/plan-save-cards.md, docs/plan-1.9.md, docs/plan-1.8.5.md, src/engine/types.ts · last-verified: 2026-12-31 · program doc — the release spine from 1.7 to 3.0; re-verify when a release closes or the slate moves -->
 
 # Road to 2.0
 
@@ -39,9 +39,9 @@ Expansions alternate **Large / Small / Large**, with **Large on even patches**:
 | **2.7** | **Samurai and ninja** · size open | Apparition | not chosen | Open |
 | **2.8** | **The midnight circus**, perhaps with the Ghost Market · size open | Snare, Flourish | not chosen | Open |
 | **2.9** | **The wild frontier** · size open | Call Out | not chosen | Open |
-| **3.0** | Core Set III, not settled | — | not chosen | Open |
+| **3.0** | **Core Set III** · Large, 260 ([brief](expansions/drafts/core-set-3-brief.md)) | Sow | every named mechanic | Open |
 
-**The set order from 2.3 to 3.0 is the owner's, 2026-12-27.** The question marks on the Ghost Market and on Core Set III are the owner's too. The new mechanics of each set are ruled too (2.3 on 2026-12-27, the rest on 2026-12-28); apart from 2.3's, their names are placeholders. A Scene is an enchantment with the type Scene, not a new card type. Which older mechanics return in which set is for each set's brief. 2.3 is Small and 2.4 is Large (owner, 2026-12-27), which keeps the pattern above. Sizes from 2.5 on are not settled.
+**The set order from 2.3 to 3.0 is the owner's, 2026-12-27.** The question mark on the Ghost Market is the owner's too. Core Set III had one until 2026-12-31, when the owner chose its theme (the golden apples of the Greek and Norse gods), its size and Sow as its new mechanic. The new mechanics of each set are ruled too (2.3 on 2026-12-27, the rest on 2026-12-28); apart from 2.3's, their names are placeholders. A Scene is an enchantment with the type Scene, not a new card type. Which older mechanics return in which set is for each set's brief. 2.3 is Small and 2.4 is Large (owner, 2026-12-27), which keeps the pattern above. Sizes from 2.5 on are not settled.
 
 What is ruled and what is only proposed for 2.1 to 2.5 is [below](#after-20-21-to-25).
 
