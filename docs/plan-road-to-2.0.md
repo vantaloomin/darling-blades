@@ -1,4 +1,4 @@
-<!-- source-of-truth: docs/plan-expansion-slate.md, docs/roadmap.md, docs/plan-1.6.md, docs/plan-mobile-overhaul.md, docs/plan-accessibility-i18n.md, docs/plan-story-mode.md, docs/plan-save-cards.md, docs/plan-1.9.md, docs/plan-1.8.5.md, src/engine/types.ts · last-verified: 2026-12-27 · program doc — the release spine from 1.7 to 3.0; re-verify when a release closes or the slate moves -->
+<!-- source-of-truth: docs/plan-expansion-slate.md, docs/roadmap.md, docs/plan-1.6.md, docs/plan-mobile-overhaul.md, docs/plan-accessibility-i18n.md, docs/plan-story-mode.md, docs/plan-save-cards.md, docs/plan-1.9.md, docs/plan-1.8.5.md, src/engine/types.ts · last-verified: 2026-12-31 · program doc — the release spine from 1.7 to 3.0; re-verify when a release closes or the slate moves -->
 
 # Road to 2.0
 
@@ -38,7 +38,7 @@ Expansions alternate **Large / Small / Large**, with **Large on even patches**:
 | **2.6** | **Angels and demons** · size open | Sway, Last Stand | not chosen | Open |
 | **2.7** | **Samurai and ninja** · size open | Apparition | not chosen | Open |
 | **2.8** | **The midnight circus**, perhaps with the Ghost Market · size open | Snare, Flourish | not chosen | Open |
-| **2.9** | **The wild frontier** · size open | Call Out | not chosen | Open |
+| **2.9** | **Dust and Silver**, the wild frontier · Small, 150 ([brief](expansions/drafts/dust-and-silver-brief.md)) | Call Out | none: small, and Snare comes from 2.8 | Open |
 | **3.0** | Core Set III, not settled | — | not chosen | Open |
 
 **The set order from 2.3 to 3.0 is the owner's, 2026-12-27.** The question marks on the Ghost Market and on Core Set III are the owner's too. The new mechanics of each set are ruled too (2.3 on 2026-12-27, the rest on 2026-12-28); apart from 2.3's, their names are placeholders. A Scene is an enchantment with the type Scene, not a new card type. Which older mechanics return in which set is for each set's brief. 2.3 is Small and 2.4 is Large (owner, 2026-12-27), which keeps the pattern above. Sizes from 2.5 on are not settled.
@@ -89,6 +89,7 @@ pools as the two from that commit still ahead of their sets.
 - **The Act 2 script is approved** (2026-12-26). Its art prompts are in [art-bible/story-act-2.md](art-bible/story-act-2.md).
 - **2.3's set is the broken sky with the Jin court as one side of it**, about 150 cards (2026-12-27). It is called **The Broken Sky**, with Promote and Downfall as its mechanics ([brief](expansions/drafts/broken-sky-brief.md), approved the same day). It replaces the plan for a Jin court set of its own. Whether Act 3 still ships in 2.4 has not been reopened.
 - **Replay coaching comes after Suggest a deck**, because it reuses that feature's scoring ([plan-suggested-decks.md](plan-suggested-decks.md)). Suggest a deck shipped in 2.1.0; the coach has not been started.
+- **2.9's set is Dust and Silver**, 150 cards with Call Out as its new mechanic and Snare returning from 2.8 ([brief](expansions/drafts/dust-and-silver-brief.md), [cards](expansions/drafts/dust-and-silver-cards.md), both ruled 2026-12-31).
 - **The itch.io launch is dropped.** The owner does not think it is worth the effort under itch's new AI policies. No itch build was ever made. The card art packs that were sized for itch's file limit stay, because the website uses them.
 - **Cloud saves and accounts are dropped** ([below](#feature-placement)).
 
