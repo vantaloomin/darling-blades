@@ -1,8 +1,8 @@
-<!-- source-of-truth: docs/expansion-checklist.md, docs/plan-road-to-2.0.md · last-verified: 2026-12-31 · set identity brief; the owner answered its four questions and took the card list on 2026-12-31. The look, the set icon and the deck, rival and cosmetic names are still proposals -->
+<!-- source-of-truth: docs/expansion-checklist.md, docs/plan-road-to-2.0.md · last-verified: 2026-12-31 · set identity brief; the owner answered its four questions and took the card list on 2026-12-31. The look and the deck, rival and cosmetic names are still proposals -->
 
 # The Midnight Circus: set brief
 
-2.8 is a large set of 264 cards about a circus that performs from midnight to dawn on the ground where the dead hold their market. It brings Snare and Flourish, and Apparition returns from 2.7. The owner answered the brief's questions and took the card list on 2026-12-31. This file is the record: “you” is the owner and “I” is Claude. The cards are in [midnight-circus-cards.md](midnight-circus-cards.md). The [working copy](https://claude.ai/artifact/DFQwRcSkkVgNdmzP4TGJW7) opens for the owner only.
+2.8 is a large set of 264 cards about a circus that performs from midnight to dawn on the ground where the dead hold their market. It brings Snare and Flourish, and Apparition returns from 2.7. The owner answered the brief's questions and took the card list on 2026-12-31. This file is the record: “you” is the owner and “I” is Claude. The cards are in [midnight-circus-cards.md](midnight-circus-cards.md), and the first deck lists, rivals and achievements are in [midnight-circus-decks.md](midnight-circus-decks.md). The [working copy](https://claude.ai/artifact/DFQwRcSkkVgNdmzP4TGJW7) opens for the owner only.
 
 ## What you decided
 
@@ -11,6 +11,7 @@
 - **C3 A.** Harry Houdini, Zhong Kui, Meng Po, the White Impermanence and the Black Impermanence are in. Houdini died on October 31, 1926. The other four have temples or shrines, but games already use them as characters.
 - **C4 A.** The set ships with boosters, three theme decks, a Darlings deck, two rivals, eight achievements, a card back and a playmat.
 - **The cards.** You took my 264 suggestions as they stood. I then reworked four of them that were identical to cards planned for 2.4 or 2.6.
+- **The set icon.** The striped tent.
 - **Earlier:** Snare and Flourish are the set's mechanics (2026-12-28).
 
 ## The world
@@ -148,7 +149,7 @@ All 289 candidates are on the [review page](https://claude.ai/artifact/BTwkCeA9K
 - **Groups:** The Ring has 100 cards, the Ghost Market 62, the Menagerie 52 and Magicians’ Row 50.
 - **Tokens:** Tumbler (1/1), Dove (1/1 with Skyborne), Paper Servant (1/1) and Carousel Horse (2/2).
 - **Older mechanics:** all 13 keywords are in, and every named mechanic appears at least once.
-- **Checks done:** the game’s own rules check accepts all 289, none is the same as a card already in the game, and no name is taken by the game or by the six other planned sets. One card, Planted in the Audience, is still identical to a 2.9 card, and 2.9 changes its own.
+- **Checks done:** the game’s own rules check accepts all 289, none is the same as a card already in the game, and no name is taken by the game or by the six other planned sets. No card is identical to one planned for another set.
 
 ## What ships with the set
 
@@ -165,6 +166,8 @@ You approved this list with C4. The names are still proposals.
 | Playmat | Center Ring |
 | Story Mode | No cards join the heroines’ decks or rewards. The two rivals can appear in the endless run |
 | Land style, sweep persona | No |
+
+The first deck lists, the shop texts and the names are in [midnight-circus-decks.md](midnight-circus-decks.md).
 
 **Shop line:** A traveling circus pitches its tent on the field where the dead hold their market.
 
@@ -210,7 +213,7 @@ Every line of the repo’s expansion checklist, marked in, out or later. In mean
 - **In, settled:** new mechanics, Snare and Flourish
 - **In, done:** all 13 keywords and every named mechanic
 - **In, done:** color pie, tribes, legends and tokens. Each of the four tokens has cards that make it
-- **In:** three theme decks (C4, answered). I’m drafting the lists now
+- **In:** three theme decks (C4, answered). The first lists are in [midnight-circus-decks.md](midnight-circus-decks.md)
 - **In, waits for you:** the leader of the Darlings deck. The deck itself is in (C4, answered)
 - **In:** two Gauntlet rungs (C4, answered)
 - **In:** eight achievements (C4, answered)
@@ -251,7 +254,7 @@ Every line of the repo’s expansion checklist, marked in, out or later. In mean
 - **In:** a full-size check of every picture before you see it
 - **In:** a look at every full-art face
 - **In, waits for you:** your review of the pictures
-- **In, waits for you:** the set icon, readable at 21 pixels
+- **In:** the set icon, a striped tent. You picked it on December 31
 - **In, waits for you:** the painted pack front
 
 ### 5. The shop

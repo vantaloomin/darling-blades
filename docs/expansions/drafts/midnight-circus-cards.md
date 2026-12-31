@@ -2,7 +2,7 @@
 
 # The Midnight Circus: the 264 and the reserve
 
-The owner took these 264 cards on 2026-12-31: 13 UR, 17 SSR, 29 SR, 82 R and 123 C. The set's brief is [midnight-circus-brief.md](midnight-circus-brief.md). No card here is identical to one already in the game. One is identical to a card planned for 2.9, which will change there: Planted in the Audience.
+The owner took these 264 cards on 2026-12-31: 13 UR, 17 SSR, 29 SR, 82 R and 123 C. The set's brief is [midnight-circus-brief.md](midnight-circus-brief.md). No card here is identical to one already in the game. None is identical to a card planned for another set either.
 
 Costs and numbers are provisional. 23 cards are Snares, 49 use Flourish and 18 use Apparition, so the balance lab waits for those rules.
 
