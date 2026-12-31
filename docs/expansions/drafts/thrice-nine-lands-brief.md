@@ -130,7 +130,7 @@ The power scorer has priced every card, and the validators pass all 285. None is
 
 | Item | Plan |
 | --- | --- |
-| Booster | Yes, with a painted pack front and a set icon |
+| Booster | Yes, with a painted pack front. The set icon is the hut on chicken legs, your pick on 2026-12-31 |
 | Winter theme deck | White and blue, 500 gold: Scenes and Spellbound, led by Snegurochka |
 | Summer theme deck | Red and green, 500 gold: the Gray Wolf, the Firebird and June’s bonfires |
 | Darlings deck | Black and green, led by Baba Yaga |
@@ -140,19 +140,19 @@ The power scorer has priced every card, and the validators pass all 285. None is
 | Land style, sweep persona | No |
 | Story Mode | No card joins the heroines’ decks or rewards. Both rivals can appear in the endless run |
 
-The deck names come with the lists, once the cards are locked. The top rung should be the hardest, so if Koschei tests stronger than January, they swap.
+The deck lists, the rivals' texts and all the names are in [their own file](thrice-nine-lands-decks.md), approved on 2026-12-31. The top rung should be the hardest, so if Koschei tests stronger than January, they swap.
 
 **Achievements:** own 25%, 50% and all of the set; own all 12 URs; own all twelve Months; own every Scene; own every Spellbound card; own the Gray Wolf, the Firebird and Yelena the Fair, who belong to one tale.
 
 ## Art direction
 
-The 12 URs are being drawn on your PC in three looks, 36 pictures in all. You pick one, or mix them, and the other pictures follow it.
+The 45 legends get the lacquer box look. Everyone else, the Scenes and the spells get storybook day. You picked this mix on 2026-12-31 from a gallery of the 12 URs, each drawn in three looks.
 
 | Look | What it is |
 | --- | --- |
-| A. Firelight | Dark, close portraits lit by a fire or a lantern, with cold blue behind. Nearest to Core Set and Core Set II |
-| B. Storybook day | Bright scenes from the tale itself, with snow, birches and wide sky |
-| C. Lacquer box | The same characters in front of a black, red and gold background like a painted lacquer box |
+| A. Firelight | Not used. Dark, close portraits lit by a fire or a lantern, with cold blue behind |
+| B. Storybook day | For the other 215 cards and both tokens. Bright scenes from the tale itself, with snow, birches and wide sky |
+| C. Lacquer box | For the 45 legends. The character stands in front of a black, red and gold background like a painted lacquer box |
 
 These rules hold for every picture:
 
