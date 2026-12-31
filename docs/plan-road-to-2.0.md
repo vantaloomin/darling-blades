@@ -1,4 +1,4 @@
-<!-- source-of-truth: docs/plan-expansion-slate.md, docs/roadmap.md, docs/plan-1.6.md, docs/plan-mobile-overhaul.md, docs/plan-accessibility-i18n.md, docs/plan-story-mode.md, docs/plan-save-cards.md, docs/plan-1.9.md, docs/plan-1.8.5.md, src/engine/types.ts · last-verified: 2026-12-27 · program doc — the release spine from 1.7 to 3.0; re-verify when a release closes or the slate moves -->
+<!-- source-of-truth: docs/plan-expansion-slate.md, docs/roadmap.md, docs/plan-1.6.md, docs/plan-mobile-overhaul.md, docs/plan-accessibility-i18n.md, docs/plan-story-mode.md, docs/plan-save-cards.md, docs/plan-1.9.md, docs/plan-1.8.5.md, src/engine/types.ts · last-verified: 2026-12-31 · program doc — the release spine from 1.7 to 3.0; re-verify when a release closes or the slate moves -->
 
 # Road to 2.0
 
@@ -36,7 +36,7 @@ Expansions alternate **Large / Small / Large**, with **Large on even patches**:
 | **2.4** | **Slavic folklore** · Large 250+ | Scene, Spellbound | not chosen | Story Mode Act 3, perhaps the first animated cards |
 | **2.5** | **The adventurers' guild** · size open | Masterstroke | not chosen | Open |
 | **2.6** | **Angels and demons** · size open | Sway, Last Stand | not chosen | Open |
-| **2.7** | **Samurai and ninja** · size open | Apparition | not chosen | Open |
+| **2.7** | **[Smoke and Steel](expansions/drafts/smoke-and-steel-brief.md)** (samurai and ninja) · Small, 150 cards planned | Apparition | none | Open |
 | **2.8** | **The midnight circus**, perhaps with the Ghost Market · size open | Snare, Flourish | not chosen | Open |
 | **2.9** | **The wild frontier** · size open | Call Out | not chosen | Open |
 | **3.0** | Core Set III, not settled | — | not chosen | Open |
