@@ -57,7 +57,7 @@ Two new things come with the set. The Hoplite is a 1/1 Human Soldier token. “S
 ## Blue (43)
 
 - **The Sphinx of Thebes** {4}{U}{U}, UR, Legend Creature (Beastkin Sphinx) 3/5. Skyborne / During your Dawn, Foresee 1, then draw a card.
-- **Penelope, Who Unpicked Her Work** {2}{U}, SSR, Legend Creature (Human Noble) 1/4. {T}: Spellbind target creature an opponent controls.
+- **Penelope, Who Unpicked Her Work** {2}{U}, SSR, Legend Creature (Human Noble) 1/4. {T}: Target creature an opponent controls becomes Spellbound.
 - **Morpheus, Shaper of Dreams** {3}{U}{U}, SSR, Legend Creature (Olympian Dream) 4/4. Apparition {1}{U}. / Skyborne / When this arrives, return target creature an opponent controls to its owner's hand.
 - **Calliope, Muse of Epic Song** {2}{U}{U}, SR, Legend Creature (Olympian Muse) 2/4. When this arrives, draw a card. / Flourish: when this arrives, draw another card.
 - **Mímir, Keeper of the Well** {3}{U}, SR, Legend Creature (Aesir Sage) 2/5. {3}, {T}: Foresee 1, then draw a card.
@@ -71,7 +71,7 @@ Two new things come with the set. The Hoplite is a 1/1 Human Soldier token. “S
 - **Xu Shu, Called Away** {1}{U}, R, Legend Creature (Human Strategist) 2/1. When this dies, draw a card. / Masterstroke {3}{U}: draw a card.
 - **Siren with a Borrowed Face** {4}{U}, R, Creature (Siren) 3/4. When this arrives, Sway target creature with cost 3 or less.
 - **Nine Daughters of the Waves** {5}{U}{U}, R, Creature (Vanir Sea) 6/6. When this arrives, tap all creatures an opponent controls.
-- **Octopus on the Sea Bed** {4}{U}, R, Creature (Beastkin Octopus) 4/5. Whenever this attacks, Spellbind target creature an opponent controls.
+- **Octopus on the Sea Bed** {4}{U}, R, Creature (Beastkin Octopus) 4/5. Whenever this attacks, target creature an opponent controls becomes Spellbound.
 - **Wings of Wax and Feathers** {1}{U}, R, Enchantment (Aura). Enchanted creature gets +2/+1, and gains Skyborne. / Enchanted creature has Downfall 3.
 - **Lure the Tiger off the Mountain** {1}{U}, R, Enchantment (Snare). When a creature attacks you, return that creature to its owner’s hand, then draw a card.
 - **Riddle with One Answer** {1}{U}{U}, R, Charm. Cancel target spell. / Flourish: draw a card.
@@ -80,7 +80,7 @@ Two new things come with the set. The Hoplite is a 1/1 Human Soldier token. “S
 - **Nausicaa, Princess of Phaeacia** {1}{U}, C, Legend Creature (Human Noble) 1/3. When this arrives, Foresee 1. / When this arrives, sow a Golden Apple.
 - **Owl on the Ship’s Rail** {1}{U}, C, Creature (Beastkin Owl) 1/2. Skyborne / When this arrives, Foresee 1.
 - **Naiad of the Orchard Spring** {2}{U}, C, Creature (Naiad) 2/3. When this arrives, sow 2 Golden Apples.
-- **Siren of the Shallow Reef** {3}{U}, C, Creature (Siren) 3/2. When this arrives, Spellbind target creature an opponent controls.
+- **Siren of the Shallow Reef** {3}{U}, C, Creature (Siren) 3/2. When this arrives, target creature an opponent controls becomes Spellbound.
 - **Stargazer of Miletus** {2}{U}, C, Creature (Human Scholar) 1/4. Skim {1} / Flourish: when this arrives, draw a card.
 - **Sailor Blown off Course** {2}{U}, C, Creature (Human Sailor) 2/2. Apparition {U}. / When this arrives, tap target creature an opponent controls.
 - **Rune-Reader of the North** {2}{U}, C, Creature (Human Seer) 1/4. Masterstroke {3}{U}: draw 2 cards.
@@ -90,14 +90,14 @@ Two new things come with the set. The Hoplite is a 1/1 Human Soldier token. “S
 - **Gull over the Longship** {2}{U}, C, Creature (Beastkin Gull) 2/1. Skyborne / Flourish: when this arrives, draw a card.
 - **Adviser with an Empty Letter** {1}{U}, C, Creature (Human Strategist) 1/3. Whenever you cast a Charm, Foresee 1.
 - **Turned Back at the Harbor** {1}{U}, C, Charm. Return target creature to its owner's hand. / Sow 3 Golden Apples.
-- **Asleep in the Cave of Dreams** {2}{U}, C, Charm. Draw a card. / Spellbind target creature.
+- **Asleep in the Cave of Dreams** {2}{U}, C, Charm. Draw a card. / Target creature becomes Spellbound.
 - **Dressed as a Beggar** {U}, C, Charm. Target creature you control gets +0/+3 and gains Untouchable until Sunset. / Flourish: draw a card.
 - **What the Oracle Said** {3}{U}, C, Ritual. Draw 2 cards. / Sow 2 Golden Apples.
 - **Message Tied to a Raven** {1}{U}, C, Charm. Foresee 1, then draw a card. / Sow a Golden Apple.
 - **Not at This Table** {2}{U}, C, Charm. Cancel target spell. / Sow a Golden Apple.
 - **Cross the Sea in Daylight** {2}{U}, C, Ritual. Target creature you control gets +2/+0 and gains Skyborne until Sunset, then draw a card.
 - **Morning Fog on the Yangtze** {2}{U}, C, Charm. Skim {2} / Tap all creatures an opponent controls.
-- **Take the Ladder Away** {1}{U}, C, Enchantment (Snare). When a creature arrives under your opponent’s control, Spellbind that creature, then draw a card.
+- **Take the Ladder Away** {1}{U}, C, Enchantment (Snare). When a creature arrives under your opponent’s control, that creature becomes Spellbound, then draw a card.
 - **Chained with a Silk Ribbon** {2}{U}, C, Enchantment (Aura). Enchanted creature doesn’t untap during its controller’s Dawn. When this arrives, tap that creature.
 
 ## Black (40)
@@ -246,13 +246,13 @@ Two new things come with the set. The Hoplite is a 1/1 Human Soldier token. “S
 - **Leonidas, Queen of Sparta** {2}{R}{W}, SSR, Legend Creature (Human Noble) 3/4. When this arrives, create two 1/1 Hoplite tokens. / Last Stand: creatures you control get +1/+1.
 - **Medea of Colchis** {1}{B}{R}, SSR, Legend Creature (Human Sorcerer) 3/3. {1}{B}{R}, {T}: Deal 3 damage to any target. / Downfall 4.
 - **Orpheus, Who Looked Back** {2}{U}{B}, SSR, Legend Creature (Human Bard) 2/4. When this arrives, return target creature card with cost 3 or less from your graveyard to play.
-- **Perseus, on Winged Sandals** {2}{W}{U}, SSR, Legend Creature (Human Hero) 3/3. Skyborne, Warding Gaze / When this arrives, Spellbind target creature an opponent controls.
+- **Perseus, on Winged Sandals** {2}{W}{U}, SSR, Legend Creature (Human Hero) 3/3. Skyborne, Warding Gaze / When this arrives, target creature an opponent controls becomes Spellbound.
 - **Sigurd, Slayer of Fafnir** {2}{R}{G}, SSR, Legend Creature (Human Hero) 4/4. Promote {R}{G} from a Human. / Overrun / Whenever this attacks, Mark this.
 - **Nidhogg, Dragon at the Root** {3}{B}{G}, SSR, Legend Creature (Dragon) 5/5. Dreaded / During your Dawn, put the top 2 cards of your deck into your graveyard. / When this dies, return target creature card from your graveyard to your hand.
 - **Wang Yun, Patient Minister** {1}{W}{B}, SSR, Legend Creature (Human Strategist) 2/4. Whenever a creature you control dies, your opponent loses 1 life, then you gain 1 life. / Whenever a Snare you control goes off, Mark each creature you control.
 - **Crane Wife at the Loom** {1}{W}{U}, SR, Legend Creature (Beastkin Crane) 2/3. Skyborne / When this arrives, draw a card.
 - **Asterion, the Minotaur** {3}{B}{R}, SR, Legend Creature (Beastkin Bull) 5/5. Overrun / Call Out. / Downfall 3.
-- **Arachne, Rival of Athena** {2}{B}{G}, SR, Legend Creature (Beastkin Spider) 3/3. Promote {B}{G} from a Human. / Deathblade, Warding Gaze / When this arrives, Spellbind target creature an opponent controls.
+- **Arachne, Rival of Athena** {2}{B}{G}, SR, Legend Creature (Beastkin Spider) 3/3. Promote {B}{G} from a Human. / Deathblade, Warding Gaze / When this arrives, target creature an opponent controls becomes Spellbound.
 - **Tyr, the One-Handed** {1}{W}{B}, SR, Legend Creature (Aesir God) 3/3. Sentinel / Last Stand: this has First Blade and Blood Oath.
 - **Fafnir, Asleep on the Gold** {4}{B}{R}, SR, Legend Creature (Dragon) 5/5. When this arrives, create an Ember Pearl. / Hoard: this gains Skyborne.
 - **Bragi, First of the Poets** {1}{U}{R}, SR, Legend Creature (Aesir Bard) 2/3. Whenever you cast a Charm, this deals 1 damage to your opponent. / Flourish: when this arrives, draw a card.

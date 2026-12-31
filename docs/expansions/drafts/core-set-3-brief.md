@@ -48,7 +48,7 @@ Every named mechanic comes back, as in the other large sets. These are the ones 
 | Promote | 12 | A Human becomes Heracles, a Beastkin becomes the White Snake |
 | Snare | 10 | The Chinese stratagems |
 | Call Out | 9 | Duels at Troy: Achilles, Hector, Ajax |
-| Spellbind | 7 | Penelope, Perseus, Arachne |
+| Spellbound | 7 | Penelope, Perseus, Arachne |
 | Scene | 4 | The Walls of Troy, the Styx, the Field of Ragnarök, the Orchard |
 | Apparition and Sway | 5 | Morpheus, Loki, two sirens and sailors, one stratagem |
 
