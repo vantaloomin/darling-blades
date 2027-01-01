@@ -148,7 +148,7 @@ Two tokens come with the set: the Conscript, a 1/1, and the Magpie, a 1/1 with S
 
 ## Two colors (16)
 
-- **Nezha, the Lotus Prince** {2}{W}{R}, UR, Legend Creature (Celestial Warrior) 4/3. Skyborne, Warcry, First Blade
+- **Nezha, the Lotus Princess** {2}{W}{R}, UR, Legend Creature (Celestial Warrior) 4/3. Skyborne, Warcry, First Blade
 - **Sima Yue, the Last Prince** {2}{W}{U}, UR, Legend Creature (Human Jin Warlord) 4/5. Sentinel / When this arrives, claim the Mandate. / During your Dawn: If you hold the Mandate, Foresee 2.
 - **Yang Xianrong, the Restored Empress** {2}{W}{B}, UR, Legend Creature (Human Jin Empress) 4/4. When this arrives, your opponent loses 2 life, then you gain 2 life. / When this dies, return this to your hand.
 - **Gonggong, Who Tilted the Sky** {4}{G}{U}, UR, Legend Creature (Giant) 7/6. Overrun / When this arrives, tap all creatures an opponent controls.

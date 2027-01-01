@@ -443,7 +443,7 @@ These finished pictures were changed after they were drawn, in this order, with 
 
 1. The farm women's hoes look like modern floor tools with metal clamps. Make every hoe a simple old farm hoe: one long straight wooden handle whose lower end goes right through a hole in a thick, plain, dark iron blade as wide as two hands, the blade set at a right angle to the handle and pointing down into the soil, with no clamp, no joint and no screw. The giant woman, the farm women, their faces, hands and clothes, the wet black soil, the river and the sky stay exactly as they are.
 
-**Nezha, the Lotus Prince** (`bs-nezha`)
+**Nezha, the Lotus Princess** (`bs-nezha`)
 
 1. The crack in the sky is in the wrong place, too high up. Remove the long crack that runs across the top of the picture completely and paint clean twilight sky there. Paint the crack here instead: it runs steeply down the open sky on the RIGHT of her, between her face and the red sash, from the top of the picture above her head down to the clouds at the height of her shoulder. It has the same look as in the SECOND image: a real jagged break in the sky with sharp edges, dark deep blue inside, a bright gold line along both edges and a few thin side cracks. Its widest part is level with her face and about as wide as her face. It lies far behind her: her hair, clothes, weapon, the buildings and the nearer clouds are all in front of it, and it never touches her face. Its gold light falls on the side of her that is nearest to it.
 

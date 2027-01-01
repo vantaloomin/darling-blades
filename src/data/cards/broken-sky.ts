@@ -1684,7 +1684,7 @@ export const BROKEN_SKY: readonly CardDef[] = [
   // --- Two colors ---
   {
     id: 'bs-nezha',
-    name: 'Nezha, the Lotus Prince',
+    name: 'Nezha, the Lotus Princess',
     types: ['creature'],
     subtypes: ['Celestial', 'Warrior'],
     supertypes: ['legendary'],
