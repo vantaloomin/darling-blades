@@ -683,7 +683,7 @@ points either way, and the place is among older cards of the same rarity.
 | Kua Fu | 8/7 to 7/5 | +14.0 | +3.8 | 75th |
 | Sima Ying | 5/4 to 4/4 | +11.3 | +6.9 | 92nd |
 | Nongyu | 4/4 to 3/3 | +10.2 | +5.4 | 82nd |
-| Lead Rider of the Prince of Ye | 4/3 to 4/2 | +8.0 | +4.0 | 90th |
+| Lead Rider of the Princess of Ye | 4/3 to 4/2 | +8.0 | +4.0 | 90th |
 | Magpies over the Capital | also makes a Magpie on arrival | -4.3 | -1.6 | 29th |
 
 - **Downfall** cards read a little above the set's average and need no change.

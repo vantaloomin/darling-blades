@@ -447,7 +447,7 @@ These finished pictures were changed after they were drawn, in this order, with 
 
 1. The crack in the sky is in the wrong place, too high up. Remove the long crack that runs across the top of the picture completely and paint clean twilight sky there. Paint the crack here instead: it runs steeply down the open sky on the RIGHT of her, between her face and the red sash, from the top of the picture above her head down to the clouds at the height of her shoulder. It has the same look as in the SECOND image: a real jagged break in the sky with sharp edges, dark deep blue inside, a bright gold line along both edges and a few thin side cracks. Its widest part is level with her face and about as wide as her face. It lies far behind her: her hair, clothes, weapon, the buildings and the nearer clouds are all in front of it, and it never touches her face. Its gold light falls on the side of her that is nearest to it.
 
-**Sima Yue, the Last Prince** (`bs-sima-yue`)
+**Sima Yue, the Last Princess** (`bs-sima-yue`)
 
 1. Two small corrections. 1: her face should read as a woman at first glance: a softer, narrower jaw and chin, fuller lips, longer lashes and slimmer eyebrows. She stays in her late forties, stern and tired, with the same grey eyes, the same hair, the same silver streak and the same fine lines at the eyes. 2: the sword at her hip: her hand closes around a sword grip wrapped in dark cord, with a round silver pommel above her hand and a flat silver guard just below it, and then the plain dark scabbard; pommel, grip, guard and scabbard lie on one perfectly straight line.
 
@@ -468,7 +468,7 @@ These finished pictures were changed after they were drawn, in this order, with 
 1. She must be clearly a woman at first glance. She is a stubborn old woodcutter in her late fifties with grey in her hair. Give her a softer jaw and chin, full lips, long dark lashes and finely shaped eyebrows, and a grown woman's full bust that shows under her clothes. She keeps her age, her skin, her build, her pose and her expression. Her cheeks are rounder and her neck is slimmer. The axe, both hands, the tree with its healing cut, the headcloth, the torn green jacket, the flowers, the moon's snowy hills and the sky stay exactly as they are.
 2. Close the front of her green jacket. Its two plain edges cross high on her chest, just below her collarbone, with the edge of a grey-brown undershirt showing above them, so that her chest is fully covered. Her face, neck, hair, headcloth, both arms and hands, the axe, the tree, the flowers, the hills and the sky stay exactly as they are.
 
-**Liu Yuan, King of Han** (`bs-liu-yuan`)
+**Liu Yuan, Queen of Han** (`bs-liu-yuan`)
 
 1. She must be clearly a woman at first glance. She is a powerful, proud chieftain in her fifties. Give her a softer jaw and chin, full lips, long dark lashes and finely shaped eyebrows, and a grown woman's full bust that shows under her clothes. She keeps her age, her skin, her build, her pose and her expression. The bust also shapes the bronze scale armor. Her hair with its red locks, gold band, earrings, both hands, the sword, the fur, the seat with the horns and the cheering crowd stay exactly as they are.
 
@@ -476,7 +476,7 @@ These finished pictures were changed after they were drawn, in this order, with 
 
 1. The silver hairpin is the wrong way round. She now holds it by its pearl end: the big pearl with its silver leaves sits between her thumb and forefinger, and from there one straight thin silver pin runs to the right into her high knot of hair, where its point disappears. No pearl near her hair, and no part of the pin on the other side of her hand. Everything else in the picture stays exactly as it is.
 
-**Lead Rider of the Prince of Ye** (`bs-lead-rider-of-the-prince-of-ye`)
+**Lead Rider of the Princess of Ye** (`bs-lead-rider-of-the-prince-of-ye`)
 
 1. She looks like a boy. she must be clearly a woman at first glance. She is a long, lean rider of about thirty. Give her a softer jaw and chin, full lips, long dark lashes and finely shaped eyebrows, and a grown woman's full bust that shows under her clothes. She keeps her age, her skin, her build, her pose and her expression. Give her a longer grown woman's face with high cheekbones, and the bust also shapes the leather armor. Her three cheek lines, short crest of black hair, wild smile, both hands, both swords, the scarf, the horse, the gate and the fire stay exactly as they are.
 2. Close the front of her armor. The black leather breastplate is one closed piece that reaches up to the red scarf, with no opening at the chest, and her chest is fully covered. The red straps cross over it with the same round gold clasp in the middle. Everything else in the picture stays exactly as it is.

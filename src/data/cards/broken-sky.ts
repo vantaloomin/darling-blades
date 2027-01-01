@@ -1697,7 +1697,7 @@ export const BROKEN_SKY: readonly CardDef[] = [
   },
   {
     id: 'bs-sima-yue',
-    name: 'Sima Yue, the Last Prince',
+    name: 'Sima Yue, the Last Princess',
     types: ['creature'],
     subtypes: ['Human', 'Jin', 'Warlord'],
     supertypes: ['legendary'],
@@ -1780,7 +1780,7 @@ export const BROKEN_SKY: readonly CardDef[] = [
   },
   {
     id: 'bs-sima-ying',
-    name: 'Sima Ying, the Prince of Ye',
+    name: 'Sima Ying, Princess of Ye',
     types: ['creature'],
     subtypes: ['Human', 'Jin', 'Warlord'],
     supertypes: ['legendary'],
@@ -1846,7 +1846,7 @@ export const BROKEN_SKY: readonly CardDef[] = [
   },
   {
     id: 'bs-liu-yuan',
-    name: 'Liu Yuan, King of Han',
+    name: 'Liu Yuan, Queen of Han',
     types: ['creature'],
     subtypes: ['Human', 'Warlord'],
     supertypes: ['legendary'],
@@ -1890,7 +1890,7 @@ export const BROKEN_SKY: readonly CardDef[] = [
   },
   {
     id: 'bs-lead-rider-of-the-prince-of-ye',
-    name: 'Lead Rider of the Prince of Ye',
+    name: 'Lead Rider of the Princess of Ye',
     types: ['creature'],
     subtypes: ['Human', 'Jin', 'Soldier'],
     cost: cost(1, 'BR'),

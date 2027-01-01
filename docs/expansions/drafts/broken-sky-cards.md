@@ -149,19 +149,19 @@ Two tokens come with the set: the Conscript, a 1/1, and the Magpie, a 1/1 with S
 ## Two colors (16)
 
 - **Nezha, the Lotus Princess** {2}{W}{R}, UR, Legend Creature (Celestial Warrior) 4/3. Skyborne, Warcry, First Blade
-- **Sima Yue, the Last Prince** {2}{W}{U}, UR, Legend Creature (Human Jin Warlord) 4/5. Sentinel / When this arrives, claim the Mandate. / During your Dawn: If you hold the Mandate, Foresee 2.
+- **Sima Yue, the Last Princess** {2}{W}{U}, UR, Legend Creature (Human Jin Warlord) 4/5. Sentinel / When this arrives, claim the Mandate. / During your Dawn: If you hold the Mandate, Foresee 2.
 - **Yang Xianrong, the Restored Empress** {2}{W}{B}, UR, Legend Creature (Human Jin Empress) 4/4. When this arrives, your opponent loses 2 life, then you gain 2 life. / When this dies, return this to your hand.
 - **Gonggong, Who Tilted the Sky** {4}{G}{U}, UR, Legend Creature (Giant) 7/6. Overrun / When this arrives, tap all creatures an opponent controls.
 - **Erlang Shen, the Third Eye** {3}{W}{U}, SSR, Legend Creature (Celestial Hunter) 4/5. Sentinel, Warding Gaze / When this arrives, Foresee 3. / Whenever this attacks, tap target creature an opponent controls.
 - **Sima Ai, Defender of the Capital** {2}{G}{W}, SSR, Legend Creature (Human Jin Warlord) 4/5. Sentinel / Provoked: Mark this. / Other creatures you control get +0/+1.
-- **Sima Ying, the Prince of Ye** {2}{B}{R}, SSR, Legend Creature (Human Jin Warlord) 4/4. Warcry / Whenever this attacks, your opponent loses 2 life, then you gain 2 life. / Downfall 5.
+- **Sima Ying, Princess of Ye** {2}{B}{R}, SSR, Legend Creature (Human Jin Warlord) 4/4. Warcry / Whenever this attacks, your opponent loses 2 life, then you gain 2 life. / Downfall 5.
 - **Zhang Hua, Collector of Wonders** {2}{U}{B}, SSR, Legend Creature (Human Jin Minister) 2/4. Dreaded / When this arrives, Foresee 3. / Whenever this deals combat damage to a player, draw a card.
 - **Lu Ji, the Poet General** {1}{U}{R}, SR, Legend Creature (Human Jin Poet) 3/2. First Blade / Whenever you cast a Charm, this deals 2 damage to your opponent.
 - **Wu Gang, the Tree Cutter** {1}{B}{G}, SR, Legend Creature (Human Immortal) 1/4. Remove a Mark from this: Your opponent loses 1 life, then you gain 1 life. / During your Dawn, Mark this.
-- **Liu Yuan, King of Han** {2}{R}{G}, SR, Legend Creature (Human Warlord) 3/4. When this arrives, create one 1/1 Conscript token. / Other Human creatures you control get +1/+0.
+- **Liu Yuan, Queen of Han** {2}{R}{G}, SR, Legend Creature (Human Warlord) 3/4. When this arrives, create one 1/1 Conscript token. / Other Human creatures you control get +1/+0.
 - **Magpies over the Capital** {1}{W}{U}, SR, Enchantment. When this arrives, claim the Mandate, then create one 1/1 Magpie token with Skyborne. / During your Dawn: If you hold the Mandate, create one 1/1 Magpie token with Skyborne.
 - **Lady Restored to Rank** {3}{W}{B}, R, Creature (Human Jin Noble) 4/4. Promote {1}{W}{B} from a Human. / When this arrives, your opponent loses 2 life, then you gain 2 life.
-- **Lead Rider of the Prince of Ye** {1}{B}{R}, R, Creature (Human Jin Soldier) 4/2. Dreaded, Warcry / Downfall 4.
+- **Lead Rider of the Princess of Ye** {1}{B}{R}, R, Creature (Human Jin Soldier) 4/2. Dreaded, Warcry / Downfall 4.
 - **Crane Rider of the Milky Way** {3}{G}{U}, R, Creature (Celestial Rider) 4/4. Promote {1}{G}{U} from a Beastkin. / Skyborne
 - **Peach Harvest** {1}{G}{W}, R, Enchantment. When this arrives, Mark each creature you control. / Whenever a creature you control gets a Mark, you gain 1 life. This triggers only once each turn.
 
