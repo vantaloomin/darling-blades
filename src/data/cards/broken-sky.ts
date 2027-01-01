@@ -284,7 +284,7 @@ export const BROKEN_SKY: readonly CardDef[] = [
   },
   {
     id: 'bs-princes-champion',
-    name: "Prince's Champion",
+    name: "Princess's Champion",
     types: ['creature'],
     subtypes: ['Human', 'Jin', 'Knight'],
     cost: cost(2, 'W'),
@@ -836,7 +836,7 @@ export const BROKEN_SKY: readonly CardDef[] = [
   },
   {
     id: 'bs-general-without-a-prince',
-    name: 'General without a Prince',
+    name: 'General without a Princess',
     types: ['creature'],
     subtypes: ['Human', 'Jin', 'Warlord'],
     cost: cost(2, 'B'),
@@ -1187,7 +1187,7 @@ export const BROKEN_SKY: readonly CardDef[] = [
   },
   {
     id: 'bs-war-of-the-eight-princes',
-    name: 'War of the Eight Princes',
+    name: 'War of the Eight Princesses',
     types: ['enchantment'],
     subtypes: [],
     cost: cost(3, 'R'),
@@ -1684,7 +1684,7 @@ export const BROKEN_SKY: readonly CardDef[] = [
   // --- Two colors ---
   {
     id: 'bs-nezha',
-    name: 'Nezha, the Lotus Prince',
+    name: 'Nezha, the Lotus Princess',
     types: ['creature'],
     subtypes: ['Celestial', 'Warrior'],
     supertypes: ['legendary'],
@@ -1697,7 +1697,7 @@ export const BROKEN_SKY: readonly CardDef[] = [
   },
   {
     id: 'bs-sima-yue',
-    name: 'Sima Yue, the Last Prince',
+    name: 'Sima Yue, the Last Princess',
     types: ['creature'],
     subtypes: ['Human', 'Jin', 'Warlord'],
     supertypes: ['legendary'],
@@ -1780,7 +1780,7 @@ export const BROKEN_SKY: readonly CardDef[] = [
   },
   {
     id: 'bs-sima-ying',
-    name: 'Sima Ying, the Prince of Ye',
+    name: 'Sima Ying, Princess of Ye',
     types: ['creature'],
     subtypes: ['Human', 'Jin', 'Warlord'],
     supertypes: ['legendary'],
@@ -1846,7 +1846,7 @@ export const BROKEN_SKY: readonly CardDef[] = [
   },
   {
     id: 'bs-liu-yuan',
-    name: 'Liu Yuan, King of Han',
+    name: 'Liu Yuan, Queen of Han',
     types: ['creature'],
     subtypes: ['Human', 'Warlord'],
     supertypes: ['legendary'],
@@ -1890,7 +1890,7 @@ export const BROKEN_SKY: readonly CardDef[] = [
   },
   {
     id: 'bs-lead-rider-of-the-prince-of-ye',
-    name: 'Lead Rider of the Prince of Ye',
+    name: 'Lead Rider of the Princess of Ye',
     types: ['creature'],
     subtypes: ['Human', 'Jin', 'Soldier'],
     cost: cost(1, 'BR'),

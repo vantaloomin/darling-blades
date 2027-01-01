@@ -1,6 +1,6 @@
 # Art-run tracker
 
-A live review page for a set's art run. An image generator on the owner's PC writes progress into the page's shared database. The owner reviews every card in the real card frame, drags a crop, and marks each card Approved, Regen, Crop changed or Other. The runner on the PC then applies the crops and re-rolls the Regen cards.
+A live review page for a set's art run. An image generator on the owner's PC writes progress into the page's shared database. The owner reviews every card in the real card frame, drags a crop, frames the full art, and marks each card Approved, Regen, Crop changed or Other. The runner on the PC then applies the crops and re-rolls the Regen cards.
 
 It was built for Core Set II (2026-10, 250 cards). That run's page is https://claude.ai/artifact/R1W16TQEouSPjpXjKgEJMX.
 
@@ -26,7 +26,7 @@ It was built for Core Set II (2026-10, 250 cards). That run's page is https://cl
 
 ## Database contract
 
-The runner on the PC writes `run/state`. The page writes `crops/<id>` and `reviews/<id>`.
+The runner on the PC writes `run/state`. The page writes `crops/<id>`, `fullart/<id>` and `reviews/<id>`.
 
 **`run/state`** (written by the runner):
 - Top level: `phase`, `note`, `updatedAt` (ISO), `running`, `halted`, and `lanes.<name> = {current, done, total, group}`.
@@ -50,6 +50,13 @@ The same `cards.<id>` rows can also sit under `cards` in the published `tracker.
 - The values are fractions of the raw, and the box is always 4:5 in raw pixels.
 - Deleting the document (the Reset button) means "go back to the automatic crop".
 - The runner re-cuts the 640×800 image from the raw and sets `cropApplied`.
+
+**`fullart/<id>`** (written by the page while **Full Art** is on): `{shift, zoom, savedAt}`.
+- It frames the full-art card only, on top of the crop, and means the same as a line in `src/data/fullArtFraming.ts` (see "Full art framing" in `docs/art-pipeline.md`).
+- Without one, the page shows the card's own line in that file, or the automatic framing, exactly as the game does.
+- The runner copies `shift` and `zoom` into that file under the picture's name, then rebuilds the page. The card then reads "Applied".
+- Deleting the document (the Reset button while Full Art is on) means "go back to what the game has".
+- The framing is measured on the cropped picture, so a card that gets a new crop needs its full art looked at again.
 
 **`reviews/<id>`** (written by the page): `{status: approved | regen | crop | other, note, savedAt}`.
 - A Regen card shows "queued" until `regenDone` equals its `savedAt`.

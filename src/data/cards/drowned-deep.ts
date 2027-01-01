@@ -798,7 +798,7 @@ export const DROWNED_DEEP: readonly CardDef[] = [
   // Deathblade. Arrives: grind self 2. Whispers {B}{B}.
   {
     id: 'dd-drowned-fisherman',
-    name: 'The Drowned Fisherman',
+    name: 'The Drowned Fisherwoman',
     types: ['creature'],
     subtypes: ['Spirit'],
     cost: cost(1, 'BB'),
