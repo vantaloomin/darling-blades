@@ -36,7 +36,7 @@ Card definitions live in per-set files under `src/data/cards/`:
 | `yokai-nights.ts` | Yokai Nights expansion                  | `yn-`       |
 | `core-set-2.ts`   | Core Set II (2.0)                       | `cs2-`      |
 | `pearls-and-plunder.ts` | Pearls and Plunder (2.1) | `pp-` |
-| `brass-court.ts`  | The Brass Court (2.2, not live until the cut) | `bc-` |
+| `brass-court.ts`  | The Brass Court (2.2) | `bc-` |
 | `broken-sky.ts`   | The Broken Sky (2.3, not live until the cut) | `bs-` |
 | `pearls.ts`       | The five Pearl tokens (2.1)             | `tok-`      |
 

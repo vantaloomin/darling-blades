@@ -1025,7 +1025,9 @@ export class StoryCompact {
   buildReward(run: StoryRun, options: readonly string[], waiting: number): void {
     const layout = this.layout();
     const after = waiting > 1 ? ` · ${waiting - 1} more after this` : '';
-    this.header(layout, 'Victory', `Card reward${after}`, run);
+    // A run started at Act 2 or Endless picks its first cards before any fight.
+    const opening = run.fightsPlayed === 0;
+    this.header(layout, opening ? 'Starting cards' : 'Victory', `${opening ? 'Card pick' : 'Card reward'}${after}`, run);
     this.pickScreen(layout, run, 'Add one card to your run deck, or skip it', options, 'Skip', () => {
       const result = takeCardReward(this.host.story, null);
       if (!result.ok) return this.host.refused(result.reason);

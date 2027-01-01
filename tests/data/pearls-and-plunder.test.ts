@@ -36,7 +36,8 @@ describe('Pearls and Plunder', () => {
   it('its rungs, their gold and its theme deck join the game with the switch', async () => {
     const load = async (live: boolean) => {
       vi.resetModules();
-      (await import('../../src/config/features')).FEATURES.pearlsAndPlunderLive = live;
+      // The Brass Court's rungs come after these two, so its own switch stays off here.
+      Object.assign((await import('../../src/config/features')).FEATURES, { pearlsAndPlunderLive: live, brassCourtLive: false });
       const { AVATARS } = await import('../../src/data/opponents');
       const { THEME_DECKS } = await import('../../src/data/starterDecks');
       const { ECONOMY } = await import('../../src/config/rules');

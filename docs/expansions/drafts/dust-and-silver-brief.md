@@ -1,4 +1,4 @@
-<!-- source-of-truth: docs/expansion-checklist.md, docs/plan-road-to-2.0.md · last-verified: 2026-12-31 · set identity brief; the owner answered its four questions and took the card list on 2026-12-31. The look, the set icon and the shop line are still proposals -->
+<!-- source-of-truth: docs/expansion-checklist.md, docs/plan-road-to-2.0.md · last-verified: 2026-12-31 · set identity brief; the owner answered its four questions and took the card list and picked the art looks on 2026-12-31. The set icon and the shop line are still proposals -->
 
 # Dust and Silver: set brief
 
@@ -125,18 +125,13 @@ You approved the items with W4. The names, the shop texts, the achievement goals
 
 There are 175 prompts, for every card, both tokens, two pack fronts, four set icons, two card backs and a playmat. The pictures are drawn on your PC with your GPT plan, one set at a time.
 
-**First batch.** The seven unique rares in three looks, so you can pick before the full run:
+**The looks.** The seven unique rares were drawn in three looks first, and you picked a mix: “Outlaws in A, Most in B, select UR and special cards in C?” The cards in each look are my split:
 
-- **Look A, lamplight portrait:** close, dark and rich, like the Three Kingdoms cards.
-- **Look B, big country:** a story scene in gold evening light, like Core Set II.
-- **Look C, high noon:** clear, bright daylight, like Pearls and Plunder.
+- **Look A, lamplight (55 cards):** close, dark and rich, like the Three Kingdoms cards. Belle Starr, Doc Holliday, and all the other outlaws, gamblers, ghosts and night scenes.
+- **Look B, big country (85 cards):** a story scene with a lot of sky and land, like Core Set II. Paul Bunyan, Pecos Bill and everyone else.
+- **Look C, high noon (10 cards):** clear, bright daylight, like Pearls and Plunder. Bass Reeves, Calamity Jane, Annie Oakley, Wild Bill Hickok, Cleared Main Street, Called into the Street, Sheriff of the Mining Town, Fast-Riding Deputy, Silver Spurs and The Golden Spike.
 
-In the other prompts each group has its own hour of one long day, so a player can tell the groups apart by their light:
-
-- **The law:** high noon, with a deep blue sky and short hard shadows.
-- **The outlaws:** after dark, by one oil lamp or fire.
-- **The open range:** late afternoon, with low gold sun and dust in the air.
-- **The tall tales:** the morning after a storm, among giant pines and red cliffs.
+Each card gets its own sky and place. The first pictures repeated the same sun, mesa and bridge, because the same description of the territory was in every prompt.
 
 **Every picture follows these rules:**
 
@@ -194,7 +189,7 @@ Every line of the repo’s [expansion checklist](../../expansion-checklist.md), 
 
 ### 4. Art
 
-- **In, waits for you:** the look, picked from the seven unique rares
+- **In, done:** the look, a mix you picked from the seven unique rares
 - **In, done:** prompts for every card, creatures or not
 - **Later:** art bible entries for every creature and token
 - **In:** a picture for every card and token, each checked at full size before you see it

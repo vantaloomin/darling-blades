@@ -1107,8 +1107,7 @@ window to look at them and use your own.
 All three went live with the Pearls and Plunder set in 2.1.0.
 
 **Full Steam, Salvage and Rig (2.2; the owner's rulings, 2026-12-26).** The
-three mechanics of The Brass Court. The rules are in the engine; no card in the
-game prints them until the set goes live (`FEATURES.brassCourtLive`).
+three mechanics of The Brass Court. They went live with the set in 2.2.0.
 
 - **Full Steam** marks an ability that works only while you control
   `RULES.fullSteamArtifacts` (3) or more artifacts (`src/engine/fullSteam.ts`).
