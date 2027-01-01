@@ -12,7 +12,7 @@ Two new things come with the set. The Hoplite is a 1/1 Human Soldier token. “S
 
 - **Helen of Troy, Queen of Two Cities** {2}{W}{W}, UR, Legend Creature (Human Noble) 2/4. Other Human creatures you control get +1/+0. / During your Dawn, create one 1/1 Hoplite token.
 - **Hector, Shield of Troy** {3}{W}, SSR, Legend Creature (Human Hero) 3/5. Sentinel / Call Out. / Last Stand: this gets +2/+2.
-- **Baldr, the Shining God** {2}{W}{W}, SSR, Legend Creature (Aesir God) 4/6. Untouchable, Sentinel / Downfall 4.
+- **Baldr, the Shining Goddess** {2}{W}{W}, SSR, Legend Creature (Aesir God) 4/6. Untouchable, Sentinel / Downfall 4.
 - **Heimdall, Watcher of the Bridge** {2}{W}{W}, SR, Legend Creature (Aesir God) 3/4. Sentinel, Warding Gaze / When this arrives, Foresee 3.
 - **Frigg, Queen of Asgard** {3}{W}{W}, SR, Legend Creature (Aesir God) 3/5. Other creatures you control get +0/+2.
 - **Ten Years at the Walls** {3}{W}, SR, Enchantment. Chapter I: Create two 1/1 Hoplite tokens. / Chapter II: Mark each creature you control. / Chapter III: Creatures you control get +2/+1 and gain First Blade until Sunset.
@@ -148,14 +148,14 @@ Two new things come with the set. The Hoplite is a 1/1 Human Soldier token. “S
 - **Thor, Thunder over Midgard** {3}{R}{R}, UR, Legend Creature (Aesir God) 5/5. Warcry / Masterstroke {3}{R}: deal 3 damage to each creature your opponent controls.
 - **Surtr, Fire at the End** {5}{R}{R}, SSR, Legend Creature (Jotunn) 7/6. When this arrives, deal 3 damage to each creature.
 - **Prometheus, Thief of Fire** {2}{R}{R}, SSR, Legend Creature (Titan) 3/4. Nine Lives. / During your Dawn, this deals 1 damage to your opponent.
-- **Diomedes, Who Wounded a God** {3}{R}, SR, Legend Creature (Human Hero) 3/3. Twin Blades / Call Out.
+- **Diomedes, Who Wounded a Goddess** {3}{R}, SR, Legend Creature (Human Hero) 3/3. Twin Blades / Call Out.
 - **Lagertha, Shieldmaiden of the Fjord** {2}{R}{R}, SR, Legend Creature (Human Shieldmaiden) 3/3. Warcry / Whenever this attacks, creatures you control get +1/+0 until Sunset. / Last Stand: other creatures you control have Warcry.
 - **Ajax, Tower of the Greeks** {3}{R}{R}, SR, Legend Creature (Human Hero) 6/5. Call Out. / Downfall 4.
 - **The Burning of Troy** {3}{R}{R}, SR, Ritual. Deal 2 damage to each creature an opponent controls, then create two 1/1 Hoplite tokens.
 - **Paris, Archer of Troy** {1}{R}, R, Legend Creature (Human Archer) 3/2. {1}{R}, {T}: Deal 1 damage to any target. / Downfall 3.
 - **Patroclus in Borrowed Armor** {2}{R}, R, Legend Creature (Human Hero) 3/2. Warcry / When this dies, Mark each creature you control.
 - **Agamemnon, Leader of the Fleet** {3}{R}, R, Legend Creature (Human Noble) 3/3. Other creatures you control get +1/+0. / When this arrives, create one 1/1 Hoplite token.
-- **Yuan Shu, Self-Crowned Emperor** {2}{R}, R, Legend Creature (Human Noble) 3/3. When this arrives, claim the Mandate. / Downfall 3.
+- **Yuan Shu, Self-Crowned Empress** {2}{R}, R, Legend Creature (Human Noble) 3/3. When this arrives, claim the Mandate. / Downfall 3.
 - **Goat from Thor’s Chariot** {2}{R}, R, Creature (Beastkin Goat) 3/2. Overrun / Nine Lives.
 - **Centaur at the Wedding** {2}{R}, R, Creature (Centaur) 4/3. Rage / Downfall 2.
 - **Ox-Driver of the Fire Border** {4}{R}, R, Creature (Jotunn) 5/5. Masterstroke {2}{R}: this deals 3 damage to any target.
@@ -191,7 +191,7 @@ Two new things come with the set. The Hoplite is a 1/1 Human Soldier token. “S
 
 - **Ladon, Dragon of the Hesperides** {4}{G}{G}, UR, Legend Creature (Dragon) 6/6. Warding Gaze, Overrun / When this arrives, sow 3 Golden Apples. / Whenever you draw a Golden Apple, Mark this.
 - **Atlas, Bearer of the Sky** {5}{G}{G}, SSR, Legend Creature (Titan) 6/7. Sentinel / Other creatures you control get +0/+2.
-- **Vidar, the Silent God** {3}{G}{G}, SSR, Legend Creature (Aesir God) 5/5. Whenever a creature you control dies, Mark each creature you control. This triggers only once each turn.
+- **Vidar, the Silent Goddess** {3}{G}{G}, SSR, Legend Creature (Aesir God) 5/5. Whenever a creature you control dies, Mark each creature you control. This triggers only once each turn.
 - **Chiron, Teacher of Heroes** {2}{G}, SR, Legend Creature (Centaur) 2/4. During your Dawn, Mark another target creature you control.
 - **Ratatoskr, Messenger of the World Tree** {1}{G}, SR, Legend Creature (Beastkin Squirrel) 2/2. Whenever this attacks, sow 2 Golden Apples.
 - **Sif, Golden-Haired** {3}{G}, SR, Legend Creature (Aesir God) 2/4. When this arrives, put the first land of your Warchest onto the battlefield tapped.
@@ -296,7 +296,7 @@ Good cards that were left out. Use them when a locked card falls out or a color 
 - **Shield-Wall Sister** {2}{W}, C, Creature (Shieldmaiden) 2/4. Last Stand: this has First Blade.
 - **Funeral Games** {1}{W}, C, Ritual. Mark each creature you control, then you gain 2 life.
 - **Old Guard of the Shield Hall** {4}{W}, C, Creature (Einherjar) 4/4. Last Stand: this has Sentinel and Blood Oath. **Why keep it:** The next Last Stand card for white if one is cut.
-- **Bride of the Sea-King** {2}{W}, C, Creature (Human Noble) 2/3. Blood Oath
+- **Bride of the Sea-Queen** {2}{W}, C, Creature (Human Noble) 2/3. Blood Oath
 - **Iris’s Rainbow Runner** {3}{W}, R, Creature (Olympian Herald) 3/3. Skyborne / When this arrives, sow 2 Golden Apples.
 - **Oath over the Boar’s Head** {2}{W}, C, Ritual. Mark each creature you control, then you gain 1 life.
 - **Weighed on Golden Scales** {4}{W}{W}, R, Ritual. Destroy all creatures. / Sow 3 Golden Apples.
