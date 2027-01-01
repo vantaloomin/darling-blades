@@ -639,7 +639,8 @@ A player's own image in the Forge stays centered, because the player framed it.
 **Beside the regular card**, and page through. Give a card a hand setting when its
 full-art face hides something the regular one shows and the card is about: a face, a
 hand, the thing its name says. A longer rules text on an old card is worth the same
-look.
+look. A set under review on the art-run tracker page can be framed there instead:
+turn on **Full Art** and drag the gold frame (`scripts/art-tracker/README.md`).
 
 ### Display sizes at each card scale
 

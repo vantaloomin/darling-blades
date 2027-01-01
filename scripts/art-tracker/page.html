@@ -118,7 +118,11 @@ footer{font-size:12.5px;color:var(--muted)}
 .review input{font:inherit;font-size:13px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);min-width:0;width:100%}
 .review .rs{font:12px var(--f-mono);color:var(--muted)}
 
-.full .box .fa{position:absolute;top:0;bottom:0;left:6.16%;right:6.16%;outline:2px dashed #f5d77a;outline-offset:-2px;pointer-events:none}
+.full .fa{position:absolute;outline:2px dashed #f5d77a;outline-offset:-2px;pointer-events:none}
+.full .fa i{position:absolute;left:0;right:0;background:rgba(0,0,0,.38);font:11px var(--f-mono);font-style:normal;color:#f5d77a;padding:1px 6px;overflow:hidden}
+.full.fadrag .hl{display:none}
+.full .fa .nm{top:0} .full .fa .tx{bottom:0;border-top:1px solid #f5d77a}
+.full.fadrag{touch-action:none;user-select:none;cursor:grab} .full.fadrag:active{cursor:grabbing}
 
 .full .box .hl{position:absolute;left:0;right:0;top:22.375%;border-top:2px dashed var(--head);pointer-events:none}
 .cropbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;width:100%;max-width:440px;font-size:13px}
@@ -179,14 +183,14 @@ footer{font-size:12.5px;color:var(--muted)}
     <div class="grid" id="grid"></div>
   </section>
 
-  <footer>Delivered = 640×800 WebP made from the raw. The dashed red line on each thumbnail is the y 179 head line; "Flagged" means it needs a look or a re-roll. Click any thumbnail to see the image beside the card as the game draws it. Drag the crop box on the raw to reframe a card; the run on the PC re-cuts it from the raw. Nothing here ships to the game; approved art moves into the repo separately.</footer>
+  <footer>Delivered = 640×800 WebP made from the raw. The dashed red line on each thumbnail is the y 179 head line; "Flagged" means it needs a look or a re-roll. Click any thumbnail to see the image beside the card as the game draws it. Drag the crop box on the raw to reframe a card; the run on the PC re-cuts it from the raw. Turn on Full Art to frame the full-art card on its own. Nothing here ships to the game; approved art moves into the repo separately.</footer>
 </div>
 
 <div class="mback" id="mback" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle">
     <div class="mhead"><h3 id="mtitle"></h3><div class="mnav"><button type="button" id="mprev">Previous</button><button type="button" id="mnext">Next</button><button type="button" id="mclose">Close</button></div></div>
     <div class="msplit">
-      <div class="mcol"><div class="full" id="mfull"></div><div class="cropbar" id="cropbar" hidden><label for="mzoom">Zoom</label><input type="range" id="mzoom" min="40" max="100" step="1" value="100"><button type="button" id="mreset">Reset</button><span class="st" id="mstate"></span><span class="saved" id="msaved"></span></div><div class="mcap" id="mcap1"></div><div class="review" id="mreview"><div class="seg" role="group" aria-label="Review"><button type="button" class="approved" data-v="approved">Approved<kbd>1</kbd></button><button type="button" class="regen" data-v="regen">Regen<kbd>2</kbd></button><button type="button" class="crop" data-v="crop">Crop changed<kbd>3</kbd></button><button type="button" class="other" data-v="other">Other<kbd>4</kbd></button></div><input type="text" id="mnote" placeholder="Note: for Regen, say what to change in the prompt" aria-label="Review note"><span class="rs" id="mrs"></span></div><div class="mcap" style="text-align:left;max-width:440px;width:100%">Keys: 1–4 review · A full art · ← → previous/next · Esc close · arrows move the crop box when it has focus</div></div>
+      <div class="mcol"><div class="full" id="mfull"></div><div class="cropbar" id="cropbar" hidden><label for="mzoom">Zoom</label><input type="range" id="mzoom" min="40" max="100" step="1" value="100"><button type="button" id="mreset">Reset</button><span class="st" id="mstate"></span><span class="saved" id="msaved"></span></div><div class="mcap" id="mcap1"></div><div class="review" id="mreview"><div class="seg" role="group" aria-label="Review"><button type="button" class="approved" data-v="approved">Approved<kbd>1</kbd></button><button type="button" class="regen" data-v="regen">Regen<kbd>2</kbd></button><button type="button" class="crop" data-v="crop">Crop changed<kbd>3</kbd></button><button type="button" class="other" data-v="other">Other<kbd>4</kbd></button></div><input type="text" id="mnote" placeholder="Note: for Regen, say what to change in the prompt" aria-label="Review note"><span class="rs" id="mrs"></span></div><div class="mcap" style="text-align:left;max-width:440px;width:100%">Keys: 1–4 review · A full art · ← → previous/next · Esc close · arrows move the crop, or the full art's frame, when the box has focus</div></div>
       <div class="mcol"><div class="cfw"><div id="mreal" class="real"></div><div class="cf" id="mcard" hidden></div></div><div class="cropbar" style="justify-content:center"><button type="button" class="chip" id="mfa" aria-pressed="false">Full Art <kbd style="font:11px var(--f-mono);opacity:.7">A</kbd></button></div><div class="mcap" id="mcap2">The game's own card renderer, with the card's rules text</div></div>
     </div>
   </div>
@@ -258,16 +262,73 @@ function clampBox(c, b){ const {maxW, minW} = boxLimits(c); const w = Math.max(m
   const r = v => Math.round(v*10000)/10000;
   return { x: r(Math.max(0, Math.min(1-w, b.x))), y: r(Math.max(0, Math.min(1-h, b.y))), w: r(w), h: r(h) }; }
 function cropStateText(){
-  if (!cropCtx) return; const id = cropCtx.id, saved = CROPS[id], c = (state && state.cards && state.cards[id]) || cropCtx.c;
+  if (!cropCtx || faMode()) return; const id = cropCtx.id, saved = CROPS[id], c = (state && state.cards && state.cards[id]) || cropCtx.c;
   const st = document.getElementById("mstate");
   if (!saved){ st.textContent = ""; st.className = "st"; return; }
   const applied = c.cropApplied && c.cropApplied === saved.savedAt;
   st.textContent = applied ? "Applied" : "Pending re-cut"; st.className = "st " + (applied ? "done" : "pend");
 }
+/* Full art frames the same 640x800 picture on its own (src/config/cardFaceGeometry.ts): a card's own setting, or an automatic
+   slide that follows its text. Saved to fullart/<id> = {shift,zoom,savedAt}; it goes into src/data/fullArtFraming.ts. */
+let FULLART = {}, faCtx = null, faTimer = null;
+const faMode = () => fullArtOn && !!faCtx;
+const faSaved = id => FULLART[id] ? { shift: FULLART[id].shift, zoom: FULLART[id].zoom } : undefined;
+function showCard(ctx, art){
+  window.DBCard.show(defFor(ctx.id, ctx.c.n), art, { fullArt: fullArtOn, fullArtFraming: ctx.cur || faSaved(ctx.id) })
+    .then(r => { if (r && faCtx === ctx) { ctx.shown = r; drawFrame(); } });
+}
+function renderPreview(){ if (!faCtx || !window.DBCard) return; if (cropCtx) renderCropped(); else showCard(faCtx, faCtx.c.f || faCtx.c.t || null); }
+function drawFrame(){
+  const fa = document.querySelector("#mfull .fa"); if (!fa) return;
+  fa.hidden = !(fullArtOn && faCtx && faCtx.shown); if (fa.hidden) return;
+  const f = faCtx.cur || faCtx.shown.framing, p = window.DBCard.place(f, faCtx.shown.textTop);
+  Object.assign(fa.style, { left:(p.x*100)+"%", top:(p.y*100)+"%", width:(p.w*100)+"%", height:(p.h*100)+"%" });
+  fa.querySelector(".nm").style.height = Math.max(0, (p.name-p.y)/p.h*100)+"%";
+  fa.querySelector(".tx").style.height = Math.max(0, (p.y+p.h-p.text)/p.h*100)+"%";
+  document.getElementById("mzoom").value = 100*window.DBCard.clampFraming({shift:0,zoom:0}).zoom/f.zoom;
+  faStateText();
+}
+function faStateText(){
+  if (!faMode() || !faCtx.shown) return; const st = document.getElementById("mstate"), saved = faSaved(faCtx.id);
+  const game = window.DBCard.gameFraming(defFor(faCtx.id, faCtx.c.n));
+  const same = saved && game && saved.shift === game.shift && saved.zoom === game.zoom;
+  st.textContent = saved ? (same ? "Applied" : "Your framing") : game ? "Set by hand" : "Automatic";
+  st.className = "st" + (saved ? (same ? " done" : " pend") : "");
+}
+function setFraming(f, save){
+  if (!faCtx || !faCtx.shown) return; faCtx.cur = window.DBCard.clampFraming(f); drawFrame();
+  clearTimeout(previewTimer); previewTimer = setTimeout(renderPreview, 120);
+  if (!save) return;
+  const ctx = faCtx, rec = { ...ctx.cur, savedAt: new Date().toISOString() }, note = t => { if (faCtx === ctx && fullArtOn) document.getElementById("msaved").textContent = t; };
+  note("saving…"); clearTimeout(faTimer);
+  faTimer = setTimeout(async ()=>{
+    if (!dbRef) return note("Can't save in this view");
+    try { await dbRef.collection("fullart").doc(ctx.id).set(rec); FULLART[ctx.id] = rec; if (!REVIEWS[ctx.id]) saveReview(ctx.id, "crop", ""); note("saved"); faStateText(); }
+    catch(e){ note("Not saved (" + (e && e.code || "error") + ")"); }
+  }, 600);
+}
+async function resetFraming(){
+  if (!faCtx) return; const ctx = faCtx, id = ctx.id, had = FULLART[id]; clearTimeout(faTimer); ctx.cur = null; delete FULLART[id]; renderPreview();
+  const saved = document.getElementById("msaved"); if (!dbRef){ saved.textContent = "Can't save in this view"; return; }
+  if (REVIEWS[id] && REVIEWS[id].status === "crop" && !REVIEWS[id].note && !CROPS[id]) saveReview(id, null, "");
+  try { if (had) await dbRef.collection("fullart").doc(id).delete(); saved.textContent = had ? "reset" : ""; }
+  catch(e){ FULLART[id] = had; renderPreview(); saved.textContent = "Not reset (" + (e && e.code || "error") + ")"; }
+}
+/* The controls under the picture change the cut, or, while Full Art is on, the full art's own framing. */
+function syncMode(){
+  const full = document.getElementById("mfull"), band = full.querySelector(".box .band"), z = document.getElementById("mzoom"); if (band) band.hidden = faMode();
+  const fa = faMode(); full.classList.toggle("fadrag", fa); document.getElementById("cropbar").hidden = !fa && !cropCtx;
+  z.min = fa ? 87.7 : 40; z.step = fa ? .1 : 1; document.getElementById("msaved").textContent = "";
+  document.getElementById("mcap1").textContent = (fa ? "Full art: drag the gold frame up or down, or zoom. The shaded parts sit behind the name and the text. The regular card's crop doesn't change"
+    : cropCtx ? "The raw image: drag the white box to set the 640×800 crop; the inner band is what the card shows" : "Full image, shaded where the card frame crops it") + (faCtx ? " · " + faCtx.bits : "");
+  document.getElementById("mcap2").textContent = fullArtOn ? "The full-art card as the game draws it" : "The game's own card renderer, with the card's rules text";
+  if (!fa && cropCtx) setCrop(cropCtx.k, false); drawFrame();
+}
 function setCrop(b, save){
   if (!cropCtx) return; const c = cropCtx.c; const k = clampBox(c, b || defaultBox(c)); cropCtx.k = k;
   const box = document.querySelector("#mfull .box"); if (!box) return;
   Object.assign(box.style, { left:(k.x*100)+"%", top:(k.y*100)+"%", width:(k.w*100)+"%", height:(k.h*100)+"%" });
+  if (faMode()) return;
   const {maxW} = boxLimits(c); document.getElementById("mzoom").value = Math.round(k.w/maxW*100);
   document.getElementById("msaved").textContent = save ? "saving…" : (CROPS[cropCtx.id] ? "saved" : "");
   cropStateText();
@@ -279,7 +340,7 @@ function renderCropped(){
   const go = img => { if (cropCtx !== ctx0) return; const k = ctx0.k; const W = img.naturalWidth, H = img.naturalHeight;
     const cv = document.createElement("canvas"); cv.width = 640; cv.height = 800; const g = cv.getContext("2d"); g.imageSmoothingQuality = "high";
     g.drawImage(img, k.x*W, k.y*H, k.w*W, k.h*H, 0, 0, 640, 800);
-    window.DBCard.show(defFor(ctx0.id, ctx0.c.n), cv, {fullArt: fullArtOn}); };
+    showCard(faCtx, cv); };
   if (ctx0.img) return go(ctx0.img);
   const img = new Image(); img.onload = () => { ctx0.img = img; go(img); }; img.src = ctx0.c.r;
 }
@@ -297,28 +358,35 @@ function scheduleSave(){
 }
 (function wireCrop(){
   const full = document.getElementById("mfull"); let drag = null;
-  full.addEventListener("pointerdown", e=>{ const box = e.target.closest(".box"); if (!box || !cropCtx) return;
+  full.addEventListener("pointerdown", e=>{ if (faMode()) { if (!faCtx.shown) return;
+      const img = full.querySelector(".box") || full; drag = { fa: true, py: e.clientY, h: img.getBoundingClientRect().height, f: faCtx.cur || faCtx.shown.framing };
+      full.setPointerCapture(e.pointerId); e.preventDefault(); return; }
+    const box = e.target.closest(".box"); if (!box || !cropCtx) return;
     const r = full.getBoundingClientRect(); drag = { px:e.clientX, py:e.clientY, k:{...cropCtx.k}, rw:r.width, rh:r.height };
     box.setPointerCapture(e.pointerId); e.preventDefault(); });
   full.addEventListener("pointermove", e=>{ if (!drag) return;
+    if (drag.fa) { drag.moved = true; setFraming({ shift: drag.f.shift + (e.clientY-drag.py)/drag.h*drag.f.zoom, zoom: drag.f.zoom }, false); return; }
     setCrop({ ...drag.k, x: drag.k.x + (e.clientX-drag.px)/drag.rw, y: drag.k.y + (e.clientY-drag.py)/drag.rh }, false); schedulePreview(); });
-  const end = ()=>{ if (!drag) return; drag = null; setCrop(cropCtx.k, true); };
+  const end = ()=>{ if (!drag) return; const d = drag; drag = null; if (d.fa) { if (d.moved && faCtx.cur) setFraming(faCtx.cur, true); } else setCrop(cropCtx.k, true); };
   full.addEventListener("pointerup", end); full.addEventListener("pointercancel", end);
   full.addEventListener("keydown", e=>{ if (!e.target.closest(".box") || !cropCtx) return; const s = e.shiftKey ? .03 : .006; const k = {...cropCtx.k};
+    if (faMode()) { const d = {ArrowUp:-s, ArrowDown:s}[e.key]; if (!d || !faCtx.shown) return; const f = faCtx.cur || faCtx.shown.framing; e.preventDefault(); setFraming({ shift: f.shift+d, zoom: f.zoom }, true); return; }
     if (e.key==="ArrowUp") k.y-=s; else if (e.key==="ArrowDown") k.y+=s; else if (e.key==="ArrowLeft") k.x-=s; else if (e.key==="ArrowRight") k.x+=s; else return;
     e.preventDefault(); e.stopPropagation(); setCrop(k, true); });
-  document.getElementById("mzoom").addEventListener("input", e=>{ if (!cropCtx) return; const c = cropCtx.c, k = cropCtx.k; const w = boxLimits(c).maxW*e.target.value/100;
+  const faZoom = (width, save) => { if (faCtx && faCtx.shown) setFraming({ shift: (faCtx.cur || faCtx.shown.framing).shift, zoom: 100*window.DBCard.clampFraming({shift:0,zoom:0}).zoom/width }, save); };
+  document.getElementById("mzoom").addEventListener("input", e=>{ if (faMode()) return faZoom(+e.target.value, true); if (!cropCtx) return; const c = cropCtx.c, k = cropCtx.k; const w = boxLimits(c).maxW*e.target.value/100;
     const cx = k.x + k.w/2, cy = k.y + k.h/2, h = hOf(c, w); setCrop({ x: cx - w/2, y: cy - h/2, w, h }, true); });
-  full.addEventListener("wheel", e=>{ if (!cropCtx || !cropCtx.k) return; e.preventDefault();
+  full.addEventListener("wheel", e=>{ if (faMode()) { e.preventDefault(); return faZoom(+document.getElementById("mzoom").value*Math.exp((e.deltaMode === 1 ? e.deltaY*16 : e.deltaY)*.0004), true); }
+    if (!cropCtx || !cropCtx.k) return; e.preventDefault();
     const c = cropCtx.c, k = cropCtx.k, r = full.getBoundingClientRect();
     const fx = (e.clientX - r.left)/r.width, fy = (e.clientY - r.top)/r.height;
     const dy = e.deltaMode === 1 ? e.deltaY*16 : e.deltaY; const f = Math.exp(dy*0.001);
     const w = k.w*f, h = hOf(c, Math.max(boxLimits(c).minW, Math.min(boxLimits(c).maxW, w))), wc = Math.max(boxLimits(c).minW, Math.min(boxLimits(c).maxW, w));
     const ax = Math.max(0, Math.min(1, (fx - k.x)/k.w)), ay = Math.max(0, Math.min(1, (fy - k.y)/k.h));
     setCrop({ x: fx - ax*wc, y: fy - ay*h, w: wc, h }, false); schedulePreview(); clearTimeout(wheelTimer); wheelTimer = setTimeout(()=>{ if (cropCtx) setCrop(cropCtx.k, true); }, 400); }, { passive:false });
-  document.getElementById("mreset").onclick = async ()=>{ if (!cropCtx) return; const id = cropCtx.id; clearTimeout(saveTimer);
+  document.getElementById("mreset").onclick = async ()=>{ if (faMode()) return resetFraming(); if (!cropCtx) return; const id = cropCtx.id; clearTimeout(saveTimer);
     setCrop(cropCtx.c.crop || null, false); schedulePreview();
-    if (REVIEWS[id] && REVIEWS[id].status === "crop") saveReview(id, null, "");
+    if (REVIEWS[id] && REVIEWS[id].status === "crop" && !FULLART[id]) saveReview(id, null, "");
     const had = CROPS[id]; delete CROPS[id]; cropStateText();
     if (!dbRef){ document.getElementById("msaved").textContent = "Can't save in this view"; return; }
     try { if (had) await dbRef.collection("crops").doc(id).delete(); document.getElementById("msaved").textContent = had ? "reset to the original crop" : ""; }
@@ -356,17 +424,14 @@ let realMounted = false;
 (function wireFullArt(){
   const b = document.getElementById("mfa"); b.setAttribute("aria-pressed", String(fullArtOn));
   b.onclick = ()=>{ fullArtOn = !fullArtOn; b.setAttribute("aria-pressed", String(fullArtOn)); try { localStorage.setItem("fullArt", fullArtOn ? "1" : "0"); } catch(e) {}
-    const fa = document.querySelector("#mfull .box .fa"); if (fa) fa.hidden = !fullArtOn;
-    const band = document.querySelector("#mfull .box .band"); if (band) band.hidden = fullArtOn;
-    document.getElementById("mcap2").textContent = fullArtOn ? "Full-art frame: the art fills the card; the gold dashes on the left mark what shows" : "The game's own card renderer, with the card's rules text";
-    if (cropCtx) renderCropped(); else if (mIdx >= 0) { const id = mList[mIdx], c = state.cards[id]; window.DBCard && window.DBCard.show(defFor(id, c.n), c.f || c.t || null, {fullArt: fullArtOn}); } };
+    syncMode(); renderPreview(); };
 })();
 
 function showReal(id, c, ct, src){
   const host = document.getElementById("mreal"), mock = document.getElementById("mcard");
   if (!window.DBCard){ host.hidden = true; mock.hidden = false; document.getElementById("mcap2").textContent = "Card frame mock-up: the art window shows rows 138 to 662 of the 640×800 image"; return false; }
   if (!realMounted){ window.DBCard.mount(host); realMounted = true; }
-  window.DBCard.show(defFor(id, c.n), src || null, {fullArt: fullArtOn});
+  showCard(faCtx || { id, c }, src || null);
   return true;
 }
 let mList = [], mIdx = -1;
@@ -377,22 +442,24 @@ function fillModal(){
   if (mIdx<0 || !state) return;
   const id = mList[mIdx], c = (state.cards||{})[id]; if(!c) return;
   fillReview(id);
-  if (cropCtx && cropCtx.id === id && document.querySelector("#mfull .box") && c.r === cropCtx.c.r) { cropCtx.c = c; cropStateText(); return; }
+  if (!c.r && faCtx && faCtx.id === id && !cropCtx && document.querySelector("#mfull .fa") && c.f === faCtx.c.f && c.t === faCtx.c.t) { faCtx.c = c; return; }
+  if (cropCtx && cropCtx.id === id && document.querySelector("#mfull .box") && c.r === cropCtx.c.r) { cropCtx.c = c; if (faCtx) faCtx.c = c; cropStateText(); return; }
   const src = c.f || c.t; const ct = CFG.drafts[id] || ["","","","","",""];
   document.getElementById("mtitle").textContent = c.n;
   const full = document.getElementById("mfull"); full.replaceChildren(); full.classList.remove("raw"); full.style.aspectRatio = "";
   const canCrop = !!(c.r && c.rw && c.rh);
-  document.getElementById("cropbar").hidden = !canCrop;
+  const bits=[LABEL[c.st]||c.st]; if(c.h!=null) bits.push("head y "+c.h); if(c.lane) bits.push(c.lane); if(c.note) bits.push(c.note);
+  const fa=el("div","fa"); fa.hidden=true; fa.append(el("i","nm","name"), el("i","tx","text")); clearTimeout(previewTimer);
+  faCtx = window.DBCard && (canCrop || src) ? { id, c, bits: bits.join(" · "), cur:null, shown:null } : null;
   if (canCrop){
     full.classList.add("raw"); full.style.aspectRatio = c.rw + "/" + c.rh;
     const im=el("img"); im.src=c.r; im.alt=c.n+" (raw)"; im.draggable=false;
     const box=el("div","box"); box.tabIndex=0; box.setAttribute("role","slider"); box.setAttribute("aria-label","Crop position");
-    const hl=el("div","hl"); hl.append(el("span",null,"y 179")); const fa=el("div","fa"); fa.hidden=!fullArtOn; const band=el("div","band"); band.hidden=fullArtOn; box.append(band, fa, hl); full.append(im, box);
+    const hl=el("div","hl"); hl.append(el("span",null,"y 179")); box.append(el("div","band"), fa, hl); full.append(im, box);
     cropCtx = { id, c, ct, img:null }; setCrop(CROPS[id] ? CROPS[id] : (c.crop || null), false);
-  } else if (src){ cropCtx = null; const im=el("img"); im.src=src; im.alt=c.n; full.append(im, el("div","cut t"), el("div","cut b")); const hl=el("div","hl"); hl.append(el("span",null,"y 179")); full.append(hl); }
+  } else if (src){ cropCtx = null; const im=el("img"); im.src=src; im.alt=c.n; full.append(im, el("div","cut t"), el("div","cut b")); const hl=el("div","hl"); hl.append(el("span",null,"y 179")); full.append(hl, fa); }
   else { cropCtx = null; full.append(el("div","ph", LABEL[c.st]||"Queued")); }
-  const bits=[LABEL[c.st]||c.st]; if(c.h!=null) bits.push("head y "+c.h); if(c.lane) bits.push(c.lane); if(c.note) bits.push(c.note);
-  document.getElementById("mcap1").textContent = (canCrop ? "The raw image: drag the white box to set the 640×800 crop; the inner band is what the card shows · " : "Full image, shaded where the card frame crops it · ") + bits.join(" · ");
+  syncMode();
   if (showReal(id, c, ct, canCrop ? null : src)) { if (canCrop) renderCropped(); document.getElementById("mprev").disabled = mIdx<=0; document.getElementById("mnext").disabled = mIdx>=mList.length-1; return; }
   const col = (ct[5]||"C"); const key = col.includes("/") ? "gold" : (FRAMES[col] ? col : "C");
   const f = FRAMES[key]; const card = document.getElementById("mcard");
@@ -500,6 +567,7 @@ setInterval(()=>{ if(state) document.getElementById("upd").textContent = ago(sta
   dbRef = db;
   db.collection("reviews").onSnapshot(snap=>{ const m = {}; snap.docs.forEach(d=>{ if (d.exists) m[d.id] = d.data(); }); REVIEWS = m; render(); if (reviewId) fillReview(reviewId); }, ()=>{});
   db.collection("crops").onSnapshot(snap=>{ const m = {}; snap.docs.forEach(d=>{ if (d.exists) m[d.id] = d.data(); }); CROPS = m; cropStateText(); }, ()=>{});
+  db.collection("fullart").onSnapshot(snap=>{ const m = {}; snap.docs.forEach(d=>{ if (d.exists) m[d.id] = d.data(); }); FULLART = m; faStateText(); }, ()=>{});
   db.doc("run/state").onSnapshot(s=>{
     if(!s.exists){ document.getElementById("phase").textContent="Waiting for the run"; document.getElementById("note").textContent="No run data yet. Claude writes progress here as images are delivered."; return; }
     // tracker.json may carry `cards` too, so a run can publish card rows beside the page; the database row wins field by field.
