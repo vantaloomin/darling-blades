@@ -74,7 +74,7 @@ Two tokens come with the set: the Conscript, a 1/1, and the Magpie, a 1/1 with S
 - **Informer Turned Minister** {3}{B}, R, Creature (Human Jin Spy) 3/3. Promote {1}{B} from a Human. / When this arrives, your opponent discards a card at random.
 - **Newly Crowned Empress** {4}{B}{B}, R, Creature (Human Jin Empress) 4/5. Promote {2}{B}{B} from a Human. / When this arrives, opponent sacrifices a creature.
 - **Regent’s Food Taster** {1}{B}, R, Creature (Human Jin Attendant) 1/2. When this dies, draw a card.
-- **General without a Prince** {2}{B}, R, Creature (Human Jin Warlord) 4/3. Blood Oath / Downfall 4.
+- **General without a Princess** {2}{B}, R, Creature (Human Jin Warlord) 4/3. Blood Oath / Downfall 4.
 - **Rebellion Put Down** {2}{B}{B}, R, Ritual. Deal 3 damage to each creature.
 - **Poisoned Letter** {1}{B}, R, Charm. Target creature gets -3/-3 until Sunset, then your opponent loses 1 life.
 - **The Whole Clan Pays** {2}{B}, R, Enchantment. When this arrives, your opponent loses 2 life. / Whenever a creature you control dies, your opponent loses 1 life, then you gain 1 life.
@@ -104,7 +104,7 @@ Two tokens come with the set: the Conscript, a 1/1, and the Magpie, a 1/1 with S
 - **Siege Engineer of Ye** {3}{R}, R, Creature (Human Jin Engineer) 3/4. {2}, {T}: Deal 1 damage to any target.
 - **Rebel Cavalry** {2}{R}{R}, R, Creature (Human Soldier) 5/5. Rage / Downfall 3.
 - **A Star Falls on the Camp** {3}{R}, R, Charm. Deal 5 damage to target creature, then claim the Mandate.
-- **War of the Eight Princes** {3}{R}, R, Enchantment. When this arrives, create two 1/1 Conscript tokens. / Creatures you control get +1/+0.
+- **War of the Eight Princesses** {3}{R}, R, Enchantment. When this arrives, create two 1/1 Conscript tokens. / Creatures you control get +1/+0.
 - **Conscript Spearwoman** {R}, C, Creature (Human Soldier) 1/1. First Blade
 - **Hot-Headed Lieutenant** {1}{R}, C, Creature (Human Jin Soldier) 3/2. Warcry / Downfall 3.
 - **Fire-Cart Driver** {2}{R}, C, Creature (Human Soldier) 4/3. Downfall 3.

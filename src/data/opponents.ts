@@ -6009,7 +6009,7 @@ export const ALL_AVATARS: readonly Avatar[] = [
     id: 'sima-yue',
     name: 'Sima Yue',
     title: 'Grand Tutor of the Jin Court',
-    blurb: 'Eight princes fought to rule the Jin court, and Sima Yue is the last one left. She claims the Mandate when she arrives, and her guards are stronger while she holds it. Damage her with a creature to take it.',
+    blurb: 'Eight princesses fought to rule the Jin court, and Sima Yue is the last one left. She claims the Mandate when she arrives, and her guards are stronger while she holds it. Damage her with a creature to take it.',
     theme: 'White-Blue Jin court (Mandate, Skyborne)',
     tier: 33,
     difficulty: 'hard',

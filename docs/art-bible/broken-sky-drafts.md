@@ -1,4 +1,4 @@
-<!-- source-of-truth: src/data/cards/broken-sky.ts, docs/expansions/drafts/broken-sky-brief.md, docs/art-bible/index.md · last-verified: 2026-12-31 -->
+<!-- source-of-truth: src/data/cards/broken-sky.ts, docs/expansions/drafts/broken-sky-brief.md, docs/art-bible/index.md · last-verified: 2027-01-01 -->
 
 # The Broken Sky art-bible drafts
 
@@ -157,7 +157,7 @@ The 55 cards that are not creatures, in the order of the card file.
 ### A Star Falls on the Camp — `bs-a-star-falls-on-the-camp`
 - **Prompt:** A war camp at night, all adult women. One burning gold star has just come down out of the dark sky and struck the big command tent in the middle of the picture, which flies apart in a ring of white-gold fire, torn canvas, poles and sparks. In front at the lower left, seen from behind from their heads to their waists, large and dark against the light, EXACTLY TWO soldiers throw their arms up in front of their faces. A long thin gold trail in the sky shows the way the star came. Light: the white-gold burst in the middle as the hard key, everything else deep blue night — crisp cel-shaded gacha anime spell illustration, dramatic magical effect centered in frame, fully rendered scenic background, 640×800 portrait
 
-### War of the Eight Princes — `bs-war-of-the-eight-princes`
+### War of the Eight Princesses — `bs-war-of-the-eight-princes`
 - **Prompt:** A dark table-top seen close from a low angle: a large silk map of a country with only mountains and rivers painted on it, and on it EXACTLY EIGHT small carved wooden war banners, each a different plain color, dark red, slate-teal, ivory, plum, ocher, green, dark blue and black. Two of them have already been knocked over and one is burning. Around the table in the dark behind it stand several women in princes' armor of different colors, all adult women, their faces half lit, each with one gauntleted hand reaching for a banner. Light: the small fire of the burning banner in the middle as the warm key, one hard cold blue rim from the upper right. No writing on the map or banners. Every hand belongs to a woman standing at the table — crisp cel-shaded gacha anime spell illustration, dramatic magical effect centered in frame, fully rendered scenic background, 640×800 portrait
 
 ### Scorched Fields — `bs-scorched-fields`
@@ -362,7 +362,7 @@ These finished pictures were changed after they were drawn, in this order, with 
 
 1. Two things. 1: she must be clearly a woman at first glance. She is a thickset engineer in her early forties with one eye shut. Give her a softer jaw and chin, full lips, long dark lashes and finely shaped eyebrows, and a grown woman's full bust that shows under her clothes. She keeps her age, her skin, her build, her pose and her expression. 2: her leather apron hangs from modern straps with metal buckles. Take the straps, buckles and rivets away: the apron is held by one plain cloth band that goes round the back of her neck. Everything else in the picture stays exactly as it is.
 
-**War of the Eight Princes** (`bs-war-of-the-eight-princes`)
+**War of the Eight Princesses** (`bs-war-of-the-eight-princes`)
 
 1. There are nine little banners on the map and there must be exactly eight. Take away the dark red banner that lies knocked over at the lower left, with its wooden foot, and paint the silk map with its mountains there. The seven standing banners, the burning one among them, and the one knocked-over dark blue banner stay where they are. The five women, their faces, hands and armor, the map, the fire and the city behind them stay exactly as they are.
 2. The banner at the far left is dark red again, so that all eight banners have their own color.

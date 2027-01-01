@@ -139,7 +139,7 @@ export const CORE_SET_2: readonly CardDef[] = [
   // Sentinel. When this arrives, claim the Mandate. While you hold the Mandate, at your dawn, draw a card.
   {
     id: 'cs2-sima-yan',
-    name: 'Sima Yan, First Emperor of Jin',
+    name: 'Sima Yan, First Empress of Jin',
     types: ['creature'],
     subtypes: ['Human', 'Jin', 'Warlord'],
     supertypes: ['legendary'],
@@ -264,7 +264,7 @@ export const CORE_SET_2: readonly CardDef[] = [
   // Rage. Other creatures you control get +1/+1 and have Rage.
   {
     id: 'cs2-dionysus',
-    name: 'Dionysus, Lord of the Revel',
+    name: 'Dionysus, Lady of the Revel',
     types: ['creature'],
     subtypes: ['Olympian', 'God'],
     supertypes: ['legendary'],

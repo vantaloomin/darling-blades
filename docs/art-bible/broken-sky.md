@@ -1,4 +1,4 @@
-<!-- source-of-truth: src/data/cards/broken-sky.ts, src/data/cards/tokens.ts, docs/art-bible/broken-sky-drafts.md, docs/art-bible/index.md · last-verified: 2026-12-31 · art bible — The Broken Sky creature and token entries; check-art-bible reads this file -->
+<!-- source-of-truth: src/data/cards/broken-sky.ts, src/data/cards/tokens.ts, docs/art-bible/broken-sky-drafts.md, docs/art-bible/index.md · last-verified: 2027-01-01 · art bible — The Broken Sky creature and token entries; check-art-bible reads this file -->
 
 # The Broken Sky Art Bible
 
@@ -246,9 +246,9 @@ Entries for the 2.3 set's 96 creatures in the order of `src/data/cards/broken-sk
 - **Rarity ambition:** Common: one idea, readable at hand size.
 - **Prompt:** EXACTLY ONE adult woman: a captain of the ramparts, in her late thirties, big and square with thick arms, dark tan skin, a strong jaw softened by full lips, one white eyebrow, black hair in a heavy braid. She wears thick slate-teal armor with ivory quilted sleeves, iron shoulder plates and a wide leather belt. She has one tall iron-bound wooden shield and one long-handled axe. She stands behind the shield, its edge hooked under her left forearm, the axe resting on her right shoulder in her right hand. Unimpressed, chewing on a stalk of grass, eyes on the viewer. Background: a high wall walk at blue hour before dawn, stone battlements, stacked arrows, a row of plain slate-teal flags snapping, heavy rain clouds. Light: cold blue-white dawn light from the upper left as the key, one hard orange rim on her right from a brazier — crisp cel-shaded gacha anime splash art, fully rendered scenic background, 640×800 portrait
 
-### Prince's Champion — `bs-princes-champion`
+### Princess's Champion — `bs-princes-champion`
 - **Card facts:** {2}{W} · W · 4/3 · c · holo: none
-- **Character & source:** Original, a knight in the household of one of the eight princes. The prince's champion, in her late twenties, tall and athletic, golden skin, a beautiful vain face with a beauty mark on her cheek, light brown eyes, long wavy chestnut hair worn loose over one shoulder.
+- **Character & source:** Original, a knight in the household of one of the eight princes. The princess's champion, in her late twenties, tall and athletic, golden skin, a beautiful vain face with a beauty mark on her cheek, light brown eyes, long wavy chestnut hair worn loose over one shoulder.
 - **Personality / mood:** Proud of a master who will not last the year.
 - **Pose & composition:** She holds the sword upright in front of her right shoulder, its flat turned to catch the light, and glances sideways at her own reflection in the blade, her left hand on her hip. A close waist-up portrait. Head top a little below one fifth of the way down the canvas.
 - **Costume & attire:** Mirror-bright silver armor with ivory silk sleeves, a dark blue half cape, and one long ribbon of the prince's own blue silk tied around her upper right arm.
@@ -259,7 +259,7 @@ Entries for the 2.3 set's 96 creatures in the order of `src/data/cards/broken-sk
 - **Background:** A dueling ground at night ringed by torches, a dark crowd of onlookers, one broken sword lying on the sand far behind her.
 - **Holo interaction:** None: common.
 - **Rarity ambition:** Common: one idea, readable at hand size.
-- **Prompt:** EXACTLY ONE adult woman: the prince's champion, in her late twenties, tall and athletic, golden skin, a beautiful vain face with a beauty mark on her cheek, light brown eyes, long wavy chestnut hair worn loose over one shoulder. She wears mirror-bright silver armor with ivory silk sleeves, a dark blue half cape, and one long ribbon of the prince's own blue silk tied around her upper right arm. She has one slim straight sword. She holds the sword upright in front of her right shoulder, its flat turned to catch the light, and glances sideways at her own reflection in the blade, her left hand on her hip. Very pleased with herself, a half smile. Background: a dueling ground at night ringed by torches, a dark crowd of onlookers, one broken sword lying on the sand far behind her. Light: bright torchlight from the upper right as the key, one hard cold blue rim on the left — crisp cel-shaded gacha anime splash art, fully rendered scenic background, 640×800 portrait
+- **Prompt:** EXACTLY ONE adult woman: the princess's champion, in her late twenties, tall and athletic, golden skin, a beautiful vain face with a beauty mark on her cheek, light brown eyes, long wavy chestnut hair worn loose over one shoulder. She wears mirror-bright silver armor with ivory silk sleeves, a dark blue half cape, and one long ribbon of the prince's own blue silk tied around her upper right arm. She has one slim straight sword. She holds the sword upright in front of her right shoulder, its flat turned to catch the light, and glances sideways at her own reflection in the blade, her left hand on her hip. Very pleased with herself, a half smile. Background: a dueling ground at night ringed by torches, a dark crowd of onlookers, one broken sword lying on the sand far behind her. Light: bright torchlight from the upper right as the key, one hard cold blue rim on the left — crisp cel-shaded gacha anime splash art, fully rendered scenic background, 640×800 portrait
 
 ### Keeper of the Imperial Seal — `bs-keeper-of-the-imperial-seal`
 - **Card facts:** {2}{W} · W · 2/3 · r · holo: sheen
@@ -591,7 +591,7 @@ Entries for the 2.3 set's 96 creatures in the order of `src/data/cards/broken-sk
 - **Rarity ambition:** Rare: one idea with a full scene behind it.
 - **Prompt:** EXACTLY ONE adult woman: the regent's food taster, in her late twenties, short and soft-bodied, warm brown skin, a round worried face with thick lashes, big dark eyes, black hair in two low braided loops. She wears a kitchen attendant's plain dark green robe with a white apron. She has one pair of silver chopsticks and one small porcelain bowl of dumplings. She holds the bowl in her left hand under her chin and one dumpling in the chopsticks in her right hand halfway to her open mouth. Eyes shut tight, about to find out. Background: a dark banquet hall behind her, a long black table covered with gleaming dishes, one tall shadowed figure waiting at its head. Light: warm lamplight from the left as the key, one hard cold blue rim on the right. Exactly two chopsticks, straight and side by side — crisp cel-shaded gacha anime splash art, fully rendered scenic background, 640×800 portrait
 
-### General without a Prince — `bs-general-without-a-prince`
+### General without a Princess — `bs-general-without-a-prince`
 - **Card facts:** {2}{B} · B · 4/3 · bloodoath · r · holo: sheen
 - **Character & source:** Original. In eight years most of the princes died, and their armies had nowhere to go. A general whose prince is dead, in her early forties, tall and rawboned, grey-tan skin, a gaunt striking face with hollow cheeks, pale brown eyes, long loose black hair streaked with dust.
 - **Personality / mood:** The war is over for everyone but her.

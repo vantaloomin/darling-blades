@@ -284,7 +284,7 @@ export const BROKEN_SKY: readonly CardDef[] = [
   },
   {
     id: 'bs-princes-champion',
-    name: "Prince's Champion",
+    name: "Princess's Champion",
     types: ['creature'],
     subtypes: ['Human', 'Jin', 'Knight'],
     cost: cost(2, 'W'),
@@ -836,7 +836,7 @@ export const BROKEN_SKY: readonly CardDef[] = [
   },
   {
     id: 'bs-general-without-a-prince',
-    name: 'General without a Prince',
+    name: 'General without a Princess',
     types: ['creature'],
     subtypes: ['Human', 'Jin', 'Warlord'],
     cost: cost(2, 'B'),
@@ -1187,7 +1187,7 @@ export const BROKEN_SKY: readonly CardDef[] = [
   },
   {
     id: 'bs-war-of-the-eight-princes',
-    name: 'War of the Eight Princes',
+    name: 'War of the Eight Princesses',
     types: ['enchantment'],
     subtypes: [],
     cost: cost(3, 'R'),
