@@ -1101,7 +1101,7 @@ Rare, C6 the brief's pie).
 - Undertow Pull (`dd-undertow-pull`, U): C3 same card as Cold Harbour (C)
 - Salt Lens (`dd-salt-lens`, U): C3 same card as Tide Glass (C)
 - What the Tide Took (`dd-what-the-tide-took`, U): C2 generic Draw 2 (the owner cut Remembered Shore)
-- The Drowned Preacher (`dd-drowned-preacher`, B): C3 Skim plus grind twin of Drowned Fisherman and the Cartographer's Mate
+- The Drowned Preacher (`dd-drowned-preacher`, B): C3 Skim plus grind twin of Drowned Fisherwoman and the Cartographer's Mate
 - The Widow's Bargain (`dd-widows-bargain`, B): C3 Salt in the Eyes (C) covers the {B} Whispers shrink
 - Marsh-Lantern (`dd-marsh-lantern`, B): C2 a shipped card does this at 1 (Ink-Black Carriage)
 - Drowned Chorus (`dd-drowned-chorus`, B): C5 generic lifegain trigger, no set mechanic
