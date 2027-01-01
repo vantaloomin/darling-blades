@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COMPACT } from '../../src/ui/compactLayout';
 import { draftHubLayout, draftRecordColumns, LIMITED_COMPACT } from '../../src/ui/limitedCompact';
-import { limitedBuilderLayout, limitedTileGrid } from '../../src/ui/limitedBuilderCompact';
+import { limitedBuilderLayout, limitedLandsLayout, limitedTileGrid } from '../../src/ui/limitedBuilderCompact';
 import { draftColumn, draftPackGrid, draftPicksGrid, LIMITED_DRAFT_COMPACT, limitedDraftLayout } from '../../src/ui/limitedDraftCompact';
 import { desktopCompactMetrics } from '../../src/platform/compactScenes';
 import { resolveScreenMetrics } from '../../src/platform/screenMetrics';
@@ -75,7 +75,7 @@ describe('the compact Limited screens (mocks S-Limited-Hub, S-Limited-Builder)',
       const grid = limitedTileGrid(l.grid, 45, l.k);
       expect(grid.columns, name).toBeGreaterThanOrEqual(name === 'desktop' ? 6 : 5);
       for (const c of grid.cells) expect(c.x >= l.grid.x && c.x + c.width <= l.grid.x + l.grid.width - 6, name).toBe(true);
-      for (const [a, b] of [[l.grid, l.details], [l.tabs, l.details], [l.clearDeck, l.removeDuals], [l.details, l.auto]] as const) {
+      for (const [a, b] of [[l.grid, l.details], [l.tabs, l.details], [l.clearDeck, l.lands], [l.details, l.auto]] as const) {
         expect(overlap(a, b), name).toBe(false);
       }
       expect(l.start.x - (l.auto.x + l.auto.width), name).toBeGreaterThanOrEqual(GAP_FLOORS.destructive);
@@ -83,6 +83,23 @@ describe('the compact Limited screens (mocks S-Limited-Hub, S-Limited-Builder)',
     const phone = landscape.find((l) => l.name === 'phone-island')!.content;
     const l = limitedBuilderLayout(phone);
     expect(limitedTileGrid(l.grid, 45, l.k).columns).toBe(6);
+  });
+
+  it('fits the land picker inside every landscape screen, its buttons apart and at the touch floor', () => {
+    // The head and count heights at the standard and the largest text.
+    for (const [headH, countH] of [[54, 28], [72, 36]]) {
+      for (const { name, content } of landscape) {
+        const l = limitedLandsLayout(content, 5, headH, countH);
+        const buttons = [l.duals, l.suggest, l.done, ...l.columns.flatMap((c) => [c.add, c.remove])];
+        expect(inside(l.panel, content), `${name} panel`).toBe(true);
+        for (const [i, a] of buttons.entries()) {
+          expect(inside(a, l.panel), name).toBe(true);
+          expect(Math.min(a.width, a.height), name).toBeGreaterThanOrEqual(COMPACT.touch);
+          for (const b of buttons.slice(i + 1)) expect(overlap(a, b), name).toBe(false);
+        }
+        for (const c of l.columns) expect(overlap(c.count, c.add) || overlap(c.count, c.remove) || overlap(c.head, c.add) || overlap(c.head, l.title), name).toBe(false);
+      }
+    }
   });
 
   it('fits a draft pack’s two rows under the seats on the reference phone, the column clear', () => {

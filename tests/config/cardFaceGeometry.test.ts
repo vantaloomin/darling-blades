@@ -4,9 +4,15 @@ import {
   CARD_FACE,
   CARD_FACE_H,
   CARD_FACE_W,
+  FULL_ART_CENTRED,
   FULL_ART_FACE,
+  FULL_ART_MAX_AUTO_SHIFT,
+  FULL_ART_MIN_ZOOM,
+  FULL_ART_NAME_PLATE,
   LAND_MANA_ROW,
   artBand,
+  autoFullArtFraming,
+  placeArt,
   toBake,
   type Rect,
 } from '../../src/config/cardFaceGeometry';
@@ -68,5 +74,57 @@ describe('card face geometry (R13: no flavor, the art window at 216)', () => {
     expect(FULL_ART_FACE.art.x + FULL_ART_FACE.art.w / 2).toBe(0);
     expect(FULL_ART_FACE.art.y + FULL_ART_FACE.art.h / 2).toBe(0);
     expect(FULL_ART_FACE.art.h).toBeGreaterThan(CARD_FACE.art.h);
+  });
+});
+
+describe('full-art framing', () => {
+  const WINDOW = FULL_ART_FACE.art;
+  /** Where a row of a 640x800 file lands on the card, card-local. */
+  const rowY = (row: number, framing = FULL_ART_CENTRED): number => {
+    const { scale, y } = placeArt(640, 800, WINDOW, framing);
+    return y + (row - 400) * scale;
+  };
+  const band = artBand();
+  const [bandTop, bandBottom] = [band.top * 800, band.bottom * 800];
+
+  it('lifts what the regular card shows clear of the text, while there is room for it', () => {
+    // Text that starts 20 px above the band's foot: a small overlap, so all of it clears.
+    const textTop = rowY(bandBottom) - 20;
+    expect(rowY(bandBottom, autoFullArtFraming(textTop))).toBeCloseTo(textTop, 5);
+  });
+
+  it('never lifts the regular card\'s top edge behind the name plate, however long the text', () => {
+    const longest = autoFullArtFraming(-100);
+    expect(longest.shift).toBe(FULL_ART_MAX_AUTO_SHIFT);
+    expect(rowY(bandTop, longest)).toBeGreaterThanOrEqual(bottom(FULL_ART_NAME_PLATE));
+  });
+
+  it('leaves the picture centred when the text covers nothing the regular card shows', () => {
+    expect(autoFullArtFraming(rowY(bandBottom) + 10)).toEqual(FULL_ART_CENTRED);
+  });
+
+  it('covers the window from its top edge down to the reported gap', () => {
+    for (const framing of [
+      FULL_ART_CENTRED,
+      { shift: 0.2, zoom: 1 },
+      { shift: 0, zoom: FULL_ART_MIN_ZOOM },
+      { shift: 0.1, zoom: 0.92 },
+    ]) {
+      for (const [w, h] of [[640, 800], [320, 400]] as const) {
+        const { scale, crop, x, y, gap } = placeArt(w, h, WINDOW, framing);
+        // The crop stays inside the file, and lands on the window's top and sides.
+        expect(crop.x).toBeGreaterThanOrEqual(-1e-6);
+        expect(crop.y).toBeGreaterThanOrEqual(0);
+        expect(crop.y + crop.h).toBeLessThanOrEqual(h + 1e-6);
+        expect(x + (crop.x - w / 2) * scale).toBeCloseTo(WINDOW.x, 5);
+        expect(crop.w * scale).toBeCloseTo(WINDOW.w, 5);
+        expect(y + (crop.y - h / 2) * scale).toBeCloseTo(WINDOW.y, 5);
+        expect(crop.h * scale + gap).toBeCloseTo(WINDOW.h, 5);
+      }
+    }
+  });
+
+  it('shows the full width of the file at the smallest zoom', () => {
+    expect(placeArt(640, 800, WINDOW, { shift: 0, zoom: FULL_ART_MIN_ZOOM }).crop.w).toBeCloseTo(640, 5);
   });
 });

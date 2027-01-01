@@ -9,7 +9,7 @@ describe('booster pricing by release order', () => {
     try {
       const premium = BOOSTER_SKUS.filter(({ sku }) => packPriceForSku(sku) === 525);
       expect(new Set(premium.map(({ sku }) => sku))).toEqual(
-        new Set(['first-dawn', 'core-set-2', 'pearls-and-plunder']),
+        new Set(['core-set-2', 'pearls-and-plunder', 'brass-court']),
       );
       for (const row of BOOSTER_SKUS.filter((entry) => !premium.includes(entry))) {
         expect(packPriceForSku(row.sku), row.sku).toBe(450);
@@ -19,14 +19,14 @@ describe('booster pricing by release order', () => {
     }
   });
 
-  it.each([[false, ['drowned-deep', 'first-dawn', 'core-set-2']], [true, ['first-dawn', 'core-set-2', 'pearls-and-plunder']]] as const)(
-    'moves the premium price on when Pearls and Plunder goes live (%s)', (live, expected) => {
-      const previous = FEATURES.pearlsAndPlunderLive;
-      FEATURES.pearlsAndPlunderLive = live;
+  it.each([[false, ['first-dawn', 'core-set-2', 'pearls-and-plunder']], [true, ['core-set-2', 'pearls-and-plunder', 'brass-court']]] as const)(
+    'moves the premium price on when The Brass Court goes live (%s)', (live, expected) => {
+      const previous = FEATURES.brassCourtLive;
+      FEATURES.brassCourtLive = live;
       try {
         expect(BOOSTER_SKUS.filter(({ sku }) => packPriceForSku(sku) === 525).map(({ sku }) => sku)).toEqual(expected);
       } finally {
-        FEATURES.pearlsAndPlunderLive = previous;
+        FEATURES.brassCourtLive = previous;
       }
     },
   );

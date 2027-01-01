@@ -59,6 +59,22 @@ describe('the compact Practice picker (mock M-Practice)', () => {
   });
 });
 
+describe('the blurb beside the title (a phone)', () => {
+  it('starts at the content top, clear of the title lines, with room for six lines at the label size on every landscape fixture', () => {
+    for (const { name, m } of landscape) {
+      const l = compactPracticeLayout(m.content, 16);
+      expect(l.blurb.y, name).toBe(m.content.y);
+      expect(l.shell.right.x + l.shell.right.width, name).toBeLessThan(l.blurb.x);
+      expect(l.blurb.height, name).toBeGreaterThanOrEqual(6 * 19.2 - 4);
+    }
+  });
+
+  it('leaves the desktop column under the title', () => {
+    const l = compactPracticeLayout(desktopCompactMetrics().content, 16, { textPanel: { inset: 12, padY: 8 } });
+    expect(l.blurb.y).toBeGreaterThan(l.shell.title.y + l.shell.title.height);
+  });
+});
+
 describe('compactPracticeLayoutFitting', () => {
   it('keeps the first layout when every name fits', () => {
     const fitted = compactPracticeLayoutFitting(reference.content, 17, () => true);

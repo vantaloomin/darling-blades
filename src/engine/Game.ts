@@ -29,6 +29,7 @@ import type { GameEvent } from './events';
 import { solveMana } from './mana';
 import { bindGraveRef, freshGraveyardCard } from './graveyard';
 import { attachPermanent, destroyPermanent, firesDiesForDestroy } from './battlefield';
+import { attachRig } from './rigs';
 import { checkStateBased, survivesOnBattlefield } from './sba';
 import { getEffectiveStats } from './statics';
 import {
@@ -1179,6 +1180,18 @@ export class Game {
         return;
       }
 
+      case 'attachRig': {
+        const rig = findPermanent(st, action.iid)!;
+        const plan = action.manaPlan ?? solveMana(st, this.db, player, def(this.db, rig.cardId).rig!.cost)!;
+        for (const iid of plan) findPermanent(st, iid)!.tapped = true;
+        if (plan.length > 0) emit({ e: 'manaTapped', player, iids: plan });
+        attachRig(st, rig, findPermanent(st, action.hostIid)!, emit);
+        // A creature it came off may need the Defense it lost, and anything
+        // the rig itself carried falls off now.
+        checkStateBased(st, this.db, emit);
+        return;
+      }
+
       case 'castDarling': {
         const card = me.darlingZone!;
         const cardId = cardIdOf(card);
@@ -1377,6 +1390,10 @@ export class Game {
     over: Extract<Awaiting, { kind: 'respond' }>['over'],
     emit: Emit,
   ): void {
+    // What the cast triggered can end the game: Sherlock Holmes draws from an
+    // empty library. A window offered now would replace the game-over state,
+    // and every pass after that would leave it open for good.
+    if (this.st.winner !== null) return;
     // Any choice the cast or the attack raised is settled first, whatever the
     // responder holds (owner ruling 2026-09-25, as in Magic): a Rite or Tithe
     // fodder whose dies trigger returns a creature that targets or Foresees,

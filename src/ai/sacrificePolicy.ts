@@ -1,7 +1,7 @@
 import type { Action } from '../engine/actions';
 import { def, isType, type CardDb } from '../engine/types';
 import type { PlayerView } from '../engine/view';
-import { permValue } from './value';
+import { deathCost } from './value';
 
 /** Edicts are mandatory: feed the cheapest legal body, even a sole survivor. */
 export function chooseSacrifice(view: PlayerView, db: CardDb, legal: readonly Action[]): Action {
@@ -13,7 +13,7 @@ export function chooseSacrifice(view: PlayerView, db: CardDb, legal: readonly Ac
     const index = view.battlefield.findIndex((perm) => perm.iid === iid);
     const perm = view.battlefield[index];
     if (!perm || perm.controller !== view.myId || !isType(def(db, perm.cardId), 'creature')) return [];
-    return [{ action, index, value: permValue(view.battlefield, db, iid) }];
+    return [{ action, index, value: deathCost(view.battlefield, db, iid) }];
   });
   choices.sort((a, b) => a.value - b.value || a.index - b.index);
   return choices[0]?.action ?? legal[0];

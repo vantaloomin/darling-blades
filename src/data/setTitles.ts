@@ -19,6 +19,7 @@ export const SET_IDS = [
   'first-dawn',
   'core-set-2',
   'pearls-and-plunder',
+  'brass-court',
 ] as const;
 
 /** Set ids as they appear on CardDef.set ('base' when absent). Kept in the
@@ -46,6 +47,7 @@ export const SET_TITLES: Readonly<Record<SetId, string>> = Object.freeze({
   'first-dawn': 'First Dawn',
   'core-set-2': 'Core Set II',
   'pearls-and-plunder': 'Pearls and Plunder',
+  'brass-court': 'The Brass Court',
 });
 
 /** One short identity line per shop tile. Keep these concrete and editable. */
@@ -63,4 +65,5 @@ export const SET_BLURBS: Readonly<Record<SetId, string>> = Object.freeze({
   'first-dawn': 'Clans, great beasts, and the first sunrise',
   'core-set-2': 'The Mandate falls, and every oath is tested',
   'pearls-and-plunder': 'Pirates, dragons, and pearls at sea',
+  'brass-court': 'Inventors, airships, and living machines',
 });

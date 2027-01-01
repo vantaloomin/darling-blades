@@ -29,6 +29,14 @@ describe('generated aura rules text', () => {
   });
 });
 
+describe('legend type lines', () => {
+  it('prints the legendary supertype as Legend on every kind of card', () => {
+    expect(typeLine(CARD_DB['cs2-mulu'])).toBe('Legend Creature: Human Nanman Warlord');
+    const legends = ALL_CARDS.filter((card) => card.supertypes?.includes('legendary') && !card.displayTypeLine);
+    for (const card of legends) expect(typeLine(card)).toMatch(/^Legend [A-Z]/);
+  });
+});
+
 describe('token type lines', () => {
   it('renders tokens as "Creature (Token): Type" (batch 3 item 6)', () => {
     const tokens = ALL_CARDS.filter((card) => card.token);
@@ -70,6 +78,11 @@ describe('target-aware damage and land rules text', () => {
       'When this arrives, Mark target creature you control.',
     );
     expect(rulesText(CARD_DB['so-nurture'])).toBe('Mark target creature you control twice.');
+  });
+
+  it('says a bonus on a creature just Marked comes on top of the Mark', () => {
+    expect(rulesText(CARD_DB['bc-sudden-growth-spurt']))
+      .toBe('Mark target creature you control. It also gets +1/+1 and gains Overrun until Sunset.');
   });
 
   // The four mono-tapland pins moved to tests/data/landEconomy.test.ts on

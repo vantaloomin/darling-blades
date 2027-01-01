@@ -11,7 +11,7 @@
  * four-point star ("The Silver Veil"); arthurian-court = a five-point royal
  * crown. Tuned to read at ~21px on the card face and ~40px in the glossary.
  */
-export type CardSetId = 'base' | 'ragnarok' | 'celtic-fae' | 'arthurian-court' | 'gothic-monsters' | 'dark-tales' | 'yokai-nights' | 'sands-of-the-duat' | 'starborne' | 'drowned-deep' | 'first-dawn' | 'core-set-2' | 'pearls-and-plunder';
+export type CardSetId = 'base' | 'ragnarok' | 'celtic-fae' | 'arthurian-court' | 'gothic-monsters' | 'dark-tales' | 'yokai-nights' | 'sands-of-the-duat' | 'starborne' | 'drowned-deep' | 'first-dawn' | 'core-set-2' | 'pearls-and-plunder' | 'brass-court';
 
 export const SET_ICON_PATHS: Record<CardSetId, string> = {
   // Heart pierced by a blade: grip + crossguard above the cleft, a tapered
@@ -108,4 +108,12 @@ export const SET_ICON_PATHS: Record<CardSetId, string> = {
     'M 27.4 55.7 L 44.3 72.6 L 39.4 77.6 L 34.1 72.3 L 23.5 82.9 L 26.0 85.4 L 19.6 91.7 L 8.3 80.4 L 14.6 74.0 L 17.1 76.5 L 27.7 65.9 L 22.4 60.6 Z ' +
     'M35 50 A15 15 0 1 1 65 50 A15 15 0 1 1 35 50 Z ' +
     'M40.1 50 A9.9 9.9 0 0 1 50 40.1 L50 44.3 A5.7 5.7 0 0 0 44.3 50 Z',
+  // Butterfly winding key (The Brass Court, owner-picked 2026-12-26): the key
+  // every Wind-Up and clockwork woman in the set wears on her back. Two equal
+  // wings, each with one punched hole, on one straight shaft.
+  'brass-court':
+    'M50 24 C44 10 32 4 20 6 C8 8 3 19 5 30 C7 43 19 50 31 47 C38 45 42 43 43 44 L43 82 L38 82 L38 95 ' +
+    'L62 95 L62 82 L57 82 L57 44 C58 43 62 45 69 47 C81 50 93 43 95 30 C97 19 92 8 80 6 C68 4 56 10 50 24 Z ' +
+    'M14.5 27 A9.5 9.5 0 1 1 33.5 27 A9.5 9.5 0 1 1 14.5 27 Z ' +
+    'M66.5 27 A9.5 9.5 0 1 1 85.5 27 A9.5 9.5 0 1 1 66.5 27 Z',
 };

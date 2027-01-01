@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { StoryNodeKind } from '../data/story/types';
-import { STORY_SPEAKERS } from '../data/story/script';
+import { ALL_STORY_SPEAKERS } from '../meta/story/storyEvents';
 import { portraitArtId } from './storyDialogue';
 import { colorInt, theme } from './theme';
 import { bakeUiIcon, uiIconKey, type UiIconName } from './uiIcons';
@@ -81,7 +81,7 @@ export function trailDots(
 
 /** The dialogue portrait (default expression) of the speaker an avatar is, by name; null if she has none. */
 export function bossPortraitArtId(avatarName: string): string | null {
-  const speaker = STORY_SPEAKERS.find((s) => s.name === avatarName);
+  const speaker = ALL_STORY_SPEAKERS.find((s) => s.name === avatarName);
   return speaker ? portraitArtId(speaker.id, speaker.expressions[0]) : null;
 }
 

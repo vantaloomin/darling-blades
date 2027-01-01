@@ -5,6 +5,8 @@
  * Left: the picked rival, large, with her name and title under her. Centre:
  * every rival in a grid that scrolls vertically (easiest first). The command
  * column: her blurb, the difficulty segments, and "Face <rival>" at the foot.
+ * On a phone the column runs up beside the title, whose right slot is empty
+ * here, so the blurb has the height to show whole.
  * On a phone the difficulty is chosen first and the primary launches, so a
  * mis-tap on a small button never starts a duel. Coordinates are compact
  * design px inside the content box.
@@ -28,8 +30,12 @@ export const PRACTICE_COMPACT = {
   tileAspect: 1.12,
   /** Under the "Difficulty" label. */
   labelGap: 6,
-  /** Above the difficulty segments' label, under the blurb. */
-  blurbGap: 12,
+  /** Above the difficulty segments' label, under the blurb: a phone's, and the desktop's inside its panel. */
+  blurbGap: 6,
+  panelBlurbGap: 12,
+  /** Above "Face <rival>", under the difficulty tracks: a phone's, and the desktop's. */
+  launchGap: 14,
+  panelLaunchGap: 24,
   /** Between the two difficulty tracks. */
   segmentGap: 6,
   /** A tile name's inset each side. */
@@ -53,7 +59,7 @@ export interface CompactPracticeLayout {
   columns: number;
   tileW: number;
   tileH: number;
-  /** The blurb's scroll area, the column's top. */
+  /** The blurb's scroll area: the column's top, or on a phone the content box's own. */
   blurb: Rect;
   /** The desktop's panel behind the blurb and "Difficulty" (`textPanel`), else null. */
   textPanel: Rect | null;
@@ -91,9 +97,12 @@ export interface PracticeLayoutOptions {
 /** `labelH` is the measured "Difficulty" line. */
 export function compactPracticeLayout(content: Rect, labelH: number, opts: PracticeLayoutOptions = {}): CompactPracticeLayout {
   const P = PRACTICE_COMPACT;
-  const shell = compactShell(content, { back: true });
-  const main = shell.main;
-  const column = shell.column ?? { x: main.x + main.width, y: main.y, width: 0, height: main.height };
+  const tp = opts.textPanel;
+  const bar = compactShell(content, { back: true });
+  const main = bar.main;
+  const column = bar.column ?? { x: main.x + main.width, y: main.y, width: 0, height: main.height };
+  // A phone's blurb takes the top bar's right slot, so the title's lines stop at the column.
+  const shell = tp ? bar : { ...bar, right: { ...bar.right, x: column.x - COMPACT.gap, width: 0 } };
   const heroW = opts.heroW ?? Math.round(Math.min(P.heroMax, Math.max(P.heroMin, main.width * P.heroShare)));
   const hero = { x: main.x, y: main.y, width: heroW, height: main.height };
   const gridX = main.x + heroW + COMPACT.gap;
@@ -115,13 +124,12 @@ export function compactPracticeLayout(content: Rect, labelH: number, opts: Pract
     }
   }
   const launch = shell.primary?.visual ?? { x: column.x, y: column.y + column.height - COMPACT.touch, width: column.width, height: COMPACT.touch };
-  const hardSegments = { x: column.x, y: launch.y - COMPACT.gap * 3 - COMPACT.touch, width: column.width, height: COMPACT.touch };
+  const hardSegments = { x: column.x, y: launch.y - (tp ? P.panelLaunchGap : P.launchGap) - COMPACT.touch, width: column.width, height: COMPACT.touch };
   const segments = { ...hardSegments, y: hardSegments.y - P.segmentGap - COMPACT.touch };
-  const tp = opts.textPanel;
   const labelY = segments.y - P.labelGap - labelH - (tp?.padY ?? 0);
   const blurb = tp
-    ? { x: column.x + tp.inset, y: column.y + tp.padY, width: Math.max(0, column.width - 2 * tp.inset), height: Math.max(0, labelY - P.blurbGap - column.y - tp.padY) }
-    : { x: column.x, y: column.y, width: column.width, height: Math.max(0, labelY - P.blurbGap - column.y) };
+    ? { x: column.x + tp.inset, y: column.y + tp.padY, width: Math.max(0, column.width - 2 * tp.inset), height: Math.max(0, labelY - P.panelBlurbGap - column.y - tp.padY) }
+    : { x: column.x, y: content.y, width: column.width, height: Math.max(0, labelY - P.blurbGap - content.y) };
   const textPanel = tp ? { x: column.x, y: column.y, width: column.width, height: labelY + labelH + tp.padY - column.y } : null;
   const difficultyLabel = { x: column.x + (tp ? tp.inset : 2), y: labelY };
   return { shell, hero, grid, gridView, gridStep, columns, tileW, tileH, blurb, textPanel, difficultyLabel, segments, hardSegments, launch };

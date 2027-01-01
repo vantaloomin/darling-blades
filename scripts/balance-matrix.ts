@@ -49,6 +49,9 @@
  *                        reporting clears, survival by floor, duel W-L by node
  *                        kind, boss win rate, mean turns, deck-outs vs life
  *                        losses and impossible seeds. Not a gate.
+ *   --act2 <how>         With --story: measure Act 2 instead (how carry:
+ *                        play Act 1 first and carry on; how menu: start at
+ *                        Act 2 with its head start).
  *   --character <id>     With --story: one story character only.
  *   --endless <start>    With --story: endless runs instead (start act1: play
  *                        Act 1 first, only clears reach endless; start menu:
@@ -97,7 +100,7 @@ import type { HardSearchOptions } from '../src/ai/HardAI';
 import { LADDER_SEARCH } from '../src/ai/ladder';
 import { buildDialAI, buildTierAI, floorTier, TIER_DEFS, type TowerTier } from '../src/ai/tiers';
 import { CARD_DB } from '../src/data/catalog';
-import { DARLINGS_PRECON_MATRIX_FLEET } from '../src/data/darlingsPrecons';
+import { ALL_DARLINGS_PRECONS, DARLINGS_PRECON_MATRIX_FLEET } from '../src/data/darlingsPrecons';
 import { DUAT_ARCHETYPE_DECKS } from '../src/data/duatArchetypeDecks';
 import { ALL_AVATARS, AVATARS, type Avatar } from '../src/data/opponents';
 import { STARTER_DECKS, THEME_DECKS } from '../src/data/starterDecks';
@@ -122,8 +125,10 @@ import {
 } from './reserveMatrixDecks';
 import { MechanicUsageCollector, type UsageBossInfo } from './mechanicUsageCollector';
 import { STORY_CHARACTERS } from '../src/data/story/characters';
+import { FEATURES } from '../src/config/features';
 import { ACT1 } from '../src/data/story/act1';
-import { foldStoryMatrix, playStoryMatrixRun, renderStoryMatrix, type StoryMatrixRun } from '../src/meta/story/storyMatrix';
+import { ACT2 } from '../src/data/story/act2';
+import { foldStoryMatrix, playStoryMatrixRun, renderStoryMatrix, type StoryMatrixRun, type StoryMatrixScope } from '../src/meta/story/storyMatrix';
 import {
   ENDLESS_MATRIX_MAX_LOOPS,
   foldEndlessMatrix,
@@ -590,6 +595,10 @@ export const RUNG_BANDS: Readonly<Record<number, RungBand>> = Object.freeze({
   // floors. Re-read at the 2.1.0 cut, `--avatars --seeds 200`: 77 and 85.
   29: { minAvg: 0.705 },
   30: { minAvg: 0.785 },
+  // Rungs 31-32 (The Brass Court, live with 2.2.0): the winrate.test.ts
+  // floors. Re-read at the 2.2.0 cut, `--avatars --seeds 200`: 88 and 92.
+  31: { minAvg: 0.815 },
+  32: { minAvg: 0.855 },
 });
 
 // ---------------------------------------------------------------------------
@@ -1459,7 +1468,7 @@ export function runDarlingsPreconMatrix(
   ai: Difficulty,
   telemetry?: BalanceTelemetryCollector,
 ): ReserveMatrixReport {
-  return runReserveMatrix('DARLINGS PRECONS', 'darlings', DARLINGS_PRECON_MATRIX_FLEET, seedsPerCell, ai, 110_000, telemetry);
+  return runReserveMatrix('DARLINGS PRECONS', 'darlings', ALL_DARLINGS_PRECONS, seedsPerCell, ai, 110_000, telemetry);
 }
 
 export interface DifficultyMatrixReport {
@@ -1898,11 +1907,13 @@ export const FLOOR_BANDS: Readonly<Record<number, RungBand>> = Object.freeze({
   13: { minAvg: 0.59, maxAvg: 0.72 },
   14: { minAvg: 0.59, maxAvg: 0.72 },
   15: { minAvg: 0.59, maxAvg: 0.72 },
-  16: { minAvg: 0.73 },
-  // Measured 2026-07-24 at 80 seeds: F17 73.1 / F18 72.5 - the T6 plateau
-  // holds across the Dark Tales summit floors with 4.5pp+ margin over 68.
-  17: { minAvg: 0.73 },
-  18: { minAvg: 0.73 },
+  // Floors 16-18 moved from tier 6 to tier 5 on 2026-12-29 (owner: Hard gets
+  // six floors like Easy and Medium; src/ai/tiers.ts), so they take the T5 band.
+  // Same seeds, 80 a cell, 32 avatars: 78.2 / 78.8 / 80.5 on tier 6 before,
+  // 65.2 / 62.5 / 66.8 on tier 5 after.
+  16: { minAvg: 0.59, maxAvg: 0.72 },
+  17: { minAvg: 0.59, maxAvg: 0.72 },
+  18: { minAvg: 0.59, maxAvg: 0.72 },
   // Floors 19-20 were ungated until 2026-08-10 simply because the roster grew
   // to 20 after these bands were written. Reserve-native measurement at 80
   // seeds: F19 73.8 / F20 71.0, so the same T6 floor keeps 3.0pp+ margin.
@@ -1950,6 +1961,10 @@ export const FLOOR_BANDS: Readonly<Record<number, RungBand>> = Object.freeze({
   // 76.7-82.0 (F28 the low row, F29 77.0, F30 79.5).
   29: { minAvg: 0.73 },
   30: { minAvg: 0.73 },
+  // Floors 31-32 gated 2026-12-29 (The Brass Court's pair, behind its switch).
+  // Same T6 plateau band; 80 seeds a cell read F31 79.8 and F32 79.5.
+  31: { minAvg: 0.73 },
+  32: { minAvg: 0.73 },
 });
 
 /**
@@ -2033,15 +2048,22 @@ export function runFloorMatrix(
 // CLI
 // ---------------------------------------------------------------------------
 
-/** --story: seeded headless Act 1 runs per character (src/meta/story/storyMatrix.ts). */
-function runStoryMatrix(seeds: number, characterIds: readonly string[]): { table: string } {
+/** --story: seeded headless Act 1 (or, with --act2, Act 2) runs per character (src/meta/story/storyMatrix.ts). */
+function runStoryMatrix(seeds: number, characterIds: readonly string[], scope: StoryMatrixScope): { table: string } {
+  const act2Before = FEATURES.storyAct2Live;
+  if (scope !== 'act1') FEATURES.storyAct2Live = true;
   const runs: StoryMatrixRun[] = [];
   for (const characterId of characterIds) {
     const started = Date.now();
-    for (let seed = 1; seed <= seeds; seed++) runs.push(playStoryMatrixRun(characterId, seed, CARD_DB));
+    for (let seed = 1; seed <= seeds; seed++) {
+      const run = playStoryMatrixRun(characterId, seed, CARD_DB, scope);
+      if (run) runs.push(run);
+    }
     process.stderr.write(`  story ${characterId}: ${seeds} runs in ${((Date.now() - started) / 1000).toFixed(1)}s\n`);
   }
-  return { table: renderStoryMatrix(foldStoryMatrix(runs, ACT1.mapTemplate.floors.length), seeds) };
+  FEATURES.storyAct2Live = act2Before;
+  const act = scope === 'act1' ? ACT1 : ACT2;
+  return { table: renderStoryMatrix(foldStoryMatrix(runs, act.mapTemplate.floors.length), seeds, scope) };
 }
 
 /** --story --endless: seeded headless endless runs per character (src/meta/story/endlessMatrix.ts). */
@@ -2234,7 +2256,13 @@ function main(): void {
       }
       reports.push(runEndlessMatrix(seeds, chosen, start, maxLoops));
     } else {
-      reports.push(runStoryMatrix(seeds, chosen));
+      const act2 = opt('act2');
+      if (flag('act2') && act2 !== 'carry' && act2 !== 'menu') {
+        console.error(`--act2 must be carry | menu (got ${String(act2)})`);
+        process.exitCode = 1;
+        return;
+      }
+      reports.push(runStoryMatrix(seeds, chosen, act2 === undefined ? 'act1' : act2 === 'carry' ? 'act2-carry' : 'act2-menu'));
     }
   }
 

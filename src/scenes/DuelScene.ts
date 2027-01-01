@@ -28,11 +28,12 @@ import {
   PLAYMATS,
   cardBackTextureKey,
   playmatForId,
-  resolveDeckCardBackId,
   resolveDeckPlaymatId,
   type PlaymatDefinition,
 } from '../meta/cosmetics';
+import { deckCardBack, gauntletCardBackFinish, opponentCardBack, ownDeckCardBack, type WornCardBack } from '../meta/duelCardBacks';
 import { STARTER_DECKS } from '../data/starterDecks';
+import { addCardBackFinish } from '../ui/fx/cardBackFinish';
 import {
   applyGauntletResult,
   applyLimitedMatchResult,
@@ -76,6 +77,7 @@ import { applyStoryDuelResult, storyDuelSetupFor, type StoryDuelRef, type StoryD
 import { uncountedRunFights } from '../meta/story/storyFlow';
 import { storyCharacterById } from '../data/story/characters';
 import { checkpointAchievements } from '../meta/achievementCheckpoint';
+import { recordDarlingWin, recordSetWin } from '../meta/deckWins';
 import { deckColorStyle, type DeckColorStyle } from '../meta/deckColorIdentity';
 import { signals, type DuelSignalDeck } from '../net/signals';
 import { activatedBlockers, forcedAction, modalTargetSpecs, reasonUncastable, validateAction, type Action } from '../engine/actions';
@@ -91,7 +93,8 @@ import { ensureSplitPip } from '../ui/ManaSymbols';
 import { ensureNumeralBadgeInk, INTER_FIGURE_HEIGHT } from '../ui/NumeralGlyphs';
 import { getEffectiveStats, isSummoningSick, isSwornActive } from '../engine/statics';
 import type { CardDef, Color, GameState, ManaColor, ManaCost, PlayerId, Permanent, TargetRef } from '../engine/types';
-import { activatedAbilitiesOf, cardIdOf, def, isType, manaValue, markCostOf } from '../engine/types';
+import { isWornRig } from '../engine/battlefield';
+import { activatedAbilitiesOf, cardIdOf, def, isType, manaValue, markCostOf, printedCardId } from '../engine/types';
 import { graveRefCard, sameGraveCard } from '../engine/graveyard';
 import {
   attachTouchGestures,
@@ -110,6 +113,7 @@ import { ellipsizeText, shortCardName } from '../ui/textFit';
 import { bakeUiIcon } from '../ui/uiIcons';
 import { COMPACT } from '../ui/compactLayout';
 import { CoachMark } from '../ui/CoachMark';
+import { keyboardInUse, setFocusSceneTraits, setFocusTraits } from '../ui/focusTargets';
 import { CombatFx } from '../ui/CombatFx';
 import { planCombat, sequencedBatchRoutes, type CombatHit, type CombatStep } from '../ui/combatSequence';
 import { BLOCK_CHIP_LABEL, PROVOKED_SPENT_NOTE, provokedSpent, pickBadgeLabel, type CueContext } from '../ui/boardCuePresentation';
@@ -156,7 +160,8 @@ import {
 } from '../ui/coinFlipLayout';
 import { CommanderPortrait } from '../ui/CommanderPortrait';
 import { MandateSeal } from '../ui/MandateSeal';
-import { swornChip, type SwornChip } from '../ui/swornPresentation';
+import { swornChip } from '../ui/swornPresentation';
+import { conditionChip, type HandConditionChip } from '../ui/conditionPresentation';
 import { CARD_FACE } from '../config/cardFaceGeometry';
 import { castsForModes, modeChooserTitle, modeRows, toggleMode } from '../ui/modeChoice';
 import { MANDATE_REMINDER, MANDATE_SEAL_PHONE_SIZE, mandateCareRows, mandateClaimCards, mandateClaimDetail, mandateSealCenter, mandateSpot, type MandateClaim, type MandateSpot } from '../ui/mandatePresentation';
@@ -216,7 +221,7 @@ import {
   type SacrificeCastChoice,
   TARGET_ARROW_HEAD_LENGTH,
   undoBlockedReason,
-  hauntlinkActionLabel,
+  linkActionLabel,
   graveActionChoice,
   hauntlinkOverlap,
   landDropGuardApplies,
@@ -254,7 +259,7 @@ import { confirmedTargetSelection, removeLastTargetSelection, targetSelectionSte
 import { showDutyPicker, showLootPicker, type ChoiceOverlay } from '../ui/choiceOverlays';
 import { renderManaText } from '../ui/ManaText';
 import { PHASE_TRACK_ROWS, phaseTrackRowForStep, type PhaseTrackRow } from '../ui/phaseTrack';
-import { activatedText, cardGlossaryEntries, empowerText, KEYWORD_NAMES, manaCostText, romanNumeral, rulesText, typeLine } from '../ui/rulesText';
+import { activatedText, cardGlossaryEntries, empowerText, KEYWORD_NAMES, manaCostText, rigText, romanNumeral, rulesText, typeLine } from '../ui/rulesText';
 import { PileView } from '../ui/PileView';
 import { bakeKeywordIcons } from '../ui/KeywordIcons';
 import {
@@ -286,6 +291,8 @@ import { PearlWheel } from '../ui/PearlWheel';
 import { cardMechanics } from '../data/glossary';
 import { PEARLS } from '../data/cards/pearls';
 import { gateOnArt } from '../ui/artGate';
+import { loadPlaymatPicture, playmatPictureKey } from '../ui/playmatPicture';
+import { qualityTier } from '../platform/quality';
 import { duelArtIds, nextDuelArt, prefetchDuelArt } from '../ui/duelArt';
 import { applyBackdrop, sceneStage } from '../ui/SceneBackdrop';
 import { blockForecastLine, castLeavesLine, combatRecap, DUEL_PHONE, duelPhoneLayout, duelSheet, foreseeRank, duelPhoneReadback, focusCard, handRowLook, lifePlate, markAbilityBlockedReason, phoneSealCenter, phoneTriggerTitle, plainHistoryLine, shortReason, sideBoard, turnLineLabel, undoToastDetail, type DuelLayoutShape, type DuelPhoneLayout } from '../ui/duelCompact';
@@ -447,13 +454,21 @@ const ROW_GUTTER = 6;
 const PERMANENT_BAND_SCALE = 0.55;
 const PERMANENT_BAND_TILE_W = TILE_W * PERMANENT_BAND_SCALE;
 const PERMANENT_BAND_MAX_SPACING = 98;
+const PLAIN_CARD_BACK: WornCardBack = { id: null, finish: null };
+
+/** A card of the library stack; the top one is a container when its back has a finish. */
+type LibraryPlate = Phaser.GameObjects.Image | Phaser.GameObjects.Container;
+
 type ViewableZone = 'deck' | 'graveyard' | 'severed';
 /** The phone's zone sheet tabs: a graveyard beside its severed pile, the Active Warchest beside its Reserves. */
 type PhoneZoneTab = ViewableZone | 'lands' | 'reserves' | 'hand' | 'pearls';
 type DarlingCastAction = Extract<Action, { type: 'castDarling' }>;
 type PendingCastAction = Extract<Action, { type: 'castSpell' }> | DarlingCastAction;
-type LinkHauntAction = Extract<Action, { type: 'linkHaunt' }>;
-type PendingTargetAction = PendingCastAction | LinkHauntAction | DutyAction;
+/** Putting a permanent on one of your creatures: a Hauntlink's link, or a rig (2.2). */
+type LinkAction = Extract<Action, { type: 'linkHaunt' | 'attachRig' }>;
+const isLinkAction = (action: Action | undefined): action is LinkAction =>
+  action?.type === 'linkHaunt' || action?.type === 'attachRig';
+type PendingTargetAction = PendingCastAction | LinkAction | DutyAction;
 type PermanentRowLayoutBase = {
   cy: number;
   usable: number;
@@ -581,7 +596,7 @@ export class DuelScene extends Phaser.Scene {
   private viewSides = new Map<number, PlayerId>();
   private handViews: CardView[] = [];
   /** Last rendered hand, retained briefly only so rebuild exits can read as motion. */
-  private renderedHand: { cardId: string; view: CardView }[] = [];
+  private renderedHand: { cardId: string; view: CardView; playable: boolean }[] = [];
   /** Previous canonical hand snapshot; reset on every DuelScene create/restart. */
   private previousHand: string[] | null = null;
   /** Last fan poses indexed by canonical hand slot, used if a live origin is unavailable. */
@@ -790,6 +805,8 @@ export class DuelScene extends Phaser.Scene {
   private foreseeBottomPicks = new Set<number>();
   /** Texture key for the deck's card back; the library renders face-down with it. */
   private humanCardBackKey = 'cardback';
+  /** What each side's face-down cards wear, yours first. */
+  private cardBacks: [WornCardBack, WornCardBack] = [PLAIN_CARD_BACK, PLAIN_CARD_BACK];
   /**
    * Optional first-launch tutorial mode (src/data/tutorial.ts). When set, this
    * duel runs a scripted line (fixed decks + seed + `ScriptAI`) under a
@@ -828,6 +845,8 @@ export class DuelScene extends Phaser.Scene {
    * Charm early and end the tutorial before its beat).
    */
   private tutorialGuard = new ModalGuard();
+  /** The one control the tutorial leaves live, where the keyboard's mark belongs. */
+  private tutorialSpot: Phaser.GameObjects.GameObject | null = null;
   private tutGoalShown = false;
   private tutWarchestInfoShown = false;
   private tutManaInfoShown = false;
@@ -1194,6 +1213,7 @@ export class DuelScene extends Phaser.Scene {
     this.coachInfoActive = false;
     this.coach = null;
     this.tutorialGuard = new ModalGuard();
+    this.tutorialSpot = null;
     this.views = new Map();
     this.viewSides = new Map();
     this.handViews = [];
@@ -1360,7 +1380,8 @@ export class DuelScene extends Phaser.Scene {
     // "your deck", so those use the account values.
     const styleDeck = this.replayMode || data.deckOverride !== undefined ? null : myDeckEntry;
     this.playmat = playmatForId(resolveDeckPlaymatId(styleDeck));
-    this.humanCardBackKey = cardBackTextureKey(resolveDeckCardBackId(styleDeck));
+    const myBack = deckCardBack(styleDeck);
+    this.humanCardBackKey = cardBackTextureKey(myBack.id);
     this.humanLandStyle = !this.replayMode && data.deckOverride === undefined && myDeckEntry?.landStyle
       ? { ...myDeckEntry.landStyle }
       : null;
@@ -1541,6 +1562,12 @@ export class DuelScene extends Phaser.Scene {
       (this.tutorial ? TUTORIAL_OPPONENT_PORTRAIT : null) ??
       codeDuel?.deck.darlingId ??
       faceCardFor(aiDeck, CARD_DB);
+    // A duel against one of your own decks wears that deck's back.
+    const theirBack = (codeDuel && ownDeckCardBack(codeDuel.code, save.decks)) ?? opponentCardBack(this.oppFaceCardId, CARD_DB);
+    this.cardBacks = [
+      myBack,
+      this.gauntletRung === null ? theirBack : { ...theirBack, finish: gauntletCardBackFinish(this.gauntletRung, AVATARS.length) },
+    ];
     // Warchest deals a 5-card opener (2026-08-07 ratification); classic and
     // Darlings keep 7. Replays always defer to their recorded value, so
     // pre-flip logs (absent field) reconstruct their original 7-card deals.
@@ -1929,6 +1956,7 @@ export class DuelScene extends Phaser.Scene {
    */
   private lockTutorialInput(target: Phaser.GameObjects.GameObject | null): void {
     const exempt = target instanceof BoardCardView ? (target.inputZone ?? null) : target;
+    this.tutorialSpot = exempt;
     // Disabling a hovered object's input zone makes Phaser drop it from the
     // over-list WITHOUT firing pointerout, so any live hover-zoom preview would
     // stay stuck on screen. Clear it as we re-lock (the player can re-hover the
@@ -2309,7 +2337,8 @@ export class DuelScene extends Phaser.Scene {
     // backdrop unchanged. Added before the plate graphics, so display-list
     // order keeps the art under all of them — no setDepth needed.
     const colors = this.playmat.colors;
-    applyBackdrop(this, 'duel', {
+    const backdrop = applyBackdrop(this, 'duel', {
+      textureKey: playmatPictureKey(this, this.playmat, qualityTier()) ?? undefined,
       dim: colors.backdrop.tint,
       dimAlpha: colors.backdrop.alpha,
       fallback: () => {
@@ -2324,6 +2353,8 @@ export class DuelScene extends Phaser.Scene {
         base.fillRect(0, 0, width, height);
       },
     });
+
+    this.showPlaymatPicture(backdrop[0]);
 
     // The phone layout (Version C): the scene's stage is known once the
     // backdrop has applied the scene settings.
@@ -2348,7 +2379,9 @@ export class DuelScene extends Phaser.Scene {
     // Two inset battlefield zone plates: both stop at x1046 to leave a clean
     // right sidebar for phase and command controls. Yours a touch brighter.
     const plate = (x0: number, x1: number, y0: number, y1: number, fill: number, alpha: number): void => {
-      g.fillGradientStyle(colors.zoneStroke, colors.zoneStroke, fill, fill, alpha);
+      // Over a picture the stroke color would whiten the art, so the plate is one shade.
+      const top = this.playmat.picture ? fill : colors.zoneStroke;
+      g.fillGradientStyle(top, top, fill, fill, alpha);
       g.fillRoundedRect(x0, y0, x1 - x0, y1 - y0, 10);
       g.lineStyle(1, colors.zoneStroke, colors.zoneStrokeAlpha);
       g.strokeRoundedRect(x0, y0, x1 - x0, y1 - y0, 10);
@@ -2369,6 +2402,17 @@ export class DuelScene extends Phaser.Scene {
       colors.playerZone.fill,
       colors.playerZone.alpha,
     );
+  }
+
+  /** A playmat with a picture that is still loading takes the backdrop's place when it lands. */
+  private showPlaymatPicture(backdrop: Phaser.GameObjects.GameObject | undefined): void {
+    if (!(backdrop instanceof Phaser.GameObjects.Image) || !this.playmat.picture) return;
+    void loadPlaymatPicture(this, this.playmat, qualityTier()).then((key) => {
+      if (!key || !backdrop.active || backdrop.texture.key === key) return;
+      const { width, height } = sceneStage(this);
+      backdrop.setTexture(key);
+      backdrop.setScale(Math.max(width / backdrop.width, height / backdrop.height));
+    });
   }
 
   /** The phone board: its layout, read-backs, animation spots and chrome. */
@@ -2585,13 +2629,15 @@ export class DuelScene extends Phaser.Scene {
   }
 
   private buildHud(): void {
+    this.phoneChrome?.setDeckBack('opp', this.cardBacks[AI]);
+    this.phoneChrome?.setDeckBack('mine', this.cardBacks[HUMAN]);
     // --- Opponent mirror: pile-column hand/grave/deck, portrait, life, mana ---
-    this.oppHandPile = new PileView(this, this.L.oppPiles.x, this.L.oppPiles.handY, 'hand', { tip: () => this.pileTipText(AI, 'hand') });
+    this.oppHandPile = new PileView(this, this.L.oppPiles.x, this.L.oppPiles.handY, 'hand', { back: this.cardBacks[AI], tip: () => this.pileTipText(AI, 'hand') });
     this.oppGravePile = new PileView(this, this.L.oppPiles.x, this.L.oppPiles.graveY, 'grave', {
       onTap: () => this.onPileTap(this.oppGravePile, () => this.showZoneModal(AI, 'graveyard')),
       tip: () => this.pileTipText(AI, 'graveyard'),
     });
-    this.oppDeckPile = new PileView(this, this.L.oppPiles.x, this.L.oppPiles.deckY, 'deck', { tip: () => this.pileTipText(AI, 'deck') });
+    this.oppDeckPile = new PileView(this, this.L.oppPiles.x, this.L.oppPiles.deckY, 'deck', { back: this.cardBacks[AI], tip: () => this.pileTipText(AI, 'deck') });
     this.oppSeveredPile = new PileView(this, this.L.oppPiles.x, this.L.oppPiles.severedY, 'severed', {
       onTap: (p) => {
         if (!p.rightButtonReleased()) this.onPileTap(this.oppSeveredPile, () => this.showZoneModal(AI, 'severed'));
@@ -2626,6 +2672,7 @@ export class DuelScene extends Phaser.Scene {
       });
     }
     this.myDeckPile = new PileView(this, this.L.piles.x, this.L.piles.deckY, 'deck', {
+      back: this.cardBacks[HUMAN],
       onTap: (p) => {
         if (!p.rightButtonReleased()) this.onPileTap(this.myDeckPile, () => this.showZoneModal(HUMAN, 'deck'));
       },
@@ -2854,6 +2901,7 @@ export class DuelScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
     // Release's edge-mounted menu is intentionally outside title-safe; keep
     // its anchor while still proving the complete label is inside the canvas.
+    setFocusTraits(this.menuBtn, { back: true });
     this.menuBtn.setData('a11yArea', { x: 1150, y: 660, width: 130, height: 60 });
     bindTapButton(this, this.menuBtn, (p) => {
       if (p.rightButtonReleased()) return; // right-click is inspect/cancel
@@ -2927,6 +2975,7 @@ export class DuelScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
     // Release's left-rail anchor is outside the menu title-safe inset.
     this.undoBtn.setData('a11yArea', { x: 0, y: this.L.undo.y - 45, width: 104, height: 90 });
+    setFocusTraits(this.undoBtn, { back: true });
     bindTapButton(this, this.undoBtn, (p) => {
       if (p.rightButtonReleased()) return;
       if (this.undoBlocked) {
@@ -3433,7 +3482,7 @@ export class DuelScene extends Phaser.Scene {
         : this.handOrigin(action.handIndex);
     }
     if (action.type === 'castDarling') return this.darlingZonePositions.get(HUMAN);
-    if (action.type === 'linkHaunt' || action.type === 'activate') {
+    if (isLinkAction(action) || action.type === 'activate') {
       const view = this.views.get(action.iid);
       if (view) return { x: view.x, y: view.y, scale: view.scaleX, angle: view.angle };
       const target = this.boardTargets.get(action.iid);
@@ -3443,7 +3492,7 @@ export class DuelScene extends Phaser.Scene {
   }
 
   private pendingActionTarget(action: PendingTargetAction): TargetRef | undefined {
-    return action.type === 'linkHaunt'
+    return isLinkAction(action)
       ? { kind: 'permanent', iid: action.hostIid }
       : targetSelectionStep([action], this.targetPicks, this.targetPicksUnordered).targets[0];
   }
@@ -3463,7 +3512,7 @@ export class DuelScene extends Phaser.Scene {
     const awaiting = this.duel.awaiting;
     if (this.pendingSacrifice) return sacrificeCandidates(this.duel.instanceState, CARD_DB, HUMAN)
       .map((iid) => ({ kind: 'permanent', iid }));
-    if (this.pendingCasts && this.pendingCasts[0]?.type !== 'linkHaunt') {
+    if (this.pendingCasts && !isLinkAction(this.pendingCasts[0])) {
       const step = this.pendingTargetStep();
       // A phone's one-target pick waits for Cast, so every target stays tappable to change it (T-06).
       if (this.phoneRepick(step)) return this.phoneSlotTargets();
@@ -3515,7 +3564,7 @@ export class DuelScene extends Phaser.Scene {
     if (this.phone) return;
     const duty = this.pendingCasts?.[0];
     const mark = this.markedTargetLine();
-    if (duty?.type === 'linkHaunt') {
+    if (isLinkAction(duty)) {
       const source = this.duel.state.battlefield.find((perm) => perm.iid === duty.iid);
       this.targetLine = mark ?? (source ? targetPromptTitle(def(CARD_DB, source.cardId).name) : null);
       return;
@@ -3975,8 +4024,8 @@ export class DuelScene extends Phaser.Scene {
       return;
     }
     if (!this.pendingCasts) return;
-    if (this.pendingCasts[0]?.type !== 'linkHaunt') {
-      const actions = this.pendingCasts.filter((a): a is TargetSelectionAction => a.type !== 'linkHaunt');
+    if (!isLinkAction(this.pendingCasts[0])) {
+      const actions = this.pendingCasts.filter((a): a is TargetSelectionAction => !isLinkAction(a));
       if (this.phoneRepick(this.pendingTargetStep())) {
         // The picked target again clears it; another takes its place.
         this.targetPicks = this.targetRefEquals(this.targetPicks[0], ref) ? [] : [ref];
@@ -3994,24 +4043,24 @@ export class DuelScene extends Phaser.Scene {
       }
       return;
     }
-    const matches = this.pendingCasts.filter((c): c is PendingCastAction | LinkHauntAction => {
+    const matches = this.pendingCasts.filter((c): c is PendingCastAction | LinkAction => {
       if (c.type === 'activate') return false;
       const t = this.pendingActionTarget(c);
       return t !== undefined && this.targetRefEquals(t, ref);
     });
     if (matches.length === 0) return;
-    if (this.phone && matches[0].type === 'linkHaunt') {
+    if (this.phone && isLinkAction(matches[0])) {
       // W-HauntHost: a tap picks the new host and the foot links; the picked one again clears it.
       this.targetPicks = this.targetPicks[0] && this.targetRefEquals(this.targetPicks[0], ref) ? [] : [ref];
       this.sync();
       return;
     }
     // For X spells pick the biggest X the mana allows.
-    const best = matches[0].type === 'linkHaunt'
+    const best = isLinkAction(matches[0])
       ? matches[0]
       : matches.reduce((a, b) => {
-        const ax = a.type === 'linkHaunt' ? 0 : a.x ?? 0;
-        const bx = b.type === 'linkHaunt' ? 0 : b.x ?? 0;
+        const ax = isLinkAction(a) ? 0 : a.x ?? 0;
+        const bx = isLinkAction(b) ? 0 : b.x ?? 0;
         return ax >= bx ? a : b;
       });
     this.act(best);
@@ -4354,6 +4403,15 @@ export class DuelScene extends Phaser.Scene {
           `${e.controller === HUMAN ? 'Your' : "Opponent's"} ${this.cardRef(e.cardId)} linked to ${hostName}`,
           e.cardId,
         );
+        break;
+      }
+      case 'rigAttached':
+      case 'rigReleased': {
+        const whose = e.controller === HUMAN ? 'Your' : "Opponent's";
+        const host = this.duel.state.battlefield.find((perm) => perm.iid === e.hostIid);
+        this.log(e.e === 'rigReleased'
+          ? `${whose} ${this.cardRef(e.cardId)} is a creature again`
+          : `${whose} ${this.cardRef(e.cardId)} is worn by ${host ? def(CARD_DB, host.cardId).name : 'a creature'}`, e.cardId);
         break;
       }
       case 'activated': {
@@ -5722,7 +5780,7 @@ export class DuelScene extends Phaser.Scene {
       // The short variant's upper row draws over the lower, so a stat pill tucked into the row below stays
       // readable (M21).
       const depth = spot && this.phone?.short ? layout.depth + 0.5 - spot.y / 10000 : layout.depth;
-      let view = this.views.get(perm.iid);
+      let view = this.boardView(perm.iid, d);
       // A medallion's art is baked at its diameter: a crowded row that
       // shrinks the discs draws them again rather than scaling.
       const redraw = view !== undefined && phoneRow !== null && view.round !== phoneRow.round;
@@ -5813,10 +5871,10 @@ export class DuelScene extends Phaser.Scene {
     });
   }
 
-  /** Render Hauntlink permanents as physical card underlaps with exposed headers. */
+  /** Render Hauntlink permanents and worn rigs as physical card underlaps with exposed headers. */
   private syncLinkedPermanents(seen: Set<number>): void {
     const links = this.duel.state.battlefield.filter((perm) => {
-      return perm.attachedTo !== undefined && def(CARD_DB, perm.cardId).hauntlink !== undefined;
+      return perm.attachedTo !== undefined && (def(CARD_DB, perm.cardId).hauntlink !== undefined || isWornRig(perm));
     });
     const perHost = new Map<number, Permanent[]>();
     for (const link of links) {
@@ -5848,33 +5906,35 @@ export class DuelScene extends Phaser.Scene {
         const y = target.y + overlap.y;
         seen.add(link.iid);
         this.viewSides.set(link.iid, link.controller);
-        let view = this.views.get(link.iid);
+        // Inspect and zoom show the card as printed; a worn rig's own tile has no stats.
+        const face = def(CARD_DB, printedCardId(link.cardId));
+        let view = this.boardView(link.iid, d);
         if (!view) {
           view = new BoardCardView(this, x, y, d, linkRound ? { round: linkRound } : {});
           view.setDepth(linkRound ? 6 : 3).setScale(scale);
           view.setTapped(link.tapped, false);
           const ownedVariant = link.controller === HUMAN
-            ? displayVariantFor(Services.save.data, link.cardId)
+            ? displayVariantFor(Services.save.data, face.id)
             : undefined;
           if (ownedVariant) view.setVariant(ownedVariant);
           view.enableInput();
           view.on('pointerup', (p: Phaser.Input.Pointer) => {
             if (p.wasTouch || p.rightButtonReleased()) return;
             if (this.pendingCasts || this.isHumanChooseTarget()) this.onBattlefieldClick(link.iid);
-            else if (!this.beginHauntlinkTargeting(link.iid)) this.showInspect(d, ownedVariant);
+            else if (!this.beginLinkTargeting(link.iid)) this.showInspect(face, ownedVariant);
           });
           view.on('pointerdown', (p: Phaser.Input.Pointer) => {
-            if (p.button === 2 && !this.pendingCasts) this.showInspect(d, ownedVariant);
+            if (p.button === 2 && !this.pendingCasts) this.showInspect(face, ownedVariant);
           });
           attachTouchGestures(this, view, {
-            card: d,
+            card: face,
             variant: ownedVariant,
             onTap: () => {
               if (this.pendingCasts || this.isHumanChooseTarget()) this.onBattlefieldClick(link.iid);
-              else if (!this.beginHauntlinkTargeting(link.iid)) this.showInspect(d, ownedVariant);
+              else if (!this.beginLinkTargeting(link.iid)) this.showInspect(face, ownedVariant);
             },
           });
-          this.zoom.attach(view, d, ownedVariant);
+          this.zoom.attach(view, face, ownedVariant);
           this.views.set(link.iid, view);
           view.setAlpha(0);
           this.tweens.add({ targets: view, alpha: 1, duration: 180 });
@@ -5884,14 +5944,24 @@ export class DuelScene extends Phaser.Scene {
           view.setTapped(link.tapped);
         }
         view.setHauntlinkBroken(this.brokenHauntlinks.has(link.iid));
-        const linkActions = this.hauntlinkActionsFor(link.iid);
+        const linkActions = this.linkActionsFor(link.iid);
         view.setActionLabel(permanentActionLabel(
-          hauntlinkActionLabel(linkActions.length > 0, true),
+          linkActionLabel(linkActions[0], true),
           this.activateActionsFor(link.iid).length > 0,
         ), scale);
         this.syncTileCue(view, link, scale);
       });
     }
+  }
+
+  /** A permanent's tile, or none when a rig was put on or came off since it was drawn: it is a creature tile only while it stands alone. */
+  private boardView(iid: number, card: CardDef): BoardCardView | undefined {
+    const view = this.views.get(iid);
+    if (!view || view.card.id === card.id) return view;
+    this.tweens.killTweensOf(view);
+    view.destroy();
+    this.views.delete(iid);
+    return undefined;
   }
 
   private permanentRowX(
@@ -5918,7 +5988,7 @@ export class DuelScene extends Phaser.Scene {
 
   private tilePresentation(perm: Permanent): ReturnType<typeof duelTilePresentation> {
     const context = this.cueContext();
-    const link = hauntlinkActionLabel(this.hauntlinkActionsFor(perm.iid).length > 0, perm.attachedTo !== undefined);
+    const link = linkActionLabel(this.linkActionsFor(perm.iid)[0], perm.attachedTo !== undefined);
     const { combat } = this.duel.state;
     const blocks = combat && (context === 'declareBlockers' || context === 'assignBlock') && this.isHumanTurnDecision()
       ? blockOptions(this.duel.state, CARD_DB, HUMAN, combat) : [];
@@ -6014,15 +6084,15 @@ export class DuelScene extends Phaser.Scene {
     });
   }
 
-  private hauntlinkActionsFor(iid: number): LinkHauntAction[] {
+  private linkActionsFor(iid: number): LinkAction[] {
     if (this.pendingCasts || this.ended || this.replayMode) return [];
     return this.duel.legalActions(HUMAN).filter(
-      (action): action is LinkHauntAction => action.type === 'linkHaunt' && action.iid === iid,
+      (action): action is LinkAction => isLinkAction(action) && action.iid === iid,
     );
   }
 
-  private beginHauntlinkTargeting(iid: number): boolean {
-    const actions = this.hauntlinkActionsFor(iid);
+  private beginLinkTargeting(iid: number): boolean {
+    const actions = this.linkActionsFor(iid);
     if (actions.length === 0) return false;
     this.targetPicks = [];
     this.keyboardTarget = null;
@@ -6196,12 +6266,12 @@ export class DuelScene extends Phaser.Scene {
 
   /** Every target the first slot allows, whatever is picked. */
   private phoneSlotTargets(): TargetRef[] {
-    const actions = (this.pendingCasts ?? []).filter((action): action is TargetSelectionAction => action.type !== 'linkHaunt');
+    const actions = (this.pendingCasts ?? []).filter((action): action is TargetSelectionAction => !isLinkAction(action));
     return targetSelectionStep(actions, [], false).targets;
   }
 
   private pendingTargetStep() {
-    const actions = (this.pendingCasts ?? []).filter((action): action is TargetSelectionAction => action.type !== 'linkHaunt');
+    const actions = (this.pendingCasts ?? []).filter((action): action is TargetSelectionAction => !isLinkAction(action));
     return targetSelectionStep(actions, this.targetPicks, this.targetPicksUnordered);
   }
 
@@ -6230,7 +6300,7 @@ export class DuelScene extends Phaser.Scene {
   }
 
   private confirmPendingTargets(): void {
-    const actions = (this.pendingCasts ?? []).filter((action): action is TargetSelectionAction => action.type !== 'linkHaunt');
+    const actions = (this.pendingCasts ?? []).filter((action): action is TargetSelectionAction => !isLinkAction(action));
     const action = confirmedTargetSelection(this.duel.instanceState, CARD_DB, HUMAN, actions, this.targetPicks, this.targetPicksUnordered);
     if (!action) return;
     this.closeGravePicker(false);
@@ -6242,7 +6312,7 @@ export class DuelScene extends Phaser.Scene {
     this.targetPicks = removeLastTargetSelection(this.targetPicks);
     this.closeGravePicker(false);
     this.sync();
-    if (this.targetsNeedPicker()) this.showGravePicker(this.pendingCasts.filter((a): a is TargetSelectionAction => a.type !== 'linkHaunt'));
+    if (this.targetsNeedPicker()) this.showGravePicker(this.pendingCasts.filter((a): a is TargetSelectionAction => !isLinkAction(a)));
   }
 
   private confirmTriggerTarget(ref: TargetRef): void {
@@ -6865,11 +6935,11 @@ export class DuelScene extends Phaser.Scene {
   }
 
   /**
-   * The Sworn chip on a hand card: a filled check or an open ring, and the
-   * words. A child of the card, so it tilts and lifts with it; its sizes are
+   * The condition chip on a hand card (Sworn, Hoard, a Quest): a filled check
+   * or an open ring, and the words. A child of the card, so it tilts and lifts with it; its sizes are
    * divided by the card's scale so the words draw at the caption size.
    */
-  private addSwornChip(view: CardView, chip: SwornChip, scale: number): void {
+  private addConditionChip(view: CardView, chip: HandConditionChip, scale: number): void {
     const k = 1 / scale;
     const text = this.add.text(0, 0, chip.label, {
       fontFamily: theme.fonts.ui, fontSize: `${theme.type.caption * k}px`, fontStyle: theme.weight.w700,
@@ -6924,7 +6994,10 @@ export class DuelScene extends Phaser.Scene {
         retained.set(cardId, count - 1);
         view.destroy();
       } else {
+        // A lesson's lock can wake this card again as it leaves. Unhooked, it
+        // can't be hovered out of its exit and left on the table, or played.
         view.disableInput();
+        for (const event of ['pointerover', 'pointerout', 'pointerdown', 'pointerup']) view.off(event);
         if (this.motionLevel() === 'full' && view.active) {
           this.tweens.killTweensOf(view);
           this.tweens.add({
@@ -7004,8 +7077,8 @@ export class DuelScene extends Phaser.Scene {
         landStyle,
       });
       view.setDepth(theme.depth.hand + pos);
-      const sworn = swornChip(d, swornNow);
-      if (sworn) this.addSwornChip(view, sworn, scale);
+      const chip = swornChip(d, swornNow) ?? conditionChip(d, this.duel.state, CARD_DB, HUMAN);
+      if (chip) this.addConditionChip(view, chip, scale);
       const playable = playableIdx.has(handIdx);
       const priorCount = previousRemaining.get(cardId) ?? 0;
       const entered = this.previousHand !== null && priorCount === 0;
@@ -7096,7 +7169,7 @@ export class DuelScene extends Phaser.Scene {
       });
       this.zoom.attach(view, d, ownedVariant, landStyle);
       this.handViews.push(view);
-      this.renderedHand.push({ cardId, view });
+      this.renderedHand.push({ cardId, view, playable });
       this.handPoses.set(handIdx, { x, y, scale, angle: slot.angleDeg });
       if (entered && this.motionLevel() === 'full') {
         view.setAlpha(CARD_TRAVEL_MOTION.drawToHand.destinationPreviewAlpha);
@@ -7611,7 +7684,7 @@ export class DuelScene extends Phaser.Scene {
   private phoneTargetPrompt(): { panel: PhonePanel; foot: PhoneFoot } | null {
     if (this.pendingSacrifice) return null;
     const pending = this.pendingCasts?.[0];
-    if (pending?.type === 'linkHaunt') return this.phoneLinkPrompt(pending);
+    if (isLinkAction(pending)) return this.phoneLinkPrompt(pending);
     if (pending) {
       const cardId = pending.type === 'activate'
         ? this.duel.state.battlefield.find((perm) => perm.iid === pending.iid)?.cardId
@@ -7721,32 +7794,36 @@ export class DuelScene extends Phaser.Scene {
     };
   }
 
-  /** W-HauntHost: the Hauntlink, where it is linked, and the host picked on the board. */
-  private phoneLinkPrompt(pending: LinkHauntAction): { panel: PhonePanel; foot: PhoneFoot } | null {
+  /** W-HauntHost: the Hauntlink or rig, where it is linked, and the host picked on the board. */
+  private phoneLinkPrompt(pending: LinkAction): { panel: PhonePanel; foot: PhoneFoot } | null {
     const st = this.duel.state;
     const link = st.battlefield.find((perm) => perm.iid === pending.iid);
     if (!link) return null;
-    const card = def(CARD_DB, link.cardId);
+    const card = def(CARD_DB, printedCardId(link.cardId));
+    const rig = pending.type === 'attachRig';
     const host = link.attachedTo === undefined ? undefined : st.battlefield.find((perm) => perm.iid === link.attachedTo);
-    const verb = host ? 'Relink' : 'Link';
+    const verb = rig ? (host ? 'Move' : 'Attach') : host ? 'Relink' : 'Link';
     // What the link gives (W-HauntHost); the price is in the foot and the reminder is the screen itself.
     const full = rulesText(card);
     const at = full.indexOf('Linked:');
-    const linked = at >= 0 ? full.slice(at).split('\n')[0] : full;
+    const linked = rig ? rigText(card)! : at >= 0 ? full.slice(at).split('\n')[0] : full;
     const picked = this.targetPicks[0];
     const action = picked?.kind === 'permanent'
-      ? (this.pendingCasts ?? []).find((a): a is LinkHauntAction => a.type === 'linkHaunt' && a.hostIid === picked.iid)
+      ? (this.pendingCasts ?? []).find((a): a is LinkAction => isLinkAction(a) && a.hostIid === picked.iid)
       : undefined;
     return {
       panel: {
         kind: 'target', card, cost: null, chip: verb,
-        detail: host ? `Linked to ${def(CARD_DB, host.cardId).name}` : 'Not linked',
-        title: 'Choose a creature you control', text: linked, pickLabel: 'New host',
+        detail: rig
+          ? host ? `Worn by ${def(CARD_DB, host.cardId).name}` : 'Not worn'
+          : host ? `Linked to ${def(CARD_DB, host.cardId).name}` : 'Not linked',
+        title: rig ? 'Choose another creature you control' : 'Choose a creature you control', text: linked,
+        pickLabel: rig ? 'Worn by' : 'New host',
         picks: picked && action ? [this.phonePickRow(picked)] : [],
       },
       foot: {
         left: { label: 'Cancel', onTap: () => this.cancelPendingTargeting() },
-        primary: { label: verb, cost: card.hauntlink?.cost, enabled: action !== undefined, onTap: () => { if (action) this.act(action); } },
+        primary: { label: verb, cost: (rig ? card.rig : card.hauntlink)?.cost, enabled: action !== undefined, onTap: () => { if (action) this.act(action); } },
       },
     };
   }
@@ -7766,9 +7843,9 @@ export class DuelScene extends Phaser.Scene {
         const host = perm.attachedTo === undefined ? undefined : st.battlefield.find((entry) => entry.iid === perm.attachedTo);
         return {
           label: d.name, cost: d.hauntlink!.cost, note: null,
-          enabled: legal.some((action) => action.type === 'linkHaunt' && action.iid === perm.iid),
+          enabled: legal.some((action) => isLinkAction(action) && action.iid === perm.iid),
           card: { def: d, detail: host ? `Relink · on ${def(CARD_DB, host.cardId).name}` : 'Link · not linked' },
-          onTap: () => { this.beginHauntlinkTargeting(perm.iid); },
+          onTap: () => { this.beginLinkTargeting(perm.iid); },
         };
       });
     return {
@@ -7971,14 +8048,16 @@ export class DuelScene extends Phaser.Scene {
       const playable = playableIdx.has(handIdx);
       const variant = displayVariantFor(Services.save.data, cardId);
       const landStyle = this.humanLandStyleFor(cardId);
+      const look = handRowLook(d, {
+        playable,
+        reason: decision && !playable ? reasonUncastable(this.duel.state, CARD_DB, HUMAN, handIdx) : null,
+        yourDecision: decision,
+      });
       return {
         card: d,
-        look: handRowLook(d, {
-          playable,
-          reason: decision && !playable ? reasonUncastable(this.duel.state, CARD_DB, HUMAN, handIdx) : null,
-          yourDecision: decision,
-        }),
-        sworn: swornChip(d, swornNow),
+        look,
+        // The line has room for one of them, and why the card can't be played now matters more.
+        condition: look.tone === 'danger' ? null : swornChip(d, swornNow) ?? conditionChip(d, this.duel.state, CARD_DB, HUMAN),
         onTap: () => this.onHandClick(handIdx),
         onInspect: () => {
           if (!this.pendingCasts) this.showInspect(d, variant, landStyle);
@@ -8361,6 +8440,17 @@ export class DuelScene extends Phaser.Scene {
    */
   private bindHotkeys(): void {
     const kb = this.input.keyboard;
+    setFocusSceneTraits(this, {
+      ownsKeys: () => this.walksChoicesByKey(),
+      // Space is the main button wherever the mark is, as it is with nothing marked.
+      ownsSpace: () => !(this.ended || this.replayMode || this.overlay || this.empowerChooser || this.gravePicker || this.landFan
+        || this.inspect || this.zoneModal || this.pauseOverlay),
+      lead: () => (this.tutorial ? this.tutorialSpot : null),
+      // A card that can be played, else the pile while a land drop waits.
+      start: () => this.renderedHand.find((card) => card.playable)?.view
+        ?? (this.landFanEligible() ? this.myReservePile.inputZone : null)
+        ?? this.renderedHand[0]?.view ?? null,
+    });
     kb?.on('keydown-SPACE', this.onConfirmKey, this);
     kb?.on('keydown-ENTER', this.onConfirmKey, this);
     kb?.on('keydown-ESC', this.onCancelKey, this);
@@ -8558,6 +8648,14 @@ export class DuelScene extends Phaser.Scene {
     const mark = this.add.graphics().setName('duel-picker-mark');
     drawFocusBrackets(mark, spot.x, spot.y, spot.halfW + 6, spot.halfH + 6);
     this.gravePicker.add(mark);
+  }
+
+  /** Whether the arrows walk a choice here (`onChoiceNavigate`), so the shared keyboard focus waits. */
+  private walksChoicesByKey(): boolean {
+    if (this.ended || this.replayMode || this.inspect || this.zoneModal || this.pauseOverlay) return false;
+    if (this.empowerChooser && this.pumpTickerStep) return true;
+    if ((this.dutyPicker ?? this.lootPicker)?.container.active) return true;
+    return !this.empowerChooser && !this.overlay && !this.tutorial && this.targetRefsForInput().length > 0;
   }
 
   private onChoiceNavigate(e: KeyboardEvent): void {
@@ -8783,7 +8881,8 @@ export class DuelScene extends Phaser.Scene {
       carryCastEligible({
         targeted: false,
         touch: this.touch,
-        instantCast: Services.save.data.settings.instantCast,
+        // A card lifted for a second click has nowhere to go without a mouse.
+        instantCast: Services.save.data.settings.instantCast || keyboardInUse(),
       })
     );
   }
@@ -9023,6 +9122,10 @@ export class DuelScene extends Phaser.Scene {
         }
         const origin = { x: v.x, y: v.y };
         this.closeLandFan();
+        if (keyboardInUse()) {
+          this.act(action);
+          return;
+        }
         this.beginLandCarry(action, d, variant, landStyle, origin);
       });
     });
@@ -9146,8 +9249,9 @@ export class DuelScene extends Phaser.Scene {
 
     // Link or move a Hauntlink permanent wherever the engine allows it: your
     // own main phase and every Charm-speed window, including the revision-4
-    // Hauntlink-only window (the legal-action filter inside decides).
-    if (this.beginHauntlinkTargeting(iid)) return;
+    // Hauntlink-only window (the legal-action filter inside decides). A rig
+    // goes on in your Morning or Afternoon the same way.
+    if (this.beginLinkTargeting(iid)) return;
     if (this.beginActivate(iid)) return;
     if (this.beginBoost(iid)) return;
     // Main and every response window; null in the attacker and blocker steps.
@@ -9268,7 +9372,7 @@ export class DuelScene extends Phaser.Scene {
   private ownTapActs(iid: number): boolean {
     const a = this.duel.awaiting;
     if (!('player' in a) || a.player !== HUMAN) return false;
-    if ([this.hauntlinkActionsFor(iid), this.activateActionsFor(iid), this.boostActionsFor(iid)].some((actions) => actions.length > 0)) return true;
+    if ([this.linkActionsFor(iid), this.activateActionsFor(iid), this.boostActionsFor(iid)].some((actions) => actions.length > 0)) return true;
     const st = this.duel.state;
     if (a.kind === 'declareAttackers') return eligibleAttackers(st, CARD_DB, HUMAN).includes(iid);
     if (a.kind === 'declareBlockers' && st.combat) {
@@ -10354,6 +10458,7 @@ export class DuelScene extends Phaser.Scene {
     const plate = panel(this, x, top, width, height);
     // A click on the list is not a click outside the menu.
     const blocker = this.add.zone(x + width / 2, theme.design.height / 2, width, height).setInteractive();
+    setFocusTraits(blocker, { skip: true });
     let y = top + pad;
     title.setY(y);
     y += title.height;
@@ -12357,6 +12462,8 @@ export class DuelScene extends Phaser.Scene {
     for (const { dx, dy } of libraryStackPlates(st.players[HUMAN].deck.length)) {
       c.add(this.add.image(stackX + dx * ratio, stackY + dy * ratio, backKey).setDisplaySize(stackW, stackH));
     }
+    const topBack = c.list[c.list.length - 1] as Phaser.GameObjects.Image;
+    addCardBackFinish(this, c, topBack, this.cardBacks[HUMAN].finish);
     c.add(this.add.text(stackX, stackY + stackH / 2 + 14, `Deck · ${st.players[HUMAN].deck.length}`, {
       fontFamily: theme.fonts.ui, fontSize: `${theme.type.label}px`, color: theme.colors.muted,
     }).setOrigin(0.5, 0));
@@ -12474,15 +12581,22 @@ export class DuelScene extends Phaser.Scene {
     c: Phaser.GameObjects.Container,
     x: number,
     y: number,
-  ): Phaser.GameObjects.Image[] {
+  ): LibraryPlate[] {
     const deckSize = this.duel.state.players[HUMAN].deck.length;
     const key = this.textures.exists(this.humanCardBackKey) ? this.humanCardBackKey : 'cardback';
-    const plates: Phaser.GameObjects.Image[] = [];
-    for (const { dx, dy } of libraryStackPlates(deckSize)) {
-      const plate = this.add.image(x + dx, y + dy, key).setDisplaySize(124, 172);
+    const plates: LibraryPlate[] = [];
+    const offsets = libraryStackPlates(deckSize);
+    offsets.forEach(({ dx, dy }, i) => {
+      const image = this.add.image(0, 0, key).setDisplaySize(124, 172);
+      let plate: LibraryPlate = image.setPosition(x + dx, y + dy);
+      if (i === offsets.length - 1 && this.cardBacks[HUMAN].finish) {
+        // The top card wears the finish, and carries it along in the shuffle.
+        plate = this.add.container(x + dx, y + dy, [image.setPosition(0, 0)]);
+        addCardBackFinish(this, plate, image, this.cardBacks[HUMAN].finish);
+      }
       c.add(plate);
       plates.push(plate);
-    }
+    });
     const label = this.add
       .text(x, y + 108, `Deck · ${deckSize}`, {
         fontFamily: theme.fonts.ui,
@@ -12497,7 +12611,7 @@ export class DuelScene extends Phaser.Scene {
   /** Gather the hand into the stack, riffle it, then hand control back. */
   private playMulliganShuffle(
     cards: readonly CardView[],
-    plates: readonly Phaser.GameObjects.Image[],
+    plates: readonly LibraryPlate[],
     onDone: () => void,
   ): void {
     const motion = riffleShuffleMotion(this.motionLevel());
@@ -12816,8 +12930,12 @@ export class DuelScene extends Phaser.Scene {
     }
     const save = Services.save.data;
     const today = todayString();
-    const reward = applyMatchResult(save, this.difficulty, won, today, this.duel.state.turn, this.practiceLevel ?? this.difficulty);
+    const level = this.practiceLevel ?? this.difficulty;
+    const reward = applyMatchResult(save, this.difficulty, won, today, this.duel.state.turn, level);
     const streak = won ? recordDailyWin(save, today) : { advanced: false, count: save.daily.streak.count, gold: 0 };
+    const darlingId = this.signalDeck?.darlingId ?? null;
+    const darlingGold = won ? recordDarlingWin(save, darlingId, level) : 0;
+    if (won) this.countSetWin(save);
     const checkpoint = checkpointAchievements(save, CARD_DB);
     Services.save.flush();
     if (checkpoint.changed) queueAchievementUnlockToasts(checkpoint.ids);
@@ -12825,13 +12943,19 @@ export class DuelScene extends Phaser.Scene {
     Sfx.play(won ? 'win' : 'loss');
 
     this.showPracticeResultPanel(won, reason, reward.tooEarly ? 'No reward: the match ended too early'
-      : this.rewardLine(reward.gold + streak.gold, reward.firstWinBonus, streak.advanced ? streak.count : 0),
+      : this.rewardLine(reward.gold + streak.gold + darlingGold, reward.firstWinBonus, streak.advanced ? streak.count : 0),
     reward.tooEarly ? null : rewardBreakdown({
       label: this.practiceRewardLabel(won),
       gold: reward.gold,
       firstWinBonus: reward.firstWinBonus ? ECONOMY.firstWinOfDayBonus : null,
       streak: streak.advanced ? streak : null,
+      firstDarlingWin: darlingId && darlingGold > 0 ? { name: shortCardName(def(CARD_DB, darlingId).name), gold: darlingGold } : null,
     }));
+  }
+
+  /** Count a won duel for the sets its deck leans on (src/meta/deckWins.ts). */
+  private countSetWin(save: SaveData): void {
+    if (this.signalDeck) recordSetWin(save, this.signalDeck.cards, CARD_DB);
   }
 
   /** What a practice result's own pay is for on the phone's reward list ("Win · Medium", "Loss"). */
@@ -13084,6 +13208,7 @@ export class DuelScene extends Phaser.Scene {
     const today = todayString();
     const reward = applyLimitedMatchResult(save, this.difficulty, won, today, this.myDeckColorStyle);
     const streak = won ? recordDailyWin(save, today) : { advanced: false, count: save.daily.streak.count, gold: 0 };
+    if (won) this.countSetWin(save);
     const checkpoint = checkpointAchievements(save, CARD_DB);
     Services.save.flush();
     if (checkpoint.changed) queueAchievementUnlockToasts(checkpoint.ids);
@@ -13133,16 +13258,17 @@ export class DuelScene extends Phaser.Scene {
     const streak = applied.ok && won
       ? recordDailyWin(save, today)
       : { advanced: false, count: save.daily.streak.count, gold: 0 };
+    if (applied.ok && won) this.countSetWin(save);
     const checkpoint = checkpointAchievements(save, CARD_DB);
     Services.save.flush();
     if (checkpoint.changed) queueAchievementUnlockToasts(checkpoint.ids);
     Music.duck(1.8);
-    Sfx.play(won ? (applied.ok && (applied.act1Cleared || applied.loopCleared !== null) ? 'win' : 'rungClear') : 'loss');
+    Sfx.play(won ? (applied.ok && (applied.actCleared !== null || applied.loopCleared !== null) ? 'win' : 'rungClear') : 'loss');
 
     const copy = storyResultCopy({
       won,
       alreadyRecorded: !applied.ok,
-      act1Cleared: applied.ok && applied.act1Cleared,
+      actCleared: applied.ok ? applied.actCleared : null,
       loopCleared: applied.ok ? applied.loopCleared : null,
       endlessLoopsBefore,
       // The ended run is `runBefore`: recordFight counted this fight into it.
@@ -13191,6 +13317,7 @@ export class DuelScene extends Phaser.Scene {
       this.myDeckColorStyle === 'mono' ? 'monoColor' : this.myDeckColorStyle === 'dual' ? 'dualColor' : undefined,
     );
     const streak = won ? recordDailyWin(save, today) : { advanced: false, count: save.daily.streak.count, gold: 0 };
+    if (won) this.countSetWin(save);
     const checkpoint = checkpointAchievements(save, CARD_DB);
     Services.save.flush();
     if (checkpoint.changed) queueAchievementUnlockToasts(checkpoint.ids);

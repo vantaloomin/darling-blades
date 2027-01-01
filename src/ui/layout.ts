@@ -45,7 +45,7 @@ export interface ControlBounds {
   hit: Rect;
 }
 
-/** A small inert registration shape for the future shared focus manager. */
+/** A small inert registration shape. The keyboard's focus manager reads `focusTargets.ts` traits instead. */
 export interface FocusMetadata {
   group?: string;
   order?: number;

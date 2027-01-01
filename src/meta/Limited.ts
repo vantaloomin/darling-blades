@@ -489,21 +489,65 @@ export function limitedBasics(db: CardDb, deck: readonly string[], slots: number
 }
 
 /**
+ * Basics the player picked by hand, resized to `slots` when picking or
+ * dropping a dual land changes the room for them. Room lost comes off the
+ * basic they have most of; room gained goes where the pip-demand split is
+ * furthest ahead of what they picked.
+ */
+export function fitChosenBasics(
+  db: CardDb, deck: readonly string[], chosen: readonly string[], slots: number,
+): string[] {
+  const basics = AI_COLOR_ORDER.map((color) => BASIC_FOR_COLOR[color]);
+  const counts = countCards(chosen.filter((id) => basics.includes(id)));
+  const suggested = countCards(limitedBasics(db, deck, slots));
+  const most = (value: (id: string) => number): string =>
+    basics.reduce((best, id) => (value(id) > value(best) ? id : best));
+  const have = (id: string): number => counts.get(id) ?? 0;
+  let total = basics.reduce((sum, id) => sum + have(id), 0);
+  for (; total > Math.max(0, slots); total--) {
+    const id = most(have);
+    counts.set(id, have(id) - 1);
+  }
+  for (; total < slots; total++) {
+    const id = most((basic) => (suggested.get(basic) ?? 0) - have(basic));
+    counts.set(id, have(id) + 1);
+  }
+  return basics.flatMap((id) => Array.from({ length: have(id) }, () => id));
+}
+
+/**
+ * The basics a saved run's player picked by hand, or null while the game picks
+ * them. Read off the stored Warchest, so a run needs no field for it: basics
+ * that differ from the split for the same deck and duals are the player's.
+ */
+export function chosenLimitedBasics(db: CardDb, run: Pick<LimitedRun, 'deck' | 'landReserve'>): string[] | null {
+  if (!run.landReserve) return null;
+  const basics = run.landReserve.filter((id) => db[id] !== undefined && !isDualLand(db[id]));
+  const suggested = countCards(limitedBasics(db, run.deck, basics.length));
+  const counts = countCards(basics);
+  const same = [...new Set([...suggested.keys(), ...counts.keys()])]
+    .every((id) => (suggested.get(id) ?? 0) === (counts.get(id) ?? 0));
+  return same ? null : basics;
+}
+
+/**
  * The Limited Warchest: selected drafted duals first, then ten lands total
- * with basics apportioned by the spell deck's pip demand. An omitted selection
- * defaults to the first five drafted dual occurrences; an explicit empty
- * selection means the player chose basics only.
+ * with basics apportioned by the spell deck's pip demand, or the player's own
+ * `chosenBasics`. An omitted selection defaults to the first five drafted dual
+ * occurrences; an explicit empty selection means the player chose basics only.
  */
 export function limitedLandReserve(
   db: CardDb,
   deck: readonly string[],
   pool: readonly string[] = [],
   selectedDuals?: readonly string[],
+  chosenBasics: readonly string[] | null = null,
 ): string[] {
   const availableDuals = limitedDraftDuals(db, pool);
   const requested = selectedDuals === undefined ? availableDuals.slice(0, MAX_DUAL_LANDS) : selectedDuals;
   const duals = takeDraftedDuals(availableDuals, requested);
-  return [...duals, ...limitedBasics(db, deck, LAND_RESERVE_SIZE - duals.length)];
+  const slots = LAND_RESERVE_SIZE - duals.length;
+  return [...duals, ...(chosenBasics ? fitChosenBasics(db, deck, chosenBasics, slots) : limitedBasics(db, deck, slots))];
 }
 
 /** Return drafted dual occurrences in pool order for the Limited builder. */

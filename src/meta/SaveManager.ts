@@ -9,13 +9,14 @@ import { DRAFT_PACKS, DRAFT_SEATS, freshLimitedState, type LimitedDeckStyle, typ
 import { isReplayLog, REPLAY_CAP, type ReplayLog } from './Replay';
 import { normalizeDarlingsFields } from './darlings';
 import { parseVariantKey, PLAIN_VARIANT, variantKey } from './variants';
-import { CARD_BACKS, PLAYMATS, cosmeticById, isKnownCosmeticId } from './cosmetics';
+import { CARD_BACKS, PLAYMATS, cosmeticById, isCardBackFinish, isKnownCosmeticId, isKnownFinishKey, type CardBackFinish } from './cosmetics';
+import { freshDeckWins, normalizeDeckWins, type DeckWinsSave } from './deckWins';
 import { normalizeStatsNoticeVersion } from './statsNotice';
 import { DEFAULT_TEXT_SCALE, normalizeHighContrast, normalizeTextScale } from './accessibilitySettings';
 import { DEFAULT_SOUND_STYLE, normalizeSoundStyle, type SoundStyle } from './soundStyle';
 import { freshStoryState, normalizeStoryState, type StoryState } from './story/storyState';
 
-export const CURRENT_SAVE_VERSION = 40 as const;
+export const CURRENT_SAVE_VERSION = 42 as const;
 
 /** The theme deck whose 1.9.1 list upgrade the v36 -> v37 step back-grants. */
 export const HOOVES_AND_FIRE_DECK_ID = 'theme-first-dawn';
@@ -29,6 +30,29 @@ export const HOOVES_AND_FIRE_1_9_1_ADDS: readonly string[] = [
   'fd-fern-crown-tyrant',
   'fd-oru-tyrant-queen',
 ];
+
+/** The cards the 2.2 list changes added to four shop decks, which the v41 -> v42 step gives earlier buyers. */
+export const SHOP_DECK_2_2_ADDS: Readonly<Record<string, readonly string[]>> = {
+  'theme-ragnarok': [
+    'in-doom-bolt', 'in-doom-bolt', 'in-doom-bolt', 'in-reapers-due', 'in-reapers-due', 'gk-nyx', 'gk-nyx',
+  ],
+  'theme-celtic-fae': [
+    'cf-bog-banshee', 'cf-bog-banshee', 'cf-bog-banshee', 'cf-bog-banshee',
+    'cf-bean-sidhe-keening', 'cf-bean-sidhe-keening', 'cf-bean-sidhe-keening',
+    'dt-apple-of-endless-sleep', 'dt-apple-of-endless-sleep', 'dt-apple-of-endless-sleep',
+    'dt-thorn-fairy-uninvited', 'dt-thorn-fairy-uninvited', 'cf-clouded-memory', 'cf-clouded-memory',
+  ],
+  'theme-drowned-deep': [
+    'dd-wharf-rat', 'dd-wharf-rat', 'dd-wharf-rat', 'dd-wharf-rat',
+    'dd-drowned-lighthouse-keeper', 'dd-drowned-lighthouse-keeper',
+    'dd-drowned-fisherman', 'dd-drowned-fisherman',
+  ],
+  'darlings-aine': [
+    'rg-valkyrie-scout', 'gk-nike', 'rg-dawn-valkyrie', 'gk-eos', 'bk-foxfire-priestess',
+    'rg-valkyrie-vanguard', 'rg-idun', 'gk-artemis', 'rg-jotun-earthshaker', 'rg-great-stag',
+    'ar-siege-juggernaut', 'en-wings-of-dawn', 'so-stampede-season', 'gk-hestia',
+  ],
+};
 
 const LEGACY_WARCHEST_FORMAT = 'battle' + 'box';
 
@@ -151,6 +175,8 @@ export interface AchievementState {
 export interface CosmeticsSave {
   /** Granted non-default ids only. Default-unlock entries are always owned. */
   owned: string[];
+  /** Card back finishes bought with gold, as `finishKey` writes them (`<back id>|<finish>`). v41 addition. */
+  finishes: string[];
 }
 
 export interface DailyQuestSave {
@@ -198,6 +224,8 @@ export interface SavedDeck {
    * DECK and documents why the account value is unusable.
    */
   cardBack?: string | null;
+  /** The finish on this deck's card back; `null` is the plain back. v41 addition. */
+  cardBackFinish?: CardBackFinish | null;
   /** Per-deck playmat. `null` equips the catalog default. v33 addition. */
   playmat?: string | null;
 }
@@ -333,6 +361,8 @@ export interface SaveData {
     packsOpened: number;
     lastWinDay: string | null; // YYYY-MM-DD of last first-win-of-day bonus
   };
+  /** What the player's decks have won with, by Darling and by set (src/meta/deckWins.ts). v41 addition. */
+  deckWins: DeckWinsSave;
   /** The free Base Set pack for a new player's first win. v40 addition; `opened` for a save that already had a win. */
   firstWinPack: 'locked' | 'ready' | 'opened';
   gauntlet: GauntletState;
@@ -448,7 +478,7 @@ export function freshAchievements(): AchievementState {
 }
 
 export function freshCosmetics(): CosmeticsSave {
-  return { owned: [] };
+  return { owned: [], finishes: [] };
 }
 
 export function freshSave(now: number): SaveData {
@@ -470,6 +500,7 @@ export function freshSave(now: number): SaveData {
     deckRepairNoticeAck: '[]',
     achievements: freshAchievements(),
     cosmetics: freshCosmetics(),
+    deckWins: freshDeckWins(),
     daily: freshDailyState(dayStringFromTimestamp(now)),
     limited: { ...freshLimitedState(), premiumWeek: { week: 0, entries: 0 } },
     replays: [],
@@ -625,6 +656,24 @@ type LoadResult = { data: SaveData; status: SaveLoadStatus; unbackedSave?: strin
  * An unresolved load makes this manager read-only (see `SaveLoadStatus`).
  * Storage is injected so tests run headless with a plain object.
  */
+/**
+ * Top a save that owns a shop deck up to the cards the deck later gained. The
+ * collection alone changes: the player's saved list may be one they edited.
+ */
+function grantToDeckOwners<T extends Record<string, unknown>>(save: T, deckId: string, adds: readonly string[]): T {
+  if (!Array.isArray(save.decks) || !(save.decks as Array<{ id?: unknown }>).some((deck) => deck.id === deckId)) return save;
+  const granted = {
+    ...save,
+    collection: { ...((save.collection ?? {}) as Record<string, number>) },
+    collectionVariants: Object.fromEntries(
+      Object.entries((save.collectionVariants ?? {}) as Record<string, Record<string, number>>)
+        .map(([id, perCard]) => [id, { ...perCard }]),
+    ),
+  };
+  grantDeckCards(granted as unknown as SaveData, CARD_DB, adds);
+  return granted;
+}
+
 export class SaveManager {
   readonly data: SaveData;
   /** What the load found. Read once at boot. */
@@ -770,7 +819,11 @@ export class SaveManager {
    * (Classic for older saves; a v38 save's own value, normalized); v38 -> v39
    * counts Practice's Expert and Master in `stats.byDifficulty`, from zero;
    * v39 -> v40 gives the music its own level (`settings.musicVolume`, from the
-   * shared one) and adds `firstWinPack`, already spent on a save with a win.
+   * shared one) and adds `firstWinPack`, already spent on a save with a win;
+   * v40 -> v41 adds `deckWins` (wins by Darling and by set), `cosmetics.finishes`,
+   * `SavedDeck.cardBackFinish` and `story.act2Wins`, all empty on an older save;
+   * v41 -> v42 adds no field: owners of the four shop decks changed in 2.2 are
+   * granted the cards those decks gained (`SHOP_DECK_2_2_ADDS`).
    * An unknown/garbage version starts fresh rather than crash. (A load never
    * reaches that fallback: `load` keeps a copy of a blob it cannot walk and
    * refuses a newer one before calling this.)
@@ -1064,7 +1117,7 @@ export class SaveManager {
     // Every version from 22 upward is enumerated BY HAND, including the
     // outgoing current one. A bump that forgets to add the version it is
     // replacing makes every save sitting at it skip this whole block.
-    if (cur.version === 22 || cur.version === 23 || cur.version === 24 || cur.version === 25 || cur.version === 26 || cur.version === 27 || cur.version === 28 || cur.version === 29 || cur.version === 30 || cur.version === 31 || cur.version === 32 || cur.version === 33 || cur.version === 34 || cur.version === 35 || cur.version === 36 || cur.version === 37 || cur.version === 38 || cur.version === 39 || cur.version === CURRENT_SAVE_VERSION) {
+    if (cur.version === 22 || cur.version === 23 || cur.version === 24 || cur.version === 25 || cur.version === 26 || cur.version === 27 || cur.version === 28 || cur.version === 29 || cur.version === 30 || cur.version === 31 || cur.version === 32 || cur.version === 33 || cur.version === 34 || cur.version === 35 || cur.version === 36 || cur.version === 37 || cur.version === 38 || cur.version === 39 || cur.version === 40 || cur.version === 41 || cur.version === CURRENT_SAVE_VERSION) {
       const decks = Array.isArray(cur.decks)
         ? (cur.decks as Array<Record<string, unknown>>).map((deck) => ({
             ...deck,
@@ -1319,22 +1372,8 @@ export class SaveManager {
       // buyThemeDeck uses, so it tops up to one copy each exactly as a 1.9.1
       // purchase would (a copy already owned from packs is not duplicated).
       // The player's saved deck list is left alone: they may have edited it.
-      const ownsHooves = Array.isArray(cur.decks)
-        && (cur.decks as Array<{ id?: unknown }>).some((deck) => deck.id === HOOVES_AND_FIRE_DECK_ID);
-      if (arrivedAtVersion < 37 && ownsHooves) {
-        const granted = {
-          ...cur,
-          collection: { ...((cur.collection ?? {}) as Record<string, number>) },
-          collectionVariants: Object.fromEntries(
-            Object.entries((cur.collectionVariants ?? {}) as Record<string, Record<string, number>>)
-              .map(([id, perCard]) => [id, { ...perCard }]),
-          ),
-        } as unknown as SaveData;
-        grantDeckCards(granted, CARD_DB, HOOVES_AND_FIRE_1_9_1_ADDS);
-        cur = { ...granted, version: 37 } as unknown as typeof cur;
-      } else {
-        cur = { ...cur, version: 37 };
-      }
+      cur = { ...cur, version: 37 };
+      if (arrivedAtVersion < 37) cur = grantToDeckOwners(cur, HOOVES_AND_FIRE_DECK_ID, HOOVES_AND_FIRE_1_9_1_ADDS);
     }
     if (cur.version === 37) {
       // v38 adds the optional `openDuel` record. An older save cannot hold
@@ -1375,6 +1414,24 @@ export class SaveManager {
         settings: { ...settings, musicVolume: arrivedAtVersion >= 40 ? settings.musicVolume : settings.volume },
         firstWinPack: arrivedAtVersion >= 40 ? save.firstWinPack : save.stats.wins > 0 ? 'opened' : 'locked',
       } as unknown as typeof cur;
+    }
+    if (cur.version === 40) {
+      // v41 counts wins by Darling and by set, and holds the card back finishes
+      // bought with gold. No older save recorded either, so both start empty.
+      // The story record gains Act 2 clears through its own normalization.
+      cur = {
+        ...cur,
+        version: 41,
+        deckWins: arrivedAtVersion >= 41 ? normalizeDeckWins(cur.deckWins) : freshDeckWins(),
+      } as unknown as typeof cur;
+    }
+    if (cur.version === 41) {
+      // v42 gives earlier buyers of the four shop decks changed in 2.2 the cards
+      // those decks gained (owner 2026-12-30), on the same terms as v37 above.
+      cur = { ...cur, version: 42 };
+      if (arrivedAtVersion < 42) {
+        for (const [deckId, adds] of Object.entries(SHOP_DECK_2_2_ADDS)) cur = grantToDeckOwners(cur, deckId, adds);
+      }
     }
     if (cur.version === CURRENT_SAVE_VERSION) {
       const legacyHero = typeof cur.heroCardId === 'string' ? cur.heroCardId : null;
@@ -1556,7 +1613,10 @@ function normalizeCosmetics(value: unknown): CosmeticsSave {
     ? [...new Set(raw.owned.filter((id): id is string =>
         typeof id === 'string' && isKnownCosmeticId(id) && cosmeticById(id)?.unlock !== 'default'))]
     : [];
-  return { owned };
+  const finishes = Array.isArray(raw.finishes)
+    ? [...new Set(raw.finishes.filter((key): key is string => typeof key === 'string' && isKnownFinishKey(key)))]
+    : [];
+  return { owned, finishes };
 }
 
 /**
@@ -1643,6 +1703,7 @@ function normalizeSavedDecks(
         landReserve?: unknown;
         variantPins?: unknown;
         cardBack?: unknown;
+        cardBackFinish?: unknown;
         playmat?: unknown;
       };
       if (typeof deck.id !== 'string' || typeof deck.name !== 'string' || !Array.isArray(deck.cards)) return null;
@@ -1668,6 +1729,7 @@ function normalizeSavedDecks(
         heroCardId: migratedHero && cards.includes(migratedHero) ? migratedHero : null,
         landStyle: normalizeLandStyleMap(deck.landStyle),
         cardBack: normalizeCosmeticChoice(deck.cardBack, CARD_BACKS),
+        cardBackFinish: isCardBackFinish(deck.cardBackFinish) ? deck.cardBackFinish : null,
         playmat: normalizeCosmeticChoice(deck.playmat, PLAYMATS),
         ...darlings,
         variantPins: normalizeVariantPins(cards, strippedSlots.map((slot) => slot.pin), aggregate, variants),

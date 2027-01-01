@@ -1,24 +1,42 @@
 import { describe, expect, it } from 'vitest';
 import { CARD_DB } from '../../src/data/catalog';
-import { DARLINGS_PRECONS } from '../../src/data/darlingsPrecons';
+import { FEATURES } from '../../src/config/features';
+import { ALL_DARLINGS_PRECONS, DARLINGS_PRECONS } from '../../src/data/darlingsPrecons';
+import { SET_IDS, type SetId } from '../../src/data/setTitles';
 import { validateDarlingsDeck } from '../../src/meta/darlings';
 import { DARLINGS_DECK_SIZE, isDualLand } from '../../src/meta/warchest';
 import { deckTargetSupply, hasNoLegalTargets } from '../../scripts/avatarReserveDecks';
 import { buildReserveMatrixFullOwnershipSave } from '../../scripts/reserveMatrixDecks';
 
+const setRank = (id: string): number => SET_IDS.indexOf((CARD_DB[id].set ?? 'base') as SetId);
+
+/** Older than the owner's card rule, and left as they are by the owner's choice (2026-12-29). */
+const BEFORE_THE_CARD_RULE = [
+  'darlings-zhou-yu', 'darlings-hel', 'darlings-aine', 'darlings-elizabeth', 'darlings-warrior-ballad',
+];
+
 describe('Darlings precon slate', () => {
-  it('keeps all five reviewed singleton lists legal against a full-ownership save', () => {
+  it('has a deck led by a legend of every set in the game', () => {
+    const led = new Set(ALL_DARLINGS_PRECONS.map((deck) => CARD_DB[deck.darlingId].set ?? 'base'));
+    expect(SET_IDS.filter((id) => !led.has(id))).toEqual([]);
+  });
+
+  it("builds each deck from its Darling's own set and the sets before it", () => {
+    for (const deck of ALL_DARLINGS_PRECONS) {
+      if (BEFORE_THE_CARD_RULE.includes(deck.id)) continue;
+      const late = [...deck.cards, ...deck.landReserve].filter((id) => setRank(id) > setRank(deck.darlingId));
+      expect(late, `${deck.name} uses cards from a later set`).toEqual([]);
+    }
+  });
+
+  it('sells the Brass Queen only once her set is live', () => {
+    expect(DARLINGS_PRECONS.some((deck) => deck.id === 'darlings-brass-queen')).toBe(FEATURES.brassCourtLive);
+  });
+
+  it('keeps every reviewed singleton list legal against a full-ownership save', () => {
     const fullOwnership = buildReserveMatrixFullOwnershipSave(CARD_DB);
 
-    expect(DARLINGS_PRECONS.map((deck) => deck.darlingId)).toEqual([
-      'tk-wu-zhouyu',
-      'rg-hel',
-      'cf-aine-sunlit-bargain',
-      'gm-elizabeth-blood-mirror',
-      'dt-warrior-ballad-captain',
-    ]);
-
-    for (const deck of DARLINGS_PRECONS) {
+    for (const deck of ALL_DARLINGS_PRECONS) {
       expect(deck.cards, deck.name).toHaveLength(DARLINGS_DECK_SIZE);
       expect(new Set(deck.cards), deck.name).toHaveLength(DARLINGS_DECK_SIZE);
       expect(deck.cards, deck.name).not.toContain(deck.darlingId);
@@ -44,7 +62,7 @@ describe('Darlings precon slate', () => {
    * self-live via the deck's four enchantments) with this gate to hold the line.
    */
   it('no precon ships a narrow-target card its own deck cannot answer', () => {
-    for (const deck of DARLINGS_PRECONS) {
+    for (const deck of ALL_DARLINGS_PRECONS) {
       const list = [...deck.cards, deck.darlingId];
       const supply = deckTargetSupply(list);
       const dead = list.filter((id) => hasNoLegalTargets(CARD_DB[id], supply));

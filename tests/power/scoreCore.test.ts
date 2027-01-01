@@ -286,3 +286,20 @@ describe('Pearls (2.1)', () => {
     expect(maker('tok-ember-pearl')).toBeGreaterThan(maker('tok-mist-pearl'));
   });
 });
+
+describe('modal spells (2.2)', () => {
+  it('cost more than their best mode and less than every chosen mode at full price', () => {
+    const modes = [
+      { ops: [{ op: 'draw' as const, n: 2 }] },
+      { ops: [{ op: 'gainLife' as const, n: 4 }] },
+    ];
+    const power = (over: Partial<ScorableCardDef>) => scoreCard({
+      id: 'x', name: 'X', types: ['ritual'], subtypes: [], cost: { generic: 3, pips: { U: 1 } }, colors: ['U'], rarity: 'r', ...over,
+    } as ScorableCardDef).power;
+    const spell = (ops: (typeof modes)[number]['ops']) => power({ abilities: [{ when: 'spell', ops }] } as Partial<ScorableCardDef>);
+    const both = power({ modal: { upTo: 2, modes } } as Partial<ScorableCardDef>);
+    expect(both).toBeGreaterThan(spell(modes[0].ops));
+    expect(both).toBeLessThan(spell([...modes[0].ops, ...modes[1].ops] as never));
+    expect(power({ modal: { upTo: 1, modes } } as Partial<ScorableCardDef>)).toBeLessThan(both);
+  });
+});

@@ -1,6 +1,9 @@
 import Phaser from 'phaser';
 import { bakeUiIcon, uiIconSize } from '../ui/uiIcons';
+import { achievementRewardText } from '../ui/cosmeticPresentation';
+import { queueClaimedStyleToasts } from '../ui/achievementToast';
 import { formatGold } from '../ui/goldFormat';
+import { listCells, setFocusTraits } from '../ui/focusTargets';
 import { Music } from '../audio/music';
 import { Sfx } from '../audio/sfx';
 import { ALL_CARDS, CARD_DB } from '../data/catalog';
@@ -294,6 +297,7 @@ export class AchievementsScene extends Phaser.Scene {
           const result = claimAllAchievements(save);
           if (result.gold > 0) {
             this.persist();
+            queueClaimedStyleToasts(result.ids);
             const claimedIds = new Set(result.ids);
             const targets = visibleStatuses
               .filter((status) => claimedIds.has(status.def.id))
@@ -623,7 +627,7 @@ export class AchievementsScene extends Phaser.Scene {
     const claimable = status.unlocked && !status.claimed;
     const claimed = status.claimed;
     const reward = this.add
-      .text(0, 0, `+${formatGold(status.def.reward.gold)}`, {
+      .text(0, 0, achievementRewardText(status.def.reward), {
         fontFamily: theme.fonts.ui,
         fontSize: `${theme.type.caption}px`,
         fontStyle: theme.weight.w600,
@@ -750,6 +754,7 @@ export class AchievementsScene extends Phaser.Scene {
           disableClaimControls();
           const result = claimAchievement(this.saveData, status.def.id);
           if (result.ok) {
+            queueClaimedStyleToasts([status.def.id]);
             this.persist();
             this.playClaimCascade([{ x: x + CLAIM_CENTER, y: centerY }], animationLevel, () => {
               Sfx.play('coin');
@@ -946,6 +951,7 @@ export class AchievementsScene extends Phaser.Scene {
             return;
           }
           this.persist();
+          queueClaimedStyleToasts(result.ids);
           const targets = result.ids.flatMap((id) => {
             const target = claimTargets.get(id);
             return target ? [target] : [];
@@ -1155,6 +1161,7 @@ export class AchievementsScene extends Phaser.Scene {
     // One tap target over the pane, fixed while the hall scrolls under it: the wing is the card under the tap,
     // so a card half out of view still opens, and nothing reaches past the pane into the top bar.
     const tap = this.add.zone(main.x + main.width / 2, main.y + main.height / 2, main.width, main.height).setInteractive({ useHandCursor: true });
+    setFocusTraits(tap, { cells: listCells(main, () => scroll?.offset() ?? 0, built.frames.map((f) => ({ ...f, x: f.x + main.x }))) });
     bindTapButton(this, tap, (pointer) => {
       if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP) return;
       const x = pointer.worldX - main.x;
@@ -1185,7 +1192,7 @@ export class AchievementsScene extends Phaser.Scene {
         const claimable = status.unlocked && !status.claimed;
         const claimed = status.claimed;
         const row = this.add.container(main.x, y);
-        const reward = this.add.text(0, 0, `+${formatGold(status.def.reward.gold)}`, {
+        const reward = this.add.text(0, 0, achievementRewardText(status.def.reward), {
           fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, fontStyle: theme.weight.w600,
           color: claimable ? theme.colors.gold : claimed ? theme.colors.muted : theme.colors.body,
         }).setOrigin(1, 0.5);
@@ -1267,6 +1274,7 @@ export class AchievementsScene extends Phaser.Scene {
                 return;
               }
               this.persist();
+              queueClaimedStyleToasts([status.def.id]);
               this.playClaimCascade([{ x: target.x, y: list.y + row.y + rect.y + rect.height / 2 }], animationLevel, () => {
                 Sfx.play('coin');
                 this.restartAt(this.route);

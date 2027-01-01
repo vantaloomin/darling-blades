@@ -27,6 +27,7 @@ import { FIRST_DAWN } from '../src/data/cards/first-dawn';
 import { CORE_SET_2 } from '../src/data/cards/core-set-2';
 import { PEARLS } from '../src/data/cards/pearls';
 import { PEARLS_AND_PLUNDER } from '../src/data/cards/pearls-and-plunder';
+import { BRASS_COURT } from '../src/data/cards/brass-court';
 import { TK_JIN } from '../src/data/cards/tk-jin';
 import { TK_OTHER } from '../src/data/cards/tk-other';
 import { TK_SHU } from '../src/data/cards/tk-shu';
@@ -55,9 +56,11 @@ const PEARLS_AND_PLUNDER_TOKEN_IDS = new Set(['tok-shrimp', 'tok-dragon', 'tok-t
 const PEARLS_AND_PLUNDER_TOKENS = [
   ...TOKENS.filter((card) => PEARLS_AND_PLUNDER_TOKEN_IDS.has(card.id)), ...PEARLS,
 ];
+const BRASS_COURT_TOKEN_IDS = new Set(['tok-wind-up', 'tok-hound']);
+const BRASS_COURT_TOKENS = TOKENS.filter((card) => BRASS_COURT_TOKEN_IDS.has(card.id));
 const BASE_TOKENS = TOKENS.filter(
   (card) => !DARK_TALES_TOKEN_IDS.has(card.id) && !FIRST_DAWN_TOKEN_IDS.has(card.id) && !CORE_SET_2_TOKEN_IDS.has(card.id) &&
-    !PEARLS_AND_PLUNDER_TOKEN_IDS.has(card.id),
+    !PEARLS_AND_PLUNDER_TOKEN_IDS.has(card.id) && !BRASS_COURT_TOKEN_IDS.has(card.id),
 );
 
 /** Which faction file covers which set file(s), in entry order. */
@@ -82,6 +85,7 @@ const FILE_MAP: { file: string; sets: readonly (readonly CardDef[])[] }[] = [
   { file: 'first-dawn.md', sets: [FIRST_DAWN, FIRST_DAWN_TOKENS] },
   { file: 'core-set-2.md', sets: [CORE_SET_2, CORE_SET_2_TOKENS] },
   { file: 'pearls-and-plunder.md', sets: [PEARLS_AND_PLUNDER, PEARLS_AND_PLUNDER_TOKENS] },
+  { file: 'brass-court.md', sets: [BRASS_COURT, BRASS_COURT_TOKENS] },
 ];
 
 /**

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { formatCount, formatGold, goldPrice } from '../ui/goldFormat';
+import { listCells, setFocusTraits } from '../ui/focusTargets';
 import { liveArtStore } from '../art/artLoader';
 import { PackRequests } from '../art/packRequests';
 import { Music } from '../audio/music';
@@ -17,7 +18,7 @@ import { Services } from '../meta/services';
 import type { SaveData } from '../meta/SaveManager';
 import { IS_DEV } from '../platform/env';
 import { checkpointAchievements } from '../meta/achievementCheckpoint';
-import { CARD_BACKS, cardBackTextureKey, resolveDeckCardBackId } from '../meta/cosmetics';
+import { CARD_BACKS, cardBackTextureKey, resolveDeckCardBackFinish, resolveDeckCardBackId, type CardBackFinish } from '../meta/cosmetics';
 import { isPlainVariant, TIER_LABEL, TIER_RANK, type CardVariant } from '../meta/variants';
 import { animTimeScale } from '../platform/animPolicy';
 import { pressVerb } from '../platform/gestures';
@@ -91,7 +92,7 @@ import { colorInt, theme } from '../ui/theme';
 import { queueAchievementUnlockToasts } from '../ui/achievementToast';
 import { Toast } from '../ui/Toast';
 import { backButton, modalShell, panel, registerSceneBackNavigation, themedButton, type ThemedButton } from '../ui/themeWidgets';
-import { ARTHURIAN_COURT_PACK_ART, bakePackArt, CELTIC_FAE_PACK_ART, CORE_SET_2_PACK_ART, DARK_TALES_PACK_ART, DROWNED_DEEP_PACK_ART, FIRST_DAWN_PACK_ART, GOTHIC_MONSTERS_PACK_ART, PEARLS_AND_PLUNDER_PACK_ART, SANDS_OF_THE_DUAT_PACK_ART,
+import { ARTHURIAN_COURT_PACK_ART, bakePackArt, BRASS_COURT_PACK_ART, CELTIC_FAE_PACK_ART, CORE_SET_2_PACK_ART, DARK_TALES_PACK_ART, DROWNED_DEEP_PACK_ART, FIRST_DAWN_PACK_ART, GOTHIC_MONSTERS_PACK_ART, PEARLS_AND_PLUNDER_PACK_ART, SANDS_OF_THE_DUAT_PACK_ART,
   STARBORNE_PACK_ART, YOKAI_NIGHTS_PACK_ART, packSetForSku, packTextureForSku, type ShopSceneData } from './ShopScene';
 
 /**
@@ -217,7 +218,7 @@ export class PackOpeningScene extends Phaser.Scene {
   private rg: RunwayGeometry = DESKTOP_RUNWAY;
   private toasts: Toast | null = null;
   /** Account cosmetic snapshotted once in create(), never read in reveal loops. */
-  private cardBackTextureKey = 'cardback';
+  private cardBackLook: { backTextureKey: string; backFinish: CardBackFinish | null } = { backTextureKey: 'cardback', backFinish: null };
   private packRevealComplete = false;
   /** Pack Runway (batch opens): one masked rail through a fixed reveal gate. */
   private runway: {
@@ -332,7 +333,7 @@ export class PackOpeningScene extends Phaser.Scene {
   }
 
   private build(data: PackOpeningData): void {
-    this.cardBackTextureKey = this.resolveCardBackTexture();
+    this.cardBackLook = this.resolveCardBackLook();
     bakePackArt(this);
     if (this.sku === 'ragnarok') {
       bakePackArt(this, {
@@ -361,6 +362,8 @@ export class PackOpeningScene extends Phaser.Scene {
       bakePackArt(this, CORE_SET_2_PACK_ART);
     } else if (this.sku === 'pearls-and-plunder') {
       bakePackArt(this, PEARLS_AND_PLUNDER_PACK_ART);
+    } else if (this.sku === 'brass-court') {
+      bakePackArt(this, BRASS_COURT_PACK_ART);
     }
     this.input.on('gameobjectup', () => Sfx.play('click'));
     if (!contextMenuDisabled) {
@@ -486,14 +489,13 @@ export class PackOpeningScene extends Phaser.Scene {
    * with it; the account-level field this once read was removed in save v35,
    * so the active deck is the only source there is.
    */
-  private resolveCardBackTexture(): string {
+  private resolveCardBackLook(): { backTextureKey: string; backFinish: CardBackFinish | null } {
     const save = this.saveData;
     const active = save.decks.find((deck) => deck.id === save.activeDeckId) ?? null;
     const id = resolveDeckCardBackId(active);
     const entry = id ? CARD_BACKS.find((candidate) => candidate.id === id) : undefined;
-    if (!entry) return 'cardback';
-    const key = cardBackTextureKey(entry.id);
-    return key === 'cardback' || this.textures.exists(key) ? key : 'cardback';
+    const key = entry ? cardBackTextureKey(entry.id) : 'cardback';
+    return { backTextureKey: this.textures.exists(key) ? key : 'cardback', backFinish: resolveDeckCardBackFinish(active) };
   }
 
   /**
@@ -730,6 +732,7 @@ export class PackOpeningScene extends Phaser.Scene {
     // Scrub band beneath the cards: dragging anywhere on the rail moves it.
     const bandH = 2 * (rg.cardHalfHeight + rg.notch);
     const band = this.add.zone(width / 2, rg.cardY, width, bandH).setInteractive();
+    setFocusTraits(band, { skip: true });
     root.add(band);
     // Edge vignettes above the cards instead of a scrollbar.
     const vignettes = this.add.graphics().setDepth(5);
@@ -883,9 +886,7 @@ export class PackOpeningScene extends Phaser.Scene {
   private buildRunwayCard(index: number): CardView {
     const rw = this.runway!;
     const card = rw.cards[index];
-    const view = new CardView(this, cardRailX(index, rw.offset, this.rg), this.rg.cardY, {
-      backTextureKey: this.cardBackTextureKey,
-    });
+    const view = new CardView(this, cardRailX(index, rw.offset, this.rg), this.rg.cardY, this.cardBackLook);
     view.setScale(this.rg.cardScale);
     rw.root.add(view);
     if (index <= rw.revealedMax) this.runwayShowFace(view, card, index, true);
@@ -1395,7 +1396,7 @@ export class PackOpeningScene extends Phaser.Scene {
     const layout = packRevealLayout(gridCards.length, specialCards.length);
     gridCards.forEach((card, i) => {
       const { x, y, scale } = layout.grid[i];
-      const view = new CardView(this, width / 2, 340, { backTextureKey: this.cardBackTextureKey });
+      const view = new CardView(this, width / 2, 340, this.cardBackLook);
       view.setScale(0.1).setCard(null); // face down
       this.tweens.add({
         targets: view,
@@ -1425,7 +1426,7 @@ export class PackOpeningScene extends Phaser.Scene {
       const isBest = i === s - 1;
       const hint = HINT[card.tier as keyof typeof HINT] ?? HINT.sr;
       const { x, y, scale } = layout.specials[i];
-      const view = new CardView(this, width / 2, 340, { backTextureKey: this.cardBackTextureKey });
+      const view = new CardView(this, width / 2, 340, this.cardBackLook);
       view.setScale(0.1).setCard(null);
       const entry: SpecialEntry = { view, card, done: false, homeX: x, homeY: y, homeScale: scale };
       this.specials.push(entry);
@@ -2024,7 +2025,7 @@ export class PackOpeningScene extends Phaser.Scene {
 
     gridCards.forEach((card, i) => {
       const cell = rows.cells[i];
-      const tile = new PackTile(this, cell).showBack(this.cardBackTextureKey);
+      const tile = new PackTile(this, cell).showBack(this.cardBackLook);
       tile.setPosition(startX, startY).setScale(0.2);
       this.tweens.add({
         targets: tile,
@@ -2049,7 +2050,7 @@ export class PackOpeningScene extends Phaser.Scene {
       const isBest = i === s - 1;
       const hint = HINT[card.tier as keyof typeof HINT] ?? HINT.sr;
       const cell = slots.cells[i];
-      const tile = new PackTile(this, cell).showBack(this.cardBackTextureKey, hint.glow);
+      const tile = new PackTile(this, cell).showBack(this.cardBackLook, hint.glow);
       tile.setPosition(startX, startY).setScale(0.2);
       const entry: CompactSpecial = { tile, card, cell, done: false };
       ui.specials.push(entry);
@@ -2136,6 +2137,7 @@ export class PackOpeningScene extends Phaser.Scene {
       });
       const scroll = bindMenuScroll(this, list, g, grid.contentH, () => this.inspectShell !== null);
       const zone = this.add.zone(g.x + g.width / 2, g.y + g.height / 2, g.width, g.height).setInteractive({ useHandCursor: true });
+      setFocusTraits(zone, { cells: listCells(g, () => scroll.offset(), grid.cells) });
       zone.on('pointerup', (p: Phaser.Input.Pointer) => {
         if (p.rightButtonReleased() || Math.abs(p.upY - p.downY) > COMPACT_DRAG_SLOP) return;
         const y = p.worldY - g.y + scroll.offset();
@@ -2337,7 +2339,7 @@ export class PackOpeningScene extends Phaser.Scene {
     // The best card's slow-motion beat; under animations 'off' the fast-forward stays on.
     if (this.saveData.settings.animations !== 'off') this.tweens.timeScale = 0.35;
     const spot = packSpotlightLayout(stage.content, CARD_H / CARD_W);
-    const view = new CardView(this, tile.x, tile.y, { backTextureKey: this.cardBackTextureKey });
+    const view = new CardView(this, tile.x, tile.y, this.cardBackLook);
     view.setScale(entry.cell.width / CARD_W).setCard(null).setDepth(50);
     tile.setVisible(false);
     const parts: Phaser.GameObjects.GameObject[] = [dim, view];

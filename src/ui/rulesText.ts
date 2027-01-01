@@ -67,6 +67,7 @@ function targetNoun(spec: TargetSpec | undefined): string {
     spec?.tapped ? 'tapped' : undefined,
     // "target attacking creature" (A1.6); composes with the others.
     spec?.attacking ? 'attacking' : undefined,
+    spec?.artifact ? 'artifact' : undefined,
   ].filter((qualifier): qualifier is string => qualifier !== undefined);
   const restrictions = [
     spec?.maxCost !== undefined ? `cost ${spec.maxCost} or less` : undefined,
@@ -387,15 +388,21 @@ function pearlPhrase(pearl: Pick<CardDef, 'name'>): string {
 }
 
 /**
- * Join an effect's clauses with ", then ". Two exceptions: "If it survived"
- * opens its own sentence after the effect it reads (A1.6), and a token made
- * after another player's clause names you as its maker.
+ * Join an effect's clauses with ", then ". Three exceptions: "If it survived"
+ * opens its own sentence after the effect it reads (A1.6), a token made after
+ * another player's clause names you as its maker, and a bonus on a creature
+ * just Marked says "It also gets", so it never reads as what the Mark does
+ * (owner, 2026-12-29).
  */
 function joinOpTexts(ops: readonly EffectOp[], texts: readonly string[]): string {
   return texts.reduce((body, text, index) => {
     if (index === 0) return text;
     const op = ops[index];
     if (op.op === 'ifTargetSurvives') return `${body}. ${capitalizeFirst(text)}`;
+    const above = ops[index - 1];
+    if (op.op === 'boost' && above.op === 'addCounters' && above.to === 'target' && opTargetIndex(op) === opTargetIndex(above) && text.startsWith('that creature gets ')) {
+      return `${body}. ${text.replace('that creature gets', 'It also gets')}`;
+    }
     // "Create a Tide Pearl and a Jade Pearl": one verb for a run of Pearls.
     const pearl = pearlMadeBy(op);
     if (pearl && pearlMadeBy(ops[index - 1])) return `${body} and ${pearlPhrase(pearl)}`;
@@ -440,19 +447,36 @@ export function nineLivesText(d: CardDef): string | undefined {
   return 'Nine Lives.';
 }
 
+/** Salvage's second half, for the prompt that asks where the Marks go. */
+export const SALVAGE_MOVE_TEXT = 'When this dies, move its Marks to another artifact creature you control.';
+
+export function salvageText(d: CardDef): string | undefined {
+  return d.salvage ? `Salvage ${d.salvage}.` : undefined;
+}
+
+export function rigText(d: CardDef): string | undefined {
+  if (!d.rig) return undefined;
+  const { p = 0, t = 0, grantKeywords } = d.rig.linked;
+  const gains = [
+    p || t ? `gets +${p}/+${t}` : undefined,
+    grantKeywords?.length ? `has ${grantKeywords.map((keyword) => KEYWORD_NAMES[keyword]).join(', ')}` : undefined,
+  ].filter((part) => part !== undefined);
+  return `Rig ${manaCostText(d.rig.cost)}: the creature wearing this ${gains.join(' and ')}.`;
+}
+
 export function preserveText(d: CardDef): string | undefined {
   if (!d.preserve) return undefined;
   const cost = manaCostText(d.preserve.cost);
   return `Preserve ${cost}.`;
 }
 
-/** A modal spell (2.0): "Choose up to two —", then one bulleted line per mode. */
+/** A modal spell (2.0): "Choose up to two:", then one bulleted line per mode. */
 export function modalText(d: CardDef): string | undefined {
   if (!d.modal) return undefined;
   const { upTo, modes } = d.modal;
-  const head = upTo === 1 ? 'Choose one —'
-    : upTo === modes.length ? modes.length === 2 ? 'Choose one or both —' : 'Choose one or more —'
-    : `Choose up to ${countWord(upTo)} —`;
+  const head = upTo === 1 ? 'Choose one:'
+    : upTo === modes.length ? modes.length === 2 ? 'Choose one or both:' : 'Choose one or more:'
+    : `Choose up to ${countWord(upTo)}:`;
   return [head, ...modes.map((mode) => `• ${abilityText({ when: 'spell', ops: mode.ops, targets: mode.targets }, d)}`)].join('\n');
 }
 
@@ -520,13 +544,13 @@ export function hauntlinkText(d: CardDef): string | undefined {
 }
 
 /** Conditions a card prints as one word and a colon; the glossary carries the rule. */
-const CONDITION_WORDS: Readonly<Record<string, string>> = { swornActive: 'Sworn', hoard: 'Hoard' };
+const CONDITION_WORDS: Readonly<Record<string, string>> = { swornActive: 'Sworn', hoard: 'Hoard', fullSteam: 'Full Steam' };
 
 function conditionPhrase(ab: AbilityDef, additionalDawn = false): string | undefined {
   const condition = ab.condition ?? ab.static?.condition;
   if (condition === undefined) return undefined;
   if (condition === 'questActive') return 'While a Quest is active';
-  if (condition === 'swornActive' || condition === 'hoard') return CONDITION_WORDS[condition];
+  if (condition === 'swornActive' || condition === 'hoard' || condition === 'fullSteam') return CONDITION_WORDS[condition];
   if (condition === 'youHoldMandate') return ab.when === 'static' ? 'While you hold the Mandate' : 'If you hold the Mandate';
   if (condition === 'youDontHoldMandate') return "If you don't hold the Mandate";
   if (condition === 'youGainedLifeThisTurn') return 'If you gained life this turn';
@@ -549,7 +573,11 @@ function abilityText(ab: AbilityDef, d: CardDef, additionalDawn = false): string
       condition: undefined,
       ...(ab.static ? { static: { ...ab.static, condition: undefined } } : {}),
     }, d, additionalDawn);
-    return bare ? `${word}: ${lowerFirst(bare)}` : '';
+    // A spell has one set of targets, so a later line about the same creature says "it".
+    const first = d.abilities?.find((other) => other.when === 'spell');
+    const sameTarget = ab.when === 'spell' && first !== ab && ab.targets?.length === 1 && first?.targets?.length === 1;
+    const line = sameTarget ? bare.replace(/^Target creature( you control| an opponent controls)? /, 'it also ') : bare;
+    return line ? `${word}: ${lowerFirst(line)}` : '';
   }
   const questCondition = (ab.condition ?? ab.static?.condition) === 'questActive';
   const conditionalArrival = questCondition && ab.when === 'arrives';
@@ -811,7 +839,8 @@ export function rulesText(d: CardDef, opts?: { reminders?: boolean }): string {
   // Non-land mana abilities are NOT part of the text: CardView composes an
   // icon line ([T]: Add [pip]) at the top of the rules box instead.
   let hasDawnAbility = false;
-  const abilities = inPrintedOrder(d.abilities ?? []);
+  // A worn rig's ability is its Rig line (below) at work, so it prints once.
+  const abilities = d.rig ? [] : inPrintedOrder(d.abilities ?? []);
   for (const [index, ab] of abilities.entries()) {
     const sentence = followOnText(ab, abilities[index - 1], d) ?? abilityText(ab, d, hasDawnAbility && ab.when === 'dawn');
     const limit = ab.oncePerTurn && ab.when !== 'spell' && ab.when !== 'static'
@@ -819,6 +848,10 @@ export function rulesText(d: CardDef, opts?: { reminders?: boolean }): string {
     lines.push(sentence + limit);
     hasDawnAbility ||= ab.when === 'dawn';
   }
+  const salvage = salvageText(d);
+  if (salvage) lines.push(salvage);
+  const rig = rigText(d);
+  if (rig) lines.push(rig);
   const modal = modalText(d);
   if (modal) lines.push(modal);
   const empower = empowerText(d);
@@ -887,6 +920,11 @@ export function cardGlossaryEntries(d: CardDef): GlossaryEntry[] {
   return entries;
 }
 
+/** What the player reads for a supertype. The id stays `legendary`; the printed word is Legend (owner, 2026-12-27). */
+export function supertypeLabel(supertype: NonNullable<CardDef['supertypes']>[number]): string {
+  return supertype === 'legendary' ? 'Legend' : 'Basic';
+}
+
 export function typeLine(d: CardDef): string {
   if (d.displayTypeLine) return d.displayTypeLine;
   // Tokens show their subtypes (user feedback 2026-07-18: Bloomlings counting
@@ -898,9 +936,7 @@ export function typeLine(d: CardDef): string {
     const subs = d.subtypes.length > 0 ? `: ${d.subtypes.join(' ')}` : '';
     return `${types} (Token)${subs}`;
   }
-  const supers = (d.supertypes ?? [])
-    .map((s) => s.charAt(0).toUpperCase() + s.slice(1))
-    .join(' ');
+  const supers = (d.supertypes ?? []).map(supertypeLabel).join(' ');
   const types = d.types.map((t) => t.charAt(0).toUpperCase() + t.slice(1)).join(' ');
   const subs = d.subtypes.length > 0 ? `: ${d.subtypes.join(' ')}` : '';
   return `${supers ? supers + ' ' : ''}${types}${subs}`;

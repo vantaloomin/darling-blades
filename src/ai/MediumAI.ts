@@ -20,6 +20,7 @@ import { chooseSacrifice } from './sacrificePolicy';
 import { chooseDarlingPaydown } from './darlingPolicy';
 import { chooseHauntlinkWindow, chooseUnlinkedHauntlink } from './hauntlinkPolicy';
 import { chooseReserveLand } from './landPolicy';
+import { scoredRigs, type ScoredRig } from './rigPolicy';
 import { choosePlayDraw } from './playDraw';
 import { choosePreserve } from './preservePolicy';
 import { chooseSimplePump } from './pumpPolicy';
@@ -736,6 +737,11 @@ export class MediumAI implements AIPlayer {
     return this.options.morningDuties === false ? undefined : { trickBuff: this.trickBuff(view), pers: this.pers };
   }
 
+  /** The rigs worth putting on, best first; Hard searches the same list. */
+  rigs(view: PlayerView, legal: readonly Action[]): ScoredRig[] {
+    return scoredRigs(view, this.db, legal, { trickBuff: this.trickBuff(view), pers: this.pers });
+  }
+
   /** Shared with Hard so both price a Morning Duty the same way. None while
    * `main` would play a land, a reserve land or a Darling paydown first: the
    * Duty is reconsidered on the next action, so its forecast would be waste. */
@@ -882,6 +888,8 @@ export class MediumAI implements AIPlayer {
     // hand wins on its own: that face damage cannot be blocked.
     const duty = bestActivation(view, this.db, legal, this.precombat(view));
     if (duty?.lethal && !casts.some((c) => this.faceDamage(view, c) >= view.opp.life)) return duty.action;
+    const rigs = this.rigs(view, legal);
+    if (rigs[0]?.lethal) return rigs[0].action;
     const link = chooseUnlinkedHauntlink(view, this.db, legal);
     if (link) return link;
 
@@ -977,6 +985,9 @@ export class MediumAI implements AIPlayer {
         return best;
       }
     }
+    // A rig takes the mana nothing else wants: a body cast this turn is worth
+    // more than the bonus, and it may be the creature that wears it.
+    if (rigs.length > 0) return rigs[0].action;
     return legal.find((l) => l.type === 'passStep') ?? legal[0];
   }
 

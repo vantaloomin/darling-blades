@@ -5,6 +5,7 @@ import { FEATURES } from '../../src/config/features';
 import { CARD_DB } from '../../src/data/catalog';
 import { STORY_CHARACTERS } from '../../src/data/story/characters';
 import { STORY_EVENTS, STORY_SCENES, STORY_SPEAKERS } from '../../src/data/story/script';
+import { ACT2_EVENTS, ACT2_SCENES, ACT2_SPEAKERS } from '../../src/data/story/script-act2';
 import type { StoryCardFilter } from '../../src/data/story/types';
 import { collectiblePool } from '../../src/meta/collectionFilter';
 import {
@@ -152,6 +153,24 @@ describe('the Act 1 script as data', () => {
             }
           }
         }
+      }
+    }
+  });
+});
+
+describe('the Act 2 script as data', () => {
+  it('shares no scene, event or speaker id with Act 1', () => {
+    for (const [act1, act2] of [[STORY_SCENES, ACT2_SCENES], [STORY_EVENTS, ACT2_EVENTS], [STORY_SPEAKERS, ACT2_SPEAKERS]]) {
+      const taken = new Set(act1.map((entry) => entry.id));
+      expect(act2.filter((entry) => taken.has(entry.id))).toEqual([]);
+    }
+  });
+
+  it('finds each heroine her own Act 2 scenes, apart from Act 1\'s', () => {
+    for (const character of STORY_CHARACTERS) {
+      for (const find of [openingSceneFor, bossIntroSceneFor, bossDefeatSceneFor, endingSceneFor]) {
+        expect(find(character.id, 2)).toMatchObject({ act: 2, characterId: character.id });
+        expect(find(character.id)?.act).toBeUndefined();
       }
     }
   });

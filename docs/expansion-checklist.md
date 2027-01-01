@@ -1,4 +1,4 @@
-<!-- source-of-truth: src/data/setTitles.ts, src/data/liveness.ts, src/config/features.ts, src/meta/boosterSkus.ts, src/meta/Achievements.ts, src/data/starterDecks.ts, src/data/opponents.ts, src/art/setIcons.ts, src/scenes/ShopScene.ts, src/scenes/PackOpeningScene.ts, src/meta/draftPicker.ts, scripts/check-art-bible.ts, scripts/check-docs.ts · last-verified: 2026-12-25 · re-verify when a set ships or a new per-set surface is added -->
+<!-- source-of-truth: src/data/setTitles.ts, src/data/liveness.ts, src/config/features.ts, src/meta/boosterSkus.ts, src/meta/Achievements.ts, src/data/starterDecks.ts, src/data/opponents.ts, src/art/setIcons.ts, src/scenes/ShopScene.ts, src/scenes/PackOpeningScene.ts, src/meta/draftPicker.ts, scripts/check-art-bible.ts, scripts/check-docs.ts · last-verified: 2026-12-30 · re-verify when a set ships or a new per-set surface is added -->
 
 # Expansion checklist
 
@@ -21,10 +21,11 @@ Everything a card set needs, from the first idea to release day.
 - [ ] Keywords and returning mechanics. Every set carries all 13 keywords, and 2 or 3 older named mechanics at low rarity. A Large set carries every named mechanic.
 - [ ] Color pie, tribes, legends and tokens. Every token needs a card in the set that makes it.
 - [ ] **(owner)** Theme decks: how many, which colors, which names.
+- [ ] **(owner)** The set's Darlings deck for the shop: which legend leads it, and its name. Every set has one (owner, 2026-12-29).
 - [ ] **(owner)** Gauntlet rungs: how many, which bosses.
 - [ ] **(owner)** Set achievements: names and goals (section 6).
 - [ ] **(owner)** Story Mode: whether the set's cards join the heroines' starter decks and reward pools, and whether a boss is held back for a later act.
-- [ ] **(owner)** Extras, each a yes or no: card back, playmat, basic land style, Darlings deck for the shop, new sweep personas.
+- [ ] **(owner)** Extras, each a yes or no: card back, playmat, basic land style, new sweep personas.
 - [ ] **(owner)** The locked card list, plus the good cards that were cut, kept in reserve.
 - [ ] **(silent)** The approved brief and the locked list saved in `docs/expansions/drafts/`.
 
@@ -62,9 +63,10 @@ Art takes the longest. Start it the day the card list locks.
 - [ ] **(silent)** Prompts for every card that is not a creature: [spell-art.md](spell-art.md).
 - [ ] **(silent)** A picture for every card and token in `public/assets/art/cards/`. A live card with no picture shows a drawn placeholder and nothing fails, so count them.
 - [ ] **(silent)** A full-size check of every picture for hands, feet, weapons and stray figures, before the owner sees it.
+- [ ] **(silent)** A look at every card's full-art face beside its regular one, and a hand setting where the text or the name hides what the picture is about: [art-pipeline.md](art-pipeline.md#full-art-framing).
 - [ ] **(owner)** The owner's review, in the [art tracker](../scripts/art-tracker/README.md). Changed prompts go back into the art bible.
 - [ ] **(owner) (silent)** The set icon: `src/art/setIcons.ts`. It must read at 21 px.
-- [ ] **(owner)** The painted pack front, `pack-art-<set>.webp`, with its brief in [scene-art.md](scene-art.md). `verify:docs` fails without it once the set is live.
+- [ ] **(owner)** The painted pack front, `pack-art-<set>.webp`, in the shared style, with its brief in [scene-art.md](scene-art.md#booster-pack-fronts-the-shared-style). `verify:docs` fails without it once the set is live.
 
 ## 5. The shop
 
@@ -76,13 +78,14 @@ Art takes the longest. Start it the day the card list locks.
 
 ## 6. Things to win and play against
 
-- [ ] **(owner)** Set achievements in `src/meta/Achievements.ts`. A test fails when a live set has no goal for owning every card. Past sets have six to nine: own 25%, 50% and all of the set, own the headline legends or every UR, then one goal per new mechanic or main tribe. Rainbow and special versions are optional.
+- [ ] **(owner)** Set achievements in `src/meta/Achievements.ts`. A test fails when a live set has no goal for owning every card. Past sets have six to nine: own 25%, 50% and all of the set, own the headline legends or every UR, then one goal per new mechanic or main tribe. Rainbow and special versions are optional. The goal for winning with a deck of the set is built by itself (`src/meta/moreGoals.ts`). New legends need nothing: each one's first win pays 50 gold.
 - [ ] **(silent)** Gauntlet bosses in `src/data/opponents.ts`: a Warchest deck, a Darlings deck, a portrait, a personality and a title each. Players also meet them in Practice.
+- [ ] The set's Darlings deck, added at the end of `ALL_DARLINGS_PRECONS` in `src/data/darlingsPrecons.ts`, and hidden there until the set is live. Tests fail when a set has no deck, when a deck uses a card from a later set, and when a deck in the shop has no goal (`SHOP_DARLING_TITLES` in `src/meta/moreGoals.ts`). Measure it against the other Darlings decks with `npx tsx scripts/balance-matrix.ts --darlings-precons`.
 - [ ] Gold for each new rung: `gauntletRungGold` in `src/config/rules.ts`.
 - [ ] The highest rung in `worker/src/schema.ts`, so play stats accept it. The Worker then needs a redeploy (section 8).
 - [ ] **(silent)** Story's endless run picks up new bosses by itself. Hold one back in `src/data/story/endless.ts`.
 - [ ] **(silent)** Story starter decks and reward pools are fixed lists in `src/data/story/characters.ts`. New cards never join them by themselves. Run `npm run check-story` and the Story matrix after a change.
-- [ ] **(silent)** The extras the owner said yes to: card backs and playmats in `src/meta/cosmetics.ts` (name the `set`, so the pickers hide them until it is live; a card back also needs a style in `src/ui/CardFrameFactory.ts` and a picture brief in [scene-art.md](scene-art.md), a playmat is colors only), land styles in [land-art.md](land-art.md), Darlings decks in `src/data/darlingsPrecons.ts`.
+- [ ] **(silent)** The extras the owner said yes to: card backs and playmats in `src/meta/cosmetics.ts` (name the `set`, so the pickers hide them until it is live; a card back also needs a style in `src/ui/CardFrameFactory.ts` or `src/ui/cardBackSigils.ts` and a picture brief in [scene-art.md](scene-art.md), a playmat is colors only; `unlock` is `'default'` for a free one or the id of the achievement that grants it), land styles in [land-art.md](land-art.md). A set's card back also goes in `SET_CARD_BACKS` in `src/meta/duelCardBacks.ts`, so its opponents play with it.
 
 ## 7. Balance
 
@@ -98,7 +101,7 @@ The general release steps are in [git-workflow.md](git-workflow.md#desktop-relea
 
 - [ ] **(silent)** Redeploy the play-stats Worker from the owner's PC before the release PR merges, if section 6 changed it.
 - [ ] Turn the set's switch on.
-- [ ] Update the tests that name the newest set, the rung count or the full-run gold. For Pearls and Plunder these are `opponents`, `boosterSkus`, `meta`, `reserveMatrixDecks` and `shopRetail`.
+- [ ] Update the tests that name the newest set, the rung count or the full-run gold. For The Brass Court these were `opponents`, `boosterSkus`, `meta`, `reserveMatrixDecks` and `shopRetail`, and the test that switches the set before it on and off (`pearls-and-plunder`).
 - [ ] Run `npm run verify:docs`. It checks the pack front and the art bible only for live sets, so this is its first real run.
 - [ ] **(silent)** Open the game with the switch on, on desktop and phone: shop, pack opening, Collection set filter, drop rates, glossary, the new decks and the new rungs.
 - [ ] **(silent)** The set in the release notes, and the card count, set count and rung count in [README.md](../README.md).
@@ -123,6 +126,7 @@ Counted from the code on 2026-12-25, except the last two achievement counts, whi
 | First Dawn | 166 | 1 | 27-28 | 6 | |
 | Core Set II | 250 | 3 | none | 6, added in 2.1 | |
 | Pearls and Plunder | 150 | 1 | 29-30 | 6 | Card back, playmat |
+| The Brass Court | 264 | 3 | 31-32 | 8 | Card back, playmat |
 
 ## How the silent label was checked
 

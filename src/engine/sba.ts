@@ -1,5 +1,5 @@
 import type { Emit } from './battlefield';
-import { destroyPermanent, firesDiesForDestroy } from './battlefield';
+import { destroyPermanent, firesDiesForDestroy, isWornRig } from './battlefield';
 import { cardHasProvoked } from './creatureDamage';
 import { fireBatchedDies, fireGraveyardTriggers, fireTriggers } from './effects/EffectInterpreter';
 import { endGame } from './phases';
@@ -99,15 +99,15 @@ export function checkStateBased(state: GameState, db: CardDb, emit: Emit, option
       if (!doomedIids.has(perm.iid)) provoked.push(perm);
     }
 
-    // Orphaned Auras and linked Hauntlinks die with their departing host.
-    for (const perm of state.battlefield) {
-      if (perm.attachedTo === undefined) continue;
-      const hostDeparting =
-        doomedIids.has(perm.attachedTo) ||
-        !state.battlefield.some((p) => p.iid === perm.attachedTo);
-      if (!hostDeparting) continue;
-      doomedIids.add(perm.iid);
-    }
+    // Orphaned Auras and linked Hauntlinks die with their departing host, and
+    // with one that stopped being a creature because it is a rig now worn. A
+    // worn rig never follows its host: it comes off as the host leaves.
+    const losesHost = (perm: Permanent): boolean => {
+      if (perm.attachedTo === undefined || isWornRig(perm)) return false;
+      const host = state.battlefield.find((p) => p.iid === perm.attachedTo);
+      return host === undefined || doomedIids.has(host.iid) || isWornRig(host);
+    };
+    for (const perm of state.battlefield) if (losesHost(perm)) doomedIids.add(perm.iid);
 
     // Legend rule (simple per-player form): among same-name legendaries you
     // control, the OLDEST survives (battlefield order = entry order). A
@@ -129,11 +129,7 @@ export function checkStateBased(state: GameState, db: CardDb, emit: Emit, option
     const fallen: Permanent[] = [];
     const graveyardEntries: { card: CardEntry; owner: 0 | 1 }[] = [];
     for (const perm of doomed) {
-      const hostDeparting =
-        perm.attachedTo !== undefined &&
-        (doomedIids.has(perm.attachedTo) ||
-          !state.battlefield.some((p) => p.iid === perm.attachedTo));
-      if (hostDeparting && def(db, perm.cardId).hauntlink) {
+      if (losesHost(perm) && def(db, perm.cardId).hauntlink) {
         emit({
           e: 'hauntlinkBroken',
           linkIid: perm.iid,

@@ -16,12 +16,13 @@ import {
   dailyEndlessSeed,
   endlessDateKey,
   enterEndless,
-  isEndlessOpen,
+  enterNextAct,
   keepOptions,
   legalNextNodes,
   mapKeyDue,
   markMapKeySeen,
   nextEndlessLoop,
+  nextStoryAct,
   resolveRest,
   resolveShop,
   shopStock,
@@ -30,6 +31,7 @@ import {
   takeCardReward,
 } from '../meta/story/StoryProgress';
 import { endingSceneFor, endlessIntroSceneDue } from '../meta/story/storyEvents';
+import { ACT2, ACT2_HEAD_START_PICKS } from '../data/story/act2';
 import { ENDLESS_HEAD_START_GOLD, ENDLESS_HEAD_START_PICKS } from '../data/story/endless';
 import { clearedRunUnlocks, endedRunUnlocks, finishClearedRun, lastRival, storyRoster, type StoryRunEnd } from '../meta/story/storyFlow';
 import { storyMapNodes, type StoryNode } from '../meta/story/storyMap';
@@ -42,6 +44,7 @@ import { CARD_H, CARD_W, CardView } from '../ui/CardView';
 import { COMPACT, isDesktopStage, type CompactShell } from '../ui/compactLayout';
 import { dutyRowPips } from '../ui/duelPresentation';
 import { COMPACT_DRAG_SLOP, compactButton, compactDialog, compactHeader, compactIconButton, compactRowHover, compactScrim, compactSegments, coverFitImage, desktopTextPanel, type CompactButton } from '../ui/compactWidgets';
+import { listCells, setFocusTraits, type FocusCells } from '../ui/focusTargets';
 import { GAP_FLOORS, type Rect } from '../ui/layout';
 import { limitedTileGrid } from '../ui/limitedBuilderCompact';
 import { ensureNumeralPip, pipsFor } from '../ui/ManaSymbols';
@@ -57,6 +60,7 @@ import { sceneStage } from '../ui/SceneBackdrop';
 import { STOP_LABEL_GAP, STORY_CHOICE_STEPS, STORY_COMPACT, storyBandLayout, storyBandWidths, storyCardRow, storyEndingLayout, storyEndingStatW, storyEndingTitleW, storyFaceRow, storyMapColumn, storyMapPlan, storyOverFoot, storyScreenLayout, storyTiles, type StoryBandLayout, type StoryEndingLayout, type StoryScreenLayout } from '../ui/storyCompact';
 import { addStopMedallion, bakeStopGlow, reachableNodeIds, stopFace, trailDots, type StopFace } from '../ui/storyMapStops';
 import {
+  ACT2_NOTE,
   abandonNote,
   boonText,
   cardCount,
@@ -65,13 +69,14 @@ import {
   deckEntries,
   endedRunNotes,
   endingNumbers,
-  ENDLESS_GO_ON_NOTE,
+  ENDLESS_NOTE,
   ENDLESS_NO_KEEP_NOTE,
   ENDLESS_SUBTITLE,
   endlessBestLine,
   endlessRecordLines,
   endlessSeedCopy,
-  endlessStartNote,
+  GO_ON_NOTE,
+  headStartNote,
   loopsCleared,
   MAP_KEY_CLOSE,
   MAP_KEY_TITLE,
@@ -86,7 +91,7 @@ import {
   shopCartState,
   shortName,
   stageLabel,
-  STORY_SELECT_MODES,
+  storySelectModes,
   togglePick,
   unlockLines,
   unlockSentence,
@@ -464,11 +469,19 @@ export class StoryCompact {
 
   /**
    * A grid or row of card tiles under one zone: a tap calls `onTap`, a hold
-   * (or a right-click) opens the card in full. `indexAt` maps a pointer to a tile.
+   * (or a right-click) opens the card in full. `cells` are the tiles as they stand on screen.
    */
-  private tileInput(area: Rect, indexAt: (p: Phaser.Input.Pointer) => number, ids: readonly string[], onTap: (index: number) => void, parent: Phaser.GameObjects.Container | null = null, onHover?: (index: number) => void): void {
+  private tileInput(area: Rect, cells: FocusCells, ids: readonly string[], onTap: (index: number) => void, parent: Phaser.GameObjects.Container | null = null, onHover?: (index: number) => void): void {
     const zone = this.scene.add.zone(area.x + area.width / 2, area.y + area.height / 2, area.width, area.height).setInteractive({ useHandCursor: true });
     parent?.add(zone);
+    setFocusTraits(zone, { cells });
+    const indexAt = (p: Phaser.Input.Pointer): number => {
+      for (let i = 0; i < cells.count; i++) {
+        const c = cells.at(i);
+        if (p.worldX >= c.x && p.worldX <= c.x + c.width && p.worldY >= c.y && p.worldY <= c.y + c.height) return i;
+      }
+      return -1;
+    };
     const blocked = (): boolean => this.inspecting !== null;
     let hold: Phaser.Time.TimerEvent | null = null;
     let held = false;
@@ -634,9 +647,9 @@ export class StoryCompact {
     if (!this.host.selectedCharacterId || !roster.some((r) => r.unlocked && r.character.id === this.host.selectedCharacterId)) {
       this.host.selectedCharacterId = roster.find((r) => r.unlocked)?.character.id ?? null;
     }
-    // Endless opens once any heroine has cleared Act 1 (P9).
-    const endlessOpen = isEndlessOpen(story);
-    if (!endlessOpen) this.host.selectMode = 'act';
+    // Act 2 and Endless open once any heroine has cleared Act 1 (Q3, P9).
+    const modes = storySelectModes(story);
+    if (!modes.some((m) => m.mode === this.host.selectMode)) this.host.selectMode = 'act';
     if (this.host.selectMode === 'endless') return this.buildEndlessSelect(roster);
     const layout = this.layout();
     const type = this.type;
@@ -683,7 +696,7 @@ export class StoryCompact {
     });
     this.scene.children.bringToTop(marks);
     const col = layout.column;
-    const body = endlessOpen ? this.modeSwitch(col.body) : col.body;
+    const body = modes.length > 1 ? this.modeSwitch(col.body) : col.body;
     let detail: Phaser.GameObjects.GameObject[] = [];
     const view = compactButton(this.scene, col.secondary, 'View deck', { onTap: () => this.viewStarter() });
     const begin = compactButton(this.scene, col.primary, 'Begin run', { variant: 'primary', onTap: () => this.beginRun() });
@@ -722,6 +735,9 @@ export class StoryCompact {
       for (const copy of [...(stakes ? [RUN_STAKES] : []), recordLine(story.wins[c.id] ?? 0, story.countedRuns[c.id] ?? 0)]) {
         y += this.text(x, y, copy, type.label, theme.colors.body, { wrap: width }).height + 8;
       }
+      if (this.host.selectMode === 'act2') {
+        return y + this.text(x, y, headStartNote(ACT2_HEAD_START_PICKS, ACT2.economy.startGold), type.label, theme.colors.body, { wrap: width }).height;
+      }
       const next = roster.find((r) => !r.unlocked && r.predecessor?.id === c.id);
       if (!next) return y - 8;
       this.scene.add.graphics().lineStyle(1, theme.graphics.panelStroke, 1).lineBetween(x, y, x + width, y);
@@ -732,13 +748,14 @@ export class StoryCompact {
     });
   }
 
-  /** Act 1 or Endless, at the top of character select's column; returns the column left under it. */
+  /** The open modes (Act 1, Act 2, Endless), at the top of character select's column; returns the column left under it. */
   private modeSwitch(body: Rect): Rect {
     const bar = { x: body.x, y: body.y, width: body.width, height: COMPACT.touch };
-    const at = STORY_SELECT_MODES.findIndex((m) => m.mode === this.host.selectMode);
-    compactSegments(this.scene, bar, STORY_SELECT_MODES.map((m) => m.label), Math.max(0, at), (i) => {
-      if (STORY_SELECT_MODES[i].mode === this.host.selectMode) return;
-      this.host.selectMode = STORY_SELECT_MODES[i].mode;
+    const modes = storySelectModes(this.host.story);
+    const at = modes.findIndex((m) => m.mode === this.host.selectMode);
+    compactSegments(this.scene, bar, modes.map((m) => m.label), Math.max(0, at), (i) => {
+      if (modes[i].mode === this.host.selectMode) return;
+      this.host.selectMode = modes[i].mode;
       this.host.commit();
     });
     const drop = bar.height + COMPACT.gap;
@@ -782,7 +799,7 @@ export class StoryCompact {
         seed.note,
         endlessBestLine(best),
         ...(daily ? [dailyBestLine(dailyBestLoop(story, dateKey))] : []),
-        endlessStartNote(ENDLESS_HEAD_START_PICKS, ENDLESS_HEAD_START_GOLD),
+        headStartNote(ENDLESS_HEAD_START_PICKS, ENDLESS_HEAD_START_GOLD),
       ]) y += 6 + this.text(x, y + 6, copy, type.body, theme.colors.body, { wrap: width }).height;
       return y;
     }, [{ copy: subtitleShown ? ENDLESS_NO_KEEP_NOTE : `${RUN_STAKES} ${ENDLESS_NO_KEEP_NOTE}`, size: type.body }]);
@@ -859,7 +876,7 @@ export class StoryCompact {
     if (!id) return;
     // UI may roll the seed; the run derives everything else from it.
     const seed = Math.floor(Math.random() * 2 ** 31);
-    const result = startRun(this.host.story, id, seed, Date.now());
+    const result = startRun(this.host.story, id, seed, Date.now(), { act: this.host.selectMode === 'act2' ? 2 : 1 });
     if (!result.ok) return this.host.refused(result.reason);
     this.host.commit();
   }
@@ -977,8 +994,8 @@ export class StoryCompact {
     const area = { x: main.x, y: head.y + head.height + COMPACT.gap, width: main.width, height: Math.max(0, main.y + main.height - head.y - head.height - COMPACT.gap) };
     const row = storyCardRow(area, ids.length, layout.k, captions);
     const art = ids.map((id, i) => new PackTile(this.scene, row.tiles[i]).showFace(def(CARD_DB, id), 'white'));
-    const indexAt = (p: Phaser.Input.Pointer): number => row.tiles.findIndex((t) => p.worldX >= t.x && p.worldX <= t.x + t.width && p.worldY >= t.y && p.worldY <= t.y + t.height + (captions ? STORY_COMPACT.captionH : 0));
-    this.tileInput(area, indexAt, ids, onTap);
+    const under = captions ? STORY_COMPACT.captionH : 0;
+    this.tileInput(area, { count: ids.length, at: (i) => ({ ...row.tiles[i], height: row.tiles[i].height + under }) }, ids, onTap);
     return { tiles: row.tiles, captionRects: row.captions, mark: (g, r) => this.markTile(g, r), dim: (i, on) => art[i].setAlpha(on ? 0.45 : 1) };
   }
 
@@ -997,8 +1014,7 @@ export class StoryCompact {
     const shades = cards.map((c) => this.scene.add.graphics().fillStyle(theme.graphics.dim, 0.6).fillRoundedRect(c.x, c.y, c.width, c.height, FACE_RADIUS).setVisible(false));
     const hover = this.scene.add.graphics();
     const under = captions ? COMPACT.gap + STORY_COMPACT.priceH : 0;
-    const indexAt = (p: Phaser.Input.Pointer): number => cards.findIndex((c) => p.worldX >= c.x && p.worldX <= c.x + c.width && p.worldY >= c.y && p.worldY <= c.y + c.height + under);
-    this.tileInput(main, indexAt, ids, onTap, null, (i) => {
+    this.tileInput(main, { count: ids.length, at: (i) => ({ ...cards[i], height: cards[i].height + under }) }, ids, onTap, null, (i) => {
       hover.clear();
       if (i >= 0) hover.lineStyle(2, colorInt(theme.colors.heading), 0.85).strokeRoundedRect(cards[i].x - 2, cards[i].y - 2, cards[i].width + 4, cards[i].height + 4, FACE_RADIUS + 2);
     });
@@ -1009,7 +1025,9 @@ export class StoryCompact {
   buildReward(run: StoryRun, options: readonly string[], waiting: number): void {
     const layout = this.layout();
     const after = waiting > 1 ? ` · ${waiting - 1} more after this` : '';
-    this.header(layout, 'Victory', `Card reward${after}`, run);
+    // A run started at Act 2 or Endless picks its first cards before any fight.
+    const opening = run.fightsPlayed === 0;
+    this.header(layout, opening ? 'Starting cards' : 'Victory', `${opening ? 'Card pick' : 'Card reward'}${after}`, run);
     this.pickScreen(layout, run, 'Add one card to your run deck, or skip it', options, 'Skip', () => {
       const result = takeCardReward(this.host.story, null);
       if (!result.ok) return this.host.refused(result.reason);
@@ -1175,11 +1193,7 @@ export class StoryCompact {
     // On a sheet the grid scrolls while that sheet is on top (the sheet is itself a modal).
     const scroll = bindMenuScroll(this.scene, list, area, grid.contentH, () => this.inspecting !== null, [], 0, sheet);
     const ids = entries.map((e) => e.id);
-    const indexAt = (p: Phaser.Input.Pointer): number => {
-      const y = p.worldY - area.y + scroll.offset();
-      return grid.cells.findIndex((c) => p.worldX >= c.x && p.worldX <= c.x + c.width && y >= c.y && y <= c.y + c.height);
-    };
-    this.tileInput(area, indexAt, ids, (i) => onTap?.(ids[i]), parent);
+    this.tileInput(area, listCells(area, () => scroll.offset(), grid.cells), ids, (i) => onTap?.(ids[i]), parent);
     const redraw = (): void => {
       marks.clear();
       entries.forEach((e, i) => {
@@ -1237,7 +1251,7 @@ export class StoryCompact {
       if (!picked) return;
       const result = claimKeep(this.host.save, CARD_DB, picked);
       if (!result.ok) return this.host.refused(result.reason);
-      const ending = endingSceneFor(run.characterId);
+      const ending = endingSceneFor(run.characterId, run.act);
       this.host.commit({ keptCardId: picked, ...(ending ? { storyScene: { id: ending.id, then: 'screen' as const } } : {}) });
     } });
     this.noticeLine(col.body);
@@ -1259,14 +1273,17 @@ export class StoryCompact {
     refresh();
   }
 
-  /** Act 1 cleared (N-37): the kept card, what the win opened, and the two ways on. */
+  /**
+   * An act cleared (N-37): the kept card, what the win opened, and the ways on.
+   * Act 1 goes on into Act 2 or Endless; the last act only ends the run.
+   */
   buildCleared(run: StoryRun): void {
     const character = storyCharacterById(run.characterId);
     const rival = lastRival(run);
     const kept = this.host.keptCardId && CARD_DB[this.host.keptCardId] ? this.host.keptCardId : null;
     const { column } = this.ending({
       run,
-      art: storyEndingArt('cleared', character, rival),
+      art: storyEndingArt('cleared', character, rival, run.act),
       rival,
       won: true,
       title: `Act ${run.act} cleared`,
@@ -1274,26 +1291,58 @@ export class StoryCompact {
       numbers: endingNumbers(run, 'cleared'),
       keptCardId: kept,
     });
-    const { over, body } = storyOverFoot(column, GAP_FLOORS.destructive);
     const opened = clearedRunUnlocks(this.host.story);
+    const nextAct = nextStoryAct(run);
+    // Endless follows Act 1 (P9).
+    const endless = run.act === 1;
+    const finish = (): ReturnType<typeof finishClearedRun> => finishClearedRun(this.host.story);
+    if (!endless && nextAct === null) {
+      this.columnText(column.body, (x, width) => {
+        const y = opened.characters.length ? this.unlockTiles(x, this.eyebrow(x, 0, 'Unlocked', width), width, opened.characters) : 0;
+        return y + this.text(x, y, 'The run ends here.', this.type.body, theme.colors.body, { wrap: width }).height;
+      });
+      this.noticeLine(column.body);
+      compactButton(this.scene, column.foot, 'Finish run', { variant: 'primary', onTap: () => {
+        const result = finish();
+        if (!result.ok) return this.host.refused(result.reason);
+        this.host.commit();
+      } });
+      return;
+    }
+    // With Act 2 in the foot, Finish run and Endless share the row over it, kept apart.
+    const { over, body } = storyOverFoot(column, nextAct === null ? GAP_FLOORS.destructive : undefined);
+    const half = (over.width - GAP_FLOORS.destructive) / 2;
+    const finishAt = nextAct === null ? over : { ...over, width: half };
+    const endlessAt = nextAct === null ? column.foot : { ...over, x: over.x + over.width - half, width: half };
     this.columnText(body, (x, width) => {
       let y = opened.characters.length || opened.endless ? this.eyebrow(x, 0, 'Unlocked', width) : 0;
       y = this.unlockTiles(x, y, width, opened.characters);
-      y += this.text(x, y, opened.endless ? 'Endless is open' : 'Endless', this.type.h2, theme.colors.heading, { display: true, bold: true, wrap: width }).height + 4;
-      return y + this.text(x, y, ENDLESS_GO_ON_NOTE, this.type.label, theme.colors.body, { wrap: width }).height;
+      const way = (title: string, note: string): void => {
+        y += this.text(x, y, title, this.type.h2, theme.colors.heading, { display: true, bold: true, wrap: width }).height + 4;
+        y += this.text(x, y, note, this.type.label, theme.colors.body, { wrap: width }).height + 8;
+      };
+      if (nextAct !== null) way(opened.endless ? `Act ${nextAct} is open` : `Act ${nextAct}`, ACT2_NOTE);
+      way(opened.endless ? 'Endless is open' : 'Endless', ENDLESS_NOTE);
+      return y + this.text(x, y, GO_ON_NOTE, this.type.label, theme.colors.body, { wrap: width }).height;
     });
     this.noticeLine(body);
-    compactButton(this.scene, over, 'Finish run', { onTap: () => this.confirmEndRun({
+    compactButton(this.scene, finishAt, 'Finish run', { onTap: () => this.confirmEndRun({
       title: 'Finish this run?',
       message: `The run ends here with Act ${run.act} cleared. Your kept card is already in your collection.`,
       label: 'Finish run',
-      end: () => finishClearedRun(this.host.story),
+      end: finish,
     }) });
-    compactButton(this.scene, column.foot, 'Go on to Endless', { variant: 'primary', onTap: () => {
+    compactButton(this.scene, endlessAt, nextAct === null ? 'Go on to Endless' : 'Endless', { variant: nextAct === null ? 'primary' : undefined, onTap: () => {
       const result = enterEndless(this.host.story);
       if (!result.ok) return this.host.refused(result.reason);
       const intro = endlessIntroSceneDue(this.host.story);
       this.host.commit(intro ? { storyScene: { id: intro.id, then: 'screen' } } : {});
+    } });
+    if (nextAct === null) return;
+    compactButton(this.scene, column.foot, `Go on to Act ${nextAct}`, { variant: 'primary', onTap: () => {
+      const result = enterNextAct(this.host.story);
+      if (!result.ok) return this.host.refused(result.reason);
+      this.host.commit();
     } });
   }
 
@@ -1336,7 +1385,7 @@ export class StoryCompact {
     const who = this.heroineName(run);
     const { column } = this.ending({
       run,
-      art: storyEndingArt(how, storyCharacterById(run.characterId), rival),
+      art: storyEndingArt(how, storyCharacterById(run.characterId), rival, run.act),
       rival,
       won: false,
       title: how === 'lost' ? 'Run over' : 'Run abandoned',
@@ -1463,7 +1512,7 @@ export class StoryCompact {
       ? new CardView(this.scene, r.x + r.width / 2, r.y + r.height / 2).setScale(r.width / CARD_W).setCard(def(CARD_DB, id), { fx: 'full', artTier: 'primary' })
       : null;
     if (!face) new PackTile(this.scene, r).showFace(def(CARD_DB, id), 'white');
-    this.tileInput(r, () => 0, [id], () => this.inspect(id));
+    this.tileInput(r, { count: 1, at: () => r }, [id], () => this.inspect(id));
     return face;
   }
 

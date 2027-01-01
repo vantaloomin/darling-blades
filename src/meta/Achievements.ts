@@ -8,13 +8,15 @@ import type { SaveData } from './SaveManager';
 import { isPlainVariant, parseVariantKey } from './variants';
 import { cosmeticById } from './cosmetics';
 import { FEATURES } from '../config/features';
+import { CARD_COUNT_GOALS, PACK_GOALS, PLAY_GOALS, SET_WIN_GOALS } from './moreGoals';
 
 export type AchievementBucket = 'collection' | 'variants' | 'theme' | 'mastery' | 'economy';
 
 export interface AchievementReward {
   gold: number;
-  /** Future Courts rewards can grant one account-level cosmetic. */
-  cosmeticId?: string;
+  /** A card back or playmat the claim also gives (`src/meta/cosmetics.ts`, whose entry names this goal back). */
+  /** Card backs and playmats the goal hands over. */
+  cosmeticIds?: readonly string[];
 }
 
 export interface AchievementProgress {
@@ -219,6 +221,7 @@ function themedCollection(predicate: (card: CardDef) => boolean, fraction = 1): 
 
 const isSpecialVariant = (variant: ReturnType<typeof parseVariantKey>): boolean => !isPlainVariant(variant);
 const isRainbowBorder = (variant: ReturnType<typeof parseVariantKey>): boolean => variant.frame === 'rainbow';
+const isBaseSet = (card: CardDef): boolean => (card.set ?? 'base') === 'base';
 const isRagnarok = (card: CardDef): boolean => card.set === 'ragnarok';
 const isCelticFae = (card: CardDef): boolean => card.set === 'celtic-fae';
 const isArthurianCourt = (card: CardDef): boolean => card.set === 'arthurian-court';
@@ -232,6 +235,8 @@ const isFirstDawn = (card: CardDef): boolean => card.set === 'first-dawn';
 const isCoreSet2 = (card: CardDef): boolean => card.set === 'core-set-2';
 const isPearlsAndPlunder = (card: CardDef): boolean => card.set === 'pearls-and-plunder';
 const pearlsAndPlunderLive = (): boolean => FEATURES.pearlsAndPlunderLive;
+const isBrassCourt = (card: CardDef): boolean => card.set === 'brass-court';
+const brassCourtLive = (): boolean => FEATURES.brassCourtLive;
 const YOKAI_NIGHTS_UR = [
   'yn-queen-of-the-lanterned-roof',
   'yn-hauntlink-apex',
@@ -317,9 +322,10 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     bucket: 'collection',
     title: 'Complete Gallery',
     description: 'Collect every card in the pool.',
-    reward: { gold: 750 },
+    reward: { gold: 750, cosmeticIds: ['back-reward-every-card'] },
     progress: ownedPct(1),
   },
+  ...CARD_COUNT_GOALS,
   {
     id: 'complete-white',
     bucket: 'collection',
@@ -1227,6 +1233,78 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     live: pearlsAndPlunderLive,
   },
   {
+    id: 'theme-brass-court-25',
+    bucket: 'theme',
+    title: 'Through the Main Gate',
+    description: 'Own 25% of The Brass Court cards.',
+    reward: { gold: 200 },
+    progress: themedCollection(isBrassCourt, 0.25),
+    live: brassCourtLive,
+  },
+  {
+    id: 'theme-brass-court-50',
+    bucket: 'theme',
+    title: 'Half the Exhibits',
+    description: 'Own 50% of The Brass Court cards.',
+    reward: { gold: 400 },
+    progress: themedCollection(isBrassCourt, 0.5),
+    live: brassCourtLive,
+  },
+  {
+    id: 'theme-brass-court-complete',
+    bucket: 'theme',
+    title: 'The Brass Court Complete',
+    description: 'Own every card in The Brass Court.',
+    reward: { gold: 2500 },
+    progress: themedCollection(isBrassCourt),
+    live: brassCourtLive,
+  },
+  {
+    id: 'theme-brass-court-ur',
+    bucket: 'theme',
+    title: 'Thirteen Grand Prizes',
+    description: 'Own all 13 UR cards in The Brass Court.',
+    reward: { gold: 1650 },
+    progress: themedCollection((card) => isBrassCourt(card) && card.rarity === 'ur'),
+    live: brassCourtLive,
+  },
+  {
+    id: 'theme-brass-court-full-steam',
+    bucket: 'theme',
+    title: 'Under Full Steam',
+    description: 'Own every Full Steam card in The Brass Court.',
+    reward: { gold: 500 },
+    progress: themedCollection((card) => isBrassCourt(card) && cardMechanics(card).includes('fullSteam')),
+    live: brassCourtLive,
+  },
+  {
+    id: 'theme-brass-court-salvage',
+    bucket: 'theme',
+    title: 'Nothing Wasted',
+    description: 'Own every Salvage card in The Brass Court.',
+    reward: { gold: 450 },
+    progress: themedCollection((card) => isBrassCourt(card) && cardMechanics(card).includes('salvage')),
+    live: brassCourtLive,
+  },
+  {
+    id: 'theme-brass-court-rigs',
+    bucket: 'theme',
+    title: 'Fully Fitted',
+    description: 'Own every rig in The Brass Court.',
+    reward: { gold: 400 },
+    progress: themedCollection((card) => isBrassCourt(card) && card.rig !== undefined),
+    live: brassCourtLive,
+  },
+  {
+    id: 'theme-brass-court-around-the-world',
+    bucket: 'theme',
+    title: 'Around the World',
+    description: 'Own Nellie Bly and Phileas Fogg.',
+    reward: { gold: 250 },
+    progress: themedCollection((card) => card.id === 'bc-nellie-bly' || card.id === 'bc-phileas-fogg'),
+    live: brassCourtLive,
+  },
+  {
     id: 'first-win',
     bucket: 'mastery',
     title: 'First Duel Won',
@@ -1258,7 +1336,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     bucket: 'mastery',
     title: 'Gauntlet Cleared',
     description: 'Clear the full Avatar Gauntlet.',
-    reward: { gold: 400 },
+    reward: { gold: 400, cosmeticIds: ['back-reward-gauntlet'] },
     progress: (save) => ({ current: save.gauntlet.completions, target: 1 }),
   },
   // Limited run-history goals (1.2, reserved since road-to-1.0). Schema-free:
@@ -1333,6 +1411,32 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     progress: (save) => ({ current: Math.max(0, ...Object.values(save.story.endless.bestLoop)), target: loop }),
     live: () => FEATURES.storyLive,
   })),
+  ...PLAY_GOALS,
+  {
+    id: 'theme-base-25',
+    bucket: 'theme',
+    title: 'Base Set Begun',
+    description: 'Own 25% of Base Set cards.',
+    reward: { gold: 200 },
+    progress: themedCollection(isBaseSet, 0.25),
+  },
+  {
+    id: 'theme-base-50',
+    bucket: 'theme',
+    title: 'Half the Base Set',
+    description: 'Own 50% of Base Set cards.',
+    reward: { gold: 400 },
+    progress: themedCollection(isBaseSet, 0.5),
+  },
+  {
+    id: 'theme-base-complete',
+    bucket: 'theme',
+    title: 'Base Set Complete',
+    description: 'Own every Base Set card.',
+    reward: { gold: 2130 },
+    progress: themedCollection(isBaseSet),
+  },
+  ...SET_WIN_GOALS,
   {
     id: 'packs-10',
     bucket: 'economy',
@@ -1357,6 +1461,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     reward: { gold: 500 },
     progress: (save) => ({ current: save.stats.packsOpened, target: 100 }),
   },
+  ...PACK_GOALS,
 ] as const;
 
 const DEFS_BY_ID = new Map(ACHIEVEMENTS.map((def) => [def.id, def]));
@@ -1400,6 +1505,9 @@ export function syncAchievements(save: SaveData, db: CardDb): string[] {
     save.achievements.unlocked.includes(id),
   );
 
+  // A goal claimed before it carried a card back or playmat gives it now.
+  for (const id of save.achievements.claimed) grantCosmetics(save, DEFS_BY_ID.get(id)?.reward.cosmeticIds);
+
   const before = new Set(save.achievements.unlocked);
   const newly: string[] = [];
   for (const status of evaluateAchievements(save, db)) {
@@ -1424,11 +1532,14 @@ export function claimAchievementDefinition(save: SaveData, def: AchievementDef):
   if (save.achievements.claimed.includes(def.id)) return { ok: false, gold: 0, reason: 'claimed' };
   save.achievements.claimed.push(def.id);
   save.gold += def.reward.gold;
-  const cosmeticId = def.reward.cosmeticId;
-  if (cosmeticId && cosmeticById(cosmeticId) && !save.cosmetics.owned.includes(cosmeticId)) {
-    save.cosmetics.owned.push(cosmeticId);
-  }
+  grantCosmetics(save, def.reward.cosmeticIds);
   return { ok: true, gold: def.reward.gold };
+}
+
+function grantCosmetics(save: SaveData, ids: readonly string[] = []): void {
+  for (const id of ids) {
+    if (cosmeticById(id) && !save.cosmetics.owned.includes(id)) save.cosmetics.owned.push(id);
+  }
 }
 
 export function claimAllAchievements(save: SaveData): { ids: string[]; gold: number } {

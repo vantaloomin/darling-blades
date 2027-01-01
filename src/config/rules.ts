@@ -44,6 +44,9 @@ export const RULES = {
   // Pearls (2.1, the owner's rulings of 2026-12-24): a player controls at most
   // one Pearl of each kind. A duplicate is sold for this much life instead.
   pearlSaleLife: 1,
+  // Full Steam (2.2, the owner's ruling of 2026-12-26): on while a player
+  // controls this many artifacts, Pearls not counted.
+  fullSteamArtifacts: 3,
   // Raised 3 -> 4 (user decision 2026-07-31) with the cap now surfaced in the
   // duel UI (DuelScene shows a running count on gang-blocks and a decline
   // notice at the cap — before this it was enforced silently, which read as a
@@ -101,9 +104,13 @@ export const ECONOMY = {
   shardFrameMult: { white: 1, blue: 1.5, red: 2, gold: 4, rainbow: 8, black: 15 } as const,
   shardHoloMult: { none: 1, shiny: 1.5, rainbow: 2, pearlescent: 3, fractal: 6, void: 12 } as const,
   shardFullArtMult: 25,
+  /** Paid once per Darling, for her first Practice win on Medium or above (src/meta/deckWins.ts). */
+  firstDarlingWinGold: 50,
+  /** A holographic finish for one card back (src/meta/cosmetics.ts): something for a full collection to spend on. */
+  cardBackFinishGold: { shiny: 3000, rainbow: 7500, pearlescent: 15000, fractal: 30000, void: 75000 } as const,
   // Avatar Gauntlet: gold per rung cleared (index 0 = rung 1), plus a bonus for
-  // a full 30-rung clear. Full run = 50+70+...+630 (=10200) + 250 bonus =
-  // 10450g before the daily first-win bonus.
+  // a full 32-rung clear. Full run = 50+70+...+670 (=11520) + 250 bonus =
+  // 11770g before the daily first-win bonus.
   // ~40% over practice-grinding — the price of run-risk (a loss resets the run).
   // Rungs 9-10 (210/230) are the Ragnarök bosses; 11-12 (250/270) are the
   // Celtic Fae bosses (The Morrigan, Titania); 13-14 (290/310) are the
@@ -117,9 +124,10 @@ export const ECONOMY = {
   // at 24). Rungs 25-26 are the Drowned Deep summit pair: The Drowned
   // Deacon at 25 and The Marsh-Mother at 26. First Dawn adds The Shepherdess
   // of Giants at 27 and The Tyrant Queen as the final rung at 28. Pearls and
-  // Plunder adds Zheng Yi Sao at 29 (610) and Ao Guang at 30 (630).
+  // Plunder adds Zheng Yi Sao at 29 (610) and Ao Guang at 30 (630), and The
+  // Brass Court adds Captain Nemo at 31 (650) and the Brass Queen at 32 (670).
   gauntletRungGold: [50, 70, 90, 110, 130, 150, 170, 190, 210, 230, 250, 270, 290, 310, 330, 350, 370, 390, 410, 430, 450, 470, 490, 510, 530, 550, 570, 590,
-    ...(FEATURES.pearlsAndPlunderLive ? [610, 630] : [])] as readonly number[],
+    ...(FEATURES.pearlsAndPlunderLive ? [610, 630] : []), ...(FEATURES.brassCourtLive ? [650, 670] : [])] as readonly number[],
   gauntletCompletionBonus: 250,
   // Free Limited runs are free-entry with ephemeral cards and pay the record
   // payout below. Premium Draft pays to keep its picks; the entry fee already

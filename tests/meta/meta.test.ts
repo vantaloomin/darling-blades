@@ -708,7 +708,7 @@ describe('save migration old blobs ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã�
     expect(m.data.decks).toEqual([
       {
         id: 'd1', name: 'Mine', cards: ['land-forest'], heroCardId: null, landStyle: null,
-        cardBack: null, playmat: null,
+        cardBack: null, cardBackFinish: null, playmat: null,
         format: 'constructed', darlingId: null, landReserve: null, variantPins: [null],
       },
     ]);
@@ -1145,6 +1145,7 @@ describe('save migration old blobs ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã�
         heroCardId: 'hero-card',
         landStyle: null,
         cardBack: null,
+        cardBackFinish: null,
         playmat: null,
         format: 'constructed',
         darlingId: null,
@@ -1153,17 +1154,17 @@ describe('save migration old blobs ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã�
       },
       {
         id: 'without-default', name: 'Without Default', cards: ['other-card'], heroCardId: null, landStyle: null,
-        cardBack: null, playmat: null,
+        cardBack: null, cardBackFinish: null, playmat: null,
         format: 'constructed', darlingId: null, landReserve: null, variantPins: [null],
       },
       {
         id: 'explicit', name: 'Explicit', cards: ['alpha', 'beta'], heroCardId: 'beta', landStyle: null,
-        cardBack: null, playmat: null,
+        cardBack: null, cardBackFinish: null, playmat: null,
         format: 'constructed', darlingId: null, landReserve: null, variantPins: [null, null],
       },
       {
         id: 'stale', name: 'Stale', cards: ['alpha'], heroCardId: null, landStyle: null,
-        cardBack: null, playmat: null,
+        cardBack: null, cardBackFinish: null, playmat: null,
         format: 'constructed', darlingId: null, landReserve: null, variantPins: [null],
       },
     ]);
@@ -1328,12 +1329,12 @@ describe('applyGauntletResult', () => {
   });
 
   it('clearing the final rung pays the completion bonus and ends the run', () => {
-    const finalRung = 30;
+    const finalRung = 32;
     const save = freshSave(0);
     save.stats.lastWinDay = '2026-07-02'; // no first-win bonus this time
     save.gauntlet.run = { rung: finalRung, startedAt: 1, seed: 42 };
     const r = applyGauntletResult(save, finalRung, 'hard', true, '2026-07-02');
-    expect(r.gold).toBe(880);
+    expect(r.gold).toBe(920);
     expect(r.completed).toBe(true);
     expect(r.runOver).toBe(true);
     expect(r.nextRung).toBeNull();
@@ -1363,22 +1364,22 @@ describe('applyGauntletResult', () => {
     const startingGold = save.gold;
     save.gauntlet.run = { rung: 1, startedAt: 1, seed: 42 };
     let total = 0;
-    for (let rung = 1; rung <= 30; rung++) {
+    for (let rung = 1; rung <= 32; rung++) {
       const diff = rung <= 3 ? 'easy' : rung <= 6 ? 'medium' : 'hard';
       const result = applyGauntletResult(save, rung, diff, true, '2026-07-02');
       total += result.gold;
-      if (rung === 29) {
-        expect(result.gold).toBe(610);
+      if (rung === 31) {
+        expect(result.gold).toBe(650);
         expect(result.completed).toBe(false);
-        expect(result.nextRung).toBe(30);
-        expect(save.gauntlet.run?.rung).toBe(30);
+        expect(result.nextRung).toBe(32);
+        expect(save.gauntlet.run?.rung).toBe(32);
       }
     }
-    // 10200 rung gold, 250 completion gold, and one 100-gold daily win bonus.
-    expect(total).toBe(10550);
-    expect(save.gold - startingGold).toBe(10550);
+    // 11520 rung gold, 250 completion gold, and one 100-gold daily win bonus.
+    expect(total).toBe(11870);
+    expect(save.gold - startingGold).toBe(11870);
     expect(save.gauntlet.completions).toBe(1);
-    expect(save.gauntlet.bestRung).toBe(30);
+    expect(save.gauntlet.bestRung).toBe(32);
     expect(save.gauntlet.run).toBeNull();
   });
 

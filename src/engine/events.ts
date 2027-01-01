@@ -48,6 +48,10 @@ export type GameEvent =
       /** Present when the link moved immediately instead of leaving play. */
       unlinked?: true;
     }
+  /** A creature put a rig on, or it moved to another wearer (2.2). `cardId` is the printed card's. */
+  | { e: 'rigAttached'; rigIid: number; hostIid: number; cardId: string; controller: PlayerId }
+  /** A rig came off and is a creature again, without having left the battlefield. */
+  | { e: 'rigReleased'; rigIid: number; hostIid: number; cardId: string; controller: PlayerId }
   | { e: 'chapterAdvanced'; iid: number; cardId: string; chapter: number }
   | { e: 'awakened'; iid: number; cardId: string }
   | { e: 'attackersDeclared'; iids: number[] }

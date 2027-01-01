@@ -36,7 +36,8 @@ describe('Pearls and Plunder', () => {
   it('its rungs, their gold and its theme deck join the game with the switch', async () => {
     const load = async (live: boolean) => {
       vi.resetModules();
-      (await import('../../src/config/features')).FEATURES.pearlsAndPlunderLive = live;
+      // The Brass Court's rungs come after these two, so its own switch stays off here.
+      Object.assign((await import('../../src/config/features')).FEATURES, { pearlsAndPlunderLive: live, brassCourtLive: false });
       const { AVATARS } = await import('../../src/data/opponents');
       const { THEME_DECKS } = await import('../../src/data/starterDecks');
       const { ECONOMY } = await import('../../src/config/rules');
@@ -53,10 +54,10 @@ describe('Pearls and Plunder', () => {
     }
   });
 
-  it('no card outside the set reads or makes a Pearl', () => {
+  it('no card from an earlier set reads or makes a Pearl', () => {
     const pearlCards = ALL_CARDS.filter((c) => cardMechanics(c).includes('pearl'));
     expect(pearlCards.length).toBeGreaterThan(PEARLS.length);
-    expect(pearlCards.filter((c) => c.set !== 'pearls-and-plunder').map((c) => c.id)).toEqual([]);
+    expect(pearlCards.filter((c) => !['pearls-and-plunder', 'brass-court'].includes(c.set!)).map((c) => c.id)).toEqual([]);
   });
 
   it('Trouble at the Watering Hole Marks the hunter before the Hunt, on the one target it names', () => {

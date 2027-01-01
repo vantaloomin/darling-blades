@@ -198,10 +198,11 @@ export function applyHolo(
   finish: HoloFinish,
   artRect: ArtRect,
   faceRect: ArtRect = artRect,
-  opts: { maskSafe?: boolean } = {},
+  /** `fill`: a second image that continues the art (full art's mirrored foot), so the shader foils run on across it. */
+  opts: { maskSafe?: boolean; fill?: Phaser.GameObjects.Image } = {},
 ): HoloHandle {
   const cleanups: (() => void)[] = [];
-  let pointerFx: IridescencePostFX | null = null;
+  const pointerFx: IridescencePostFX[] = [];
   // Quality-tier gate: on lite/canvas, shader foils degrade to drifting
   // TileSprite overlays (TileSprites + sparse emitters measured trivial).
   // maskSafe: a view rendered under a GeometryMask (the Atelier compare
@@ -212,12 +213,15 @@ export function applyHolo(
   const allowShaderPasses = !opts.maskSafe;
 
   const addShaderFx = (mode: number): void => {
-    art.setPostPipeline(IridescencePostFX);
-    const fx = art.getPostPipeline(IridescencePostFX);
-    if (fx instanceof IridescencePostFX) {
-      fx.mode = mode;
-      pointerFx = fx;
-      cleanups.push(() => art.removePostPipeline(fx));
+    // The shader draws its bands in screen space, so they meet across the two images.
+    for (const image of opts.fill ? [art, opts.fill] : [art]) {
+      image.setPostPipeline(IridescencePostFX);
+      const fx = image.getPostPipeline(IridescencePostFX);
+      if (fx instanceof IridescencePostFX) {
+        fx.mode = mode;
+        pointerFx.push(fx);
+        cleanups.push(() => image.removePostPipeline(fx));
+      }
     }
   };
 
@@ -341,12 +345,15 @@ export function applyHolo(
     policy.particleScale > 0
   ) {
     const sparkleRect = finish === 'pearlescent' ? faceRect : artRect;
+    // A Duel pile's card back is a few dozen px wide: its glints shrink with it.
+    const small = Math.min(1, sparkleRect.w / 120);
+    const inset = 8 * small;
     const particles = scene.add.particles(0, 0, 'fx-star', {
-      x: { min: sparkleRect.x + 8, max: sparkleRect.x + sparkleRect.w - 8 },
-      y: { min: sparkleRect.y + 8, max: sparkleRect.y + sparkleRect.h - 8 },
+      x: { min: sparkleRect.x + inset, max: sparkleRect.x + sparkleRect.w - inset },
+      y: { min: sparkleRect.y + inset, max: sparkleRect.y + sparkleRect.h - inset },
       lifespan: 900,
       frequency: 380,
-      scale: { start: 0, end: 0.9, ease: 'Sine.easeOut' },
+      scale: { start: 0, end: 0.9 * small, ease: 'Sine.easeOut' },
       alpha: { start: 1, end: 0 },
       angle: { min: 0, max: 360 },
       blendMode: Phaser.BlendModes.ADD,
@@ -357,15 +364,15 @@ export function applyHolo(
 
   return {
     setPointer(x: number, y: number): void {
-      if (pointerFx) {
-        pointerFx.pointerX = x;
-        pointerFx.pointerY = y;
+      for (const fx of pointerFx) {
+        fx.pointerX = x;
+        fx.pointerY = y;
       }
     },
     destroy(): void {
       for (const fn of cleanups.reverse()) fn();
       cleanups.length = 0;
-      pointerFx = null;
+      pointerFx.length = 0;
     },
   };
 }

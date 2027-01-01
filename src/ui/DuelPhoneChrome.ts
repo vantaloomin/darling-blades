@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { SwornChip } from './swornPresentation';
+import type { HandConditionChip } from './conditionPresentation';
 import { Art } from '../art/ArtResolver';
 import { holdArt } from '../art/artWatch';
 import type { CardDef, ManaCost } from '../engine/types';
@@ -27,6 +27,9 @@ import { bindMenuScroll } from './menuScroll';
 import { ellipsizeText } from './textFit';
 import { ensureNumeralPip, pipsFor } from './ManaSymbols';
 import { colorInt, theme } from './theme';
+import type { WornCardBack } from '../meta/duelCardBacks';
+import { addCardBackFinish } from './fx/cardBackFinish';
+import { bakeSmallCardBack, CARD_BACK_ASPECT } from './smallCardBack';
 import { bakeUiIcon, type UiIconName } from './uiIcons';
 
 /**
@@ -48,8 +51,8 @@ export interface PhoneManaSlot {
 export interface PhoneHandRow {
   card: CardDef;
   look: HandRowLook;
-  /** "Sworn on" or "Sworn off" before the second line (N-19), with a check or an open ring. */
-  sworn?: SwornChip | null;
+  /** "Sworn on", "Hoard off" or "3/4 Marked" before the second line (N-19), with a check or an open ring. */
+  condition?: HandConditionChip | null;
   onTap: () => void;
   /** Right-click: the card read in full (a long press opens the sticky preview). */
   onInspect: () => void;
@@ -510,6 +513,18 @@ export class DuelPhoneChrome {
     }
   }
 
+  /** The library count's icon becomes the card back that side's deck wears. */
+  setDeckBack(side: Side, back: WornCardBack): void {
+    const count = this.counts[side][ZONE_COUNTS.indexOf('deck')];
+    if (!count) return;
+    const icon = count.getData('icon') as Phaser.GameObjects.Image;
+    const card = this.scene.add.image(0, 0, bakeSmallCardBack(this.scene, back.id)).setDisplaySize(COUNT_ICON, COUNT_ICON / CARD_BACK_ASPECT);
+    const holder = this.scene.add.container(icon.x, icon.y, [card]).setDepth(icon.depth);
+    addCardBackFinish(this.scene, holder, card, back.finish);
+    count.setData('icon', holder);
+    icon.destroy();
+  }
+
   /** A block's zone counts: hand, library, graveyard. */
   setCounts(side: Side, counts: Record<ZoneCount, number>): void {
     const kinds: ZoneCount[] = ['hand', 'deck', 'grave'];
@@ -521,7 +536,7 @@ export class DuelPhoneChrome {
     const gap = Math.max(2, (block.width - 8 - widths.reduce((a, b) => a + b, 0)) / 2);
     let x = block.x + 4;
     texts.forEach((text, i) => {
-      (text.getData('icon') as Phaser.GameObjects.Image).setX(x + COUNT_ICON / 2);
+      (text.getData('icon') as Phaser.GameObjects.Image | Phaser.GameObjects.Container).setX(x + COUNT_ICON / 2);
       text.setX(x + COUNT_ICON + 2);
       x += widths[i] + gap;
     });
@@ -2240,9 +2255,9 @@ export class DuelPhoneChrome {
     name.setData('a11yReleaseFullText', row.card.name);
     const toneColor = row.look.tone === 'gold' ? theme.colors.gold : row.look.tone === 'danger' ? theme.colors.dangerArmed : theme.colors.muted;
     let dx = textX;
-    if (row.sworn) {
+    if (row.condition) {
       // N-19: the mark and the word, never colour alone; the usual line follows after a dot.
-      const on = row.sworn.active;
+      const on = row.condition.active;
       const size = Math.round(this.type.label * 0.95);
       const my = cy + 2 + this.type.label * 0.65;
       if (on) {
@@ -2253,7 +2268,7 @@ export class DuelPhoneChrome {
           .strokeCircle(dx + size / 2, my, size / 2 - 1).setAlpha(alpha).setDepth(theme.depth.hand));
       }
       dx += size + 4;
-      const chip = scene.add.text(dx, cy + 2, `${row.sworn.label} · `, {
+      const chip = scene.add.text(dx, cy + 2, `${row.condition.label} · `, {
         fontFamily: theme.fonts.ui, fontSize: `${this.type.label}px`, fontStyle: theme.weight.w600,
         color: on ? theme.colors.gold : theme.colors.muted,
       }).setOrigin(0, 0).setAlpha(alpha).setDepth(theme.depth.hand);

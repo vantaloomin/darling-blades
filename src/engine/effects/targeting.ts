@@ -61,7 +61,7 @@ function satisfiesPermanentQualifiers(
   spec: TargetSpec,
   ref: TargetRef,
 ): boolean {
-  if (!spec.marked && !spec.tapped && !spec.attacking) return true;
+  if (!spec.marked && !spec.tapped && !spec.attacking && !spec.artifact) return true;
   if (ref.kind !== 'permanent') return false;
   const perm = state.battlefield.find((candidate) => candidate.iid === ref.iid);
   if (!perm) return false;
@@ -70,6 +70,7 @@ function satisfiesPermanentQualifiers(
   // marked target.
   if (spec.marked && !isType(def(db, perm.cardId), 'creature')) return false;
   if (spec.marked && perm.plusOneCounters <= 0) return false;
+  if (spec.artifact && !isType(def(db, perm.cardId), 'artifact')) return false;
   if (spec.tapped && !perm.tapped) return false;
   // Attacking: declared as an attacker in this combat. A creature that left
   // the battlefield is gone from combat (a returned one has a new iid), and
@@ -157,7 +158,7 @@ export function isLegalTarget(
     if (spec.maxAttack !== undefined && (!isType(d, 'creature') ||
       (ref.kind === 'permanent' ? getEffectiveStats(state, db, ref.iid).attack : d.attack ?? 0) > spec.maxAttack)) return false;
   }
-  if (!spec.marked && !spec.tapped && !spec.attacking && !spec.other) return true;
+  if (!spec.marked && !spec.tapped && !spec.attacking && !spec.artifact && !spec.other) return true;
   if (!satisfiesPermanentQualifiers(state, db, spec, ref)) return false;
   return !spec.other || sourceIid === undefined || ref.kind !== 'permanent' || ref.iid !== sourceIid;
 }

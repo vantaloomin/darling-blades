@@ -114,7 +114,7 @@ export interface LimitedDraftA11yFixture {
 
 export interface LimitedBuilderA11yFixture {
   save: SaveData;
-  modal?: 'leave' | 'inspect';
+  modal?: 'leave' | 'inspect' | 'lands';
   selectedId?: string;
   poolPage?: number;
   deckPage?: number;

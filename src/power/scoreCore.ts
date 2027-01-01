@@ -99,6 +99,7 @@ export type ScorableCondition =
   | 'creatureDiedThisTurn'
   | { kind: 'controlsOther'; subtype: string }
   | 'hoard'
+  | 'fullSteam'
   | { kind: 'controlsPearl'; pearl: PearlKind }
   | { kind: 'markedThreshold'; n: number; subject?: 'permanents' | 'creatures' };
 
@@ -866,6 +867,9 @@ export const RITE_PER_SACRIFICE = -1.5; // D6, in-engine
 export const IF_MARKED_WEIGHT = 0.09; // D6, in-engine: weight of the marked branch
 export const ARRIVAL_MARK_BODY = 1.0; // D6, in-engine: a Mark a creature enters with
 
+/** A modal spell's second and later modes, as a share of the mode's own value: a mode often has no target when you cast it. */
+const MODAL_EXTRA_SHARE = 0.7;
+
 // §4t Drowned Deep op rates (2026-09-24); each is sourced where it is used in
 // valueOp below and tabulated in power-formula.md §4t.
 export const SELF_DISCARD_RATE = 1.15;
@@ -911,6 +915,28 @@ export const COND_SWORN = 0.5;
 // One named kind was held on 10 to 37% of turns from turn 9 on, 19% on average.
 export const COND_HOARD = 0.65;
 export const COND_PEARL_KIND = 0.2;
+// 2.2 The Brass Court (brief lab, 2,240 Medium games between random decks,
+// 2026-12-26): three artifacts were out on 32% of turns from turn 4 with 16
+// machines in the deck, 43% with 20, and 52% when six of those make a Wind-Up.
+// Balance lab (1,500 paired Medium games a row, four copies of a {2} 2/2 artifact
+// creature with one extra line, in random machine decks of the set where Full
+// Steam was on 48% of turns, 2026-12-26). Win points, give or take 0.9:
+//   always on: +1/+1 5.7, +2/+0 5.9, Skyborne 7.4, +2/+2 14.1
+//   Full Steam: +1/+1 3.1, +2/+0 3.1, Skyborne 5.3, so 0.53 to 0.72. A deck
+//     with fewer machines has it on less, so the rate stays at the low end.
+//   Salvage 1 on the same 2/2 7.9 and Salvage 2 18.1: 1.4 and 1.3 a Mark.
+//   Rig: +1/+1 0.5, +2/+0 1.3, +2/+2 (for {2}) 1.1, Skyborne 3.5, so 0.1 to 0.5
+//     of the bonus. The AI wears rigs carefully and a person will do better, so
+//     the share sits in the upper half of that.
+export const COND_FULL_STEAM = 0.5;
+/** Salvage: a Mark on the body it arrives with (1), plus what is left of it once it moves on. */
+export const SALVAGE_PER_MARK = 1.3;
+/** Twin Blades deals each Mark's damage twice. */
+const SALVAGE_TWIN_BLADES_MULT = 1.5;
+/** Rig: the share of its bonus kept after giving up the body, less a little for each mana it asks. */
+const RIG_BONUS_SHARE = 0.35;
+const RIG_COST_RATE = 0.1;
+const RIG_FLOOR = 0.2;
 // What one Pearl is worth when made (2.1 balance lab, 2026-12-25: 4,000 paired
 // Medium games a row, four copies of a {2} 2/2 with one extra arrival line in
 // random decks of the set). Win points: +1/+1 5.1, "gain 3 life" 5.3, Ember
@@ -1921,6 +1947,7 @@ export function scoreCard(card: ScorableCardDef): Score {
       else if (cond === 'youGainedLifeThisTurn') condMult = COND_CREATURE_DIED;
       else if (typeof cond === 'object' && cond.kind === 'controlsOther') condMult = COND_CONTROLS_OTHER;
       else if (cond === 'hoard') condMult = COND_HOARD;
+      else if (cond === 'fullSteam') condMult = COND_FULL_STEAM;
       else if (typeof cond === 'object' && cond.kind === 'controlsPearl') condMult = COND_PEARL_KIND;
       else if (typeof cond === 'object' && cond.kind === 'markedThreshold') {
         condMult = cond.n >= 4 ? 0.55 : cond.n === 3 ? 0.65 : 0.75;
@@ -1960,7 +1987,7 @@ export function scoreCard(card: ScorableCardDef): Score {
       // they keep that until the owner rules on moving the six shipped cards.
       const p = valueStatic(ab.static, card, unknowns);
       const v = p.v * (gate === 'swornActive' || gate === 'youHoldMandate' || gate === 'youDontHoldMandate' ||
-        gate === 'hoard' || (typeof gate === 'object' && gate.kind === 'controlsPearl') ? condMult : 1);
+        gate === 'hoard' || gate === 'fullSteam' || (typeof gate === 'object' && gate.kind === 'controlsPearl') ? condMult : 1);
       parts.push({ label: v === p.v ? p.label : `${p.label} (gated x${condMult})`, v });
       if (!isCreature) spellEffect += v;
       continue;
@@ -2090,6 +2117,20 @@ export function scoreCard(card: ScorableCardDef): Score {
     // through 2020 (the pre-2010 reading that they did was overturned).
     mechanics.push('nineLives');
     parts.push({ label: 'nine lives', v: 0.9 });
+  }
+
+  if (card.salvage) {
+    mechanics.push('salvage');
+    const rate = SALVAGE_PER_MARK * (card.keywords?.includes('twinBlades') ? SALVAGE_TWIN_BLADES_MULT : 1);
+    parts.push({ label: `salvage ${card.salvage}`, v: round(rate * card.salvage) });
+  }
+
+  if (card.rig) {
+    // A rig is a body first; wearing it trades that body for the bonus.
+    mechanics.push('rig');
+    const { p, t, grantKeywords } = card.rig.linked;
+    const bonus = statKwMagnitude(p, t, grantKeywords, unknowns);
+    parts.push({ label: 'rig option', v: round(Math.max(RIG_FLOOR, RIG_BONUS_SHARE * bonus - RIG_COST_RATE * manaValue(card.rig.cost))) });
   }
 
   if (card.preserve) {
@@ -2227,11 +2268,15 @@ export function scoreCard(card: ScorableCardDef): Score {
   }
 
   if (card.modal) {
-    // 2.0: a modal spell ("Choose up to N —"). Magic prices its Commands at
-    // more than one effect and less than the sum; there is no rate here yet,
-    // so it scores 0 and waits on the lab (NEEDS MATH).
-    unknowns.add('modal');
-    parts.push({ label: `modal (choose up to ${card.modal.upTo} of ${card.modal.modes.length}, NEEDS MATH)`, v: 0 });
+    // 2.0: a modal spell ("Choose up to N:"). Magic prices its Commands at more
+    // than one effect and less than the sum: the best mode in full, each other
+    // mode it may also take at a share. NEEDS MATH: no lab reading yet.
+    const modes = card.modal.modes.map((m) => m.ops.reduce((sum, op) =>
+      sum + valueOp(op, false, card, 'spell', opTargetWhat(op, m.targets), unknowns).v, 0)).sort((a, b) => b - a);
+    parts.push({
+      label: `modal (choose up to ${card.modal.upTo} of ${card.modal.modes.length}, NEEDS MATH)`,
+      v: modes.slice(0, card.modal.upTo).reduce((sum, v, at) => sum + (at === 0 ? v : MODAL_EXTRA_SHARE * Math.max(0, v)), 0),
+    });
   }
 
   if (card.tithe) {

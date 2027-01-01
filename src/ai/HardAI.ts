@@ -325,7 +325,7 @@ export class HardAI implements AIPlayer {
   private searchMain(view: PlayerView, legal: Action[]): Action {
     legal = this.medium.constrainMainMana(view, legal);
     const baseline = this.medium.chooseAction(view, legal);
-    if (baseline.type === 'linkHaunt') return baseline;
+    if (baseline.type === 'linkHaunt' || baseline.type === 'attachRig') return baseline;
     // Medium's own planner inputs, so both brains price a Morning Duty alike.
     const morning = legal.some((action) => action.type === 'activate')
       ? this.medium.morningContext(view, legal) : undefined;

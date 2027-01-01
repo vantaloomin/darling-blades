@@ -145,6 +145,7 @@ import {
   poolInspectRect,
   splitDarlingName,
   stackedRowAt,
+  previewGrid,
   tileGrid,
   warchestMain,
   type BuilderTopBar,
@@ -159,21 +160,32 @@ import type { Rect } from '../ui/layout';
 import type { MenuScrollHandle } from '../ui/menuScroll';
 import {
   CARD_BACKS,
+  CARD_BACK_FINISHES,
   DEFAULT_CARD_BACK_ID,
+  buyCardBackFinish,
   DEFAULT_PLAYMAT_ID,
   isCosmeticOwned,
   liveCardBacks,
   livePlaymats,
   playmatForId,
+  resolveDeckCardBackFinish,
   type CardBackDefinition,
+  type CardBackFinish,
   type PlaymatDefinition,
 } from '../meta/cosmetics';
+import { formatGold } from '../ui/goldFormat';
+import { cardBackLabel, finishChoices, isPlaymat, styleAction, styleGoalLine } from '../ui/cosmeticPresentation';
+import { addCardBackFinish } from '../ui/fx/cardBackFinish';
+import { loadPlaymatStage } from '../ui/playmatPicture';
 import {
-  openCosmeticPicker,
+  drawFinishChips,
+  paintStylePlate,
   paintPlaymatSwatch,
   safeCardBackTexture,
 } from '../ui/CosmeticPicker';
 import { colorInt, theme } from '../ui/theme';
+import { listCells, setFocusTraits } from '../ui/focusTargets';
+import { gridTiles } from '../platform/focusNavigation';
 import { Toast } from '../ui/Toast';
 import { backButton, modalShell, pager, panel as themedPanel, registerSceneBackNavigation, sceneHasOpenModal, themedButton, type ModalShell, type Pager, type ThemedButton } from '../ui/themeWidgets';
 import {
@@ -418,7 +430,6 @@ export class DeckBuilderScene extends Phaser.Scene {
   private landReserve: string[] = [];
   private deckPaneMode: DeckPaneMode = defaultDeckPaneMode();
   /** The card-back / playmat chooser, so a re-render or shutdown can close it. */
-  private styleShell: ModalShell | null = null;
   /** Captured at create() so a local dev flip applies when a scene is reopened. */
   private reserveFormatsEnabled = false;
   private classicRetired = false;
@@ -1733,7 +1744,7 @@ export class DeckBuilderScene extends Phaser.Scene {
       pickerArt.show(this.thumbArtFor(around.shown), this.thumbArtFor(around.near));
       const visible = formatPageSlice(candidates, Math.max(0, nextPage), pageSize);
       if (visible.length === 0) {
-        const empty = this.add.text(640, 300, 'No owned legendary creatures yet.', {
+        const empty = this.add.text(640, 300, 'No owned legend creatures yet.', {
           fontFamily: theme.fonts.ui,
           fontSize: `${theme.type.body}px`,
           color: theme.colors.muted,
@@ -2077,7 +2088,7 @@ export class DeckBuilderScene extends Phaser.Scene {
         .setOrigin(0, 0.5),
       this.add.image(x0 + 96, y, safeCardBackTexture(this, cardBack)).setDisplaySize(24, 34),
       this.add
-        .text(x0 + 118, y, cardBack.name, {
+        .text(x0 + 118, y, cardBackLabel(cardBack.name, resolveDeckCardBackFinish(active)), {
           fontFamily: theme.fonts.ui,
           fontSize: `${theme.type.caption}px`,
           color: theme.colors.heading,
@@ -2171,34 +2182,35 @@ export class DeckBuilderScene extends Phaser.Scene {
     );
   }
 
+  /** What a deck wears now; a null id is the catalog default. */
+  private deckStyle(deck: SavedDeck, kind: 'cardBack' | 'playmat'): { id: string | null; finish: CardBackFinish | null } {
+    return kind === 'cardBack'
+      ? { id: deck.cardBack ?? null, finish: resolveDeckCardBackFinish(deck) }
+      : { id: deck.playmat ?? null, finish: null };
+  }
+
+  private equipDeckStyle(kind: 'cardBack' | 'playmat', id: string, finish: CardBackFinish | null): void {
+    const deck = this.activeSavedDeck();
+    if (!deck) return;
+    // The catalog default persists as null so a retired id can never pin a
+    // deck to something the catalog no longer has.
+    const value = id === (kind === 'cardBack' ? DEFAULT_CARD_BACK_ID : DEFAULT_PLAYMAT_ID) ? null : id;
+    if (kind === 'cardBack') {
+      deck.cardBack = value;
+      deck.cardBackFinish = finish;
+    } else deck.playmat = value;
+    if (!this.fixtureSave) Services.save.touch();
+  }
+
+  private buyFinish(backId: string, finish: CardBackFinish): boolean {
+    if (!buyCardBackFinish(this.save, backId, finish).ok) return false;
+    Sfx.play('coin');
+    if (!this.fixtureSave) Services.save.touch();
+    return true;
+  }
+
   private openDeckStylePicker(kind: 'cardBack' | 'playmat'): void {
-    if (this.compactUi) {
-      this.openCompactCosmetic(kind);
-      return;
-    }
-    const active = this.activeSavedDeck();
-    if (!active) return;
-    this.styleShell?.close();
-    this.styleShell = openCosmeticPicker(this, {
-      kind,
-      currentId: (kind === 'cardBack' ? active.cardBack : active.playmat) ?? null,
-      owned: this.save.cosmetics.owned,
-      subtitle: `Style for ${active.name}. This deck only.`,
-      onEquip: (id) => {
-        const deck = this.activeSavedDeck();
-        if (!deck) return;
-        // The catalog default persists as null so a retired id can never pin a
-        // deck to something the catalog no longer has.
-        const value = id === (kind === 'cardBack' ? DEFAULT_CARD_BACK_ID : DEFAULT_PLAYMAT_ID) ? null : id;
-        if (kind === 'cardBack') deck.cardBack = value;
-        else deck.playmat = value;
-        if (!this.fixtureSave) Services.save.touch();
-        this.renderDeck();
-      },
-      onClose: () => {
-        this.styleShell = null;
-      },
-    });
+    if (this.compactUi) this.openCompactCosmetic(kind);
   }
 
   /** Full-width reserve workspace below the Cards / Warchest toggle. */
@@ -3810,26 +3822,21 @@ export class DeckBuilderScene extends Phaser.Scene {
       rail: { right: column.x + column.width, top: column.y + COMPACT.touch + COMPACT.gap, width: column.width },
     });
 
-    const searchStyle = (handle: SearchInputHandle): void => {
-      // 16 px or more, or a phone's browser zooms the page when the field takes focus.
-      Object.assign(handle.inputElement.style, { height: `${COMPACT.touch}px`, fontSize: `${Math.max(16, type.body)}px` });
-    };
+    const searchSize = { height: COMPACT.touch, fontSize: Math.max(16, type.body) };
     const onSearch = (value: string): void => {
       this.filterState.search = value;
       this.applyPoolFilterChange();
     };
     if (bar.search) {
       ui.search = createSearchInput(this, bar.search.x + bar.search.width / 2, bar.search.y + bar.search.height / 2, {
-        width: bar.search.width, placeholder: 'Search your pool…', accessibleName: 'Search your card pool', onChange: onSearch,
+        width: bar.search.width, ...searchSize, placeholder: 'Search your pool…', accessibleName: 'Search your card pool', onChange: onSearch,
       });
-      searchStyle(ui.search);
     } else {
       // Folded to an icon (D-Cards130): the field opens in the filter column's title row, beside its close button.
       const foldW = column.width - COMPACT.touch - COMPACT.gap;
       ui.searchFold = createSearchInput(this, column.x + foldW / 2, column.y + COMPACT.touch / 2, {
-        width: foldW, placeholder: 'Search your pool…', accessibleName: 'Search your card pool', onChange: onSearch,
+        width: foldW, ...searchSize, placeholder: 'Search your pool…', accessibleName: 'Search your card pool', onChange: onSearch,
       });
-      searchStyle(ui.searchFold);
     }
     this.searchInput = ui.search;
     this.input.on('pointermove', this.onCompactHoldMove, this);
@@ -4214,6 +4221,11 @@ export class DeckBuilderScene extends Phaser.Scene {
       showRows(at);
       if (desktop) rehover();
     };
+    // A right-click takes a copy out here, so the keyboard's I opens the card itself.
+    setFocusTraits(zone, {
+      cells: listCells(pane, () => scroll.offset(), gridTiles(pool.length, grid, grid.cardW, grid.chipY + grid.chipH, pane.x)),
+      inspect: (i) => { if (!this.compactBlocked()) this.openCompactInspect(pool[i].id); },
+    });
     zone.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       if (desktop && pointer.rightButtonDown()) return;
       const hit = hitAt(pointer);
@@ -4665,6 +4677,7 @@ export class DeckBuilderScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
     layer.add(zone);
     const rowAt = (pointer: Phaser.Input.Pointer): number => stackedRowAt(tops, heights, pointer.worldY - view.y + scroll.offset());
+    setFocusTraits(zone, { cells: listCells(view, () => scroll.offset(), this.deckRowTiles(view.x, tops, heights, controls.map((row) => row.map(({ x }) => ({ x, width: btn }))))) });
     const controlAt = (pointer: Phaser.Input.Pointer, row: number) =>
       controls[row].find((control) => pointer.worldX >= control.x && pointer.worldX <= control.x + btn) ?? null;
     zone.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
@@ -4791,6 +4804,7 @@ export class DeckBuilderScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
     layer.add(zone);
     const rowAt = (pointer: Phaser.Input.Pointer): number => stackedRowAt(tops, heights, pointer.worldY - view.y + scroll.offset());
+    setFocusTraits(zone, { cells: listCells(view, () => scroll.offset(), this.deckRowTiles(view.x, tops, heights, controls)) });
     const controlAt = (pointer: Phaser.Input.Pointer, row: number): RowControl | null =>
       controls[row].find((control) => pointer.worldX >= control.x && pointer.worldX <= control.x + control.width) ?? null;
     const inView = (pointer: Phaser.Input.Pointer): boolean => pointer.worldX >= view.x && pointer.worldX < view.x + view.width
@@ -4840,6 +4854,14 @@ export class DeckBuilderScene extends Phaser.Scene {
       } else if (control?.kind === 'plus') this.addBasicLand(entry.cardId as BasicLandId);
       else if (CARD_DB[entry.cardId]) this.openCompactInspect(entry.cardId);
     });
+  }
+
+  /** A deck list's stops for the keyboard: each row up to its controls, then each control. */
+  private deckRowTiles(x: number, tops: readonly number[], heights: readonly number[], controls: readonly (readonly { x: number; width: number }[])[]): Rect[] {
+    return tops.flatMap((y, i) => [
+      { x, y, width: Math.min(...controls[i].map((control) => control.x)) - x, height: heights[i] },
+      ...controls[i].map((control) => ({ x: control.x, y, width: control.width, height: heights[i] })),
+    ]);
   }
 
   /** The width of a lane of whole numbers, as wide as the longest of `values`. */
@@ -4968,16 +4990,14 @@ export class DeckBuilderScene extends Phaser.Scene {
     const textW = col.x + col.width - 8 - changeW - 8 - textX;
     const rows: { caption: string; value: string; preview: (cx: number, cy: number) => Phaser.GameObjects.GameObject; onChange: () => void }[] = [
       {
-        caption: 'Card back', value: cardBack.name,
+        caption: 'Card back', value: cardBackLabel(cardBack.name, resolveDeckCardBackFinish(active)),
         preview: (cx, cy) => this.add.image(cx, cy, safeCardBackTexture(this, cardBack)).setDisplaySize(26, 36),
         onChange: () => this.openDeckStylePicker('cardBack'),
       },
       {
         caption: 'Playmat', value: playmat.name,
         preview: (cx, cy) => {
-          const g = this.add.graphics();
-          this.paintCompactStage(g, { x: cx - previewW / 2, y: cy - 13, width: previewW, height: 26 }, playmat, 2);
-          return g;
+          return this.compactStage({ x: cx - previewW / 2, y: cy - 13, width: previewW, height: 26 }, playmat, 2);
         },
         onChange: () => this.openDeckStylePicker('playmat'),
       },
@@ -5131,12 +5151,16 @@ export class DeckBuilderScene extends Phaser.Scene {
     const active = this.activeSavedDeck();
     const cardBack = CARD_BACKS.find((entry) => entry.id === active?.cardBack) ?? CARD_BACKS[0];
     const playmat = playmatForId(active?.playmat ?? null);
-    const g = this.add.graphics();
     const inset = Math.round(main.width * 0.06);
     const stage = { x: main.x + inset, y: main.y + inset * 0.6, width: main.width - inset * 2, height: main.height - inset * 1.2 };
-    this.paintCompactStage(g, stage, playmat, 12);
-    layer.add(g);
+    layer.add(this.compactStage(stage, playmat, 12));
     const key = safeCardBackTexture(this, cardBack);
+    const finish = resolveDeckCardBackFinish(active);
+    const placeBack = (cx: number, cy: number, w: number, h: number, finished: boolean): void => {
+      const back = this.add.image(cx, cy, key).setDisplaySize(w, h);
+      layer.add(back);
+      if (finished) addCardBackFinish(this, layer, back, finish);
+    };
     const zoneH = (stage.height - 12) / 2;
     // The opponent's hand: five backs overlapping across the upper zone.
     const handH = Math.round(zoneH * 0.75);
@@ -5144,7 +5168,7 @@ export class DeckBuilderScene extends Phaser.Scene {
     const step = Math.round(handW * 0.8);
     const handX = stage.x + stage.width * 0.16;
     for (let i = 0; i < 5; i++) {
-      layer.add(this.add.image(handX + i * step + handW / 2, stage.y + handH / 2, key).setDisplaySize(handW, handH));
+      placeBack(handX + i * step + handW / 2, stage.y + handH / 2, handW, handH, true);
     }
     // The library: a stack at the lower right, rising out of the player's zone.
     const libH = Math.round(zoneH * 1.3);
@@ -5152,8 +5176,23 @@ export class DeckBuilderScene extends Phaser.Scene {
     const libX = stage.x + stage.width * 0.7;
     const libY = main.y + main.height - 6 - libH;
     for (let i = 5; i >= 0; i--) {
-      layer.add(this.add.image(libX + i * 2 + libW / 2, libY - i * 2 + libH / 2, key).setDisplaySize(libW, libH).setAlpha(i === 0 ? 1 : 0.9));
+      placeBack(libX + i * 2 + libW / 2, libY - i * 2 + libH / 2, libW, libH, i === 0);
     }
+  }
+
+  /** A playmat's table: its colors at once, and its picture over them when it has one and it is in. */
+  private compactStage(rect: Rect, playmat: PlaymatDefinition, radius: number): Phaser.GameObjects.Container {
+    const g = this.add.graphics();
+    this.paintCompactStage(g, rect, playmat, radius);
+    const stage = this.add.container(0, 0, [g]);
+    if (playmat.picture) {
+      void loadPlaymatStage(this, playmat).then((key) => {
+        if (!key || !stage.active) return;
+        g.destroy();
+        stage.add(this.add.image(rect.x + rect.width / 2, rect.y + rect.height / 2, key).setDisplaySize(rect.width, rect.height));
+      });
+    }
+    return stage;
   }
 
   /** The duel table in miniature or at size: the backdrop, then the two zones as outlined plates (no stage light, which only reads at duel scale). */
@@ -5253,6 +5292,7 @@ export class DeckBuilderScene extends Phaser.Scene {
     ui.takeoverScroll = scroll;
     const zone = this.add.zone(view.x + view.width / 2, view.y + view.height / 2, view.width, view.height).setInteractive({ useHandCursor: true });
     layer.add(zone);
+    setFocusTraits(zone, { cells: listCells(view, () => scroll.offset(), L.toggle ? [L.toggle, ...rects] : rects) });
     bindTapButton(this, zone, (pointer) => {
       if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP || this.compactBlocked()) return;
       const y = pointer.worldY - view.y + scroll.offset();
@@ -5332,6 +5372,7 @@ export class DeckBuilderScene extends Phaser.Scene {
     ui.takeoverScroll = scroll;
     const zone = this.add.zone(view.x + view.width / 2, view.y + view.height / 2, view.width, view.height).setInteractive({ useHandCursor: true });
     layer.add(zone);
+    setFocusTraits(zone, { cells: listCells(view, () => scroll.offset(), drawn.tiles) });
     bindTapButton(this, zone, (pointer) => {
       if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP || this.compactBlocked()) return;
       if (!drawn.tapAt(pointer.worldX, pointer.worldY - view.y + scroll.offset())) return;
@@ -5452,6 +5493,7 @@ export class DeckBuilderScene extends Phaser.Scene {
     ui.takeoverScroll = scroll;
     const zone = this.add.zone(view.x + view.width / 2, view.y + view.height / 2, view.width, view.height).setInteractive({ useHandCursor: true });
     layer.add(zone);
+    setFocusTraits(zone, { cells: listCells(view, () => scroll.offset(), gridTiles(choices.length, { columns: 1, pitchX: 0, pitchY: pitch }, view.width, rowH, view.x)) });
     bindTapButton(this, zone, (pointer) => {
       if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP || this.compactBlocked()) return;
       const at = pointer.worldY - view.y + scroll.offset();
@@ -5842,7 +5884,7 @@ export class DeckBuilderScene extends Phaser.Scene {
       const bodyY = this.compactSheetHead(c, frame, 'Choose your Darling');
       const view = { x: frame.x + pad, y: bodyY, width: frame.width - pad * 2, height: frame.y + frame.height - pad - bodyY };
       if (candidates.length === 0) {
-        c.add(this.add.text(view.x + view.width / 2, view.y + view.height / 2, 'No owned legendary creatures yet.', {
+        c.add(this.add.text(view.x + view.width / 2, view.y + view.height / 2, 'No owned legend creatures yet.', {
           fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.muted,
         }).setOrigin(0.5));
         return;
@@ -5940,6 +5982,9 @@ export class DeckBuilderScene extends Phaser.Scene {
     showRows(scroll.offset());
     const zone = this.add.zone(view.x + view.width / 2, view.y + view.height / 2, view.width, view.height).setInteractive({ useHandCursor: true });
     c.add(zone);
+    setFocusTraits(zone, {
+      cells: listCells(view, () => scroll.offset(), gridTiles(candidates.length, { ...grid, pitchY }, grid.cardW, grid.chipY + grid.chipH, view.x)),
+    });
     bindTapButton(this, zone, (pointer) => {
       if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP || sceneHasOpenModal(this)) return;
       const hit = poolHitAt({ ...grid, pitchY }, candidates.length, pointer.worldX - view.x, pointer.worldY - view.y + scroll.offset(), () => false);
@@ -6048,7 +6093,7 @@ export class DeckBuilderScene extends Phaser.Scene {
           this.renderCompactColumn();
         });
       } else {
-        c.add(this.add.text(view.x + view.width / 2, view.y + view.height / 2, 'No owned legendary creatures yet.', {
+        c.add(this.add.text(view.x + view.width / 2, view.y + view.height / 2, 'No owned legend creatures yet.', {
           fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.muted,
         }).setOrigin(0.5));
       }
@@ -6258,29 +6303,46 @@ export class DeckBuilderScene extends Phaser.Scene {
     ui.takeoverScroll = scroll;
     const zone = this.add.zone(view.x + view.width / 2, view.y + view.height / 2, view.width, view.height).setInteractive({ useHandCursor: true });
     layer.add(zone);
+    setFocusTraits(zone, { cells: listCells(view, () => scroll.offset(), drawn.tiles) });
     bindTapButton(this, zone, (pointer) => {
       if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP || sceneHasOpenModal(this)) return;
       if (drawn.tapAt(pointer.worldX, pointer.worldY - view.y + scroll.offset())) change();
     });
   }
 
-  /** A deck's card back or playmat (D-CardBackPicker): the choices as tiles, the picked one's blurb in the column, Equip. */
+  /**
+   * A deck's card back or playmat (D-CardBackPicker): the choices as unlabelled
+   * tiles, and in the column the picked one's name, what it is or how it is
+   * earned, a card back's finishes, and Equip or Buy.
+   */
   private openCompactCosmetic(kind: 'cardBack' | 'playmat'): void {
     const active = this.activeSavedDeck();
     if (!active || !this.compactUi) return;
     const type = theme.compactType;
     const entries: readonly (CardBackDefinition | PlaymatDefinition)[] = kind === 'cardBack' ? liveCardBacks() : livePlaymats();
     const defaultId = kind === 'cardBack' ? DEFAULT_CARD_BACK_ID : DEFAULT_PLAYMAT_ID;
-    const equippedId = (): string => (kind === 'cardBack' ? active.cardBack : active.playmat) ?? defaultId;
-    const owned = this.save.cosmetics.owned;
-    let picked = equippedId();
+    const worn = this.deckStyle(active, kind);
+    const equipped = { id: worn.id ?? defaultId, finish: worn.finish };
+    let picked = { ...equipped };
+    let armed = false;
     let drawTiles: () => void = () => {};
+    const redraw = (): void => {
+      armed = false;
+      drawTiles();
+      this.renderCompactColumn();
+    };
     this.openCompactSheet('cosmetic', (c, frame) => {
       const pad = BUILDER_COMPACT.sheetPad;
       const bodyY = this.compactSheetHead(c, frame, kind === 'cardBack' ? 'Card back' : 'Playmat', `Style for ${active.name}. This deck only.`);
       const body = { x: frame.x + pad, y: bodyY, width: frame.width - pad * 2, height: frame.y + frame.height - pad - bodyY };
-      // Two rows, so a seventh style does not squeeze every preview.
-      const tiles = tileGrid(body, entries.length, Math.max(3, Math.ceil(entries.length / 2)), 12);
+      if (kind === 'cardBack') {
+        // The purse, on the title's line: the finishes cost gold.
+        const purse = this.add.text(frame.x + frame.width - pad, frame.y + pad, formatGold(this.save.gold), {
+          fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, fontStyle: theme.weight.w600, color: theme.colors.gold,
+        }).setOrigin(1, 0);
+        c.add(purse);
+      }
+      const tiles = previewGrid(body, entries.length, kind === 'cardBack' ? 1.4 : 1 / 1.4, 8);
       let layer: Phaser.GameObjects.Container | null = null;
       drawTiles = () => {
         layer?.destroy();
@@ -6288,73 +6350,99 @@ export class DeckBuilderScene extends Phaser.Scene {
         c.add(layer);
         entries.forEach((entry, i) => {
           const r = tiles[i];
-          const chosen = entry.id === picked;
-          const unlocked = isCosmeticOwned(entry.id, owned);
-          layer!.add(this.add.graphics()
-            .fillStyle(chosen ? theme.graphics.rowFillActive : theme.graphics.rowFill, theme.alpha.panel)
-            .fillRoundedRect(r.x, r.y, r.width, r.height, theme.radius.panel)
-            .lineStyle(chosen ? 2 : theme.control.borderWidth, chosen ? colorInt(theme.colors.gold) : theme.graphics.panelStroke, chosen ? 1 : theme.alpha.chrome)
-            .strokeRoundedRect(r.x, r.y, r.width, r.height, theme.radius.panel));
-          const name = this.add.text(r.x + r.width / 2, 0, entry.name, {
-            fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
-            align: 'center', wordWrap: { width: r.width - 12 },
-          }).setOrigin(0.5, 0);
-          const equipped = entry.id === equippedId();
-          const tagText = equipped ? 'EQUIPPED' : unlocked ? '' : 'LOCKED';
-          const tag = this.add.text(r.x + r.width / 2, 0, tagText, {
-            fontFamily: theme.fonts.ui, fontSize: `${type.caption}px`, fontStyle: theme.weight.w700, letterSpacing: 1,
-            color: equipped ? theme.colors.success : theme.colors.muted,
-          }).setOrigin(0.5, 0);
-          const tagH = tagText ? tag.height : 0;
-          const previewH = Math.max(0, r.height - 12 - name.height - tagH - 10);
-          tag.setY(r.y + r.height - 6 - tagH);
-          name.setY(tag.y - name.height - 2);
+          const chosen = entry.id === picked.id;
+          const unlocked = isCosmeticOwned(entry.id, this.save.cosmetics.owned);
+          const plate = this.add.graphics();
+          paintStylePlate(plate, r, chosen, theme.radius.panel);
+          layer!.add(plate);
           const cx = r.x + r.width / 2;
-          const cy = r.y + 6 + previewH / 2;
-          if ('colors' in entry) {
-            const g = this.add.graphics();
-            const w = Math.min(r.width - 16, previewH * 1.4);
-            const h = Math.min(previewH, w / 1.4);
-            this.paintCompactStage(g, { x: cx - w / 2, y: cy - h / 2, width: w, height: h }, entry, 6);
-            layer!.add(g);
+          const cy = r.y + r.height / 2;
+          const h = Math.min(r.height - 14, (r.width - 12) * (isPlaymat(entry) ? 1 / 1.4 : 1.4));
+          if (isPlaymat(entry)) {
+            layer!.add(this.compactStage({ x: cx - (h * 1.4) / 2, y: cy - h / 2, width: h * 1.4, height: h }, entry, 6).setAlpha(unlocked ? 1 : 0.45));
           } else {
-            const h = previewH;
-            layer!.add(this.add.image(cx, cy, safeCardBackTexture(this, entry)).setDisplaySize(h / 1.4, h).setAlpha(unlocked ? 1 : 0.45));
+            const back = this.add.image(cx, cy, safeCardBackTexture(this, entry)).setDisplaySize(h / 1.4, h).setAlpha(unlocked ? 1 : 0.45);
+            layer!.add(back);
+            if (chosen) addCardBackFinish(this, layer!, back, picked.finish);
           }
-          layer!.add([name, tag]);
-          const zone = this.add.zone(cx, r.y + r.height / 2, r.width, r.height).setInteractive({ useHandCursor: true });
+          if (!unlocked || entry.id === equipped.id) {
+            const size = 20;
+            const at = { x: r.x + r.width - size * 0.6, y: r.y + size * 0.6 };
+            layer!.add([
+              this.add.graphics().fillStyle(theme.graphics.panelFill, 0.92).fillCircle(at.x, at.y, size * 0.62),
+              this.add.image(at.x, at.y, bakeUiIcon(this, unlocked ? 'check' : 'lock')).setDisplaySize(size * 0.8, size * 0.8)
+                .setTint(colorInt(unlocked ? theme.colors.success : theme.colors.body)),
+            ]);
+          }
+          const zone = this.add.zone(cx, cy, r.width, r.height).setInteractive({ useHandCursor: true });
           bindTapButton(this, zone, (pointer) => {
-            if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP || sceneHasOpenModal(this) || picked === entry.id) return;
-            picked = entry.id;
-            drawTiles();
-            this.renderCompactColumn();
+            if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP || sceneHasOpenModal(this) || picked.id === entry.id) return;
+            picked = { id: entry.id, finish: entry.id === equipped.id ? equipped.finish : null };
+            redraw();
           });
           layer!.add(zone);
         });
       };
       drawTiles();
     }, (layer, col) => {
-      const entry = entries.find((e) => e.id === picked) ?? entries[0];
+      const entry = entries.find((e) => e.id === picked.id) ?? entries[0];
       const name = this.add.text(col.x, col.y, entry.name, {
         fontFamily: theme.fonts.display, fontSize: `${type.h2}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
         wordWrap: { width: col.width },
       });
-      const blurb = this.add.text(col.x, name.y + name.height + 6, entry.blurb, {
-        fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, color: theme.colors.body, wordWrap: { width: col.width },
+      const unlocked = isCosmeticOwned(entry.id, this.save.cosmetics.owned);
+      const footY = col.y + col.height - COMPACT.touch;
+      let textBottom = footY - COMPACT.gap;
+      if (kind === 'cardBack') {
+        const gap = 6;
+        const rows = (CARD_BACK_FINISHES.length + 1) / 2;
+        const top = footY - COMPACT.gap - rows * COMPACT.touch - (rows - 1) * gap;
+        const width = (col.width - gap) / 2;
+        const rects = Array.from({ length: rows * 2 }, (_, i) => ({
+          x: col.x + (i % 2) * (width + gap), y: top + Math.floor(i / 2) * (COMPACT.touch + gap), width, height: COMPACT.touch,
+        }));
+        // At the largest text a chip has room for its name only; Buy carries the price.
+        const paint = drawFinishChips(this, layer, rects, { name: type.label, note: this.compactUi?.largeText ? null : type.caption }, (finish) => {
+          if (picked.finish === finish) return;
+          picked = { ...picked, finish };
+          redraw();
+        });
+        paint(finishChoices(this.save, entry.id), picked.finish, unlocked);
+        textBottom = top - COMPACT.gap;
+      }
+      const goal = unlocked ? null : styleGoalLine(this.save, CARD_DB, entry);
+      const blurb = this.add.text(col.x, name.y + name.height + 4, goal ?? entry.blurb, {
+        fontFamily: theme.fonts.ui, fontSize: `${type.label}px`, color: theme.colors.body, wordWrap: { width: col.width },
       });
-      this.trimToHeight(blurb, col.y + col.height - COMPACT.touch - COMPACT.gap - blurb.y);
+      this.trimToHeight(blurb, textBottom - blurb.y);
       layer.add([name, blurb]);
-      const unlocked = isCosmeticOwned(entry.id, owned);
-      const equipped = entry.id === equippedId();
+      // A desktop column has room for the picked style at size; on a phone its tile is the preview.
+      const room = { y: blurb.y + blurb.height + COMPACT.gap, height: textBottom - blurb.y - blurb.height - COMPACT.gap * 2 };
+      if (room.height >= 160) {
+        const cx = col.x + col.width / 2;
+        if (isPlaymat(entry)) {
+          const w = Math.min(col.width, room.height * 1.4);
+          layer.add(this.compactStage({ x: cx - w / 2, y: room.y, width: w, height: w / 1.4 }, entry, 10));
+        } else {
+          const h = Math.min(room.height, col.width * 1.4);
+          const back = this.add.image(cx, room.y + room.height / 2, safeCardBackTexture(this, entry)).setDisplaySize(h / 1.4, h);
+          layer.add(back);
+          addCardBackFinish(this, layer, back, picked.finish);
+        }
+      }
+      const action = styleAction(this.save, picked, equipped);
       this.compactFootPair(layer, col, { label: 'Close', onTap: () => this.closeCompactSheet() }, {
-        label: equipped ? 'Equipped' : unlocked ? 'Equip' : 'Locked', enabled: unlocked && !equipped, onTap: () => {
-          const deck = this.activeSavedDeck();
-          if (!deck) return;
-          // The catalog default persists as null, as on desktop.
-          const value = entry.id === defaultId ? null : entry.id;
-          if (kind === 'cardBack') deck.cardBack = value;
-          else deck.playmat = value;
-          if (!this.fixtureSave) Services.save.touch();
+        label: armed ? 'Tap to confirm' : action.label, enabled: action.enabled, onTap: () => {
+          if (action.kind === 'buy') {
+            // Like every other large spend, it asks twice unless Settings turned that off.
+            if (this.save.settings.confirmDestructive && !armed) {
+              armed = true;
+              this.renderCompactColumn();
+              return;
+            }
+            if (!picked.finish || !this.buyFinish(picked.id, picked.finish)) return;
+          }
+          this.equipDeckStyle(kind, picked.id, picked.finish);
           this.closeCompactSheet(false);
           this.renderDeck();
         },
@@ -6620,6 +6708,7 @@ export class DeckBuilderScene extends Phaser.Scene {
     state.scroll = scroll;
     const zone = this.add.zone(view.x + view.width / 2, view.y + view.height / 2, view.width, view.height).setInteractive({ useHandCursor: true });
     c.add(zone);
+    setFocusTraits(zone, { cells: listCells(view, () => scroll.offset(), gridTiles(decks.length, { columns: 1, pitchX: 0, pitchY: pitch }, view.width, rowH, view.x)) });
     bindTapButton(this, zone, (pointer) => {
       if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP || sceneHasOpenModal(this)) return;
       const at = pointer.worldY - view.y + scroll.offset();

@@ -8,15 +8,20 @@ import { isBasic } from '../meta/Collection';
 import { LIMITED_DECK_SIZE, validateLimitedDeck } from '../meta/DeckStorage';
 import {
   buildLimitedDeck,
+  chosenLimitedBasics,
   completeDraftRun,
   countCards,
+  fitChosenBasics,
   limitedDraftDuals,
+  limitedBasics,
   limitedDuelData,
   limitedLandReserve,
   type LimitedRun,
 } from '../meta/Limited';
+import { AI_COLOR_ORDER, BASIC_FOR_COLOR } from '../meta/duelSetup';
 import { isDualLand, LAND_RESERVE_SIZE, MAX_DUAL_LANDS } from '../meta/warchest';
 import { storedPremiumGrant } from '../meta/SaveManager';
+import { listCells, setFocusTraits } from '../ui/focusTargets';
 import { startDuel } from '../ui/startDuel';
 import { Services } from '../meta/services';
 import { bindTapButton, inflateHitArea, isTouchDevice, pressVerb } from '../platform/gestures';
@@ -50,7 +55,7 @@ import { COMPACT } from '../ui/compactLayout';
 import { COMPACT_DRAG_SLOP, compactButton, compactDialog, compactHeader, compactSegments, type CompactButton } from '../ui/compactWidgets';
 import { curveLayout } from '../ui/deckBuilderCompact';
 import { deckPipCounts } from '../ui/deckStats';
-import { limitedBuilderLayout, limitedTileGrid, type LimitedBuilderLayout } from '../ui/limitedBuilderCompact';
+import { limitedBuilderLayout, limitedLandsLayout, limitedTileGrid, type LimitedBuilderLayout } from '../ui/limitedBuilderCompact';
 import { bindMenuScroll } from '../ui/menuScroll';
 import { PackTile } from '../ui/PackTile';
 import { bakeUiIcon } from '../ui/uiIcons';
@@ -94,6 +99,8 @@ function describeReserve(reserve: readonly string[], duals: readonly string[]): 
 export class LimitedDeckBuilderScene extends Phaser.Scene {
   private deck: string[] = [];
   private selectedDuals: string[] = [];
+  /** The basics the player picked by hand; null while the game splits them by the deck's mana symbols. */
+  private chosenBasics: string[] | null = null;
   private poolPage = 0;
   private deckPage = 0;
   /** These list rows draw text; their page requests warm the full-size inspect. */
@@ -102,6 +109,7 @@ export class LimitedDeckBuilderScene extends Phaser.Scene {
   private selectedId: string | null = null;
   private cardInspect: Phaser.GameObjects.Container | null = null;
   private leavePrompt: ModalShell | null = null;
+  private landPicker: ModalShell | null = null;
   /**
    * What the Premium grant did, handed over by the screen that completed the
    * draft. A later visit arrives without it and reads the copy the grant
@@ -141,6 +149,7 @@ export class LimitedDeckBuilderScene extends Phaser.Scene {
   private build(): void {
     this.cardInspect = null;
     this.leavePrompt = null;
+    this.landPicker = null;
     this.armed = null;
     applyBackdrop(this, 'deckbuilder', {
       dim: theme.graphics.dim,
@@ -173,6 +182,7 @@ export class LimitedDeckBuilderScene extends Phaser.Scene {
     bakeManaSymbols(this);
     this.deck = [...run.deck];
     this.selectedDuals = run.landReserve?.filter((id) => CARD_DB[id] && isDualLand(CARD_DB[id])) ?? [];
+    this.chosenBasics = chosenLimitedBasics(CARD_DB, run);
     this.poolArt = new PagedArt(this, 'limited-pool', { tier: 'primary' });
     this.deckArt = new PagedArt(this, 'limited-deck', { tier: 'primary' });
     const f = this.fixture;
@@ -188,6 +198,7 @@ export class LimitedDeckBuilderScene extends Phaser.Scene {
     this.draw(run);
     if (f?.modal === 'inspect' && f.selectedId) this.showCardInspect(f.selectedId);
     if (f?.modal === 'leave') this.leaveDraft();
+    if (f?.modal === 'lands') this.openLandPicker(run);
     this.data.set('a11yReady', true);
   }
   /**
@@ -202,6 +213,7 @@ export class LimitedDeckBuilderScene extends Phaser.Scene {
     // Any open modal went with the frame; forget it so it can open again.
     this.cardInspect = null;
     this.leavePrompt = null;
+    this.landPicker = null;
     this.armed?.disarm();
     applyBackdrop(this, 'deckbuilder', {
       dim: theme.graphics.dim,
@@ -339,7 +351,7 @@ export class LimitedDeckBuilderScene extends Phaser.Scene {
     const L = LIMITED_DETAILS_PANEL;
     const issues = validateLimitedDeck(CARD_DB, run.pool, this.deck);
     const errors = issues.filter((issue) => issue.kind === 'error');
-    const reserve = limitedLandReserve(CARD_DB, this.deck, run.pool, this.selectedDuals);
+    const reserve = this.landReserve(run);
     const reserveDuals = reserve.filter((id) => isDualLand(CARD_DB[id]));
     panel(this, L.x, L.y, L.width, L.height);
     this.heading(
@@ -485,6 +497,7 @@ export class LimitedDeckBuilderScene extends Phaser.Scene {
         minWidth: 120,
         onTap: () => {
           this.deck = [];
+          this.chosenBasics = null;
           this.persistAndRedraw(run);
         },
       }),
@@ -510,6 +523,7 @@ export class LimitedDeckBuilderScene extends Phaser.Scene {
         onTap: () => {
           this.deck = buildLimitedDeck(CARD_DB, run.pool);
           this.selectedDuals = limitedDraftDuals(CARD_DB, run.pool).slice(0, MAX_DUAL_LANDS);
+          this.chosenBasics = null;
           this.selectedId = this.deck[0] ?? null;
           this.persistAndRedraw(run);
         },
@@ -679,14 +693,12 @@ export class LimitedDeckBuilderScene extends Phaser.Scene {
     const clear = compactButton(this, layout.clearDeck, 'Clear deck', { fontSize: type.label, onTap: (pointer) => {
       this.pressTwice(clear, 'Clear deck', 'again to clear', pointer, () => {
         this.deck = [];
+        this.chosenBasics = null;
         this.persistAndRedraw(run);
       });
     } });
     clear.setEnabled(this.deck.length > 0);
-    compactButton(this, layout.removeDuals, 'Remove dual lands', { fontSize: type.label, onTap: () => {
-      this.selectedDuals = [];
-      this.persistAndRedraw(run);
-    } }).setEnabled(this.selectedDuals.length > 0);
+    compactButton(this, layout.lands, 'Choose lands', { fontSize: type.label, onTap: () => this.openLandPicker(run) });
     compactSegments(this, layout.tabs, ['Pool', `Deck ${this.deck.length}/${LIMITED_DECK_SIZE}`], this.compactTab === 'pool' ? 0 : 1, (i) => {
       this.rememberCompactScroll();
       this.compactTab = i === 0 ? 'pool' : 'deck';
@@ -698,6 +710,7 @@ export class LimitedDeckBuilderScene extends Phaser.Scene {
       this.pressTwice(auto, 'Auto build', 'again\nto replace', pointer, () => {
         this.deck = buildLimitedDeck(CARD_DB, run.pool);
         this.selectedDuals = limitedDraftDuals(CARD_DB, run.pool).slice(0, MAX_DUAL_LANDS);
+        this.chosenBasics = null;
         this.selectedId = this.deck[0] ?? null;
         this.persistAndRedraw(run);
       });
@@ -781,7 +794,7 @@ export class LimitedDeckBuilderScene extends Phaser.Scene {
       if (pool && isType(card, 'land') && !dual) tile.setAlpha(0.45);
       list.add(tile);
     });
-    const scroll = bindMenuScroll(this, list, area, grid.contentH, () => this.cardInspect !== null || this.leavePrompt !== null,
+    const scroll = bindMenuScroll(this, list, area, grid.contentH, () => this.cardInspect !== null || this.leavePrompt !== null || this.landPicker !== null,
       [], 0, undefined, this.compactScroll[this.compactTab]);
     this.compactScrollOffset = () => scroll.offset();
     const indexAt = (p: Phaser.Input.Pointer): number => {
@@ -789,6 +802,7 @@ export class LimitedDeckBuilderScene extends Phaser.Scene {
       return grid.cells.findIndex((c) => p.worldX >= c.x && p.worldX <= c.x + c.width && y >= c.y && y <= c.y + c.height);
     };
     const zone = this.add.zone(area.x + area.width / 2, area.y + area.height / 2, area.width, area.height).setInteractive({ useHandCursor: true });
+    setFocusTraits(zone, { cells: listCells(area, () => scroll.offset(), grid.cells) });
     let hold: Phaser.Time.TimerEvent | null = null;
     let held = false;
     zone.on('pointerdown', (p: Phaser.Input.Pointer) => {
@@ -852,6 +866,101 @@ export class LimitedDeckBuilderScene extends Phaser.Scene {
     this.persistAndRedraw(run);
   }
 
+  /**
+   * The land picker: how many of each basic go in the Warchest, beside the
+   * mana symbols the deck asks for. It works on a copy, so closing it with Esc
+   * or outside the panel changes nothing.
+   */
+  private openLandPicker(run: LimitedRun): void {
+    if (this.landPicker) return;
+    this.rememberCompactScroll();
+    this.armed?.disarm();
+    const type = theme.compactType;
+    const stage = sceneStage(this);
+    let duals = [...this.selectedDuals];
+    let basics = this.landReserve(run).slice(duals.length);
+    const slots = (): number => LAND_RESERVE_SIZE - duals.length;
+    const symbols = new Map(deckPipCounts(computeDeckStats(this.deck, CARD_DB)).map((bead) => [bead.color, bead.count]));
+
+    const small = { fontFamily: theme.fonts.ui, fontSize: `${type.caption}px`, color: theme.colors.muted, align: 'center' };
+    const bold = { fontFamily: theme.fonts.ui, fontStyle: theme.weight.w700, color: theme.colors.heading };
+    const pip = Math.round(type.body * 1.5);
+    const measure = this.add.text(0, 0, '0', { ...bold, fontSize: `${type.h1}px` });
+    const countH = measure.height + 4;
+    const lineH = measure.setFontSize(type.caption).height;
+    measure.destroy();
+    const L = limitedLandsLayout(stage.content, AI_COLOR_ORDER.length, pip + 2 * lineH + 4, countH);
+
+    const shell = modalShell(this, {
+      width: L.panel.width, height: L.panel.height, dismissal: 'esc-and-dim',
+      onClose: () => {
+        this.landPicker = null;
+      },
+    });
+    const c = shell.container;
+    const title = this.add.text(L.title.x, L.title.y, 'Your lands', {
+      fontFamily: theme.fonts.display, fontSize: `${type.h1}px`, fontStyle: theme.weight.w700, color: theme.colors.heading,
+    });
+    const status = this.add.text(L.title.x, title.y + title.height, '', { ...bold, fontSize: `${type.label}px` });
+    c.add([title, status]);
+
+    const sync = (): void => {
+      const counts = countCards(basics);
+      const room = slots() - basics.length;
+      const held = duals.length > 0 ? ` · ${duals.length} dual` : '';
+      status.setText(`${basics.length + duals.length}/${LAND_RESERVE_SIZE} lands${held}${room > 0 ? ` · add ${room} more` : ''}`)
+        .setColor(room > 0 ? theme.colors.dangerArmed : theme.colors.gold);
+      columns.forEach((column) => {
+        const n = counts.get(column.id) ?? 0;
+        column.count.setText(`${n}`);
+        column.add.setEnabled(room > 0);
+        column.remove.setEnabled(n > 0);
+      });
+      dropDuals?.setEnabled(duals.length > 0);
+      done.setEnabled(room === 0);
+    };
+    const columns = AI_COLOR_ORDER.map((color, i) => {
+      const id = BASIC_FOR_COLOR[color];
+      const cell = L.columns[i];
+      const cx = cell.head.x + cell.head.width / 2;
+      if (this.textures.exists(`pip-${color}`)) c.add(this.add.image(cx, cell.head.y + pip / 2, `pip-${color}`).setDisplaySize(pip, pip));
+      const name = this.add.text(cx, cell.head.y + pip + 2, def(CARD_DB, id).name, { ...small, color: theme.colors.body }).setOrigin(0.5, 0);
+      const asked = symbols.get(color) ?? 0;
+      const use = this.add.text(cx, name.y + lineH + 2, asked === 1 ? '1 symbol' : `${asked} symbols`, small).setOrigin(0.5, 0);
+      const count = this.add.text(cx, cell.count.y + cell.count.height / 2, '', { ...bold, fontSize: `${type.h1}px` }).setOrigin(0.5);
+      const add = compactButton(this, cell.add, '+', { variant: 'emphasis', fontSize: type.h2, onTap: () => {
+        basics.push(id);
+        sync();
+      } });
+      const remove = compactButton(this, cell.remove, '−', { fontSize: type.h2, onTap: () => {
+        this.removeOne(id, basics);
+        sync();
+      } });
+      c.add([name, use, count, add.container, remove.container]);
+      return { id, count, add, remove };
+    });
+    const dropDuals = duals.length === 0 ? null : compactButton(this, L.duals, 'Remove dual lands', { fontSize: type.label, onTap: () => {
+      duals = [];
+      basics = fitChosenBasics(CARD_DB, this.deck, basics, slots());
+      sync();
+    } });
+    const suggest = compactButton(this, L.suggest, 'Suggest lands', { onTap: () => {
+      basics = limitedBasics(CARD_DB, this.deck, slots());
+      sync();
+    } });
+    const done = compactButton(this, L.done, 'Done', { variant: 'primary', onTap: () => {
+      shell.close();
+      this.selectedDuals = duals;
+      this.chosenBasics = basics;
+      // The game's own split stays the game's: it keeps following the deck.
+      this.chosenBasics = chosenLimitedBasics(CARD_DB, { deck: this.deck, landReserve: this.landReserve(run) });
+      this.persistAndRedraw(run);
+    } });
+    c.add([...(dropDuals ? [dropDuals.container] : []), suggest.container, done.container]);
+    this.landPicker = shell;
+    sync();
+  }
+
   /** Details: the mana curve and colour pips, the deck's shape, the Warchest, then the first issue (or that the deck is legal). */
   private drawCompactDetails(run: LimitedRun, layout: LimitedBuilderLayout): void {
     const type = theme.compactType;
@@ -890,7 +999,7 @@ export class LimitedDeckBuilderScene extends Phaser.Scene {
       }).setOrigin(1, 0.5);
     });
     y += curveH + 6;
-    const reserve = limitedLandReserve(CARD_DB, this.deck, run.pool, this.selectedDuals);
+    const reserve = this.landReserve(run);
     const reserveDuals = reserve.filter((id) => isDualLand(CARD_DB[id]));
     const lines: { text: string; color: string; size: number; bold?: boolean; wrap?: number }[] = [
       { text: deckCountsLine(stats, { kind: 'provided' }), color: theme.colors.body, size: type.label },
@@ -995,15 +1104,18 @@ export class LimitedDeckBuilderScene extends Phaser.Scene {
   private beginMatches(run: LimitedRun): void {
     const updated = completeDraftRun(CARD_DB, run);
     updated.deck = [...this.deck];
-    updated.landReserve = limitedLandReserve(CARD_DB, updated.deck, updated.pool, this.selectedDuals);
+    updated.landReserve = this.landReserve(updated);
     updated.status = 'matches';
     this.saveData.limited.activeRun = updated;
     Services.save.flush();
     this.scene.start('Duel', limitedDuelData(updated));
   }
+  private landReserve(run: LimitedRun): string[] {
+    return limitedLandReserve(CARD_DB, this.deck, run.pool, this.selectedDuals, this.chosenBasics);
+  }
   private persistAndRedraw(run: LimitedRun): void {
     run.deck = [...this.deck];
-    run.landReserve = limitedLandReserve(CARD_DB, this.deck, run.pool, this.selectedDuals);
+    run.landReserve = this.landReserve(run);
     this.saveData.limited.activeRun = run;
     if (!this.fixture) Services.save.flush();
     this.draw(run);

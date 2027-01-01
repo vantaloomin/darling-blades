@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { STORY_ACTS } from '../../src/data/story/act1';
+import { isStoryActLive } from '../../src/meta/story/StoryProgress';
 import { storyAvatarById } from '../../src/data/story/opponents';
 import { storyMapNodes } from '../../src/meta/story/storyMap';
 import { runMap } from '../../src/meta/story/storyState';
@@ -9,7 +10,7 @@ import { storyArtUrl } from '../../src/ui/storyDialogue';
 
 describe('Story map stops', () => {
   it('finds every act boss a dialogue portrait that ships, in full and half size', () => {
-    for (const act of STORY_ACTS) {
+    for (const act of STORY_ACTS.filter(({ act: number }) => isStoryActLive(number))) {
       const id = bossPortraitArtId(storyAvatarById(act.bossAvatarId).name);
       expect(id, `act ${act.act} boss`).not.toBeNull();
       for (const tier of ['full', 'lite'] as const) expect(existsSync(`public/${storyArtUrl(id!, tier)}`), `${id} ${tier}`).toBe(true);

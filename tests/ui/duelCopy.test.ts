@@ -142,7 +142,7 @@ describe('rewardBreakdown', () => {
 });
 
 describe('storyResultCopy in endless', () => {
-  const base = { alreadyRecorded: false, act1Cleared: false, unlockedNames: [] };
+  const base = { alreadyRecorded: false, actCleared: null, unlockedNames: [] };
 
   it('names the loop a claimant win cleared', () => {
     expect(storyResultCopy({ ...base, won: true, loopCleared: 4, endlessLoopsBefore: 3 })).toMatchObject({

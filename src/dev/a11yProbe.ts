@@ -74,7 +74,9 @@ import {
   chooseBoon,
   currentStoryNode,
   endlessDateKey,
+  enterNextAct,
   enterNode,
+  isStoryActLive,
   keepRewardKey,
   legalNextNodes,
   recordFight,
@@ -465,10 +467,9 @@ function storyDialogueProbeScenes(): ProbeScene[] {
 /**
  * A run walked on from the map, every duel won and every stop passed by,
  * until it stands at `stop`: a shop, a rest or an elite just entered, the keep after
- * the boss, or the act-cleared summary with the keep claimed.
+ * the boss, or the act-cleared summary with the keep claimed. `story` is the run it starts from.
  */
-function storyWalkFixture(stop: 'shop' | 'rest' | 'elite' | 'keep' | 'cleared'): StoryState {
-  const story = storyProbeFixture('map');
+function storyWalkFixture(stop: 'shop' | 'rest' | 'elite' | 'boss' | 'keep' | 'cleared', story = storyProbeFixture('map')): StoryState {
   for (let guard = 0; guard < 30; guard++) {
     const legal = legalNextNodes(story);
     const next = legal.find((n) => n.kind === stop) ?? legal[0];
@@ -538,6 +539,30 @@ function storyEndedScenes(): ProbeScene[] {
   ];
 }
 
+/** Act 2 (2.2), while its switch is on: the menu start, the way on from Act 1, and a carried run at sea to its end. */
+function storyAct2Scenes(): ProbeScene[] {
+  if (!isStoryActLive(2)) return [];
+  const scene = (label: string, story: StoryState, data: object = {}): ProbeScene => ({ label: `Story / ${label}`, key: 'Story', data: { a11yFixture: { story, ...data } } });
+  const carried = (): StoryState => {
+    const story = storyWalkFixture('cleared');
+    enterNextAct(story);
+    return story;
+  };
+  const opening = openingSceneFor('guan-yu', 2)!;
+  const spoken = opening.lines.findIndex((line) => line.speakerId !== null);
+  const lost = storyWalkFixture('elite', carried());
+  const run = lost.activeRun!;
+  recordFight(lost, 'loss');
+  return [
+    scene('select Act 2', storyEndlessFixture('select'), { selectMode: 'act2' }),
+    { label: 'Story / Act 2 opening', key: 'Story', data: { a11yFixture: { story: carried(), at: spoken }, storyScene: { id: opening.id, then: 'screen' } } },
+    scene('Act 2 map', storyWalkFixture('elite', carried())),
+    scene('Act 2 boss', storyWalkFixture('boss', carried())),
+    scene('Act 2 cleared', storyWalkFixture('cleared', carried())),
+    { label: 'Story / Act 2 run lost', key: 'Story', data: { a11yFixture: { story: lost }, ended: { run, how: 'lost' } } },
+  ];
+}
+
 export const STORY_ENDLESS_SCENES: readonly ProbeScene[] = [
   { label: 'Story / select with endless', key: 'Story', data: { a11yFixture: { story: storyEndlessFixture('select'), selectMode: 'act' } } },
   { label: 'Story / endless daily', key: 'Story', data: { a11yFixture: { story: storyEndlessFixture('select'), selectMode: 'endless', endlessDaily: true } } },
@@ -559,6 +584,7 @@ export const STORY_SCENES: readonly ProbeScene[] = [
   { label: 'Story / cleared with the kept card', key: 'Story', data: { a11yFixture: { story: storyWalkFixture('cleared') }, keptCardId: 'tk-shu-guanyu' } },
   ...storyEndedScenes(),
   ...STORY_ENDLESS_SCENES,
+  ...storyAct2Scenes(),
 ];
 
 export const WAVE_1_SKIPPED: readonly { scene: string; reason: string }[] = [];

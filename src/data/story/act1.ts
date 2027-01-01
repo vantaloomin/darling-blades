@@ -1,3 +1,4 @@
+import { ACT2 } from './act2';
 import type { StoryAct, StoryBoon } from './types';
 
 /**
@@ -48,8 +49,8 @@ export const ACT1: StoryAct = {
   },
 };
 
-/** Every act Story Mode ships, by act number (2.0 ships Act 1 only). */
-export const STORY_ACTS: readonly StoryAct[] = [ACT1];
+/** Every act in the data, by act number. Act 2 opens with `FEATURES.storyAct2Live` (StoryProgress `isStoryActLive`). */
+export const STORY_ACTS: readonly StoryAct[] = [ACT1, ACT2];
 
 /** Gold the `run-gold` boon adds to the run. */
 export const BOON_RUN_GOLD = 100;

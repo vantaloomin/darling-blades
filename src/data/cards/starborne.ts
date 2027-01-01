@@ -668,7 +668,7 @@ export const STARBORNE = [
     cost: cost(0, 'G'), colors: G, abilities: [{ when: 'spell', ops: [{ op: 'markAll', scope: 'yourCreatures' }] }], rarity: 'r',
   }),
   ritual('sb-the-long-crossing', 'The Long Crossing', {
-    cost: cost(1, 'G'), colors: G, displayTypeLine: 'Quest', chapters: [
+    cost: cost(2, 'G'), colors: G, displayTypeLine: 'Quest', chapters: [
       [{ op: 'createToken', token: 'tok-broodling', count: 2 }],
       [{ op: 'markAll', scope: 'yourCreatures' }],
       [{ op: 'propagate' }],

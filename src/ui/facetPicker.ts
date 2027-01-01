@@ -25,6 +25,8 @@ export interface FacetPickerDrawn {
   height: number;
   /** Apply the choice at a point in the list's own space (x as on screen, y from the list's top). True when something changed. */
   tapAt(x: number, y: number): boolean;
+  /** The choices' rects in the list's own space, for the keyboard's focus. */
+  tiles: readonly Rect[];
 }
 
 /** A color's mana pip texture (baked at boot by `bakeManaSymbols`), or null where it is missing. */
@@ -193,6 +195,7 @@ export function drawFacetPicker(
 
   return {
     height: Math.max(0, y - gap),
+    tiles: regions.map(({ rect }) => rect),
     tapAt: (px, py) => {
       const hit = regions.find(({ rect }) => px >= rect.x && px <= rect.x + rect.width && py >= rect.y && py <= rect.y + rect.height);
       if (!hit || hit.inert) return false;

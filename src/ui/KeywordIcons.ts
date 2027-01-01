@@ -55,6 +55,9 @@ export const MECHANIC_ICON_KEY: Record<MechanicIconId, string> = {
   pearl: 'mechanic-pearl',
   plunder: 'mechanic-plunder',
   hoard: 'mechanic-hoard',
+  fullSteam: 'mechanic-fullSteam',
+  salvage: 'mechanic-salvage',
+  rig: 'mechanic-rig',
 };
 
 /** The phase glossary uses one shared day-cycle glyph for all five rows. */
@@ -208,6 +211,18 @@ const MECHANIC_ICON_PATH: Record<Exclude<MechanicIconId, 'duty'>, string> = {
     'M13 14 A9 9 0 1 1 31 14 A9 9 0 1 1 13 14 Z M16 14 A6 6 0 0 1 22 8 L22 10.5 A3.5 3.5 0 0 0 18.5 14 Z ' +
     'M3 31 A9 9 0 1 1 21 31 A9 9 0 1 1 3 31 Z M6 31 A6 6 0 0 1 12 25 L12 27.5 A3.5 3.5 0 0 0 8.5 31 Z ' +
     'M23 31 A9 9 0 1 1 41 31 A9 9 0 1 1 23 31 Z M26 31 A6 6 0 0 1 32 25 L32 27.5 A3.5 3.5 0 0 0 28.5 31 Z',
+  // A boiler's stack, letting off steam.
+  fullSteam:
+    'M9 40 L12 24 L32 24 L35 40 Z M10 18 L34 18 L34 23 L10 23 Z ' +
+    'M13 11 A4 4 0 1 1 21 11 A4 4 0 1 1 13 11 Z M22 6 A4.5 4.5 0 1 1 31 6 A4.5 4.5 0 1 1 22 6 Z',
+  // A gear lifted out of the wreck and passed along.
+  salvage:
+    'M14.1 7.4 L14.3 3.3 L19.7 3.3 L19.9 7.4 L21.7 8.2 L24.8 5.4 L28.6 9.2 L25.8 12.3 L26.6 14.1 L30.7 14.3 L30.7 19.7 L26.6 19.9 L25.8 21.7 L28.6 24.8 L24.8 28.6 L21.7 25.8 L19.9 26.6 L19.7 30.7 L14.3 30.7 L14.1 26.6 L12.3 25.8 L9.2 28.6 L5.4 24.8 L8.2 21.7 L7.4 19.9 L3.3 19.7 L3.3 14.3 L7.4 14.1 L8.2 12.3 L5.4 9.2 L9.2 5.4 L12.3 8.2 Z M13 17 A4 4 0 1 0 21 17 A4 4 0 1 0 13 17 Z ' +
+    'M22 30 L31 30 L31 24 L42 33.5 L31 43 L31 37 L22 37 Z',
+  // Someone standing inside a machine frame.
+  rig:
+    'M17 8 A5 5 0 1 1 27 8 A5 5 0 1 1 17 8 Z M16 15 L28 15 L26 29 L18 29 Z ' +
+    'M5 14 L11 14 L11 34 L33 34 L33 14 L39 14 L39 40 L5 40 Z',
 };
 
 /** A rising and setting sun marks the shared day-cycle phase vocabulary. */

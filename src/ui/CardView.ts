@@ -3,10 +3,12 @@ import { Art } from '../art/ArtResolver';
 import type { ArtTier } from '../art/artStore';
 import { holdArt } from '../art/artWatch';
 import { CARD_DB } from '../data/catalog';
+import { fullArtFramingFor } from '../data/fullArtFraming';
 import type { CardDef } from '../engine/types';
 import { isType } from '../engine/types';
 import { isBasic } from '../meta/Collection';
 import { bakeRetellTombstone, RETELL_ICON_KEY } from './pileIcons';
+import type { CardBackFinish } from '../meta/cosmetics';
 import type { CardVariant, FrameStyle } from '../meta/variants';
 import { FRAME_TREATMENTS, frameKeyFor } from './CardFrameFactory';
 import {
@@ -16,9 +18,14 @@ import {
   CARD_FACE_W,
   FRAME_INNER,
   FULL_ART_FACE,
+  FULL_ART_NAME_PLATE,
   LAND_MANA_ROW,
+  autoFullArtFraming,
+  placeArt,
+  type FullArtFraming,
   type Rect,
 } from '../config/cardFaceGeometry';
+import { addCardBackFinish } from './fx/cardBackFinish';
 import { applyHolo, type HoloHandle } from './fx/HoloEffects';
 import { fxPolicy } from './fx/FXSupport';
 import { addLoopCounter } from './motion';
@@ -36,6 +43,9 @@ export const CARD_H = CARD_FACE_H;
 // card-face geometry (the frame bake reads the same numbers): CARD_FACE.art
 // for the standard 264x216 window, FULL_ART_FACE.art for full art.
 const FACE_RECT = { x: -CARD_W / 2, y: -CARD_H / 2, w: CARD_W, h: CARD_H };
+/** The mirrored strip under a full-art picture: how far it tucks beneath, and how dark it gets at the card's foot. */
+const FILL_TUCK = 0.5;
+const FILL_FOOT_TINT = 0x707070;
 const TEXT_LEFT = -126;
 const TEXT_WIDTH = 252;
 /** The most a card name may span: from TEXT_LEFT to the name bar's inner edge at x=+130. */
@@ -134,6 +144,8 @@ export class CardView extends Phaser.GameObjects.Container {
   private frameTint: Phaser.GameObjects.Image;
   private ring: Phaser.GameObjects.Image;
   private art: Phaser.GameObjects.Image;
+  /** Full art only: the picture mirrored below its own bottom edge, behind the text. */
+  private artFill: Phaser.GameObjects.Image;
   private namePlate: Phaser.GameObjects.Rectangle;
   private typePlate: Phaser.GameObjects.Rectangle;
   private textPlate: Phaser.GameObjects.Rectangle;
@@ -152,6 +164,7 @@ export class CardView extends Phaser.GameObjects.Container {
   private back: Phaser.GameObjects.Image;
   private pips: Phaser.GameObjects.GameObject[] = [];
   private holo: HoloHandle | null = null;
+  private readonly backFinish: CardBackFinish | null;
   private shineFx: Phaser.FX.Shine | null = null;
   private ringTween: Phaser.Tweens.Tween | null = null;
   private zone: Phaser.GameObjects.Zone | null = null;
@@ -162,7 +175,7 @@ export class CardView extends Phaser.GameObjects.Container {
 
   card: CardDef | null = null;
 
-  constructor(scene: Phaser.Scene, x: number, y: number, options: { backTextureKey?: string } = {}) {
+  constructor(scene: Phaser.Scene, x: number, y: number, options: { backTextureKey?: string; backFinish?: CardBackFinish | null } = {}) {
     super(scene, x, y);
 
     this.frame = scene.add.image(0, 0, 'frame-C').setDisplaySize(CARD_W, CARD_H);
@@ -171,11 +184,19 @@ export class CardView extends Phaser.GameObjects.Container {
       .setDisplaySize(CARD_W, CARD_H)
       .setVisible(false);
     this.art = scene.add.image(0, CARD_FACE.art.y + CARD_FACE.art.h / 2, '__WHITE');
+    this.artFill = scene.add.image(0, 0, '__WHITE').setVisible(false);
     this.ring = scene.add.image(0, 0, 'frame-ring').setDisplaySize(CARD_W, CARD_H).setVisible(false);
     // Plate alphas are the WCAG floor-holding values — see the full-art fade
     // note in setCard before lowering them further.
     this.namePlate = scene.add
-      .rectangle(0, -182, 268, 26, 0xf7f1dc, 0.7)
+      .rectangle(
+        0,
+        FULL_ART_NAME_PLATE.y + FULL_ART_NAME_PLATE.h / 2,
+        FULL_ART_NAME_PLATE.w,
+        FULL_ART_NAME_PLATE.h,
+        0xf7f1dc,
+        0.7,
+      )
       .setStrokeStyle(1.5, 0x6b5a3e, 0.4)
       .setVisible(false);
     this.typePlate = scene.add
@@ -248,6 +269,7 @@ export class CardView extends Phaser.GameObjects.Container {
     bakeRetellTombstone(scene);
     this.retellIcon = scene.add.image(132, -182, RETELL_ICON_KEY).setDisplaySize(20, 20).setVisible(false);
     this.crown = scene.add.image(0, -204, 'crown').setDisplaySize(56, 20).setVisible(false);
+    this.backFinish = options.backFinish ?? null;
     this.back = scene.add
       .image(0, 0, options.backTextureKey ?? 'cardback')
       .setDisplaySize(CARD_W, CARD_H)
@@ -256,6 +278,7 @@ export class CardView extends Phaser.GameObjects.Container {
     this.add([
       this.frame,
       this.frameTint,
+      this.artFill,
       this.art,
       this.namePlate,
       this.typePlate,
@@ -296,11 +319,19 @@ export class CardView extends Phaser.GameObjects.Container {
        * which reads the cheapest adequate source. The same without a store.
        */
       artTier?: ArtTier;
+      /**
+       * How the picture sits in the full-art face. Left out, a card uses its
+       * hand-set framing (src/data/fullArtFraming.ts) or the automatic one.
+       * The Forge passes `FULL_ART_CENTRED` for a player's own image, which
+       * the player has already framed.
+       */
+      fullArtFraming?: FullArtFraming;
     } = {},
   ): this {
     this.clearFx();
     this.stopArtWait();
     this.art.clearTint().setAlpha(1);
+    this.artFill.setVisible(false).setAlpha(1);
     this.card = card;
 
     const faceDown = card === null;
@@ -321,16 +352,18 @@ export class CardView extends Phaser.GameObjects.Container {
     this.ptText.setVisible(false);
     this.costPlate.setVisible(false);
     this.crown.setVisible(false);
-    if (!card) return this;
+    if (!card) {
+      this.holo = addCardBackFinish(this.scene, this, this.back, this.backFinish);
+      return this;
+    }
 
     const fx: CardFxLevel = opts.fx ?? 'static';
     const fullArt = opts.fullArt === true || opts.variant?.fullArt === true;
     const face = fullArt ? FULL_ART_FACE : CARD_FACE;
     const artRect = face.art;
 
-    // Frame + art
+    // Frame. The art goes in below, once a full-art face knows where its text starts.
     this.frame.setTexture(frameKeyFor(card.colors, card.types)).setDisplaySize(CARD_W, CARD_H);
-    this.applyArt(card, isBasic(CARD_DB, card.id) ? opts.landStyle : undefined, artRect, opts.artTier ?? 'primary');
 
     // Texts. With the cost moved to the bottom-left, the name owns the FULL top
     // band — auto-fit to 244px (was 215, when it had to dodge the top-right
@@ -437,6 +470,13 @@ export class CardView extends Phaser.GameObjects.Container {
         setTypeBandAbove(PLATE_BOTTOM);
       }
     }
+    const landStyle = isBasic(CARD_DB, card.id) ? opts.landStyle : undefined;
+    const framing = fullArt
+      ? (opts.fullArtFraming ??
+        fullArtFramingFor(card, landStyle) ??
+        autoFullArtFraming(this.typePlate.y - this.typePlate.height / 2))
+      : undefined;
+    this.applyArt(card, landStyle, artRect, opts.artTier ?? 'primary', framing);
     this.manaRules?.reflow();
     if (abilityMana.length > 0) {
       // [T]: Add [G] — icon form of the old "Tap: add G." line, sized to sit
@@ -602,6 +642,7 @@ export class CardView extends Phaser.GameObjects.Container {
     if (fx === 'full' && variant && variant.holo !== 'none') {
       this.holo = applyHolo(this.scene, this, this.art, variant.holo, artRect, FACE_RECT, {
         maskSafe: opts.maskSafe,
+        ...(this.artFill.visible ? { fill: this.artFill } : {}),
       });
     }
     // Full art: the holo overlay covers the whole frame (not just the art
@@ -631,30 +672,42 @@ export class CardView extends Phaser.GameObjects.Container {
    * while art streams through the store, and a redraw in the same tick if the
    * drawn texture is removed. A new setCard, or destroy, ends the hold.
    */
-  private applyArt(card: CardDef, landStyle: string | undefined, artRect: Rect, tier: ArtTier): void {
+  private applyArt(
+    card: CardDef,
+    landStyle: string | undefined,
+    artRect: Rect,
+    tier: ArtTier,
+    framing: FullArtFraming | undefined,
+  ): void {
     const artRef = Art.resolver!.getArt(card.id, landStyle, tier);
     if (artRef.frameName) this.art.setTexture(artRef.textureKey, artRef.frameName);
     else this.art.setTexture(artRef.textureKey);
-    // Cover the selected window: the standard window crops vertically; full art
-    // uses the taller frame interior and therefore crops a centered horizontal
-    // band from the same 4:5 source. Explicitly reposition after setCrop — crop
-    // does not recenter an Image whose source crop is offset. The source size
-    // is read back from the texture: the stand-in, the full file and the
-    // half-resolution file are all 4:5 but not all the same size.
+    // Cover the selected window: the standard window shows the middle rows of
+    // the 4:5 source, full art its own framing. Explicitly reposition after
+    // setCrop, which does not recenter an Image whose source crop is offset.
+    // The source size is read back from the texture: the stand-in, the full
+    // file and the half-resolution file are all 4:5 but not all the same size.
     const srcW = this.art.frame.width;
     const srcH = this.art.frame.height;
-    const scale = Math.max(artRect.w / srcW, artRect.h / srcH);
-    const cropW = artRect.w / scale;
-    const cropH = artRect.h / scale;
-    const cropX = (srcW - cropW) / 2;
-    const cropY = (srcH - cropH) / 2;
-    this.art
-      .setCrop(cropX, cropY, cropW, cropH)
-      .setScale(scale)
-      .setPosition(
-        artRect.x + artRect.w / 2 + scale * (srcW / 2 - cropX - cropW / 2),
-        artRect.y + artRect.h / 2 + scale * (srcH / 2 - cropY - cropH / 2),
-      );
+    const { scale, crop, x, y, gap } = placeArt(srcW, srcH, artRect, framing);
+    this.art.setCrop(crop.x, crop.y, crop.w, crop.h).setScale(scale).setPosition(x, y);
+
+    // A picture moved up stops short of the card's foot. Its own last rows,
+    // mirrored and darkening downward, fill the strip behind the text and the
+    // badges. It starts as bright as the picture and tucks half a pixel under
+    // it, so no edge shows between them.
+    this.artFill.setVisible(gap > 0);
+    if (gap > 0) {
+      const rows = (gap + FILL_TUCK) / scale;
+      if (artRef.frameName) this.artFill.setTexture(artRef.textureKey, artRef.frameName);
+      else this.artFill.setTexture(artRef.textureKey);
+      this.artFill
+        .setCrop(crop.x, srcH - rows, crop.w, rows)
+        .setScale(scale, -scale)
+        .setPosition(x, y + srcH * scale - FILL_TUCK)
+        // Mirrored, so the source's upper corners are the ones at the foot.
+        .setTint(FILL_FOOT_TINT, FILL_FOOT_TINT, 0xffffff, 0xffffff);
+    }
 
     this.stopArtWait();
     this.artPendingKey = artRef.pending ?? null;
@@ -662,7 +715,7 @@ export class CardView extends Phaser.GameObjects.Container {
       this.cancelArtWait = null;
       this.artPendingKey = null;
       if (!this.art.active || this.card !== card) return;
-      this.applyArt(card, landStyle, artRect, tier);
+      this.applyArt(card, landStyle, artRect, tier, framing);
     });
   }
 
@@ -807,6 +860,7 @@ export class CardView extends Phaser.GameObjects.Container {
     // A neutral multiply tint is canvas-safe and keeps the art legible as it
     // leaves. WebGL's alpha-mask wipe supplies the finer dissolve edge.
     this.art.setTint(0xaaaaaa).setAlpha(0.78);
+    this.artFill.setAlpha(0.78);
   }
 
   setTapped(tapped: boolean, animate = true): void {

@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type { FrameStyle } from '../meta/variants';
 import { CARD_BACKS, DEFAULT_CARD_BACK_ID, cardBackTextureKey } from '../meta/cosmetics';
+import { DRAWN_CARD_BACKS, type DrawnCardBack } from './cardBackSigils';
 import { SET_ICON_PATHS, type CardSetId } from '../art/setIcons';
 import { CARD_FACE } from '../config/cardFaceGeometry';
 
@@ -106,10 +107,10 @@ interface CardBackStyle {
   innerBottom: string;
   accent: string;
   softAccent: string;
-  sigil: 'storm' | 'veil' | 'storybook' | 'neon' | 'seed' | 'cutlasses';
+  sigil: 'storm' | 'veil' | 'storybook' | 'neon' | 'seed' | 'cutlasses' | 'clock';
 }
 
-const CARD_BACK_STYLES: Record<string, CardBackStyle> = {
+const CARD_BACK_STYLES: Partial<Record<string, CardBackStyle>> = {
   'back-ragnarok-storm-gold': {
     shell: '#17120d',
     innerTop: '#70531f',
@@ -158,11 +159,19 @@ const CARD_BACK_STYLES: Record<string, CardBackStyle> = {
     softAccent: 'rgba(242,207,122,0.5)',
     sigil: 'cutlasses',
   },
+  'back-brass-court-clock': {
+    shell: '#17100b',
+    innerTop: '#3a261a',
+    innerBottom: '#1d3a33',
+    accent: '#d9a441',
+    softAccent: 'rgba(217,164,65,0.45)',
+    sigil: 'clock',
+  },
 };
 
 /** Every non-default back keeps the rounded card silhouette and gold border,
  * then changes its palette and centered sigil treatment. */
-function bakeStyledCardBack(ctx: CanvasRenderingContext2D, style: CardBackStyle): void {
+function bakeStyledCardBack(ctx: CanvasRenderingContext2D, style: Omit<CardBackStyle, 'sigil'> & (Pick<CardBackStyle, 'sigil'> | Pick<DrawnCardBack, 'draw'>)): void {
   rr(ctx, 0, 0, FRAME_W, FRAME_H, 34);
   ctx.fillStyle = style.shell;
   ctx.fill();
@@ -185,6 +194,11 @@ function bakeStyledCardBack(ctx: CanvasRenderingContext2D, style: CardBackStyle)
   ctx.strokeStyle = style.accent;
   ctx.fillStyle = style.accent;
   ctx.lineCap = 'round';
+  if ('draw' in style) {
+    style.draw(ctx);
+    ctx.restore();
+    return;
+  }
   if (style.sigil === 'seed') {
     // The Seed of Light: the set icon's teardrop hull with three motes of
     // living light rising through it. The seed replaces the shared centre
@@ -235,6 +249,48 @@ function bakeStyledCardBack(ctx: CanvasRenderingContext2D, style: CardBackStyle)
     ctx.lineWidth = 7;
     ctx.strokeStyle = style.innerBottom;
     ctx.stroke();
+    ctx.restore();
+    return;
+  }
+  if (style.sigil === 'clock') {
+    // A gear with a clock face in it. The hands meet on the centre dot, so
+    // this branch returns on its own.
+    const teeth = 12;
+    ctx.beginPath();
+    for (let i = 0; i < teeth; i++) {
+      const a = (i / teeth) * Math.PI * 2;
+      for (const [offset, radius] of [[-0.15, 112], [-0.1, 136], [0.1, 136], [0.15, 112]] as const) {
+        ctx.lineTo(Math.sin(a + offset) * radius, -Math.cos(a + offset) * radius);
+      }
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, 0, 88, 0, Math.PI * 2);
+    ctx.fillStyle = '#f1e3c4';
+    ctx.fill();
+    ctx.strokeStyle = style.shell;
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const inner = i % 3 === 0 ? 60 : 68;
+      ctx.beginPath();
+      ctx.moveTo(Math.sin(a) * inner, -Math.cos(a) * inner);
+      ctx.lineTo(Math.sin(a) * 77, -Math.cos(a) * 77);
+      ctx.lineWidth = i % 3 === 0 ? 8 : 4;
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(-30, -20);
+    ctx.lineTo(0, 0);
+    ctx.lineTo(42, -40);
+    ctx.lineWidth = 9;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, 11, 0, Math.PI * 2);
+    ctx.fillStyle = style.shell;
+    ctx.fill();
     ctx.restore();
     return;
   }
@@ -474,12 +530,15 @@ export function bakeCardFrames(scene: Phaser.Scene): void {
     // Every back got real art on 2026-08-24; the procedural paths stay as the
     // fallback for a build where the art payload has not loaded.
     const artKey = cardBackArtKey(entry.id);
+    // The Story backs have no drawn style, so without their art (the Forge never
+    // loads it) they use the default painting.
+    const style = DRAWN_CARD_BACKS[entry.id] ?? CARD_BACK_STYLES[entry.id];
     if (scene.textures.exists(artKey)) {
       bakeRealCardBack(scene, ctx, artKey);
-    } else if (entry.id === DEFAULT_CARD_BACK_ID) {
-      bakeProceduralCardBack(ctx);
+    } else if (style) {
+      bakeStyledCardBack(ctx, style);
     } else {
-      bakeStyledCardBack(ctx, CARD_BACK_STYLES[entry.id]);
+      bakeProceduralCardBack(ctx);
     }
     tex.refresh();
   }

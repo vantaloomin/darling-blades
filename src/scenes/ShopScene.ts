@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { formatCount, formatGold, goldPrice } from '../ui/goldFormat';
+import { listCells, setFocusTraits } from '../ui/focusTargets';
+import { gridTiles } from '../platform/focusNavigation';
 import { Music } from '../audio/music';
 import { Sfx } from '../audio/sfx';
 import { ECONOMY, RULES } from '../config/rules';
@@ -248,6 +250,17 @@ const PEARLS_AND_PLUNDER_PACK_TINT: PackTint = {
   mist: '#f7b7a3',
 };
 
+// The Brass Court: lamplight on brass, soot brown behind it.
+// Procedural until the set's pack art lands.
+const BRASS_COURT_PACK_TINT: PackTint = {
+  start: '#8a5a2b',
+  middle: '#3a261a',
+  end: '#1d3a33',
+  trim: '#d9a441',
+  foil: '#ffe9c2',
+  mist: '#8c7a66',
+};
+
 const packRR = (
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -323,16 +336,14 @@ function bakeProceduralPackBase(ctx: CanvasRenderingContext2D, tint: PackTint): 
 }
 
 /**
- * Real pack-art (docs/scene-art.md `pack-art`): cover-crop the 640×800 source
- * into the 280×400 canvas inside the rounded clip (r 14). The art is text-free
+ * Real pack-art (docs/scene-art.md `pack-art`): the 560×800 source fills the
+ * 280×400 canvas edge to edge inside the rounded clip (r 14). The art is text-free
  * (NO-TEXT rule); only the crimp bands are code-stamped over it afterward.
  */
 function bakeRealPackBase(
   scene: Phaser.Scene,
   ctx: CanvasRenderingContext2D,
   sceneArtKey: string,
-  trimY = 0,
-  trimColor: string = theme.colors.gold,
 ): void {
   const img = scene.textures.get(sceneArtKey).getSourceImage() as CanvasImageSource;
   const sw = (img as { width: number }).width;
@@ -342,22 +353,12 @@ function bakeRealPackBase(
   ctx.clip();
   const scale = Math.max(PACK_W / sw, PACK_H / sh);
   const dw = sw * scale;
-  if (trimY > 0) {
-    // Sources authored after the 2026-07-18 crimp-band review bake their own
-    // plain bars into the art, so the code-stamped crimps landed on top of a
-    // second set and up to 18% of the pack face read as letterboxing. Drop the
-    // baked bars and fill the height with what is left. The vertical stretch
-    // is deliberate: a proportional zoom would crop the ornamental gold frame
-    // that gives each pack its identity.
-    ctx.drawImage(img, 0, trimY, sw, sh - trimY * 2, (PACK_W - dw) / 2, 0, dw, PACK_H);
-  } else {
-    ctx.drawImage(img, (PACK_W - dw) / 2, (PACK_H - sh * scale) / 2, dw, sh * scale);
-  }
+  ctx.drawImage(img, (PACK_W - dw) / 2, (PACK_H - sh * scale) / 2, dw, sh * scale);
   ctx.restore();
   // Trim over the cropped edge (the procedural path strokes it inline).
   packRR(ctx, 2, 2, PACK_W - 4, PACK_H - 4, 14);
   ctx.lineWidth = 4;
-  ctx.strokeStyle = trimColor;
+  ctx.strokeStyle = theme.colors.gold;
   ctx.stroke();
 }
 
@@ -365,13 +366,6 @@ export interface PackArtOpts {
   key?: string; // texture key (default 'packart')
   sceneArtKey?: string; // real-art source key (default 'scene-pack-art')
   tint?: PackTint; // procedural fallback treatment; real art remains untouched
-  realArtTrim?: string; // optional palette-specific edge; older fronts retain gold
-  /**
-   * Plain bars baked into the source art, in source pixels per edge, measured
-   * from the shipped webp. Only the three sets authored under the hardened
-   * crimp-band prompt carry them; older sources are 0.
-   */
-  trimY?: number;
 }
 
 export const CELTIC_FAE_PACK_ART: PackArtOpts = {
@@ -390,66 +384,60 @@ export const GOTHIC_MONSTERS_PACK_ART: PackArtOpts = {
   key: 'packart-gothic-monsters',
   sceneArtKey: 'scene-pack-art-gothic-monsters',
   tint: GOTHIC_MONSTERS_PACK_TINT,
-  trimY: 73,
 };
 
 export const DARK_TALES_PACK_ART: PackArtOpts = {
   key: 'packart-dark-tales',
   sceneArtKey: 'scene-pack-art-dark-tales',
   tint: DARK_TALES_PACK_TINT,
-  trimY: 52,
 };
 
 export const YOKAI_NIGHTS_PACK_ART: PackArtOpts = {
   key: 'packart-yokai-nights',
   sceneArtKey: 'scene-pack-art-yokai-nights',
   tint: YOKAI_NIGHTS_PACK_TINT,
-  trimY: 69,
 };
 
 export const SANDS_OF_THE_DUAT_PACK_ART: PackArtOpts = {
   key: 'packart-sands-of-the-duat',
   sceneArtKey: 'scene-pack-art-sands-of-the-duat',
   tint: SANDS_OF_THE_DUAT_PACK_TINT,
-  trimY: 63,
 };
 
 export const STARBORNE_PACK_ART: PackArtOpts = {
   key: 'packart-starborne',
   sceneArtKey: 'scene-pack-art-starborne',
   tint: STARBORNE_PACK_TINT,
-  trimY: 63,
 };
 
 export const DROWNED_DEEP_PACK_ART: PackArtOpts = {
   key: 'packart-drowned-deep',
   sceneArtKey: 'scene-pack-art-drowned-deep',
   tint: DROWNED_DEEP_PACK_TINT,
-  trimY: 63,
 };
 
 export const FIRST_DAWN_PACK_ART: PackArtOpts = {
   key: 'packart-first-dawn',
   sceneArtKey: 'scene-pack-art-first-dawn',
   tint: FIRST_DAWN_PACK_TINT,
-  trimY: 63,
-  realArtTrim: FIRST_DAWN_PACK_TINT.trim,
 };
 
 export const CORE_SET_2_PACK_ART: PackArtOpts = {
   key: 'packart-core-set-2',
   sceneArtKey: 'scene-pack-art-core-set-2',
   tint: CORE_SET_2_PACK_TINT,
-  trimY: 63,
-  realArtTrim: CORE_SET_2_PACK_TINT.trim,
 };
 
 export const PEARLS_AND_PLUNDER_PACK_ART: PackArtOpts = {
   key: 'packart-pearls-and-plunder',
   sceneArtKey: 'scene-pack-art-pearls-and-plunder',
   tint: PEARLS_AND_PLUNDER_PACK_TINT,
-  trimY: 63,
-  realArtTrim: PEARLS_AND_PLUNDER_PACK_TINT.trim,
+};
+
+export const BRASS_COURT_PACK_ART: PackArtOpts = {
+  key: 'packart-brass-court',
+  sceneArtKey: 'scene-pack-art-brass-court',
+  tint: BRASS_COURT_PACK_TINT,
 };
 
 export function packTextureForSku(sku: BoosterSku): string {
@@ -465,6 +453,7 @@ export function packTextureForSku(sku: BoosterSku): string {
   if (sku === 'first-dawn') return 'packart-first-dawn';
   if (sku === 'core-set-2') return 'packart-core-set-2';
   if (sku === 'pearls-and-plunder') return 'packart-pearls-and-plunder';
+  if (sku === 'brass-court') return 'packart-brass-court';
   return 'packart';
 }
 
@@ -508,7 +497,7 @@ const packPalettes = new WeakMap<Phaser.Textures.Texture, string>();
 export function bakePackArt(scene: Phaser.Scene, opts: PackArtOpts = {}): void {
   const key = opts.key ?? 'packart';
   const sceneArtKey = opts.sceneArtKey ?? 'scene-pack-art';
-  const palette = JSON.stringify([opts.tint ?? BASE_PACK_TINT, opts.realArtTrim ?? theme.colors.gold, theme.colors.btnGhostBg]);
+  const palette = JSON.stringify([opts.tint ?? BASE_PACK_TINT, theme.colors.gold, theme.colors.btnGhostBg]);
   const W = PACK_W;
   const H = PACK_H;
   const tex = scene.textures.exists(key)
@@ -519,7 +508,7 @@ export function bakePackArt(scene: Phaser.Scene, opts: PackArtOpts = {}): void {
   ctx.clearRect(0, 0, W, H);
 
   if (scene.textures.exists(sceneArtKey)) {
-    bakeRealPackBase(scene, ctx, sceneArtKey, opts.trimY ?? 0, opts.realArtTrim);
+    bakeRealPackBase(scene, ctx, sceneArtKey);
   } else {
     bakeProceduralPackBase(ctx, opts.tint ?? BASE_PACK_TINT);
   }
@@ -842,8 +831,8 @@ export class ShopScene extends Phaser.Scene {
   }
 
   /**
-   * The create gate waits on the 19 purchasable decks' grid faces and nothing
-   * else (19 distinct art files, measured 2026-09-21). The Shop is the
+   * The create gate waits on the purchasable decks' grid faces and nothing else
+   * (one art file a deck). The Shop is the
    * onboarding path — a new player claims the free starter here, right after
    * the tutorial — so gating it on every card in every purchasable deck (427
    * distinct files, ~4.3 s from cold at the loader's ~100 files/s) would put
@@ -1006,6 +995,7 @@ export class ShopScene extends Phaser.Scene {
     bakePackArt(this, FIRST_DAWN_PACK_ART);
     bakePackArt(this, CORE_SET_2_PACK_ART);
     if (isLiveSet('pearls-and-plunder')) bakePackArt(this, PEARLS_AND_PLUNDER_PACK_ART);
+    if (isLiveSet('brass-court')) bakePackArt(this, BRASS_COURT_PACK_ART);
     this.input.on('gameobjectup', () => Sfx.play('click'));
     Music.setMood('shop');
   }
@@ -2944,6 +2934,12 @@ export class ShopScene extends Phaser.Scene {
       ui.stripStartOffset = ui.stripOffset;
       ui.stripDragging = false;
     });
+    setFocusTraits(zone, {
+      cells: {
+        count: strip.items.length,
+        at: (i) => ({ ...strip.items[i].art, x: strip.items[i].art.x + main.x - ui.stripOffset, y: strip.items[i].art.y }),
+      },
+    });
     layer.add(zone);
     ui.mainZones.push(zone);
     // Arrows under the strip say it scrolls and page it for a mouse, where
@@ -3089,6 +3085,7 @@ export class ShopScene extends Phaser.Scene {
     ui.deckScroll = scroll;
     const zone = this.add.zone(main.x + main.width / 2, main.y + main.height / 2, main.width, main.height)
       .setInteractive({ useHandCursor: true });
+    setFocusTraits(zone, { cells: listCells(main, () => scroll.offset(), gridTiles(skus.length, grid, grid.tileW, grid.tileH, main.x)) });
     bindTapButton(this, zone, (pointer) => {
       if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP || this.inspect || ui.sheet) return;
       const index = deckCellAt(grid, skus.length, pointer.worldX - main.x, pointer.worldY - main.y + scroll.offset());
@@ -3780,6 +3777,7 @@ export class ShopScene extends Phaser.Scene {
     y += pip;
     const statsScroll = bindMenuScroll(this, stats, left, y, () => this.inspect !== null, [], 0);
     const statsTap = this.add.zone(left.x + left.width / 2, left.y + left.height / 2, left.width, left.height).setInteractive({ useHandCursor: true });
+    setFocusTraits(statsTap, { cells: listCells(left, () => statsScroll.offset(), thumbs.map(({ rect }) => rect)) });
     bindTapButton(this, statsTap, (pointer) => {
       if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP || this.inspect) return;
       const at = { x: pointer.worldX, y: pointer.worldY - left.y + statsScroll.offset() };
@@ -3845,6 +3843,9 @@ export class ShopScene extends Phaser.Scene {
     const listScroll = bindMenuScroll(this, list, right, ly, () => this.inspect !== null, [], 0, undefined,
       (this.fixture?.previewPage ?? 0) * right.height);
     const listTap = this.add.zone(right.x + right.width / 2, right.y + right.height / 2, right.width, right.height).setInteractive({ useHandCursor: true });
+    setFocusTraits(listTap, {
+      cells: listCells(right, () => listScroll.offset(), rows.map((r) => ({ x: right.x, y: r.top, width: rowW, height: r.bottom - r.top }))),
+    });
     bindTapButton(this, listTap, (pointer) => {
       if (Math.abs(pointer.upY - pointer.downY) > COMPACT_DRAG_SLOP || this.inspect) return;
       const at = pointer.worldY - right.y + listScroll.offset();

@@ -40,9 +40,11 @@ time — nothing here is a commitment to a rules implementation.
 | 1.9 | **Prehistoric cavewomen + dinosaurs** | Assigned — **First Dawn**, Small (~150), Provoked + Hunt |
 | 2.0 | **Core Set II** — return to the Three Kingdoms / Greek base rosters and flesh them out | Committed (anniversary slot), Large (250+), The Mandate |
 | 2.1 | **Pirates of the Eastern Sea** | Shipped in 2.1.0 — **Pearls and Plunder**, Small (150), Plunder + Hoard |
-| 2.2, proposed | **Steampunk** | **Brass Court** — the concept that falls past 2.0, as this doc anticipated. Union rigs want the 1.8 tap-ability work to exist first |
+| 2.2 | **Steampunk** | Shipped in 2.2.0 — **The Brass Court**, Large (264), Full Steam + Salvage + Rig ([brief](expansions/drafts/brass-court-brief.md)) |
 
-Passed on 2026-07-24: Slavic folklore, Mesoamerican, Hindu epic.
+The sets from 2.3 to 3.0 (owner, 2026-12-27) are in [plan-road-to-2.0.md](plan-road-to-2.0.md#the-spine).
+
+Passed on 2026-07-24: Slavic folklore, Mesoamerican, Hindu epic. Slavic folklore came back on 2026-12-27 as 2.4's set; the other two have no release.
 
 ## Mechanic candidates by set
 
@@ -103,6 +105,9 @@ with the Dark Tales pool, or a mark-based "corruption" skin over Propagate.
   Engine: cheap. AI: moderate (sacrifice sizing).
 
 ### Steampunk
+*Built for 2.2: Salvage arrives with its own Marks, Contraption is named Full
+Steam, and Union rigs are Rig ([rules.md](rules.md#board-caps)).*
+
 - ▶ **Salvage** (MTG modular): when this artifact creature dies, move its
   marks to another artifact creature. Engine: cheap. AI: excellent
   (automatic).

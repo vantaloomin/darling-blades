@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { tapSlopWorldPx } from '../platform/renderScale';
 import { isRectContained, type Rect } from './layout';
+import { addFocusScroll } from './focusTargets';
 import { menuScrollOffset, scrollKeyTarget } from './menuText';
 import { theme } from './theme';
 import { sceneHasOpenModal, type ModalShell, type ThemedButton } from './themeWidgets';
@@ -104,11 +105,13 @@ export function bindMenuScroll(
     event.preventDefault();
     scrolled(next);
   };
+  const offFocus = addFocusScroll(scene, { viewport, content, room: () => ({ up: offset, down: maxScroll - offset }) });
   let disposed = false;
   const cleanup = (): void => {
     if (disposed) return;
     disposed = true;
     columns.delete(column);
+    offFocus();
     scene.input.keyboard?.off('keydown', key);
     scene.input.off('wheel', wheel); scene.input.off('pointerdown', down); scene.input.off('pointermove', move);
     scene.input.off('pointerup', up); scene.input.off('pointerupoutside', up);

@@ -89,7 +89,7 @@ export function darlingsCardError(
   if (isBasicLand(card)) return null;
 
   const darling = db[darlingId];
-  if (!darling) return 'Choose an owned legendary creature as your Darling';
+  if (!darling) return 'Choose an owned legend creature as your Darling';
 
   if (darling.colors.length === 0) {
     if (card.types.includes('land')) return `${card.name} is not allowed with a colorless Darling`;
@@ -160,7 +160,7 @@ export function validateDarlingsDeck(
     ownedCount(save, darlingId) > 0 &&
     isLegendaryCreature(darling);
   if (darlingId && !darlingIsOwnedLegendaryCreature) {
-    issues.push({ kind: 'error', message: 'Your Darling must be an owned legendary creature' });
+    issues.push({ kind: 'error', message: 'Your Darling must be an owned legend creature' });
   }
   if (darlingId && cards.includes(darlingId)) {
     issues.push({ kind: 'error', message: 'Your Darling must stay outside the deck' });

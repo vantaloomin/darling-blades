@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { CARD_DB } from '../../src/data/catalog';
 import { AVATARS, avatarById } from '../../src/data/opponents';
-import { STORY_ACTS } from '../../src/data/story/act1';
+import { ACT1, STORY_ACTS } from '../../src/data/story/act1';
 import { STORY_OPPONENTS, isStoryOpponentId, storyAvatarById } from '../../src/data/story/opponents';
-import { STORY_SCENES } from '../../src/data/story/script';
 import { validateDarlingsDeck } from '../../src/meta/darlings';
-import { eliteIntroSceneFor } from '../../src/meta/story/storyEvents';
+import { ALL_STORY_SCENES, eliteIntroSceneFor } from '../../src/meta/story/storyEvents';
 import { DARLINGS_DECK_SIZE } from '../../src/meta/warchest';
 import { deckTargetSupply, hasNoLegalTargets } from '../../scripts/avatarReserveDecks';
 import { buildReserveMatrixFullOwnershipSave } from '../../scripts/reserveMatrixDecks';
@@ -41,21 +40,19 @@ describe('story opponents', () => {
     }
     // And the other way: every elite intro the script carries belongs to an elite that can be met.
     const elites = new Set(STORY_ACTS.flatMap((act) => act.eliteAvatarIds));
-    for (const scene of STORY_SCENES.filter((s) => s.kind === 'elite-intro')) {
+    for (const scene of ALL_STORY_SCENES.filter((s) => s.kind === 'elite-intro')) {
       expect(elites.has(scene.avatarId ?? ''), scene.id).toBe(true);
     }
   });
 
   it("plays Act 1's boss as a Story-only Sima Yi, leaving the Tower's Sima Yi as it is (owner ruling D2)", () => {
     const tower = avatarById('simayi');
-    for (const act of STORY_ACTS) {
-      const boss = storyAvatarById(act.bossAvatarId);
-      expect(isStoryOpponentId(boss.id), boss.id).toBe(true);
-      expect(boss).not.toBe(tower);
-      // The same Sima Yi on the duel screen and in her scenes: name, portrait and Darling.
-      expect([boss.name, boss.portraitCardId, boss.darlingId]).toEqual([tower.name, tower.portraitCardId, tower.darlingId]);
-      expect(boss.difficulty).toBe('hard');
-    }
+    const boss = storyAvatarById(ACT1.bossAvatarId);
+    expect(isStoryOpponentId(boss.id), boss.id).toBe(true);
+    expect(boss).not.toBe(tower);
+    // The same Sima Yi on the duel screen and in her scenes: name, portrait and Darling.
+    expect([boss.name, boss.portraitCardId, boss.darlingId]).toEqual([tower.name, tower.portraitCardId, tower.darlingId]);
+    expect(boss.difficulty).toBe('hard');
     // The Tower rung still fields its own Medium list.
     expect(tower).toMatchObject({ tier: 6, difficulty: 'medium' });
   });

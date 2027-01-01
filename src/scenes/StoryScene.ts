@@ -16,13 +16,16 @@ import {
   chooseBoon,
   claimKeep,
   enterEndless,
+  enterNextAct,
   enterNode,
+  isAct2Dive,
   keepOptions,
   legalNextNodes,
   mapKeyDue,
   markMapKeySeen,
   markSceneSeen,
   nextEndlessLoop,
+  nextStoryAct,
   resolveRest,
   resolveShop,
   shopStock,
@@ -60,13 +63,15 @@ import { addPortraitArt } from '../ui/portraitArt';
 import { applyBackdrop, sceneStage } from '../ui/SceneBackdrop';
 import { sceneSubtitle, sceneTitle } from '../ui/sceneTitle';
 import {
+  ACT2_NOTE,
   abandonNote,
   boonText,
   cardCount,
   colourWords,
   deckEntries,
-  ENDLESS_GO_ON_NOTE,
+  ENDLESS_NOTE,
   endlessBestLine,
+  GO_ON_NOTE,
   loopTitleCard,
   loopsCleared,
   MAP_KEY_CLOSE,
@@ -82,6 +87,7 @@ import {
   shopCartState,
   shortName,
   stageLabel,
+  storyBackdropArt,
   togglePick,
   unlockLines,
   type StorySelectMode,
@@ -208,14 +214,6 @@ interface CardPick {
   limit: number;
 }
 
-/**
- * The Act 1 still behind every run screen (owner ruling M4, 2026-10-13): the
- * Mandate's sky over the realm, the endless intro's own background. Loaded
- * through the story-art loader, so the lite tier gets the half-size file; if
- * it fails, the Tower's backdrop shows instead.
- */
-const STORY_BACKDROP_ART = 'bg-mandate-sky';
-
 /** Whether the scene will draw its compact composition (read before the backdrop sets the stage up). */
 function sceneStageCompact(scene: Phaser.Scene): boolean {
   return compactSceneMetrics(scene.sys.settings.key) !== null;
@@ -237,11 +235,17 @@ export class StoryScene extends Phaser.Scene {
   private zoom!: CardZoomPreview;
   private guard = new ModalGuard();
   private selectedCharacterId: string | null = null;
-  /** Character select's mode: an Act 1 run, endless, or the daily (endless opens after an Act 1 clear). */
+  /** Character select's mode: an Act 1 run, or, after an Act 1 clear, Act 2 or endless. */
   private selectMode: StorySelectMode = 'act';
   private endlessDaily = true;
   /** Set by a restart onto the next Story screen, which keeps the story art it still needs. */
   private restarting = false;
+  /**
+   * The still behind this visit's run screens (`storyBackdropArt`), loaded
+   * through the story-art loader, so the lite tier gets the half-size file; if
+   * it fails, the Tower's backdrop shows instead.
+   */
+  private backdropArt = '';
   private fixtureAt: number | null = null;
   private fixtureBacklog = false;
   private back: Phaser.GameObjects.Text | null = null;
@@ -296,8 +300,9 @@ export class StoryScene extends Phaser.Scene {
     const screen = storyScreen(this.story);
     const pending = this.pendingScene(screen, data.storyScene ?? null);
     const screenArt = pending ? storySceneArtIds(pending.scene) : [...this.eventArt(screen), ...this.mapArt(screen), ...this.endingArt(screen)];
-    releaseStoryArt(this.textures, [STORY_BACKDROP_ART, ...screenArt]);
-    loadStoryArt(this, [STORY_BACKDROP_ART, ...(pending ? [] : [...this.mapArt(screen), ...this.endingArt(screen)])], () => {
+    this.backdropArt = storyBackdropArt(run ?? this.ended?.run ?? null, this.selectMode);
+    releaseStoryArt(this.textures, [this.backdropArt, ...screenArt]);
+    loadStoryArt(this, [this.backdropArt, ...(pending ? [] : [...this.mapArt(screen), ...this.endingArt(screen)])], () => {
       if (pending) return this.buildScenePlay(screen, pending);
       gateOnArt(this, this.artFor(screen), () => this.build(screen));
     });
@@ -309,13 +314,18 @@ export class StoryScene extends Phaser.Scene {
       const scene = storySceneById(requested.id);
       return scene ? { scene, then: requested.then } : null;
     }
-    // The heroine's opening plays at the start of Act 1, never at an endless loop's start.
+    // The heroine's opening plays at the start of each act, never at an endless loop's start.
     if (screen.kind === 'map' && screen.run.nodeId === null && screen.run.phase === 'act') {
-      const scene = openingSceneFor(screen.run.characterId);
+      const scene = openingSceneFor(screen.run.characterId, screen.run.act);
+      if (scene && !playedThisSession.has(playedKey(screen.run, scene.id))) return { scene, then: 'screen' };
+    }
+    // The ship goes down to the Dragon Court as the run enters its first stop there.
+    if (screen.kind === 'event' || screen.kind === 'shop' || screen.kind === 'rest') {
+      const scene = isAct2Dive(screen.run, screen.node) ? storySceneById('dive2') : undefined;
       if (scene && !playedThisSession.has(playedKey(screen.run, scene.id))) return { scene, then: 'screen' };
     }
     if (screen.kind === 'keep') {
-      const scene = bossDefeatSceneFor(screen.run.characterId);
+      const scene = bossDefeatSceneFor(screen.run.characterId, screen.run.act);
       if (scene && !playedThisSession.has(playedKey(screen.run, scene.id))) return { scene, then: 'screen' };
     }
     return null;
@@ -352,7 +362,7 @@ export class StoryScene extends Phaser.Scene {
   private endingArt(screen: StoryScreen): string[] {
     const end = this.endingOf(screen);
     if (!end) return [];
-    const art = storyEndingArt(end.kind, storyCharacterById(end.run.characterId), lastRival(end.run));
+    const art = storyEndingArt(end.kind, storyCharacterById(end.run.characterId), lastRival(end.run), end.run.act);
     return [art.background, art.heroine, art.rival].filter((id) => id !== null);
   }
 
@@ -391,7 +401,7 @@ export class StoryScene extends Phaser.Scene {
   /** The Story backdrop, input sounds, music, zoom and the way back; the title on run screens, not over a scene. */
   private chrome(title: boolean): void {
     const before = new Set(this.children.list);
-    const still = storyTextureKey(STORY_BACKDROP_ART);
+    const still = storyTextureKey(this.backdropArt);
     applyBackdrop(this, 'gauntlet', {
       textureKey: this.textures.exists(still) ? still : undefined,
       dim: theme.graphics.dim,
@@ -955,14 +965,14 @@ export class StoryScene extends Phaser.Scene {
   // ------------------------------------------------------------------ act cleared
 
   private buildKeep(run: StoryRun): void {
-    const top = this.subtitle('Act 1 cleared. Keep one card from your run deck: it joins your collection for good.');
+    const top = this.subtitle(`${stageLabel(run)} cleared. Keep one card from your run deck: it joins your collection for good.`);
     const pick: CardPick = { picked: [], limit: 1 };
     const keep = this.button('Choose a Card', 'primary', () => {
       const id = pick.picked[0];
       if (!id) return;
       const result = claimKeep(this.save, CARD_DB, id);
       if (!result.ok) return this.refused(result.reason);
-      const ending = endingSceneFor(run.characterId);
+      const ending = endingSceneFor(run.characterId, run.act);
       this.commit({ keptCardId: id, ...(ending ? { storyScene: { id: ending.id, then: 'screen' as const } } : {}) });
     }, false);
     const area = { x: theme.design.safeLeft, y: top, width: theme.design.safeWidth, height: storyContentBottom() - top };
@@ -979,7 +989,9 @@ export class StoryScene extends Phaser.Scene {
     const character = storyCharacterById(run.characterId);
     const act = storyActByNumber(run.act);
     const boss = act ? storyAvatarById(act.bossAvatarId) : null;
-    const top = this.subtitle('Act 1 cleared.');
+    const nextAct = nextStoryAct(run);
+    const note = nextAct !== null ? ` You can go on to Act ${nextAct}. ${ACT2_NOTE} ${GO_ON_NOTE}` : run.act === 1 ? ` You can go on to Endless. ${ENDLESS_NOTE} ${GO_ON_NOTE}` : '';
+    const top = this.subtitle(`${stageLabel(run)} cleared.${note}`);
     const lines = [
       `${character ? shortName(character) : 'Your heroine'} defeated ${boss?.name ?? 'the boss'}.`,
       `Fights ${run.fightsPlayed} · Run deck ${cardCount(run.deck.length)}`,
@@ -998,14 +1010,21 @@ export class StoryScene extends Phaser.Scene {
       y += t.height + gap;
     }
     if (thumbH) this.cardThumb(theme.design.centerX, y + cardSize(0.4).height / 2, def(CARD_DB, this.keptCardId!), 0.4);
-    this.subtitleLine?.setText(`Act 1 cleared. You can go on to Endless. ${ENDLESS_GO_ON_NOTE}`);
     const finish = this.button('Finish Run', 'ghost', () => {
       const result = finishClearedRun(this.story);
       if (!result.ok) return this.refused(result.reason);
       this.commit();
     });
-    const goOn = this.button('Continue to Endless', 'primary', () => this.goOnIntoEndless());
-    this.placeFooter([finish, goOn]);
+    const ways = [finish];
+    if (run.act === 1) ways.push(this.button('Continue to Endless', nextAct === null ? 'primary' : 'ghost', () => this.goOnIntoEndless()));
+    if (nextAct !== null) {
+      ways.push(this.button(`Go On to Act ${nextAct}`, 'primary', () => {
+        const result = enterNextAct(this.story);
+        if (!result.ok) return this.refused(result.reason);
+        this.commit();
+      }));
+    }
+    this.placeFooter(ways);
   }
 
   /** Take the cleared run on into endless (P9), playing the endless intro the first time ever. */
@@ -1650,7 +1669,7 @@ export class StoryScene extends Phaser.Scene {
       if (!result.ok) return this.refused(result.reason);
     }
     if (!isDuelNode(node)) return this.commit();
-    const intro = node.kind === 'boss' ? bossIntroSceneFor(run.characterId)
+    const intro = node.kind === 'boss' ? bossIntroSceneFor(run.characterId, run.act)
       : node.kind === 'elite' && node.avatarId ? eliteIntroSceneFor(node.avatarId) : undefined;
     // An intro plays once per duel; re-launching the same open duel goes straight in.
     if (intro && !playedThisSession.has(playedKey(run, intro.id))) return this.commit({ storyScene: { id: intro.id, then: 'duel' } });

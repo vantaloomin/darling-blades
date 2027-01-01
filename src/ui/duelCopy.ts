@@ -151,7 +151,8 @@ export interface StoryResultCopyInput {
   won: boolean;
   /** recordFight refused: the result was already in the run. */
   alreadyRecorded: boolean;
-  act1Cleared: boolean;
+  /** The act this win cleared, or null. */
+  actCleared: number | null;
   /** The endless loop this win cleared, or null. */
   loopCleared?: number | null;
   /** On an endless run: the loops it had cleared before this duel; null outside endless. */
@@ -178,7 +179,7 @@ export function storyResultCopy(input: StoryResultCopyInput): StoryResultCopy {
   const loop = input.loopCleared ?? null;
   const before = input.endlessLoopsBefore ?? null;
   const uncounted = input.uncountedFights ?? null;
-  const headline = input.won ? (input.act1Cleared ? 'ACT CLEARED' : loop !== null ? 'LOOP CLEARED' : 'VICTORY') : 'DEFEAT';
+  const headline = input.won ? (input.actCleared !== null ? 'ACT CLEARED' : loop !== null ? 'LOOP CLEARED' : 'VICTORY') : 'DEFEAT';
   const runLine = input.alreadyRecorded
     ? 'This duel was already recorded.'
     : !input.won
@@ -187,8 +188,8 @@ export function storyResultCopy(input: StoryResultCopyInput): StoryResultCopy {
         : uncounted !== null
           ? `Your run is over. It had ${uncounted} of ${RUN_COUNT_FIGHTS} fights, so it does not count toward unlocks.`
           : 'Your run is over.'
-      : input.act1Cleared
-        ? 'Act 1 is cleared. Keep one card from your run deck.'
+      : input.actCleared !== null
+        ? `Act ${input.actCleared} is cleared. Keep one card from your run deck.`
         : loop !== null
           ? `Loop ${loop} is cleared. Your run goes on.`
           : 'Your run goes on.';
@@ -216,13 +217,17 @@ export function rewardBreakdown(input: {
   gold: number;
   firstWinBonus: number | null;
   streak: { count: number; gold: number } | null;
+  /** The Darling whose first win this was, and what it paid. */
+  firstDarlingWin?: { name: string; gold: number } | null;
 }): { rows: RewardBreakdownRow[]; total: string } {
   const bonus = input.firstWinBonus ?? 0;
   const rows: RewardBreakdownRow[] = [{ label: input.label, value: `+${formatCount(input.gold - bonus)}` }];
   if (input.firstWinBonus !== null) rows.push({ label: 'First win of the day', value: `+${formatCount(bonus)}` });
   const streak = input.streak && input.streak.gold > 0 ? input.streak : null;
   if (streak) rows.push({ label: `Daily streak · ${streak.count} ${streak.count === 1 ? 'day' : 'days'}`, value: `+${formatCount(streak.gold)}` });
-  return { rows, total: `+${formatGold(input.gold + (streak?.gold ?? 0))}` };
+  const darling = input.firstDarlingWin && input.firstDarlingWin.gold > 0 ? input.firstDarlingWin : null;
+  if (darling) rows.push({ label: `First win with ${darling.name}`, value: `+${formatCount(darling.gold)}` });
+  return { rows, total: `+${formatGold(input.gold + (streak?.gold ?? 0) + (darling?.gold ?? 0))}` };
 }
 
 /** A saved duel this version of the game can't play on from: it is dropped with no result. */

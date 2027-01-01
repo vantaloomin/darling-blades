@@ -141,6 +141,8 @@ The full `GameEvent` union (`src/engine/events.ts`):
 | `permanentEntered`      | `perm`                                                    | A non-token permanent entered the battlefield.                                                                                                                                                                        |
 | `hauntlinkFormed`       | `linkIid`, `hostIid`, `cardId`, `controller`              | (describe me)                                                                                                                                                                                                         |
 | `hauntlinkBroken`       | `linkIid`, `hostIid`, `cardId`, `owner`                   | (describe me)                                                                                                                                                                                                         |
+| `rigAttached`           | `rigIid`, `hostIid`, `cardId`, `controller`               | A rig was put on a creature, or moved to another (2.2).                                                                                                                                                               |
+| `rigReleased`           | `rigIid`, `hostIid`, `cardId`, `controller`               | A worn rig is a creature again, because its wearer left or was itself put on another creature (2.2).                                                                                                                  |
 | `chapterAdvanced`       | `iid`, `cardId`, `chapter`                                | A Quest entered its next chapter (I on arrival, then one per controller dawn); its chapter ops follow.                                                                                                                |
 | `awakened`              | `iid`, `cardId`                                           | A creature's Champion Awakening flipped on (one-way); its awakening stats/keywords now apply.                                                                                                                         |
 | `attackersDeclared`     | `iids`                                                    | The active player declared these attackers.                                                                                                                                                                           |
@@ -285,7 +287,7 @@ Boot → Preload → MainMenu → { Gauntlet→Duel, Duel, Shop→PackOpening, C
   the boot loading label shows while they arrive, and the build runs
   synchronously once they are in — which is every case after the session has
   finished loading. A gate covers only what that scene actually draws, so the
-  Shop waits on its 19 deck-grid faces and each deck preview waits on its own
+  Shop waits on its deck-grid faces and each deck preview waits on its own
   list; something that opens OVER a built scene (a modal) uses `awaitArt`
   instead — the same wait without the full-screen overlay, drawing the loading
   line in its own chrome. `ArtResolver.getArt` returns the neutral
@@ -608,7 +610,11 @@ anywhere:
   and update the Premium Draft note and Hooves and Fire grant. Step v37 to
   v38 adds open duels, Story Mode and sound style, v38 -> v39 counts
   Practice's Expert and Master wins and losses apart from Hard, and v39 -> v40
-  gives the music its own level and adds `firstWinPack`. Decks with rules or
+  gives the music its own level and adds `firstWinPack`. v40 -> v41 adds
+  `deckWins` (wins by Darling and by set), Act 2 clears by heroine, owned
+  card back finishes and each deck's `cardBackFinish`. v41 -> v42 gives owners
+  of the four shop decks changed in 2.2 the cards those decks gained. Decks
+  with rules or
   ownership problems and their `activeDeckId` stay available for the Deck
   Builder repair flow. Tests inject a plain storage object.
 - **Saved duel** (`savedDuel.ts`): the one unfinished duel, in its own
@@ -690,7 +696,25 @@ anywhere:
   the Courts unlock seam. Card backs bake once per id as `cardback-<id>` while
   the violet default retains the legacy `cardback` texture. The deck's Style
   picker owns the choice, PackOpening snapshots the active deck's back, and
-  DuelScene snapshots the fielded deck's playmat. These choices never enter economy, engine, or replay data.
+  DuelScene snapshots the fielded deck's back and playmat. These choices never
+  enter engine or replay data. An `unlock` names the achievement that grants a
+  back or playmat; everything older than 2.2 is free. A playmat with a
+  `picture` lays a Story background on the table (`src/ui/playmatPicture.ts`,
+  loaded on demand, its colors showing until then). **Finishes**
+  (`CARD_BACK_FINISHES`, prices in `ECONOMY.cardBackFinishGold`) are bought with
+  gold for one card back at a time through `buyCardBackFinish`, and drawn by
+  `src/ui/fx/cardBackFinish.ts`. A back with no picture yet is drawn from
+  `src/ui/cardBackSigils.ts`. In a Duel both libraries, and the opponent's hand
+  on desktop, are drawn as cards with their owner's back (`src/ui/PileView.ts`;
+  the phone's library count uses it as its icon). An opponent's back comes from
+  `src/meta/duelCardBacks.ts`: their own if they have one, else the one of the
+  set their portrait card is in, or the deck's own when you duel one of yours. In the Gauntlet the rung adds a
+  finish (`gauntletCardBackFinish`).
+- **Deck wins** (`deckWins.ts`): counts a won duel for the deck's Darling and
+  for every set the deck holds at least 20 cards of, and pays
+  `ECONOMY.firstDarlingWinGold` on each Darling's first win. The goals that read
+  those counts are in `moreGoals.ts`, built from the set list, so a new set gets
+  its win goal by itself.
 - **`deckColorIdentity`** (`deckColorIdentity.ts`) — pure nonland deck-color
   classifier used by tower-clear achievements. Mana-fixing lands are ignored so
   a mono-color spell suite remains mono-color even with dual lands.

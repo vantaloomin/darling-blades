@@ -68,6 +68,7 @@ import { bakeUiIcon } from '../ui/uiIcons';
 import type { Rect } from '../ui/layout';
 import { sceneTitle } from '../ui/sceneTitle';
 import { colorInt, theme } from '../ui/theme';
+import { listCells, setFocusTraits } from '../ui/focusTargets';
 import { currentAccessibility } from '../ui/accessibility';
 import { TRIGGER_SELECTED_MARK } from '../ui/controlStyle';
 import {
@@ -1154,6 +1155,7 @@ export class LimitedDraftScene extends Phaser.Scene {
       return grid.cells.findIndex((c) => p.worldX >= c.x && p.worldX <= c.x + c.width && y >= c.y && y <= c.y + c.height);
     };
     const zone = this.add.zone(area.x + area.width / 2, area.y + area.height / 2, area.width, area.height).setInteractive({ useHandCursor: true });
+    setFocusTraits(zone, { cells: listCells(area, () => scroll.offset(), grid.cells) });
     this.interactiveTargets.push(zone);
     let hold: Phaser.Time.TimerEvent | null = null;
     let held = false;

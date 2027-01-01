@@ -14,6 +14,7 @@ export interface StaticBoard {
 export type BoardInput = readonly Permanent[] | StaticBoard;
 export const boardOf = (input: BoardInput): StaticBoard =>
   Array.isArray(input) ? { battlefield: input as readonly Permanent[] } : input as StaticBoard;
+import { isFullSteam } from './fullSteam';
 import { controlsPearl } from './pearls';
 import { def, isType, opponentOf } from './types';
 
@@ -76,6 +77,7 @@ function staticConditionSatisfied(
       def(db, perm.cardId).subtypes.includes(condition.subtype));
   }
   if (condition === 'hoard') return controlsPearl(battlefield, db, controller);
+  if (condition === 'fullSteam') return isFullSteam(battlefield, db, controller);
   if (typeof condition === 'object' && condition.kind === 'controlsPearl') {
     return controlsPearl(battlefield, db, controller, condition.pearl);
   }

@@ -12,6 +12,7 @@ import { chooseForesee } from './foresee';
 import { chooseDiscard } from './discardPolicy';
 import { chooseSacrifice } from './sacrificePolicy';
 import { chooseDarlingPaydown } from './darlingPolicy';
+import { scoredRigs } from './rigPolicy';
 import { chooseHauntlinkWindow, chooseUnlinkedHauntlink } from './hauntlinkPolicy';
 import { chooseReserveLand } from './landPolicy';
 import { choosePlayDraw } from './playDraw';
@@ -263,6 +264,8 @@ export class EasyAI implements AIPlayer {
       });
       return pool[0];
     }
+    const rig = scoredRigs(view, this.db, nonConcede, { trickBuff: 0, pers: this.pers })[0];
+    if (rig) return rig.action;
     return nonConcede.find((l) => l.type === 'passStep') ?? nonConcede[0];
   }
 

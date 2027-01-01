@@ -21,10 +21,11 @@
  * board (Provoked, below: `provokedFired` and `ownDamageReach`).
  */
 import type { Action } from '../src/engine/actions';
+import { isFullSteam } from '../src/engine/fullSteam';
 import { controlsPearl, isPearl } from '../src/engine/pearls';
 import { getEffectiveStats } from '../src/engine/statics';
 import type { AbilityDef, CardDb, CardDef, EffectOp, HuntPrey, Permanent, TargetRef } from '../src/engine/types';
-import { activatedAbilitiesOf, flatOps, isArrivalHunt, isType, manaValue } from '../src/engine/types';
+import { activatedAbilitiesOf, flatOps, isArrivalHunt, isType, manaValue, printedCardId } from '../src/engine/types';
 import type { PlayerView } from '../src/engine/view';
 import { cardMechanics } from '../src/data/glossary';
 import { hauntlinkHostFit } from '../src/ai/hauntlinkPolicy';
@@ -93,6 +94,10 @@ export function namedCardId(action: Action, view: PlayerView, darlingId?: string
     case 'linkHaunt':
     case 'activate':
       return permanent(view, action.iid)?.cardId;
+    case 'attachRig': {
+      const rig = permanent(view, action.iid);
+      return rig && printedCardId(rig.cardId);
+    }
     case 'castDarling':
     case 'payDownDarlingTax':
       // The zone is null while the Darling is on the battlefield, and the
@@ -115,7 +120,7 @@ export const CHARM_WINDOWS: ReadonlySet<PlayerView['awaiting']['kind']> = new Se
 ]);
 
 const ALL_BUT_PASS: ReadonlySet<ActionType> = new Set<ActionType>([
-  'castSpell', 'linkHaunt', 'activate', 'skim', 'preserveCard', 'castDarling', 'payDownDarlingTax',
+  'castSpell', 'linkHaunt', 'attachRig', 'activate', 'skim', 'preserveCard', 'castDarling', 'payDownDarlingTax',
   'chooseTarget', 'playLand', 'declareAttackers', 'declareBlockers', 'passStep', 'discard',
   'foresee', 'bottomCards', 'keepHand', 'mulligan', 'choosePlayDraw',
   // `concede` is left out on purpose: it is always legal, so a window offering
@@ -440,6 +445,15 @@ export const MECHANIC_RULES: readonly MechanicRule[] = [
       '(its no-friendly-death condition is not re-checked); a window move\'s combat gain is not seen',
   },
   {
+    id: 'rigAttach',
+    label: 'Rig attached',
+    carries: (d, zone) => zone === 'deck' && d.rig !== undefined,
+    actionTypes: new Set<ActionType>(['attachRig']),
+    match: (action, ctx) => (action.type === 'attachRig' ? namedCardId(action, ctx.view) : undefined),
+    repeats: true,
+    note: 'a rig is a creature too, so leaving it standing is often right',
+  },
+  {
     id: 'duty',
     label: 'Duty',
     carries: (d, zone) => zone === 'deck' && activatedAbilitiesOf(d).length > 0,
@@ -753,6 +767,16 @@ export const SENSE_CHECKS: readonly SenseCheck[] = [
       return cast && cardMechanics(cast.d).includes('hoard') ? cast.id : undefined;
     },
     flagged: (_action, ctx) => !controlsPearl(ctx.view.battlefield, ctx.db, ctx.view.myId),
+  },
+  {
+    id: 'fullSteamCastOff',
+    label: 'Full Steam card cast',
+    flagMeans: 'too few artifacts of hers on the board, so the bonus starts off (the card itself is not counted)',
+    applies: (action, ctx) => {
+      const cast = castCard(action, ctx);
+      return cast && cardMechanics(cast.d).includes('fullSteam') ? cast.id : undefined;
+    },
+    flagged: (_action, ctx) => !isFullSteam(ctx.view.battlefield, ctx.db, ctx.view.myId),
   },
   {
     id: 'pearlSpentHoardOff',

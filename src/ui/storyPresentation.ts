@@ -8,7 +8,7 @@
 import type { CardDb, Color } from '../engine/types';
 import { STORY_STOP_NAMES, STORY_STOP_ORDER, STORY_STOP_SUMMARY } from '../data/glossary';
 import type { StoryBoon, StoryCharacter, StoryNodeKind } from '../data/story/types';
-import { dailyBestLoop } from '../meta/story/StoryProgress';
+import { dailyBestLoop, isEndlessOpen, isStoryActOpen } from '../meta/story/StoryProgress';
 import { storyRoster, uncountedRunFights, type StoryRunEnd, type StoryUnlockProgress } from '../meta/story/storyFlow';
 import { RUN_COUNT_FIGHTS, type StoryRun, type StoryState } from '../meta/story/storyState';
 
@@ -172,13 +172,23 @@ export function endedRunNotes(story: StoryState, run: StoryRun): { heading: stri
   };
 }
 
-/** Character select's two modes: an Act 1 run, or endless (open once any heroine has cleared Act 1). */
-export type StorySelectMode = 'act' | 'endless';
+/** Character select's modes: an Act 1 run, and, once any heroine has cleared Act 1, a run from Act 2 or endless. */
+export type StorySelectMode = 'act' | 'act2' | 'endless';
 
-export const STORY_SELECT_MODES: readonly { mode: StorySelectMode; label: string }[] = [
-  { mode: 'act', label: 'Act 1' },
-  { mode: 'endless', label: 'Endless' },
-];
+/** The modes open now, in order. With only Act 1 there is nothing to switch. */
+export function storySelectModes(story: StoryState): { mode: StorySelectMode; label: string }[] {
+  return [
+    { mode: 'act', label: 'Act 1' },
+    ...(isStoryActOpen(story, 2) ? [{ mode: 'act2' as const, label: 'Act 2' }] : []),
+    ...(isEndlessOpen(story) ? [{ mode: 'endless' as const, label: 'Endless' }] : []),
+  ];
+}
+
+/** The still behind the run screens: the Mandate's sky (owner ruling M4), or the open sea in Act 2. */
+export function storyBackdropArt(run: Pick<StoryRun, 'phase' | 'act'> | null, mode: StorySelectMode): string {
+  const act2 = run ? run.phase === 'act' && run.act === 2 : mode === 'act2';
+  return act2 ? 'bg-open-sea' : 'bg-mandate-sky';
+}
 
 /** Endless's top bar line (N-38). */
 export const ENDLESS_SUBTITLE = 'Short maps and stronger rivals. One loss ends the run.';
@@ -194,16 +204,22 @@ export function endlessSeedCopy(daily: boolean, dateKey: string): { heading: str
   };
 }
 
-/** What an endless run from the menu starts with (E3). */
-export function endlessStartNote(picks: number, gold: number): string {
+/** What a run from the menu past Act 1 starts with (E3): endless, or Act 2. */
+export function headStartNote(picks: number, gold: number): string {
   return `You start with the starter deck, ${picks} card picks and ${gold} run gold.`;
 }
 
 /** What an endless run never pays (E4). */
 export const ENDLESS_NO_KEEP_NOTE = "You don't keep a card after an Endless run.";
 
-/** What going on to Endless means, under its name on the act-clear summary (P9). */
-export const ENDLESS_GO_ON_NOTE = 'Short maps, each ending in a boss duel. Your run deck and gold carry over. One loss ends the run.';
+/** What going on means for the run, whichever way it goes. */
+export const GO_ON_NOTE = 'Your run deck and gold carry over. One loss ends the run.';
+
+/** What Act 2 is, on Act 1's summary (Q3, 2026-12-26). */
+export const ACT2_NOTE = 'Nine floors at sea.';
+
+/** What Endless is, under its name on the act-clear summary (P9). */
+export const ENDLESS_NOTE = 'Short maps, each ending in a boss duel.';
 
 /**
  * A loop's title card (E7): the loop and its claimant, plus what she starts

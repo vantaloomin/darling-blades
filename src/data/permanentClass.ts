@@ -51,6 +51,10 @@ export function classifyPermanent(card: CardDef): PermanentClassResult {
     classes.add('LINK');
     evidence.push('Hauntlink');
   }
+  if (card.rig) {
+    classes.add('LINK');
+    evidence.push('Rig');
+  }
   // A Quest advances a chapter every turn it is out, which is the definition of
   // a recurring permanent even though it carries no AbilityDef.
   if (card.chapters?.length) {
@@ -75,6 +79,8 @@ export function classifyPermanent(card: CardDef): PermanentClassResult {
   if (card.rite) riders.push(`Rite ${card.rite.n} (creature sacrifice cost)`);
   if (card.tithe) riders.push('Tithe (optional creature sacrifice discount)');
   if (card.nineLives) riders.push('Nine Lives (returns once)');
+  if (card.salvage) riders.push(`Salvage ${card.salvage} (its Marks move on when it dies)`);
+  if (card.rig) riders.push('Rig (attaches to another creature)');
   if (card.preserve) riders.push('Preserve (graveyard activation)');
   if (card.activated) riders.push('Duty (battlefield tap activation)');
   if (card.hauntlink) riders.push('Hauntlink (Charm-speed battlefield link action)');

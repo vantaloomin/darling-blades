@@ -22,7 +22,7 @@ import { shopPackLayout } from '../../src/ui/shopPresentation';
 const SKU_ORDER = [
   'base', 'ragnarok', 'celtic-fae', 'arthurian-court', 'gothic-monsters',
   'dark-tales', 'yokai-nights', 'sands-of-the-duat', 'starborne', 'drowned-deep', 'first-dawn', 'core-set-2',
-  'pearls-and-plunder',
+  'pearls-and-plunder', 'brass-court',
 ] as const;
 type Sku = typeof SKU_ORDER[number];
 type RetailRow = { label: string; textureKey: string; sku: Sku };
@@ -73,7 +73,6 @@ interface RetailDeclarations {
     key: string;
     sceneArtKey: string;
     tint: Record<string, string>;
-    trimY: number;
   };
   newestSku: () => Sku;
   packTextureForSku: (sku: Sku) => string;
@@ -118,7 +117,7 @@ function displayObject(x = 0, y = 0) {
 }
 
 describe('Expansion shop retail', () => {
-  it.each([['ragnarok', 450], ['drowned-deep', 450], ['first-dawn', 525], ['pearls-and-plunder', 525]] as const)(
+  it.each([['ragnarok', 450], ['drowned-deep', 450], ['first-dawn', 450], ['core-set-2', 525], ['brass-court', 525]] as const)(
     'sells %s at its tier price, keeps its pool, and rejects an unaffordable purchase', (sku, price) => {
       const shop = retail();
       const save = freshSave(0);
@@ -154,7 +153,7 @@ describe('Expansion shop retail', () => {
     },
   );
 
-  it.each([['ragnarok', 450], ['first-dawn', 525]] as const)(
+  it.each([['ragnarok', 450], ['core-set-2', 525]] as const)(
     'shows and charges the %s tier price for single and batch re-buys', (sku, price) => {
       const source = readSource('scenes/PackOpeningScene.ts');
       for (const qty of [1, 5]) {
@@ -190,11 +189,11 @@ describe('Expansion shop retail', () => {
     },
   );
 
-  it('leads the visible strip with Pearls and Plunder and gives only that tile the New chip', () => {
+  it('leads the visible strip with The Brass Court and gives only that tile the New chip', () => {
     for (const duatLive of [false, true]) {
       const shop = retail(duatLive);
       const visible = shop.visibleBoosterSkus();
-      expect(visible[0]?.sku).toBe('pearls-and-plunder');
+      expect(visible[0]?.sku).toBe('brass-court');
       const releaseRank = visible.map(({ sku }) => SKU_ORDER.indexOf(sku));
       expect(releaseRank).toEqual([...releaseRank].sort((a, b) => b - a));
       expect(visible.some(({ sku }) => sku === 'sands-of-the-duat')).toBe(duatLive);
@@ -221,7 +220,7 @@ describe('Expansion shop retail', () => {
         tile.call(scene, { add: vi.fn() }, 0, row.label, row.textureKey,
           packPriceForSku(row.sku), row.sku, vi.fn());
         expect(text.mock.calls.filter(([, , label]) => label === 'New')).toHaveLength(
-          row.sku === 'pearls-and-plunder' ? 1 : 0,
+          row.sku === 'brass-court' ? 1 : 0,
         );
       }
     }
@@ -239,7 +238,7 @@ describe('Expansion shop retail', () => {
     const webp = readFileSync(new URL(`../../public/assets/art/scenes/${asset}.webp`, import.meta.url));
     expect(webp.toString('ascii', 0, 4)).toBe('RIFF');
     expect(webp.toString('ascii', 8, 12)).toBe('WEBP');
-    const image = { width: 640, height: 800 };
+    const image = { width: 560, height: 800 };
     const ctx = {
       ...displayObject(), strokeStyle: '', lineWidth: 0, fillStyle: '', globalAlpha: 1,
       save: vi.fn(), restore: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(),
@@ -262,7 +261,7 @@ describe('Expansion shop retail', () => {
     expect(createCanvas.mock.calls[0]?.[0]).toBe(row.textureKey);
     expect(ctx.drawImage.mock.calls[0]?.[0]).toBe(image);
     expect(fallback).not.toHaveBeenCalled();
-    expect(ctx.strokeStyle).toBe('#efe6d0');
+    expect(ctx.strokeStyle).toBe(theme.colors.gold);
     expect(canvas.refresh).toHaveBeenCalledOnce();
   });
 

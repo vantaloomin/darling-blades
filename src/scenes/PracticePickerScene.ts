@@ -2,10 +2,12 @@ import Phaser from 'phaser';
 import { startDuel } from '../ui/startDuel';
 import { fitMenuName } from '../ui/menuText';
 import { practicePickerLayout, menuSelectionMark } from '../ui/playPresentation';
-import { ellipsizeText } from '../ui/textFit';
+import { ellipsizeText, shortCardName } from '../ui/textFit';
+import { formatGold } from '../ui/goldFormat';
 import { Music } from '../audio/music';
 import { Sfx } from '../audio/sfx';
 import { FEATURES } from '../config/features';
+import { ECONOMY } from '../config/rules';
 import { IS_DEV } from '../platform/env';
 import { CARD_DB } from '../data/catalog';
 import { AVATARS } from '../data/opponents';
@@ -19,7 +21,7 @@ import { prefetchDuelArt } from '../ui/duelArt';
 import { addPortraitArt } from '../ui/portraitArt';
 import { applyBackdrop, sceneStage } from '../ui/SceneBackdrop';
 import { COMPACT, DESKTOP_GRID, isDesktopStage } from '../ui/compactLayout';
-import { compactButton, compactDialog, compactHeader, compactSegments, coverFitImage, desktopTextPanel, type CompactButton } from '../ui/compactWidgets';
+import { compactButton, compactDialog, compactHeader, compactSegments, coverFitImage, desktopTextPanel, strokeInside, type CompactButton } from '../ui/compactWidgets';
 import { bindMenuScroll } from '../ui/menuScroll';
 import { ModalGuard } from '../ui/Modal';
 import { compactPracticeLayoutFitting, PRACTICE_COMPACT, practiceGridHeight, practiceRoster, practiceStartPick, rivalShortName, rivalStars, practiceTilePosition, type CompactPracticeLayout, type PracticePick } from '../ui/practiceCompact';
@@ -108,9 +110,11 @@ export class PracticePickerScene extends Phaser.Scene {
   /** The compact (phone) composition's live parts; null on the wide profile. */
   private compact: {
     layout: CompactPracticeLayout;
-    tiles: { id: string; plate: Phaser.GameObjects.Graphics; name: Phaser.GameObjects.Text; badge: Phaser.GameObjects.Container; rect: Rect }[];
+    tiles: { id: string; plate: Phaser.GameObjects.Graphics; ring: Phaser.GameObjects.Graphics; name: Phaser.GameObjects.Text; badge: Phaser.GameObjects.Container; rect: Rect }[];
     hero: Phaser.GameObjects.GameObject[];
     blurb: Phaser.GameObjects.Container | null;
+    /** One size for every rival's blurb, so picking another never changes it. */
+    blurbSize: number;
     launch: CompactButton;
     difficulty: PracticeLevel;
   } | null = null;
@@ -223,6 +227,23 @@ export class PracticePickerScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * The gold a first win with the active deck's Darling still pays, by name
+   * where the line is wide enough; null once she has won, or for another deck.
+   */
+  private firstDarlingWinNote(maxWidth: number): string | null {
+    const { decks, activeDeckId, deckWins } = Services.save.data;
+    const deck = activeVisibleSavedDeck(decks, activeDeckId, this.reserveFormatsEnabled);
+    const darling = deck?.format === 'darlings' && deck.darlingId ? CARD_DB[deck.darlingId] : undefined;
+    if (!darling || deckWins.darlings[darling.id]) return null;
+    const pays = `pays ${formatGold(ECONOMY.firstDarlingWinGold)}, on Medium or harder.`;
+    const named = `Your first win with ${shortCardName(darling.name)} ${pays}`;
+    const probe = this.add.text(0, 0, named, { fontFamily: theme.fonts.ui, fontSize: `${theme.compactType.label}px` });
+    const fits = probe.width <= maxWidth;
+    probe.destroy();
+    return fits ? named : `Your Darling's first win ${pays}`;
+  }
+
   // ------------------------------------------------------------------ compact (phone)
 
   /** The picker's compact composition: the picked rival, the rival grid, difficulty and the launch. */
@@ -253,9 +274,10 @@ export class PracticePickerScene extends Phaser.Scene {
     label.setPosition(layout.difficultyLabel.x, layout.difficultyLabel.y);
     // Desktop pass: the blurb and "Difficulty" read over one faded panel, the column's width.
     if (layout.textPanel) this.children.moveBelow(desktopTextPanel(this, layout.textPanel, 0), label);
-    const header = compactHeader(this, layout.shell, {
+    const { shell } = layout;
+    const header = compactHeader(this, shell, {
       title: 'Practice',
-      subtitle: PRACTICE_SUBTITLE,
+      subtitle: this.firstDarlingWinNote(shell.right.x + shell.right.width - shell.title.x) ?? PRACTICE_SUBTITLE,
       onBack: () => this.scene.start('Play'),
     });
     this.compactTargets.push(header.back.inputZone);
@@ -274,7 +296,7 @@ export class PracticePickerScene extends Phaser.Scene {
       variant: 'primary', fontSize: type.h2, onTap: () => this.startPractice(this.compact?.difficulty ?? this.opening.difficulty),
     });
     this.compactTargets.push(launch.inputZone);
-    this.compact = { layout, tiles: [], hero: [], blurb: null, launch, difficulty: this.opening.difficulty };
+    this.compact = { layout, tiles: [], hero: [], blurb: null, blurbSize: this.compactBlurbSize(layout), launch, difficulty: this.opening.difficulty };
     this.buildCompactGrid(layout, roster, names);
     this.selectCompactRival(this.selectedAvatarId);
   }
@@ -306,6 +328,9 @@ export class PracticePickerScene extends Phaser.Scene {
       } catch {
         // the plate and name stand in for missing art
       }
+      // Over the art, whose square corners would cover the ring's round ones.
+      const ring = this.add.graphics();
+      tile.add(ring);
       const name = names[i].setPosition(rect.x + rect.width / 2, rect.y + rect.height - nameBand / 2);
       name.setData('a11yTextHeight', nameBand - 4);
       name.setData('a11yMaxLines', 2);
@@ -333,7 +358,7 @@ export class PracticePickerScene extends Phaser.Scene {
       tile.add(zone);
       content.add(tile);
       this.compactTargets.push(zone);
-      this.compact?.tiles.push({ id: av.id, plate, name, badge, rect });
+      this.compact?.tiles.push({ id: av.id, plate, ring, name, badge, rect });
       adapters.push({
         container: tile,
         inputZone: zone,
@@ -359,10 +384,10 @@ export class PracticePickerScene extends Phaser.Scene {
       const r = tile.rect;
       tile.plate.clear()
         .fillStyle(selected ? theme.graphics.rowFillActive : theme.graphics.rowFill, 1)
-        .fillRoundedRect(r.x, r.y, r.width, r.height, theme.radius.panel)
-        .lineStyle(selected ? theme.outline.state : theme.control.borderWidth,
-          selected ? colorInt(theme.colors.gold) : theme.graphics.panelStroke, selected ? 1 : theme.alpha.chrome)
-        .strokeRoundedRect(r.x, r.y, r.width, r.height, theme.radius.panel);
+        .fillRoundedRect(r.x, r.y, r.width, r.height, theme.radius.panel);
+      strokeInside(tile.ring.clear(), r, theme.radius.panel, selected
+        ? { width: theme.outline.state, color: colorInt(theme.colors.gold) }
+        : { width: theme.control.borderWidth, color: theme.graphics.panelStroke, alpha: theme.alpha.chrome });
       tile.name.setColor(selected ? theme.colors.gold : theme.colors.heading);
       tile.badge.setVisible(selected);
     }
@@ -448,17 +473,42 @@ export class PracticePickerScene extends Phaser.Scene {
     compact.hero = objects;
   }
 
+  /** A blurb's text in the column, `lane` px kept clear for a scroll thumb. */
+  private compactBlurbText(layout: CompactPracticeLayout, text: string, size: number, lane = 0): Phaser.GameObjects.Text {
+    // On the desktop's panel the rect is already the inset text's own.
+    const inset = layout.textPanel ? 0 : 2;
+    return this.add.text(layout.blurb.x + inset, 0, text, {
+      fontFamily: theme.fonts.ui, fontSize: `${size}px`, color: theme.colors.body,
+      lineSpacing: theme.space(1), wordWrap: { width: layout.blurb.width - 2 * inset - lane },
+    });
+  }
+
+  /** The largest size, body down to label, that shows every rival's blurb whole; the label size when none does (Largest text). */
+  private compactBlurbSize(layout: CompactPracticeLayout): number {
+    const { body, label } = theme.compactType;
+    // The longest first, so a size that is too large is dropped at once.
+    const blurbs = AVATARS.map((av) => av.blurb).sort((a, b) => b.length - a.length);
+    const probe = this.compactBlurbText(layout, '', body);
+    let size = body;
+    const fits = (): boolean => {
+      probe.setFontSize(size);
+      return blurbs.every((blurb) => probe.setText(blurb).height <= layout.blurb.height);
+    };
+    while (size > label && !fits()) size--;
+    probe.destroy();
+    return size;
+  }
+
   /** The rival's blurb at the column's top, scrolling in whole lines when it runs long. */
   private buildCompactBlurb(rect: Rect, text: string): void {
     const compact = this.compact;
     if (!compact) return;
     compact.blurb?.destroy();
-    // On the desktop's panel the rect is already the inset text's own.
-    const panelled = compact.layout.textPanel !== null;
-    const blurb = this.add.text(rect.x + (panelled ? 0 : 2), 0, text, {
-      fontFamily: theme.fonts.ui, fontSize: `${theme.compactType.body}px`, color: theme.colors.body,
-      lineSpacing: theme.space(1), wordWrap: { width: rect.width - (panelled ? 0 : 10) },
-    });
+    let blurb = this.compactBlurbText(compact.layout, text, compact.blurbSize);
+    if (blurb.height > rect.height) {
+      blurb.destroy();
+      blurb = this.compactBlurbText(compact.layout, text, compact.blurbSize, theme.space(2));
+    }
     const lines = Math.max(1, blurb.getWrappedText().length);
     const lineHeight = (blurb.height - blurb.lineSpacing * (lines - 1)) / lines;
     const linePitch = lineHeight + blurb.lineSpacing;
@@ -472,7 +522,7 @@ export class PracticePickerScene extends Phaser.Scene {
     const container = this.add.container(0, rect.y);
     container.add(blurb);
     // A viewport of whole lines, so no line is ever cut in half at its foot.
-    const viewport = { ...rect, height: Math.max(lineHeight, Math.floor((rect.height + blurb.lineSpacing) / linePitch) * linePitch - blurb.lineSpacing) };
+    const viewport = { ...rect, height: blurb.height <= rect.height ? blurb.height : Math.max(lineHeight, Math.floor((rect.height + blurb.lineSpacing) / linePitch) * linePitch - blurb.lineSpacing) };
     bindMenuScroll(this, container, viewport, blurb.height, () => this.guard.isOpen, undefined, linePitch);
     compact.blurb = container;
   }

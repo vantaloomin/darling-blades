@@ -85,6 +85,14 @@ export const STORY_CHARACTERS: readonly StoryCharacter[] = [
       'dt-thorn-castle-warden', 'cs2-oath-on-the-styx', 'cs2-asphodel-garden', 'cs2-styx-oathsworn',
       'dd-marsh-grave-risen', 'cs2-altar-of-hades',
     ],
+    act2Pool: [
+      // Her judgments, which carry her best against the Dragon Court, then the pool's steadier bodies and Calypso's island
+      'cs2-judgment-of-hades', 'cs2-sentence-of-death', 'in-doom-bolt', 'cs2-heavens-edict',
+      'cs2-hydra-venom', 'in-reapers-due', 'cs2-altar-of-hades', 'cs2-oath-on-the-styx',
+      'cs2-hecatomb', 'cs2-asphodel-garden', 'pp-black-spot', 'pp-poisoned-rum',
+      'pp-calypso-of-ogygia', 'gk-hades', 'gk-hecate', 'cs2-lamia',
+      'dd-marsh-grave-risen', 'cs2-styx-oathsworn',
+    ],
     unlock: { predecessorId: GUAN_YU_ID, wins: 1, runs: 3 },
     placeholderDeck: false,
   },

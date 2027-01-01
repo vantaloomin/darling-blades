@@ -205,4 +205,5 @@ export const WAVE_3A_SCENES: readonly ProbeScene[] = [
   builder('inspect longest', { save: builderSave(longestRun(LIMITED_DECK_SIZE)), modal: 'inspect', selectedId: LONGEST_CARD },
     [CARD_DB[LONGEST_CARD].name]),
   builder('leave prompt', { save: builderSave(buildRun(false)), modal: 'leave' }),
+  builder('land picker', { save: builderSave(buildRun(false)), modal: 'lands' }),
 ];

@@ -1,4 +1,5 @@
 import type { Color, Rarity } from '../../engine/types';
+import type { Avatar } from '../opponents';
 
 /**
  * Story Mode content shapes (docs/plan-story-mode.md, wave 1). Pure data: no
@@ -36,6 +37,8 @@ export interface StoryCharacter {
   landReserve: readonly string[];
   /** Card rewards, shop stock and boon cards draw from this list (its make-up is the weighting). */
   rewardPool: readonly string[];
+  /** The pool while the run is in Act 2, when it is not `rewardPool`. */
+  act2Pool?: readonly string[];
   /** null: open from the start (the first character). */
   unlock: StoryUnlockRule | null;
   /** True while the deck is a wave 1 stand-in awaiting the Core Set II starter pools (wave 3). */
@@ -83,6 +86,10 @@ export interface StoryAct {
   bossAvatarId: string;
   /** When set, the boss is picked from these by the boss node's seed (endless claimants); else `bossAvatarId`. */
   bossAvatarIds?: readonly string[];
+  /** The strongest brain a kind of duel may play; left out, each avatar plays her own. */
+  brainCap?: Readonly<Partial<Record<'fight' | 'elite', Avatar['difficulty']>>>;
+  /** Whether the boss starts her duel holding the Mandate. */
+  bossHoldsMandate?: boolean;
   economy: StoryActEconomy;
 }
 
@@ -116,11 +123,13 @@ export interface StoryLine {
   text: string;
 }
 
-export type StorySceneKind = 'opening' | 'boss-intro' | 'boss-defeat' | 'elite-intro' | 'event' | 'ending' | 'endless-intro';
+export type StorySceneKind = 'opening' | 'boss-intro' | 'boss-defeat' | 'elite-intro' | 'event' | 'ending' | 'endless-intro' | 'interlude';
 
 export interface StoryScene {
   /** Stable id from the script (`open-guanyu`, `ev-meng-ford-toll`). */
   id: string;
+  /** The act whose script it comes from; left out, Act 1. */
+  act?: number;
   kind: StorySceneKind;
   /** The script's heading, shown as the scene title; null where the script gives none. */
   title: string | null;
@@ -170,6 +179,8 @@ export interface StoryEventChoice {
 export interface StoryEvent {
   /** Same id as its scene. */
   id: string;
+  /** The first and last floor it may appear on; left out, any event floor of its act. */
+  floors?: readonly [number, number];
   /** The speaker who switches to their second expression once a choice resolves, if any. */
   reactingSpeakerId: string | null;
   /** The choice index after which that speaker switches (the script names one per event). */

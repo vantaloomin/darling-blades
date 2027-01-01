@@ -352,6 +352,23 @@ export function tileGrid(body: Rect, count: number, columns: number, gap: number
   }));
 }
 
+/**
+ * A picker's tiles in the number of columns that shows each preview biggest:
+ * `aspect` is the preview's height over its width.
+ */
+export function previewGrid(body: Rect, count: number, aspect: number, gap: number = COMPACT.gap): Rect[] {
+  let best = tileGrid(body, count, 1, gap);
+  let bestWidth = 0;
+  for (let columns = 3; columns <= Math.max(3, count); columns++) {
+    const tiles = tileGrid(body, count, columns, gap);
+    const last = tiles[tiles.length - 1];
+    if (last.y + last.height > body.y + body.height + 0.5) continue;
+    const width = Math.min(tiles[0].width, tiles[0].height / aspect);
+    if (width > bestWidth) [best, bestWidth] = [tiles, width];
+  }
+  return best;
+}
+
 export interface PoolFilterLayout {
   /** The Darlings switch over the facets; null in a deck without one. */
   toggle: Rect | null;

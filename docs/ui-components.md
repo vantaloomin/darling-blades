@@ -77,6 +77,10 @@ net, keeping 8px between inflated hit rects.
   (playbook trap #1).
 - `inflateHitArea` applies the documented minimum hit region; pair it
   with the design system's 8px/12-16px separation rules.
+- `setFocusTraits` / `setFocusSceneTraits` (`focusTargets.ts`) tell the
+  keyboard's focus manager what it cannot see: the gold button, a way out,
+  the tiles behind one input zone. Plain buttons need nothing
+  ([design system](design-system.md#interactive-controls)).
 - `bindInspectHotkeys` is the shared card-inspect keyboard convention
   (LEFT/RIGHT step, ESC close). Bind when an inspect surface opens,
   call the returned unbind when it closes. PackOpening uses it;

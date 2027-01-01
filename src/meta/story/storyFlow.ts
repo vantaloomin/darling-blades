@@ -16,6 +16,7 @@ import {
   abandonRun,
   currentStoryNode,
   isAct1Cleared,
+  isActCleared,
   isEndlessLoopCleared,
   keepRewardKey,
   type StoryResult,
@@ -25,7 +26,7 @@ import { storyBoonOffers, type StoryRun, type StoryState } from './storyState';
 /**
  * The one screen a run is at, in priority order: no run, the opening boon,
  * waiting card rewards (oldest first), the act-clear keep and its summary
- * (where the run can go on into endless), a beaten endless claimant (go on to
+ * (where the run can go on into the next act or endless), a beaten endless claimant (go on to
  * the next loop), an entered node whose encounter is not over, then the map.
  */
 export type StoryScreen =
@@ -47,7 +48,7 @@ export function storyScreen(story: StoryState): StoryScreen {
   if (run.boonId === null) return { kind: 'boon', run, offers: storyBoonOffers(run.seed) };
   const reward = run.pendingCardRewards[0];
   if (reward) return { kind: 'reward', run, options: [...reward], waiting: run.pendingCardRewards.length };
-  if (isAct1Cleared(run)) {
+  if (isActCleared(run)) {
     return story.claimedRewardKeys.includes(keepRewardKey(run.runId, run.act)) ? { kind: 'cleared', run } : { kind: 'keep', run };
   }
   if (isEndlessLoopCleared(run)) return { kind: 'loopCleared', run, loop: run.endlessLoop };
@@ -69,7 +70,7 @@ export function storyScreen(story: StoryState): StoryScreen {
 export function finishClearedRun(story: StoryState): StoryResult<{ unlocked: string[] }> {
   const run = story.activeRun;
   if (!run) return { ok: false, reason: 'No run in progress.' };
-  if (!isAct1Cleared(run)) return { ok: false, reason: 'The act is not cleared.' };
+  if (!isActCleared(run)) return { ok: false, reason: 'The act is not cleared.' };
   if (!story.claimedRewardKeys.includes(keepRewardKey(run.runId, run.act))) {
     return { ok: false, reason: 'Keep a card first.' };
   }
@@ -90,10 +91,15 @@ function openedByRun(story: StoryState, run: StoryRun, won: boolean): StoryChara
     unlock?.predecessorId === run.characterId && story.unlockedCharacterIds.includes(id) && wins < unlock.wins && runs < unlock.runs);
 }
 
-/** What the active run opened by clearing its act, for its summary: heroines, and Endless on the first clear of all (P9). */
+/**
+ * What the active run opened by clearing its act, for its summary: heroines,
+ * and Endless on the first Act 1 clear of all (P9). A later act's clear is not a
+ * win (S4), so there only a run that started at that act can have opened anyone.
+ */
 export function clearedRunUnlocks(story: StoryState): { characters: StoryCharacter[]; endless: boolean } {
   const run = story.activeRun;
-  if (!run || !isAct1Cleared(run)) return { characters: [], endless: false };
+  if (!run || !isActCleared(run)) return { characters: [], endless: false };
+  if (!isAct1Cleared(run)) return { characters: openedByRun(story, run, false), endless: false };
   return {
     characters: openedByRun(story, run, true),
     endless: Object.values(story.wins).reduce((sum, n) => sum + n, 0) === 1,

@@ -3,6 +3,7 @@ import { bindTapButton } from '../platform/gestures';
 import type { Rect } from './layout';
 import { COMPACT, type CompactShell } from './compactLayout';
 import { formatCount } from './goldFormat';
+import { setFocusTraits } from './focusTargets';
 import { ellipsizeText } from './textFit';
 import { menuNoticeLayout } from './mainMenuPresentation';
 import { sceneStage } from './SceneBackdrop';
@@ -129,6 +130,7 @@ export function compactButton(scene: Phaser.Scene, rect: Rect, text: string, opt
   };
   const inputZone = scene.add.zone(rect.width / 2, rect.height / 2, rect.width, rect.height)
     .setInteractive({ useHandCursor: true });
+  setFocusTraits(inputZone, { primary: () => enabled && variant === 'primary', disabled: () => !enabled });
   container.add([plate, ...(icon ? [icon] : []), label, tail, inputZone]);
   applyText(text);
   place();
@@ -285,6 +287,7 @@ export function compactHeader(
   const type = theme.compactType;
   const backRect = shell.back?.visual ?? { x: shell.title.x - COMPACT.touch - 12, y: shell.title.y, width: COMPACT.touch, height: COMPACT.touch };
   const back = compactIconButton(scene, backRect, 'back', opts.onBack);
+  setFocusTraits(back.inputZone, { back: true });
   // With nothing in the right slot the title's lines may run on across it.
   let titleRight = opts.gold === undefined ? shell.right.x + shell.right.width : shell.title.x + shell.title.width;
   if (opts.gold !== undefined) {
@@ -332,6 +335,20 @@ export function coverFitImage(image: Phaser.GameObjects.Image, rect: Rect, biasU
   const cx = rect.x + rect.width / 2;
   const cy = rect.y + rect.height / 2;
   image.setPosition(cx - (cropX + cropW / 2 - image.width / 2) * scale, cy - (cropY + cropH / 2 - image.height / 2) * scale);
+}
+
+/**
+ * A tile's or row's rounded border, drawn wholly inside `rect`. A stroke
+ * centred on the edge loses its outer half wherever a scrolling list's mask
+ * runs along that edge, which leaves the ring thinner on those sides.
+ */
+export function strokeInside(
+  g: Phaser.GameObjects.Graphics, rect: Rect, radius: number,
+  line: { width: number; color: number; alpha?: number },
+): Phaser.GameObjects.Graphics {
+  const { width: w } = line;
+  return g.lineStyle(w, line.color, line.alpha ?? 1)
+    .strokeRoundedRect(rect.x + w / 2, rect.y + w / 2, rect.width - w, rect.height - w, Math.max(0, radius - w / 2));
 }
 
 const SCRIM_KEY = 'compact-scrim';
@@ -644,7 +661,7 @@ export function compactDialog(
     const field = opts.field;
     const top = body.y + bodyH + paragraphGap + optionsH;
     input = createSearchInput(scene, body.x + body.width / 2, top + COMPACT.touch / 2, {
-      width: body.width, placeholder: field.placeholder ?? '', accessibleName: field.accessibleName, onChange: () => undefined,
+      width: body.width, height: COMPACT.touch, fontSize: Math.max(16, type.body), placeholder: field.placeholder ?? '', accessibleName: field.accessibleName, onChange: () => undefined,
     });
     const el = input.inputElement;
     if (field.maxLength !== undefined) el.maxLength = field.maxLength;
@@ -653,8 +670,6 @@ export function compactDialog(
       el.inputMode = 'numeric';
       el.pattern = '[0-9]*';
     }
-    // 16 px or more, or a phone's browser zooms the page when the field takes focus.
-    Object.assign(el.style, { height: `${COMPACT.touch}px`, fontSize: `${Math.max(16, type.body)}px` });
     const handle = input;
     el.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter') return;

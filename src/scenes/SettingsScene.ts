@@ -14,6 +14,7 @@ import { bindTapButton, isTouchDevice } from '../platform/gestures';
 import { qualityTier } from '../platform/quality';
 import type { AnimationLevel } from '../platform/animPolicy';
 import type { RenderScaleSetting } from '../platform/renderScale';
+import { setFocusTraits } from '../ui/focusTargets';
 import { createLegalPanel } from '../ui/LegalPanel';
 import { LEGAL_BUTTON_LABEL } from '../ui/legalPresentation';
 import { ModalGuard } from '../ui/Modal';
@@ -36,7 +37,9 @@ import {
   compactSettingsLayout,
   settingsActiveSection,
   settingsCompactSectionForTab,
+  KEYBOARD_ROW,
   settingsCompactSections,
+  type CompactSettingsRowKey,
   type SettingsCompactSection,
 } from '../ui/settingsCompact';
 import type { Rect } from '../ui/layout';
@@ -298,7 +301,7 @@ export class SettingsScene extends Phaser.Scene {
   /** One list of every setting, the jump column, the version and the foot (mock M-Settings). */
   private buildCompact(content: Rect): void {
     const type = theme.compactType;
-    const sections = settingsCompactSections(this.shown, this.fullScreen);
+    const sections = settingsCompactSections(this.shown, this.fullScreen, !this.touchCaption);
     const footNeed = (label: string): number => {
       const probe = this.add.text(0, 0, label, { fontFamily: theme.fonts.ui, fontSize: `${type.body}px`, fontStyle: theme.weight.w600 });
       // The label and 12 px either side, the mock's foot buttons.
@@ -488,7 +491,7 @@ export class SettingsScene extends Phaser.Scene {
   }
 
   /** Build one setting's row at `at` (its y is the row's top) and return its height. */
-  private buildCompactRow(key: SettingsRowKey, list: Phaser.GameObjects.Container, at: Rect, adapters: ThemedButton[]): number {
+  private buildCompactRow(key: CompactSettingsRowKey, list: Phaser.GameObjects.Container, at: Rect, adapters: ThemedButton[]): number {
     const settings = (): typeof Services.save.data.settings => Services.save.data.settings;
     const sw = (label: string, on: () => boolean, toggle: () => void, caption?: string): number =>
       this.compactSwitchRow(list, at, adapters, label, on, toggle, caption);
@@ -559,6 +562,13 @@ export class SettingsScene extends Phaser.Scene {
           settings().highContrast = !settings().highContrast;
           this.previewAccessibility();
         }, 'Brighter text and solid panels. Card art is unchanged.');
+      case 'keyboard': {
+        const C = SETTINGS_COMPACT;
+        const label = this.compactLabel(at.x, at.y + C.rowPad, KEYBOARD_ROW.label, at.width);
+        const caption = this.compactCaption(at.x, label.y + label.height + C.captionGap, KEYBOARD_ROW.caption, at.width);
+        list.add([label, caption]);
+        return caption.y + caption.height + C.rowPad - at.y;
+      }
       case 'animations':
         return seg('Animations', ANIM_CHIPS, () => settings().animations, (value) => {
           settings().animations = value;
@@ -657,6 +667,14 @@ export class SettingsScene extends Phaser.Scene {
     this.compactVolumes.push({ bus, bar });
     const zone = this.add.zone(barLeft + COMPACT_VOLUME_WIDTH / 2, controlsY + touch / 2, COMPACT_VOLUME_WIDTH, touch);
     this.bindVolumeBar(zone, bus, barLeft);
+    // The bar is the slider for the keyboard: Left and Right turn it.
+    setFocusTraits(zone, {
+      adjust: (direction) => {
+        if (direction !== 'left' && direction !== 'right') return false;
+        this.stepVolume(bus, direction === 'left' ? -STEP : STEP);
+        return true;
+      },
+    });
     list.add([label, minus.container, bar, zone, plus.container]);
     for (const b of [minus, plus]) this.compactAdapter(adapters, b.container, b.inputZone, { x: 0, y: 0, width: touch, height: touch });
     this.compactAdapter(adapters, list, zone, { x: barLeft, y: controlsY, width: COMPACT_VOLUME_WIDTH, height: touch });

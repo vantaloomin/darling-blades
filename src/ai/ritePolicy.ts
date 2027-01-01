@@ -2,7 +2,7 @@ import type { Action } from '../engine/actions';
 import type { CardDb } from '../engine/types';
 import { def, isType } from '../engine/types';
 import type { PlayerView } from '../engine/view';
-import { cardValue, empowerValue, permValue } from './value';
+import { cardValue, deathCost, empowerValue } from './value';
 
 type SpellCast = Extract<Action, { type: 'castSpell' }>;
 
@@ -19,7 +19,7 @@ export function isRiteCast(view: PlayerView, db: CardDb, action: Action): action
 /**
  * Pick Rite fodder from public board information only. One highest-valued body
  * is protected unconditionally; the remaining creatures are ranked by
- * permValue with battlefield order as the deterministic tie-break. The cast
+ * deathCost with battlefield order as the deterministic tie-break. The cast
  * is declined when any selected body is worth more than the cast buys.
  */
 export function chooseRiteSacrifices(
@@ -35,7 +35,7 @@ export function chooseRiteSacrifices(
     .map((perm, index) => ({
       perm,
       index,
-      value: permValue(view.battlefield, db, perm.iid),
+      value: deathCost(view.battlefield, db, perm.iid),
     }))
     .filter(
       ({ perm }) =>
@@ -86,7 +86,7 @@ export function riteSacrificeValue(
   cast: SpellCast,
 ): number {
   return (cast.sacrifices ?? []).reduce(
-    (sum, iid) => sum + permValue(view.battlefield, db, iid),
+    (sum, iid) => sum + deathCost(view.battlefield, db, iid),
     0,
   );
 }

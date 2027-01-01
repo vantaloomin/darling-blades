@@ -6,6 +6,7 @@ import { bindTapButton, inflateHitArea } from '../platform/gestures';
 import { makeCardThumb, thumbArtWanted } from './CardThumbCache';
 import { PagedArt } from './artGate';
 import { CARD_H, CARD_W } from './CardView';
+import { setFocusTraits } from './focusTargets';
 import { manaCostText } from './rulesText';
 import { renderManaText } from './ManaText';
 import { colorInt, theme } from './theme';
@@ -215,6 +216,7 @@ export function showZoneContents(
     chip.addAt(background, 0);
     if (enabled) {
       const zone = scene.add.zone(0, 0, width, actionHeight).setInteractive({ useHandCursor: true });
+      setFocusTraits(zone, { primary: () => true });
       chip.add(zone);
       bindTapButton(scene, zone, (pointer) => {
         if (pointer.rightButtonReleased()) return;

@@ -83,13 +83,17 @@ export class CardProofScene extends Phaser.Scene {
 
     const state = this.store.getState();
     const page = visiblePage(state);
-    const columns = state.scale >= 0.8 ? 3 : GRID_COLUMNS;
+    const pairs = state.fullArt && state.besideRegular;
+    const columns = state.scale >= 0.8 && !pairs ? 3 : GRID_COLUMNS;
     const cardWidth = CARD_W * state.scale;
     const cardHeight = CARD_H * state.scale;
     const gridWidth = columns * cardWidth + (columns - 1) * CARD_GAP;
     const left = (CANVAS_WIDTH - gridWidth) / 2;
 
-    page.matches.forEach((card, index) => {
+    const faces = page.matches.flatMap((card) =>
+      pairs ? [{ card, fullArt: false }, { card, fullArt: true }] : [{ card, fullArt: state.fullArt }],
+    );
+    faces.forEach(({ card, fullArt }, index) => {
       const column = index % columns;
       const row = Math.floor(index / columns);
       const x = left + column * (cardWidth + CARD_GAP) + cardWidth / 2;
@@ -97,8 +101,8 @@ export class CardProofScene extends Phaser.Scene {
       const view = new CardView(this, x, y).setScale(state.scale);
       view.setCard(card, {
         fx: 'full',
-        variant: variantForChoices(state),
-        fullArt: state.fullArt,
+        variant: variantForChoices({ ...state, fullArt }),
+        fullArt,
       });
       this.views.push(view);
     });

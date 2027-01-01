@@ -18,6 +18,7 @@ import {
   limitedDuelData,
   limitedBasics,
   limitedLandReserve,
+  chosenLimitedBasics,
   personaRevealTier,
   pickDraftCard,
   recordDraftEncounters,
@@ -629,6 +630,38 @@ describe('limited basics follow pip demand, with a floor per colour', () => {
   it('keeps the whole reserve at ten lands through limitedLandReserve', () => {
     const deck = [...Array(12).fill(red.id), ...Array(3).fill(blue.id)];
     expect(limitedLandReserve(CARD_DB, deck, [], [])).toHaveLength(10);
+  });
+
+  describe('with basics the player picked', () => {
+    const deck = [...Array(12).fill(red.id), ...Array(3).fill(blue.id)];
+    const picked = [...Array(5).fill('land-mountain'), ...Array(3).fill('land-island'), ...Array(2).fill('land-swamp')];
+    const duals = Object.values(CARD_DB).filter(isDualLand).slice(0, 2).map((card) => card.id);
+
+    it('puts exactly those basics in the Warchest, off-colour ones included', () => {
+      const reserve = limitedLandReserve(CARD_DB, deck, [], [], picked);
+      expect(countOf(reserve)).toEqual({ 'land-mountain': 5, 'land-island': 3, 'land-swamp': 2 });
+      expect(firstReserveConfigIssue(CARD_DB, [reserve, reserve])).toBeNull();
+    });
+
+    it('takes room for a dual off the basic there is most of, and keeps ten lands', () => {
+      const reserve = limitedLandReserve(CARD_DB, deck, duals, duals, picked);
+      expect(reserve).toHaveLength(LAND_RESERVE_SIZE);
+      expect(countOf(reserve.filter((id) => !duals.includes(id)))).toEqual({ 'land-mountain': 3, 'land-island': 3, 'land-swamp': 2 });
+    });
+
+    it('fills room a dropped dual leaves with the colour the deck is shortest of', () => {
+      const reserve = limitedLandReserve(CARD_DB, deck, [], [], picked.slice(1));
+      expect(countOf(reserve)).toEqual({ 'land-mountain': 5, 'land-island': 3, 'land-swamp': 2 });
+    });
+
+    it('remembers them from the saved run, and reads the game\'s own split as nobody\'s pick', () => {
+      const own = limitedLandReserve(CARD_DB, deck, duals, duals, picked);
+      const auto = limitedLandReserve(CARD_DB, deck, duals, duals);
+      const kept = chosenLimitedBasics(CARD_DB, { deck, landReserve: own });
+      expect(limitedLandReserve(CARD_DB, deck, duals, duals, kept)).toEqual(own);
+      expect(chosenLimitedBasics(CARD_DB, { deck, landReserve: auto })).toBeNull();
+      expect(chosenLimitedBasics(CARD_DB, { deck })).toBeNull();
+    });
   });
 
   it('reads pips rather than card counts', () => {
