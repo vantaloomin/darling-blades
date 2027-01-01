@@ -13,12 +13,12 @@ import { ECONOMY, RULES } from '../../src/config/rules';
 
 describe('avatar roster shape', () => {
   it('covers every tower rung with a unique avatar and its gold reward', () => {
-    expect(AVATARS).toHaveLength(30);
+    expect(AVATARS).toHaveLength(32);
     const tiers = AVATARS.map((a) => a.tier).sort((x, y) => x - y);
-    expect(tiers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]);
-    expect(new Set(AVATARS.map((a) => a.id)).size).toBe(30);
-    expect(ECONOMY.gauntletRungGold).toHaveLength(30);
-    expect(ECONOMY.gauntletRungGold.slice(14)).toEqual([330, 350, 370, 390, 410, 430, 450, 470, 490, 510, 530, 550, 570, 590, 610, 630]);
+    expect(tiers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]);
+    expect(new Set(AVATARS.map((a) => a.id)).size).toBe(32);
+    expect(ECONOMY.gauntletRungGold).toHaveLength(32);
+    expect(ECONOMY.gauntletRungGold.slice(14)).toEqual([330, 350, 370, 390, 410, 430, 450, 470, 490, 510, 530, 550, 570, 590, 610, 630, 650, 670]);
   });
 
   it('assigns difficulty by tier band (1-3 easy, 4-6 medium, the rest hard)', () => {
@@ -29,7 +29,7 @@ describe('avatar roster shape', () => {
   });
 
   it('avatarForRung / avatarById resolve consistently', () => {
-    for (let rung = 1; rung <= 30; rung++) {
+    for (let rung = 1; rung <= 32; rung++) {
       const a = avatarForRung(rung);
       expect(a.tier).toBe(rung);
       expect(avatarById(a.id)).toBe(a);

@@ -1050,6 +1050,8 @@ export class ProfileScene extends Phaser.Scene {
 
     const search = createSearchInput(this, side.x + side.width / 2, side.y + searchH / 2, {
       width: side.width,
+      height: searchH,
+      fontSize: Math.max(16, type.body),
       placeholder: 'Search cards…',
       accessibleName: 'Search save card art',
       onChange: (value) => {
@@ -1057,7 +1059,6 @@ export class ProfileScene extends Phaser.Scene {
         renderGrid();
       },
     });
-    Object.assign(search.inputElement.style, { height: `${searchH}px`, fontSize: `${Math.max(16, type.body)}px` });
     this.pickerSearch = search;
     renderGrid();
     this.data.set('a11yReady', true);

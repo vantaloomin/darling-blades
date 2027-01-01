@@ -109,8 +109,8 @@ export const ECONOMY = {
   /** A holographic finish for one card back (src/meta/cosmetics.ts): something for a full collection to spend on. */
   cardBackFinishGold: { shiny: 3000, rainbow: 7500, pearlescent: 15000, fractal: 30000, void: 75000 } as const,
   // Avatar Gauntlet: gold per rung cleared (index 0 = rung 1), plus a bonus for
-  // a full 30-rung clear. Full run = 50+70+...+630 (=10200) + 250 bonus =
-  // 10450g before the daily first-win bonus.
+  // a full 32-rung clear. Full run = 50+70+...+670 (=11520) + 250 bonus =
+  // 11770g before the daily first-win bonus.
   // ~40% over practice-grinding — the price of run-risk (a loss resets the run).
   // Rungs 9-10 (210/230) are the Ragnarök bosses; 11-12 (250/270) are the
   // Celtic Fae bosses (The Morrigan, Titania); 13-14 (290/310) are the

@@ -617,6 +617,8 @@ export class GlossaryScene extends Phaser.Scene {
     // The search field heads the column.
     this.searchInput = createSearchInput(this, col.x + col.width / 2, col.y + COMPACT.touch / 2, {
       width: col.width,
+      height: COMPACT.touch,
+      fontSize: Math.max(16, type.body),
       placeholder: 'Search terms…',
       accessibleName: 'Search glossary terms',
       onChange: (value) => {
@@ -628,7 +630,6 @@ export class GlossaryScene extends Phaser.Scene {
         this.renderCompact(shell.main, 0);
       },
     });
-    Object.assign(this.searchInput.inputElement.style, { height: `${COMPACT.touch}px`, fontSize: `${Math.max(16, type.body)}px` });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.searchInput?.teardown());
 
     // The tabs under it, two across, each its name over its count.

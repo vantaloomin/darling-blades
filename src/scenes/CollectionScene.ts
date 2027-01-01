@@ -1748,6 +1748,8 @@ export class CollectionScene extends Phaser.Scene {
     const searchW = Math.max(0, purse.left - COMPACT.gap * 2 - searchX);
     const search = createSearchInput(this, searchX + searchW / 2, shell.title.y + shell.title.height / 2, {
       width: searchW,
+      height: COMPACT.touch,
+      fontSize: Math.max(16, type.body),
       placeholder: 'Name, type, trait, mechanic…',
       accessibleName: 'Search cards by name, type, trait, or mechanic',
       onChange: (value) => {
@@ -1755,8 +1757,6 @@ export class CollectionScene extends Phaser.Scene {
         this.renderCompactBinder(0);
       },
     });
-    // 16 px or more, or a phone's browser zooms the page when the field takes focus.
-    Object.assign(search.inputElement.style, { height: `${COMPACT.touch}px`, fontSize: `${Math.max(16, type.body)}px` });
     this.searchInput = search;
 
     this.emptyText = this.add

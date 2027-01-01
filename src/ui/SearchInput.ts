@@ -8,6 +8,10 @@ import { theme } from './theme';
 
 export interface SearchInputOptions {
   width?: number;
+  /** Fixed height; left out, the field is as tall as its text. */
+  height?: number;
+  /** 16 or more on phones, or the browser zooms the page when the field takes focus. */
+  fontSize?: number;
   placeholder?: string;
   /** Explicit accessible name; placeholder remains a visual hint only. */
   accessibleName?: string;
@@ -61,9 +65,10 @@ export function createSearchInput(
     'style',
     [
       `width:${width}px`,
+      ...(opts.height === undefined ? [] : [`height:${opts.height}px`]),
       'box-sizing:border-box',
       'padding:6px 10px',
-      `font:${theme.type.label}px ${theme.fonts.ui}`,
+      `font:${opts.fontSize ?? theme.type.label}px ${theme.fonts.ui}`,
       `color:${theme.colors.body}`,
       `background:${theme.colors.btnGhostBg}`,
       `border:1px solid ${theme.colors.panelStroke}`,
@@ -76,6 +81,11 @@ export function createSearchInput(
   );
 
   const domElement = scene.add.dom(x, y, input).setOrigin(0.5).setDepth(50);
+  // Phaser sizes a node by clientWidth, which leaves out an input's padding and
+  // border, so its center would sit right of and below the one asked for.
+  const w = input.offsetWidth;
+  const h = input.offsetHeight;
+  Object.assign(domElement, { width: w, height: h, displayWidth: w, displayHeight: h });
   const originalSetVisible = domElement.setVisible.bind(domElement);
   const originalDestroy = domElement.destroy.bind(domElement);
   let tornDown = false;
