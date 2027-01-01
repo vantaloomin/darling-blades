@@ -1,4 +1,4 @@
-<!-- source-of-truth: src/data/setTitles.ts, src/data/liveness.ts, src/config/features.ts, src/meta/boosterSkus.ts, src/meta/Achievements.ts, src/data/starterDecks.ts, src/data/opponents.ts, src/art/setIcons.ts, src/scenes/ShopScene.ts, src/scenes/PackOpeningScene.ts, src/meta/draftPicker.ts, scripts/check-art-bible.ts, scripts/check-docs.ts · last-verified: 2026-12-25 · re-verify when a set ships or a new per-set surface is added -->
+<!-- source-of-truth: src/data/setTitles.ts, src/data/liveness.ts, src/config/features.ts, src/meta/boosterSkus.ts, src/meta/Achievements.ts, src/data/starterDecks.ts, src/data/opponents.ts, src/art/setIcons.ts, src/scenes/ShopScene.ts, src/scenes/PackOpeningScene.ts, src/meta/draftPicker.ts, scripts/check-art-bible.ts, scripts/check-docs.ts · last-verified: 2026-12-30 · re-verify when a set ships or a new per-set surface is added -->
 
 # Expansion checklist
 
@@ -101,7 +101,7 @@ The general release steps are in [git-workflow.md](git-workflow.md#desktop-relea
 
 - [ ] **(silent)** Redeploy the play-stats Worker from the owner's PC before the release PR merges, if section 6 changed it.
 - [ ] Turn the set's switch on.
-- [ ] Update the tests that name the newest set, the rung count or the full-run gold. For Pearls and Plunder these are `opponents`, `boosterSkus`, `meta`, `reserveMatrixDecks` and `shopRetail`.
+- [ ] Update the tests that name the newest set, the rung count or the full-run gold. For The Brass Court these were `opponents`, `boosterSkus`, `meta`, `reserveMatrixDecks` and `shopRetail`, and the test that switches the set before it on and off (`pearls-and-plunder`).
 - [ ] Run `npm run verify:docs`. It checks the pack front and the art bible only for live sets, so this is its first real run.
 - [ ] **(silent)** Open the game with the switch on, on desktop and phone: shop, pack opening, Collection set filter, drop rates, glossary, the new decks and the new rungs.
 - [ ] **(silent)** The set in the release notes, and the card count, set count and rung count in [README.md](../README.md).
@@ -126,6 +126,7 @@ Counted from the code on 2026-12-25, except the last two achievement counts, whi
 | First Dawn | 166 | 1 | 27-28 | 6 | |
 | Core Set II | 250 | 3 | none | 6, added in 2.1 | |
 | Pearls and Plunder | 150 | 1 | 29-30 | 6 | Card back, playmat |
+| The Brass Court | 264 | 3 | 31-32 | 8 | Card back, playmat |
 
 ## How the silent label was checked
 

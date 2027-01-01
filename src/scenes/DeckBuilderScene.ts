@@ -3822,26 +3822,21 @@ export class DeckBuilderScene extends Phaser.Scene {
       rail: { right: column.x + column.width, top: column.y + COMPACT.touch + COMPACT.gap, width: column.width },
     });
 
-    const searchStyle = (handle: SearchInputHandle): void => {
-      // 16 px or more, or a phone's browser zooms the page when the field takes focus.
-      Object.assign(handle.inputElement.style, { height: `${COMPACT.touch}px`, fontSize: `${Math.max(16, type.body)}px` });
-    };
+    const searchSize = { height: COMPACT.touch, fontSize: Math.max(16, type.body) };
     const onSearch = (value: string): void => {
       this.filterState.search = value;
       this.applyPoolFilterChange();
     };
     if (bar.search) {
       ui.search = createSearchInput(this, bar.search.x + bar.search.width / 2, bar.search.y + bar.search.height / 2, {
-        width: bar.search.width, placeholder: 'Search your pool…', accessibleName: 'Search your card pool', onChange: onSearch,
+        width: bar.search.width, ...searchSize, placeholder: 'Search your pool…', accessibleName: 'Search your card pool', onChange: onSearch,
       });
-      searchStyle(ui.search);
     } else {
       // Folded to an icon (D-Cards130): the field opens in the filter column's title row, beside its close button.
       const foldW = column.width - COMPACT.touch - COMPACT.gap;
       ui.searchFold = createSearchInput(this, column.x + foldW / 2, column.y + COMPACT.touch / 2, {
-        width: foldW, placeholder: 'Search your pool…', accessibleName: 'Search your card pool', onChange: onSearch,
+        width: foldW, ...searchSize, placeholder: 'Search your pool…', accessibleName: 'Search your card pool', onChange: onSearch,
       });
-      searchStyle(ui.searchFold);
     }
     this.searchInput = ui.search;
     this.input.on('pointermove', this.onCompactHoldMove, this);

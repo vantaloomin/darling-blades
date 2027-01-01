@@ -9,7 +9,7 @@ describe('booster pricing by release order', () => {
     try {
       const premium = BOOSTER_SKUS.filter(({ sku }) => packPriceForSku(sku) === 525);
       expect(new Set(premium.map(({ sku }) => sku))).toEqual(
-        new Set(['first-dawn', 'core-set-2', 'pearls-and-plunder']),
+        new Set(['core-set-2', 'pearls-and-plunder', 'brass-court']),
       );
       for (const row of BOOSTER_SKUS.filter((entry) => !premium.includes(entry))) {
         expect(packPriceForSku(row.sku), row.sku).toBe(450);

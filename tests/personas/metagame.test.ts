@@ -14,7 +14,8 @@ import {
   type ProposedSwap,
 } from '../../scripts/personas/craft';
 
-const pool = cardsForPool('all');
+// The loop's own behavior is under test, so its decks come from the one set a release never changes.
+const pool = cardsForPool('base');
 const tempDirs: string[] = [];
 
 afterEach(() => {
