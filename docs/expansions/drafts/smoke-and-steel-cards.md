@@ -1,8 +1,8 @@
-<!-- source-of-truth: docs/expansions/drafts/smoke-and-steel-brief.md · last-verified: 2026-12-31 · the owner's locked list, before any balance lab -->
+<!-- source-of-truth: docs/expansions/drafts/smoke-and-steel-brief.md · last-verified: 2027-01-01 · the owner's locked list, before any balance lab -->
 
 # Smoke and Steel: the 150 and the reserve
 
-The owner locked these 150 cards on 2026-12-31: 7 UR, 10 SSR, 14 SR, 45 R and 74 C. No card here is identical to one already in the game or in the unreleased 2.2 and 2.3 sets. Costs come from the power scorer with provisional rates for the new mechanics, so the balance lab can still change numbers. The brief is [smoke-and-steel-brief.md](smoke-and-steel-brief.md).
+The owner locked these 150 cards on 2026-12-31: 7 UR, 10 SSR, 14 SR, 45 R and 74 C. No card here is identical to one already in the game or in the unreleased 2.2 and 2.3 sets. Six names changed on 2027-01-01, from Lord to Lady and from King to Queen, by the owner’s rule for women with men’s titles. Costs come from the power scorer with provisional rates for the new mechanics, so the balance lab can still change numbers. The brief is [smoke-and-steel-brief.md](smoke-and-steel-brief.md).
 
 Apparition means: you may cast this for its Apparition cost. If you do, Sever it at Sunset. You may cast it for its full cost on a later turn. A creature cast this way attacks at once only if its card says Warcry. Masterstroke is the mechanic from 2.5, an effect a card can use once, on your own turn.
 
@@ -12,7 +12,7 @@ Three tokens come with the set: the Foot Soldier, a 1/1, the Giant Toad, a 4/4 w
 
 - **Uesugi Kenshin, the Dragon of Echigo** {3}{W}{W}, UR, Legend Creature (Human Samurai) 5/5. Warcry, First Blade, Sentinel / Masterstroke {3}{W}: Tap all creatures an opponent controls.
 - **Sasaki Kojirō, Master of the Swallow Cut** {2}{W}{W}, SSR, Legend Creature (Human Samurai) 4/3. First Blade / Masterstroke {2}{W}: Sever target creature with attack 4 or more.
-- **Ii Naotora, Lord of Iinoya** {2}{W}, SR, Legend Creature (Human Samurai) 2/2. Other Samurai creatures you control get +1/+1.
+- **Ii Naotora, Lady of Iinoya** {2}{W}, SR, Legend Creature (Human Samurai) 2/2. Other Samurai creatures you control get +1/+1.
 - **The Relief Army Arrives** {3}{W}, SR, Ritual. Create three 1/1 Foot Soldier tokens, then Mark each creature you control.
 - **Spear Captain** {4}{W}, R, Creature (Human Samurai) 3/2. When this arrives, create two 1/1 Foot Soldier tokens. / Creature tokens you control get +1/+0.
 - **Front-Rank Standard-Bearer** {2}{W}, R, Creature (Human Samurai) 1/3. Sworn: other creatures you control get +1/+1.
@@ -28,7 +28,7 @@ Three tokens come with the set: the Foot Soldier, a 1/1, the Giant Toad, a 4/4 w
 - **Moat-Side Archer** {1}{W}, C, Creature (Human Archer) 1/3. Warding Gaze / Masterstroke {2}{W}: Deal 2 damage to target creature.
 - **Camp Surgeon** {2}{W}, C, Creature (Human Doctor) 2/3. When this arrives, you gain 2 life, then another target creature you control gets +0/+2 until Sunset.
 - **Veteran of Many Campaigns** {4}{W}, C, Creature (Human Samurai) 4/4. Whenever another Samurai arrives under your control, Mark this.
-- **Rider of the Lord’s Guard** {3}{W}, C, Creature (Human Samurai) 3/3. Sentinel / Sworn: this gets +1/+1.
+- **Rider of the Lady’s Guard** {3}{W}, C, Creature (Human Samurai) 3/3. Sentinel / Sworn: this gets +1/+1.
 - **Marching Drummer** {2}{W}, C, Creature (Human Soldier) 1/3. Whenever this attacks, creatures you control get +1/+0 until Sunset.
 - **Called Up from the Villages** {3}{W}, C, Ritual. Create three 1/1 Foot Soldier tokens, then you gain 1 life.
 - **Spears Forward** {1}{W}, C, Charm. Creatures you control get +1/+1 and gain First Blade until Sunset.
@@ -74,7 +74,7 @@ Three tokens come with the set: the Foot Soldier, a 1/1, the Giant Toad, a 4/4 w
 - **Ceiling Assassin** {4}{B}{B}, R, Creature (Human Ninja) 4/4. Apparition {2}{B}{B} / When this arrives, destroy target tapped creature an opponent controls.
 - **Poison Seller** {2}{B}, R, Creature (Human Ninja) 1/3. {1}, {T}: Target creature an opponent controls gets -1/-1 until Sunset.
 - **Ghost of the Burned Castle** {3}{B}, R, Creature (Spirit) 3/2. Apparition {1}{B} / When this arrives, your opponent loses 2 life, then you gain 2 life.
-- **Lord of the Nightingale Floor** {3}{B}{B}, R, Creature (Human Samurai) 5/5. Dreaded / When this arrives, each player sacrifices a creature.
+- **Lady of the Nightingale Floor** {3}{B}{B}, R, Creature (Human Samurai) 5/5. Dreaded / When this arrives, each player sacrifices a creature.
 - **Poison Down a Thread** {1}{B}{B}, R, Charm. Destroy target creature with cost 4 or less, then your opponent loses 1 life.
 - **Contract Sealed in Blood** {1}{B}, R, Enchantment. Whenever another Ninja arrives under your control, your opponent loses 1 life, then you gain 1 life. / When this arrives, draw a card.
 - **Paid to Change Sides** {2}{B}, R, Ritual. Opponent sacrifices a creature, then you create one 1/1 Foot Soldier token.
@@ -84,7 +84,7 @@ Three tokens come with the set: the Foot Soldier, a 1/1, the Giant Toad, a 4/4 w
 - **Letter Thief** {3}{B}, C, Creature (Human Ninja) 2/3. Apparition {2}{B} / When this arrives, your opponent discards a card at random.
 - **Hired Sword** {1}{B}, C, Creature (Human Samurai) 2/2. Masterstroke {2}{B}: Your opponent loses 3 life.
 - **Masterless Spearwoman** {2}{B}, C, Creature (Human Samurai) 3/3. Blood Oath, Rage
-- **Taster at the Lord’s Table** {B}, C, Creature (Human Attendant) 1/1. When this dies, you gain 2 life.
+- **Taster at the Lady’s Table** {B}, C, Creature (Human Attendant) 1/1. When this dies, you gain 2 life.
 - **Snake in the Bedding** {1}{B}, C, Creature (Beastkin Snake) 1/1. Deathblade / When this arrives, Foresee 1.
 - **Gravekeeper of the Losing Side** {3}{B}, C, Creature (Human Monk) 2/4. When this dies, return target creature card from your graveyard to your hand, then you gain 1 life.
 - **Poison in the Rice** {2}{B}, C, Charm. Target creature gets -3/-3 until Sunset, then Foresee 1.
@@ -150,7 +150,7 @@ Three tokens come with the set: the Foot Soldier, a 1/1, the Giant Toad, a 4/4 w
 
 ## Two colors (15)
 
-- **Oda Nobunaga, the Demon King** {3}{B}{R}, UR, Legend Creature (Human Samurai) 5/4. Dreaded / When this arrives, deal 2 damage to each creature an opponent controls. / Masterstroke {1}{B}{R}: Destroy target creature.
+- **Oda Nobunaga, the Demon Queen** {3}{B}{R}, UR, Legend Creature (Human Samurai) 5/4. Dreaded / When this arrives, deal 2 damage to each creature an opponent controls. / Masterstroke {1}{B}{R}: Destroy target creature.
 - **Tomoe Gozen, Worth a Thousand** {2}{R}{W}, UR, Legend Creature (Human Samurai) 4/4. First Blade, Sentinel / Masterstroke {1}{R}{W}: Creatures you control get +2/+1 and gain First Blade until Sunset.
 - **Hattori Hanzō, Commander of the Iga Ninja** {2}{U}{B}, UR, Legend Creature (Human Ninja) 3/3. Apparition {U}{B} / Dreaded, Warcry / Whenever this deals combat damage to a player, draw a card, then your opponent discards a card at random.
 - **Princess Takiyasha, the Skeleton Caller** {4}{B}{G}, UR, Legend Creature (Human Witch) 3/4. When this arrives, create one 5/5 Giant Skeleton token with Dreaded. / Whenever another creature you control dies, your opponent loses 1 life.
@@ -164,7 +164,7 @@ Three tokens come with the set: the Foot Soldier, a 1/1, the Giant Toad, a 4/4 w
 - **The Crossing of Iga** {1}{W}{U}, SR, Enchantment. Chapter I: Create two 1/1 Foot Soldier tokens. / Chapter II: Foresee 3. / Chapter III: Creatures you control get +1/+1 and gain Skyborne until Sunset.
 - **Elder of the Three Families** {1}{U}{B}, R, Creature (Human Ninja) 2/3. Other Ninja creatures you control get +1/+0. / Whenever another Ninja arrives under your control, Foresee 1.
 - **General with a War Baton** {2}{R}{W}, R, Creature (Human Samurai) 3/3. Other Samurai creatures you control get +1/+0. / Masterstroke {R}{W}: Creatures you control get +1/+0 and gain First Blade until Sunset.
-- **The Lord’s Executioner** {1}{W}{B}, R, Creature (Human Samurai) 3/3. Sworn: this gets +0/+1, and gains Blood Oath.
+- **The Lady’s Executioner** {1}{W}{B}, R, Creature (Human Samurai) 3/3. Sworn: this gets +0/+1, and gains Blood Oath.
 
 ## Colorless (10)
 
