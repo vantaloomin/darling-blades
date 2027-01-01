@@ -1,4 +1,4 @@
-<!-- source-of-truth: docs/expansion-checklist.md, docs/plan-road-to-2.0.md · last-verified: 2026-12-31 · set identity brief; the owner settled the theme, size, new mechanic and card list on 2026-12-31, and what ships with the set is still a proposal -->
+<!-- source-of-truth: docs/expansion-checklist.md, docs/plan-road-to-2.0.md · last-verified: 2027-01-01 · set identity brief; the owner settled the theme, size, new mechanic and card list on 2026-12-31 and the art look and set icon on 2027-01-01, and what ships with the set is still a proposal -->
 
 # Core Set III: set brief
 
@@ -13,9 +13,13 @@
 - **Size and shares:** 260 cards, with a small Three Kingdoms share.
 - **Name:** Core Set III.
 
+**January 1, 2027:** you chose the look and the set icon.
+
+- **Look:** the painted world (look C) for the 13 UR and 19 SSR cards, wide and bright (look B) for the rest.
+- **Set icon:** the apple with a lightning bolt cut through it.
+
 ## What I need from you
 
-- **The look.** You pick it once the 13 UR cards are drawn.
 - **What ships with the set.** Tell me if you want to change anything in that table. You see the final deck and rival names with their lists.
 
 ## The story
@@ -142,10 +146,10 @@ These are the points from the project’s expansion checklist. “In” is plann
 | Cost scorer, draft bots, usage audit for Sow | Later | With the rules |
 | Off switch, set id, card file, set tests | Later | On the 3.0 release branch |
 | Duplicate check | In | Done once. It runs again when the list locks |
-| Art look | In | First batch of 13 UR cards in three looks |
+| Art look | In | Settled on January 1: look C for UR and SSR, look B for the rest |
 | Prompts and pictures for every card and token | In | All prompts are written. They are drawn when it is this set’s turn on your PC |
 | Art bible, full-size check, full-art framing | Later | During the art run |
-| Set icon, pack front, card back picture | Later | After you pick a look |
+| Set icon, pack front, card back picture | Later | The icon is settled: apple and lightning. The pack front and card back are in the next drawing batch |
 | Booster, pack front in the shop, drop rates | Later | With the card data |
 | Rung gold, play-stats limit | Later | With the rivals |
 | Balance lab, deck tests, rival tests, quick sweep | Later | When 2.4 to 2.9 are built |
@@ -153,4 +157,4 @@ These are the points from the project’s expansion checklist. “In” is plann
 
 ## What happens next
 
-The art prompts for all 260 cards, the Hoplite and the Golden Apple are written. Drawing starts with the 13 UR cards in three looks, when it is this set’s turn on your PC. The full run waits until you have picked a look.
+The art prompts for all 260 cards, the Hoplite and the Golden Apple are written. The 13 UR cards are drawn in three looks, and you picked the mix. The next batch is 24 pictures: fixes, 16 test cards, the card back and the pack front. It can start once your ChatGPT limit lifts on January 6. The other cards follow when that batch is checked.
