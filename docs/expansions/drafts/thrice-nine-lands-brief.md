@@ -30,7 +30,7 @@ This comes from a tale told in Czech, Slovak and other Slavic versions, where [t
 | The Thrice-Nine kingdom | White, red, blue | Tsars, princesses, the Firebird, robbers, magic gifts | 49 |
 | The bogatyrs | White, red, green | Riders who guard the border: Dobrynya, Alyosha, Marya Morevna | 37 |
 | Baba Yaga’s forest | Black, green | Witches, wolves, the Leshy, the skull fence, the Hut | 45 |
-| Rivers and seas | Blue, black | Rusalki, frogs, the Sea Tsar, Sadko | 28 |
+| Rivers and seas | Blue, black | Rusalki, frogs, the Sea Tsaritsa, Sadko | 28 |
 | Villages and winter | All five | House spirits, feasts, sleighs, snow and mushrooms | 73 |
 
 The other 16 cards are the Scenes themselves.
@@ -39,7 +39,7 @@ The tales come from Russia, Ukraine, Belarus, Poland, the Czech lands, Slovakia,
 
 ## The cast
 
-The set has 45 legends. These 22 are the ones to judge it by. As in every set, the characters are drawn as adult women, whoever they were in the tales.
+The set has 45 legends. These 22 are the ones to judge it by. As in every set, the characters are drawn as adult women, whoever they were in the tales. Their titles are female too: the Sea Tsaritsa, the Bear Tsaritsa, the Black Goddess.
 
 | Legend | Colors | Rarity | Who she is |
 | --- | --- | --- | --- |
@@ -59,7 +59,7 @@ The set has 45 legends. These 22 are the ones to judge it by. As in every set, t
 | Vasilisa the Beautiful | W | SSR | The one with the little doll in her pocket |
 | Snegurochka, the Snow Daughter | W/U | SSR | Made from snow by an old couple, and she came to life |
 | Cat Bayun | U | SSR | A huge cat whose stories put travelers to sleep |
-| [Chernobog, the Black God](https://en.wikipedia.org/wiki/Chernobog_and_Belobog) | B | SSR | At feasts they passed a bowl around and blamed her for whatever went wrong |
+| [Chernobog, the Black Goddess](https://en.wikipedia.org/wiki/Chernobog_and_Belobog) | B | SSR | At feasts they passed a bowl around and blamed her for whatever went wrong |
 | Likho One-Eyed | B | SR | Bad luck in person |
 | Nightingale the Robber | R | SSR | Sits in seven oaks, and her whistle flattens the forest |
 | Mikula the Plowwoman | G | SSR | Nobody else can lift her little plow |
@@ -90,7 +90,7 @@ January adds one line of her own: an opponent’s Scene can’t replace yours.
 
 **Tap target creature. It doesn’t untap during its controller’s next turn.**
 
-Twelve cards use it, mostly blue: Cat Bayun’s stories, the rusalki, the Sea Tsar and January. It holds a creature for one turn cycle and never locks it for good.
+Twelve cards use it, mostly blue: Cat Bayun’s stories, the rusalki, the Sea Tsaritsa and January. It holds a creature for one turn cycle and never locks it for good.
 
 ### Returning mechanics
 

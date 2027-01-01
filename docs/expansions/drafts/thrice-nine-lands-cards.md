@@ -55,7 +55,7 @@ Two tokens come with the set: the Snow Soldier, a 1/1, and the Swan-Goose, a 1/1
 ## Blue (41)
 
 - **Vasilisa the Wise** {3}{U}{U}, UR, Legend Creature (Human Frog Mage) 4/4. Promote {1}{U} from a Frog. / Untouchable / When this arrives, create one 1/1 Swan-Goose token with Skyborne, then draw a card.
-- **The Sea Tsar** {4}{U}{U}, SSR, Legend Creature (Mermaid Noble) 5/6. When this arrives, create a Tide Pearl. / Whenever this attacks, target creature an opponent controls becomes Spellbound.
+- **The Sea Tsaritsa** {4}{U}{U}, SSR, Legend Creature (Mermaid Noble) 5/6. When this arrives, create a Tide Pearl. / Whenever this attacks, target creature an opponent controls becomes Spellbound.
 - **Cat Bayun** {2}{U}{U}, SSR, Legend Creature (Cat Beast) 3/3. Nine Lives. / When this arrives, target creature an opponent controls becomes Spellbound.
 - **Sadko of Novgorod** {2}{U}, SR, Legend Creature (Human Performer) 2/3. Whenever you cast a Charm, Foresee 1. / Plunder a Tide Pearl.
 - **The Gamayun** {3}{U}, SR, Legend Creature (Bird Seer) 2/3. Skyborne / Whenever a Scene arrives, draw a card.
@@ -100,7 +100,7 @@ Two tokens come with the set: the Snow Soldier, a 1/1, and the Swan-Goose, a 1/1
 
 - **Koschei the Deathless** {4}{B}{B}, UR, Legend Creature (Human Sorcerer) 6/5. Nine Lives. / During your Dawn, your opponent loses 2 life.
 - **Viy, Whose Eyelids Touch the Floor** {4}{B}{B}, SSR, Legend Creature (Spirit Horror) 5/6. When this arrives, destroy target creature an opponent controls.
-- **Chernobog, the Black God** {4}{B}{B}, SSR, Legend Creature (God) 5/5. When this arrives, opponent sacrifices a creature. / While a Scene is in play, creatures your opponent controls get -1/-1.
+- **Chernobog, the Black Goddess** {4}{B}{B}, SSR, Legend Creature (God) 5/5. When this arrives, opponent sacrifices a creature. / While a Scene is in play, creatures your opponent controls get -1/-1.
 - **Likho One-Eyed** {2}{B}{B}, SR, Legend Creature (Horror Giant) 3/3. Dreaded / Whenever this deals combat damage to a player, your opponent discards a card at random. / Whenever another creature you control dies, your opponent loses 1 life.
 - **November, Who Bars the Door** {3}{B}, SR, Legend Creature (Month Keeper) 3/4. Whenever a Scene arrives, your opponent loses 2 life and you gain 2 life.
 - **Her Black Rider** {3}{B}, SR, Creature (Human Rider) 3/2. At Sunset, if a creature died this turn, draw a card.
@@ -190,7 +190,7 @@ Two tokens come with the set: the Snow Soldier, a 1/1, and the Swan-Goose, a 1/1
 - **Mikula the Plowwoman** {3}{G}{G}, SSR, Legend Creature (Human Bogatyr) 4/4. Overrun / Whenever this attacks, put the first land of your Warchest onto the battlefield tapped, then Mark this.
 - **Zlatorog, the Goldhorn** {2}{G}{G}, SSR, Legend Creature (Beast) 3/4. Untouchable / Nine Lives. / Whenever this attacks, you gain 2 life.
 - **May, Who Hangs the Garlands** {3}{G}, SR, Legend Creature (Month Keeper) 3/5. Whenever a Scene arrives, create a 1/1 Bloomling token, then Mark target creature you control.
-- **Bear Tsar of the Old Forest** {4}{G}{G}, SR, Legend Creature (Beast Noble) 5/4. When this arrives, Hunt.
+- **Bear Tsaritsa of the Old Forest** {4}{G}{G}, SR, Legend Creature (Beast Noble) 5/4. When this arrives, Hunt.
 - **Night of the Fern Flower** {2}{G}, SR, Enchantment (Scene). At the start of each player’s Dawn, that player Marks a creature they control.
 - **Forest from a Comb** {2}{G}{G}, SR, Ritual. Put the first land of your Warchest onto the battlefield tapped, then put the first land of your Warchest onto the battlefield tapped, then you gain 2 life.
 - **Forester of the Leshy’s Wood** {1}{G}, R, Creature (Human Hunter) 2/2. Warding Gaze / While a Scene is in play, this gets +1/+1.
@@ -298,7 +298,7 @@ Not in the 260. They are here in case a card has to go.
 - **Winter Gatherer** {2}{W}, C, Creature (Human Farmer) 3/2. Skim {1}{W}
 - **Matchmaker with a Long List** {2}{W}, C, Creature (Human Merchant) 2/2. When this arrives, Mark another target creature you control.
 - **Salt over the Shoulder** {W}, C, Charm. Target creature you control gets +1/+1 and gains Untouchable until Sunset.
-- **Sea Tsar’s Dance** {1}{U}, R, Enchantment. During your Dawn, tap target creature an opponent controls. / When this arrives, Foresee 1.
+- **Sea Tsaritsa’s Dance** {1}{U}, R, Enchantment. During your Dawn, tap target creature an opponent controls. / When this arrives, Foresee 1.
 - **Thirty-Third Knight of the Sea** {4}{U}, R, Creature (Mermaid Warrior) 4/4. Sentinel / When this arrives, create one 1/1 Swan-Goose token with Skyborne.
 - **Drowned Miller** {3}{U}, C, Creature (Spirit) 3/2. When this arrives, put the top 2 cards of your deck into your graveyard.
 - **Seven Winds in a Sack** {3}{U}, C, Charm. Return up to two target creatures to its owner's hand.
