@@ -40,7 +40,7 @@ time — nothing here is a commitment to a rules implementation.
 | 1.9 | **Prehistoric cavewomen + dinosaurs** | Assigned — **First Dawn**, Small (~150), Provoked + Hunt |
 | 2.0 | **Core Set II** — return to the Three Kingdoms / Greek base rosters and flesh them out | Committed (anniversary slot), Large (250+), The Mandate |
 | 2.1 | **Pirates of the Eastern Sea** | Shipped in 2.1.0 — **Pearls and Plunder**, Small (150), Plunder + Hoard |
-| 2.2 | **Steampunk** | In progress: **The Brass Court**, Large (264), Full Steam + Salvage + Rig ([brief](expansions/drafts/brass-court-brief.md)) |
+| 2.2 | **Steampunk** | Shipped in 2.2.0 — **The Brass Court**, Large (264), Full Steam + Salvage + Rig ([brief](expansions/drafts/brass-court-brief.md)) |
 
 The sets from 2.3 to 3.0 (owner, 2026-12-27) are in [plan-road-to-2.0.md](plan-road-to-2.0.md#the-spine).
 

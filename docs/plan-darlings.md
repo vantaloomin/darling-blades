@@ -48,7 +48,7 @@ The nine decks added in 2.2, 750 gold each:
 | First Dawn | The Tyrant's Herd | Oru, the Tyrant Queen | R/G | Dinokin, Provoked and Hunt |
 | Core Set II | Mourners of Wei | Lady Bian, Matriarch of Wei | W/B | Creatures that are worth losing |
 | Pearls and Plunder | The Eighth Voyage | Sinbad of the Seven Voyages | U/G | Pearls, Hoard and Skyborne creatures |
-| The Brass Court | The Winning Exhibit | The Brass Queen | W/R | Full Steam; hidden until the set is live |
+| The Brass Court | The Winning Exhibit | The Brass Queen | W/R | Full Steam |
 
 Readings from 2026-12-29: neutral Hard AI on both sides, every deck against the 13 others, 50 games a pairing (4,550 games). They are the share of decided games won, averaged over the 13 opponents: The Winning Exhibit 64, Mourners of Wei 60, The Eighth Voyage 59, The Redline Crew 59, Knights at Noon 54, The Empress's Fleet 53, Beneath Dunmarrow 50, Queen Below 48, Sable Warballad 46, The Tyrant's Herd 46, The Tomb of Osiris 45, Mirror-Blood Rush 44, Red Cliffs Refrain 41, Sunwell Ledger 33. One result can move by about 4 points at this size.
 

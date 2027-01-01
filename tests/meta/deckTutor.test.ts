@@ -132,7 +132,7 @@ describe('a creature type', () => {
   });
 
   it('is dropped when the colors do not hold enough of it', () => {
-    expect(deckOf(everything(), { colors: ['U', 'B'], creatureType: 'Knight' }).creatureType).toBeNull();
+    expect(deckOf(everything(), { colors: ['U', 'B'], creatureType: 'Wolf' }).creatureType).toBeNull();
   });
 });
 

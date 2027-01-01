@@ -9,17 +9,14 @@ export const FEATURES = {
   coreSet2Live: true,
   /** Pearls and Plunder went live with 2.1.0; the gate stays as the pattern for the next unreleased set. */
   pearlsAndPlunderLive: true,
-  /** The Brass Court (docs/expansions/drafts/brass-court-brief.md): off until the 2.2 cut. */
-  brassCourtLive: false,
+  /** The Brass Court went live with 2.2.0; the gate stays as the pattern for the next unreleased set. */
+  brassCourtLive: true,
   /** The Broken Sky (docs/expansions/drafts/broken-sky-brief.md): off until the 2.3 cut. */
   brokenSkyLive: false,
   /** Story Mode (docs/plan-story-mode.md) went live with 2.0.0. Gates the Play screen's Story entry. */
   storyLive: true,
-  /**
-   * Story Act 2, the sea voyage. While false no run can start or carry on into
-   * it; flips at the 2.2 cut, once its pictures and screens are in.
-   */
-  storyAct2Live: false,
+  /** Story Act 2, the sea voyage, went live with 2.2.0. While false no run can start or carry on into it. */
+  storyAct2Live: true,
   /**
    * 1.6 classic retirement (2026-08-10). Warchest is now THE constructed
    * format: the Tower fields each avatar's `reserveDeck` + `landReserve`,
