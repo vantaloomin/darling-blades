@@ -27,13 +27,14 @@ describe('reserve matrix deck derivation', () => {
     // 2026-09-15: the live Drowned Deep pool re-derives the fifth Darling.
     // 2026-10-25: Core Set II going live re-derives the first and fifth.
     // 2026-12-26: Pearls and Plunder going live re-derives the fourth.
+    // 2026-12-30: The Brass Court going live re-derives the sixth.
     expect(first.darlings.map((deck) => deck.darlingId)).toEqual([
       'cs2-antiope',
       'sd-anuket-who-runs-the-cataracts',
       'sb-abyssal-iris-regent',
       'pp-anne-bonny',
       'cs2-atalanta',
-      'gk-aphrodite',
+      'bc-ada-lovelace',
     ]);
 
     for (const deck of first.warchest) {
