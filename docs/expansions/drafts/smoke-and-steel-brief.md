@@ -1,4 +1,4 @@
-<!-- source-of-truth: docs/expansion-checklist.md, docs/plan-road-to-2.0.md · last-verified: 2026-12-31 · set identity brief, answered by the owner on 2026-12-31 and kept as the record of what was approved -->
+<!-- source-of-truth: docs/expansion-checklist.md, docs/plan-road-to-2.0.md · last-verified: 2027-01-01 · set identity brief, answered by the owner on 2026-12-31 and kept as the record of what was approved -->
 
 # Smoke and Steel: set brief
 
@@ -10,11 +10,11 @@
 - **S2 A.** Apparition works as written below, and Masterstroke comes back on 21 cards. An Apparition creature attacks on the turn it arrives only if its card says Warcry.
 - **S3 B.** The set ships with one theme deck, a Tomoe Gozen Darlings deck, Hattori Hanzō and Oda Nobunaga in the Tower, six achievements, a card back and a playmat.
 
-The [150 cards](smoke-and-steel-cards.md) are locked. The art look is still open. It waits until you have pictures to compare: the seven URs come first, each drawn in three looks.
+The [150 cards](smoke-and-steel-cards.md) are locked. The art look is A, Maple and moonlight, picked on December 31, 2026, from the [seven URs drawn in three looks](https://claude.ai/artifact/Buhi6wnYbxz1ukaXdZPifE).
 
 ## The world
 
-Japan has been at war with itself for a hundred years. The lords of the great houses hold castles and fight for provinces, and whoever wins will rule the whole country. The set takes place around 1580, when Oda Nobunaga is close to winning.
+Japan has been at war with itself for a hundred years. The warlords of the great houses hold castles and fight for provinces, and whoever wins will rule the whole country. The set takes place around 1580, when Oda Nobunaga is close to winning.
 
 Iga is a small mountain province with no lord. Its families are known for spies and night fighters. In 1579 they [beat an army sent by Nobunaga’s son](https://en.wikipedia.org/wiki/Tensh%C5%8D_Iga_War), and two years later Nobunaga came back with a far larger one. A year after that, her own general Akechi Mitsuhide [turned on her at the temple of Honnō-ji](https://en.wikipedia.org/wiki/Honn%C5%8D-ji_Incident). Tokugawa Ieyasu, suddenly in danger, escaped home over the Iga roads.
 
@@ -22,7 +22,7 @@ The tone is adventure. Samurai fight in the open, by day, and announce themselve
 
 | Group | Creatures | Colors | Who they are |
 | --- | --- | --- | --- |
-| The great houses | 29 | White, red | Lords, castle guards, spear and gun troops, the generals’ messengers |
+| The great houses | 29 | White, red | Warlords, castle guards, spear and gun troops, the generals’ messengers |
 | The road and the town | 29 | All five | Sword teachers and pupils, bandits, actors, monks, merchants, doctors |
 | The ninja of Iga and Kōga | 24 | Blue, black | Spies, climbers, poisoners, smoke and fire experts |
 | The mountain | 12 | Green | Tengu, giant toads, boars, bears, snakes, hunters |
@@ -35,10 +35,10 @@ These 23 legends cover all ten pairs of colors, and none of them has a card yet.
 
 | Legend | Colors | Rarity | Who she is |
 | --- | --- | --- | --- |
-| [Uesugi Kenshin](https://en.wikipedia.org/wiki/Female_Uesugi_Kenshin_theory), the Dragon of Echigo | White | UR | A lord famous for battle and for fairness. A modern theory says Kenshin really was a woman |
+| [Uesugi Kenshin](https://en.wikipedia.org/wiki/Female_Uesugi_Kenshin_theory), the Dragon of Echigo | White | UR | A warlord famous for battle and for fairness. A modern theory says Kenshin really was a woman |
 | [Miyamoto Musashi](https://en.wikipedia.org/wiki/Sasaki_Kojiro), Two Swords | Red | UR | The duelist who fought with a sword in each hand |
 | [Jiraiya](https://en.wikipedia.org/wiki/Jiraiya), the Toad Rider | Green | UR | The hero of an 1806 novel, who learned toad magic from an immortal on a mountain |
-| [Oda Nobunaga](https://en.wikipedia.org/wiki/Nobunaga), the Demon King | Black, red | UR | The lord who nearly united Japan, and once signed a letter as the Demon King |
+| [Oda Nobunaga](https://en.wikipedia.org/wiki/Nobunaga), the Demon Queen | Black, red | UR | The warlord who nearly united Japan. The real Nobunaga once signed a letter as the Demon King |
 | [Tomoe Gozen](https://tofugu.com/japan/tomoe-gozen), Worth a Thousand | Red, white | UR | *The Tale of the Heike* calls her “a warrior worth a thousand” |
 | [Hattori Hanzō](https://en.wikipedia.org/wiki/Hattori_Hanz%C5%8D), Commander of the Iga Ninja | Blue, black | UR | Ieyasu’s officer, who led men from Iga and fought with a spear |
 | [Princess Takiyasha](https://en.wikipedia.org/wiki/Takiyasha_the_Witch_and_the_Skeleton_Spectre), the Skeleton Caller | Black, green | UR | A rebel lord’s daughter, who calls up a giant skeleton in a famous print |
@@ -50,9 +50,9 @@ These 23 legends cover all ten pairs of colors, and none of them has a card yet.
 | Tokugawa Ieyasu, Shogun of Edo | White, blue | SSR | She waited, and won everything in the end |
 | Takeda Shingen, the Tiger of Kai | Red, green | SSR | Kenshin’s rival, whose cavalry was feared across Japan |
 | [Kaihime](https://en.wikipedia.org/wiki/Kaihime), Defender of Oshi Castle | Green, white | SSR | Said to have led the defense when an army tried to [flood her castle](https://en.wikipedia.org/wiki/Siege_of_Oshi) |
-| Date Masamune, the One-Eyed Dragon | Blue, red | SSR | A northern lord with one eye and a crescent moon on her helmet |
+| Date Masamune, the One-Eyed Dragon | Blue, red | SSR | A northern warlord with one eye and a crescent moon on her helmet |
 | [Sarutobi Sasuke](https://en.wikipedia.org/wiki/Sarutobi_Sasuke), Raised by Monkeys | Green, blue | SSR | The hero of popular ninja stories from the early 1900s |
-| [Ii Naotora](https://en.wikipedia.org/wiki/Ii_Naotora), Lord of Iinoya | White | SR | Took over her house when its male heirs were gone |
+| [Ii Naotora](https://en.wikipedia.org/wiki/Ii_Naotora), Lady of Iinoya | White | SR | Took over her house when its male heirs were gone |
 | [Izumo no Okuni](https://en.wikipedia.org/wiki/Izumo_no_Okuni), First on the Stage | Blue | SR | The dancer who started kabuki |
 | [Fūma Kotarō](https://en.wikipedia.org/wiki/F%C5%ABma_Kotar%C5%8D), the Night Raider | Black | SR | Slipped into a Takeda camp at night and set the enemy fighting each other |
 | [Ishikawa Goemon](https://en.wikipedia.org/wiki/Ishikawa_Goemon), Thief of the Capital | Red | SR | The most famous outlaw in Japan |
@@ -151,11 +151,11 @@ This follows your answer to S3. The theme deck’s colors are my pick. You appro
 
 ## Art direction
 
-The set has two halves, so I want two looks that you can tell apart at a glance. I would draw the seven URs in each of these three pairs, and you choose from the pictures:
+The set has two halves, so I want two looks that you can tell apart at a glance. The seven URs were drawn in each of these three pairs, and you picked A:
 
 | Look | Samurai and the road | Ninja |
 | --- | --- | --- |
-| **A. Maple and moonlight (my pick)** | Autumn daylight, red maples, white castle walls, bright armor | Blue moonlight with snow or rain, lantern glow, deep shadow |
+| **A. Maple and moonlight (your pick)** | Autumn daylight, red maples, white castle walls, bright armor | Blue moonlight with snow or rain, lantern glow, deep shadow |
 | **B. Core Set portraits** | Close, dark portraits with a single warm light, like the first two core sets | The same, with a single cold light |
 | **C. Screens and ink** | Gold-leaf clouds and flat color, like a painted folding screen | Ink-wash mountains in indigo and gray |
 
@@ -178,8 +178,8 @@ These rules hold in every look:
 
 ## What happens next
 
-1. The seven URs are drawn in three looks when this set’s drawing turn comes, and you pick one.
-2. The rest of the pictures follow.
+1. Done: the seven URs are drawn, and you picked look A.
+2. Nine test pictures are drawn and checked. The last ten come next, and three of those are set icons for you to pick from. The other 135 follow.
 3. The rules work waits until 2.5 has built Masterstroke. The balance lab and the final deck lists come after it.
 
 ## Release checklist
@@ -236,7 +236,7 @@ Every line from sections 1 to 8 of the expansion checklist. **In** means 2.7 inc
 
 | Line | Answer | Notes |
 | --- | --- | --- |
-| The look, on a small first batch | In | The seven URs in three looks |
+| The look, on a small first batch | In | Done. You picked A, Maple and moonlight, on December 31, 2026 |
 | Art bible entries | In |  |
 | Prompts for cards that are not creatures | In |  |
 | A picture for every card and token | In | 150 cards and three tokens |
