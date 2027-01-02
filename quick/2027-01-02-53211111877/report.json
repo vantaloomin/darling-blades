@@ -1,0 +1,11384 @@
+{
+ "focusSet": "broken-sky",
+ "standings": [
+  {
+   "name": "blue-red",
+   "score": 0.6387931034482759,
+   "beats": 24,
+   "worst": {
+    "name": "giants-red-green",
+    "rate": 0.35
+   },
+   "colors": "U/R",
+   "focusCards": 1,
+   "polishedFrom": 0.6689655172413793,
+   "polishedTo": 0.674712643678161
+  },
+  {
+   "name": "blue-red-dec30",
+   "score": 0.6258620689655173,
+   "beats": 25,
+   "worst": {
+    "name": "giants-red-green",
+    "rate": 0.275
+   },
+   "colors": "U/R",
+   "focusCards": 0
+  },
+  {
+   "name": "charms-blue-red",
+   "score": 0.5948275862068966,
+   "beats": 23,
+   "worst": {
+    "name": "stompy-red-green",
+    "rate": 0.375
+   },
+   "colors": "U/R",
+   "focusCards": 12,
+   "polishedFrom": 0.5413793103448276,
+   "polishedTo": 0.6632183908045977
+  },
+  {
+   "name": "marks-green-white",
+   "score": 0.5767241379310345,
+   "beats": 21,
+   "worst": {
+    "name": "blue-red",
+    "rate": 0.35
+   },
+   "colors": "W/G",
+   "focusCards": 6,
+   "polishedFrom": 0.539080459770115,
+   "polishedTo": 0.5942528735632184
+  },
+  {
+   "name": "marks-black-green",
+   "score": 0.5724137931034483,
+   "beats": 20,
+   "worst": {
+    "name": "blue-red-dec30",
+    "rate": 0.275
+   },
+   "colors": "B/G",
+   "focusCards": 9,
+   "polishedFrom": 0.2773302646720368,
+   "polishedTo": 0.632183908045977
+  },
+  {
+   "name": "ramp-blue-green",
+   "score": 0.5612068965517242,
+   "beats": 20,
+   "worst": {
+    "name": "blue-red",
+    "rate": 0.275
+   },
+   "colors": "U/G",
+   "focusCards": 5,
+   "polishedFrom": 0.6195402298850575,
+   "polishedTo": 0.6781609195402298
+  },
+  {
+   "name": "ramp-blue-green-dec30",
+   "score": 0.5499999999999999,
+   "beats": 17,
+   "worst": {
+    "name": "charms-blue-red",
+    "rate": 0.25
+   },
+   "colors": "U/G",
+   "focusCards": 0
+  },
+  {
+   "name": "magpies-white-blue",
+   "score": 0.5275862068965517,
+   "beats": 13,
+   "worst": {
+    "name": "marks-black-green",
+    "rate": 0.325
+   },
+   "colors": "W/U",
+   "focusCards": 12,
+   "polishedFrom": 0.35517241379310344,
+   "polishedTo": 0.6229885057471264
+  },
+  {
+   "name": "control-blue-black-dec30",
+   "score": 0.5262931034482758,
+   "beats": 14,
+   "worst": {
+    "name": "leak-white-black",
+    "rate": 0.32499999999999996
+   },
+   "colors": "U/B",
+   "focusCards": 0
+  },
+  {
+   "name": "leak-white-black",
+   "score": 0.5241379310344827,
+   "beats": 17,
+   "worst": {
+    "name": "court-white-black",
+    "rate": 0.275
+   },
+   "colors": "W/B",
+   "focusCards": 9,
+   "polishedFrom": 0.5149425287356322,
+   "polishedTo": 0.6018411967779056
+  },
+  {
+   "name": "control-blue-black",
+   "score": 0.5189655172413794,
+   "beats": 14,
+   "worst": {
+    "name": "blue-red",
+    "rate": 0.275
+   },
+   "colors": "U/B",
+   "focusCards": 0,
+   "polishedFrom": 0.6057471264367816,
+   "polishedTo": 0.6149425287356322
+  },
+  {
+   "name": "fliers-blue-red-dec30",
+   "score": 0.5189655172413793,
+   "beats": 17,
+   "worst": {
+    "name": "blue-red",
+    "rate": 0.17500000000000004
+   },
+   "colors": "U/R",
+   "focusCards": 0
+  },
+  {
+   "name": "stompy-red-green",
+   "score": 0.5163793103448275,
+   "beats": 17,
+   "worst": {
+    "name": "marks-black-green",
+    "rate": 0.225
+   },
+   "colors": "R/G",
+   "focusCards": 4,
+   "polishedFrom": 0.5277136258660509,
+   "polishedTo": 0.5540229885057472
+  },
+  {
+   "name": "marks-green-white-dec30",
+   "score": 0.5034482758620689,
+   "beats": 11,
+   "worst": {
+    "name": "charms-blue-red",
+    "rate": 0.32499999999999996
+   },
+   "colors": "W/G",
+   "focusCards": 0
+  },
+  {
+   "name": "scrap-black-red",
+   "score": 0.4974137931034483,
+   "beats": 11,
+   "worst": {
+    "name": "blue-red",
+    "rate": 0.35
+   },
+   "colors": "B/R",
+   "focusCards": 7,
+   "polishedFrom": 0.5666666666666667,
+   "polishedTo": 0.5937859608745685
+  },
+  {
+   "name": "mandate-white-blue",
+   "score": 0.4939655172413794,
+   "beats": 13,
+   "worst": {
+    "name": "blue-red",
+    "rate": 0.15000000000000002
+   },
+   "colors": "W/U",
+   "focusCards": 11,
+   "polishedFrom": 0.42528735632183906,
+   "polishedTo": 0.5885057471264368
+  },
+  {
+   "name": "scrap-black-red-dec30",
+   "score": 0.49137931034482757,
+   "beats": 14,
+   "worst": {
+    "name": "marks-black-green",
+    "rate": 0.25
+   },
+   "colors": "B/R",
+   "focusCards": 0
+  },
+  {
+   "name": "giants-blue-green",
+   "score": 0.49137931034482746,
+   "beats": 14,
+   "worst": {
+    "name": "blue-red-dec30",
+    "rate": 0.225
+   },
+   "colors": "U/G",
+   "focusCards": 10,
+   "polishedFrom": 0.4689655172413793,
+   "polishedTo": 0.5609195402298851
+  },
+  {
+   "name": "giants-red-green",
+   "score": 0.48232758620689653,
+   "beats": 13,
+   "worst": {
+    "name": "peach-white-green",
+    "rate": 0.225
+   },
+   "colors": "R/G",
+   "focusCards": 9,
+   "polishedFrom": 0.4223245109321059,
+   "polishedTo": 0.5494252873563218
+  },
+  {
+   "name": "machines-blue-black-dec30",
+   "score": 0.47413793103448276,
+   "beats": 9,
+   "worst": {
+    "name": "leak-white-black",
+    "rate": 0.25
+   },
+   "colors": "U/B",
+   "focusCards": 0
+  },
+  {
+   "name": "peach-white-green",
+   "score": 0.4698275862068966,
+   "beats": 12,
+   "worst": {
+    "name": "control-blue-black",
+    "rate": 0.125
+   },
+   "colors": "W/G",
+   "focusCards": 9,
+   "polishedFrom": 0.3471264367816092,
+   "polishedTo": 0.5057471264367817
+  },
+  {
+   "name": "crates-white-red",
+   "score": 0.45129310344827583,
+   "beats": 8,
+   "worst": {
+    "name": "blue-red",
+    "rate": 0.15000000000000002
+   },
+   "colors": "W/R",
+   "focusCards": 4,
+   "polishedFrom": 0.4574712643678161,
+   "polishedTo": 0.5
+  },
+  {
+   "name": "charms-white-blue",
+   "score": 0.44482758620689655,
+   "beats": 11,
+   "worst": {
+    "name": "marks-green-white",
+    "rate": 0.22499999999999998
+   },
+   "colors": "W/U",
+   "focusCards": 2,
+   "polishedFrom": 0.5310344827586206,
+   "polishedTo": 0.5344827586206896
+  },
+  {
+   "name": "court-white-black",
+   "score": 0.4422413793103448,
+   "beats": 8,
+   "worst": {
+    "name": "ramp-blue-green",
+    "rate": 0.22499999999999998
+   },
+   "colors": "W/B",
+   "focusCards": 9,
+   "polishedFrom": 0.3896551724137931,
+   "polishedTo": 0.525891829689298
+  },
+  {
+   "name": "nezha-white-red",
+   "score": 0.4413793103448275,
+   "beats": 9,
+   "worst": {
+    "name": "peach-white-green",
+    "rate": 0.175
+   },
+   "colors": "W/R",
+   "focusCards": 12,
+   "polishedFrom": 0.45057471264367815,
+   "polishedTo": 0.542528735632184
+  },
+  {
+   "name": "answer-white-red",
+   "score": 0.44051724137931036,
+   "beats": 4,
+   "worst": {
+    "name": "magpies-white-blue",
+    "rate": 0.25
+   },
+   "colors": "W/R",
+   "focusCards": 7,
+   "polishedFrom": 0.37471264367816093,
+   "polishedTo": 0.46781609195402296
+  },
+  {
+   "name": "leak-white-black-dec30",
+   "score": 0.4198275862068966,
+   "beats": 7,
+   "worst": {
+    "name": "ramp-blue-green",
+    "rate": 0.22499999999999998
+   },
+   "colors": "W/B",
+   "focusCards": 0
+  },
+  {
+   "name": "downfall-black-red",
+   "score": 0.419396551724138,
+   "beats": 8,
+   "worst": {
+    "name": "nezha-white-red",
+    "rate": 0.225
+   },
+   "colors": "B/R",
+   "focusCards": 19,
+   "polishedFrom": 0.3701149425287356,
+   "polishedTo": 0.476409666283084
+  },
+  {
+   "name": "ministers-blue-black",
+   "score": 0.39568965517241383,
+   "beats": 4,
+   "worst": {
+    "name": "leak-white-black",
+    "rate": 0.17500000000000004
+   },
+   "colors": "U/B",
+   "focusCards": 8,
+   "polishedFrom": 0.4724137931034483,
+   "polishedTo": 0.5367816091954023
+  },
+  {
+   "name": "salvage-black-green",
+   "score": 0.3887931034482759,
+   "beats": 6,
+   "worst": {
+    "name": "control-blue-black",
+    "rate": 0.15000000000000002
+   },
+   "colors": "B/G",
+   "focusCards": 5,
+   "polishedFrom": 0.34522439585730724,
+   "polishedTo": 0.3988505747126437
+  }
+ ],
+ "cards": [
+  {
+   "deck": "marks-green-white",
+   "card": "rg-verdant-seidr",
+   "copies": 4,
+   "asIs": 0.5517241379310345,
+   "replaced": 0.46609195402298853,
+   "replacement": "dd-salt-ward",
+   "worth": 8.563218390804595
+  },
+  {
+   "deck": "marks-green-white",
+   "card": "sb-the-long-crossing",
+   "copies": 4,
+   "asIs": 0.5517241379310345,
+   "replaced": 0.46954022988505745,
+   "replacement": "bc-spring-in-the-iron-garden",
+   "worth": 8.218390804597703
+  },
+  {
+   "deck": "marks-black-green",
+   "card": "sb-the-long-crossing",
+   "copies": 4,
+   "asIs": 0.5609195402298851,
+   "replaced": 0.503448275862069,
+   "replacement": "cs2-dragon-banner",
+   "worth": 5.747126436781613
+  },
+  {
+   "deck": "ramp-blue-green",
+   "card": "bc-brass-crown",
+   "copies": 3,
+   "asIs": 0.5971264367816091,
+   "replaced": 0.5482758620689655,
+   "replacement": "bc-great-palm-house",
+   "worth": 4.885057471264364
+  },
+  {
+   "deck": "marks-black-green",
+   "card": "rg-verdant-seidr",
+   "copies": 4,
+   "asIs": 0.5609195402298851,
+   "replaced": 0.5264367816091954,
+   "replacement": "sd-twice-buried-lancer",
+   "worth": 3.4482758620689724
+  },
+  {
+   "deck": "charms-blue-red",
+   "card": "bs-war-of-the-eight-princes",
+   "copies": 4,
+   "asIs": 0.5885057471264368,
+   "replaced": 0.5580459770114943,
+   "replacement": "dd-drowned-lighthouse-keeper",
+   "worth": 3.0459770114942497
+  },
+  {
+   "deck": "charms-blue-red",
+   "card": "dd-storm-front",
+   "copies": 3,
+   "asIs": 0.5885057471264368,
+   "replaced": 0.5620689655172414,
+   "replacement": "cs2-banner-of-rebellion",
+   "worth": 2.643678160919538
+  },
+  {
+   "deck": "ramp-blue-green",
+   "card": "bs-moon-rabbit-with-a-mortar",
+   "copies": 4,
+   "asIs": 0.5971264367816091,
+   "replaced": 0.5718390804597702,
+   "replacement": "bk-nekomata-scout",
+   "worth": 2.5287356321838983
+  },
+  {
+   "deck": "ramp-blue-green",
+   "card": "rg-verdant-seidr",
+   "copies": 4,
+   "asIs": 0.5971264367816091,
+   "replaced": 0.5729885057471265,
+   "replacement": "bk-nekomata-scout",
+   "worth": 2.4137931034482696
+  },
+  {
+   "deck": "ramp-blue-green",
+   "card": "sb-the-long-crossing",
+   "copies": 4,
+   "asIs": 0.5971264367816091,
+   "replaced": 0.5735632183908046,
+   "replacement": "yn-skyline-yokai",
+   "worth": 2.3563218390804552
+  },
+  {
+   "deck": "marks-black-green",
+   "card": "dd-wharf-rat",
+   "copies": 4,
+   "asIs": 0.5609195402298851,
+   "replaced": 0.5408045977011494,
+   "replacement": "sd-give-it-the-better-one",
+   "worth": 2.011494252873569
+  },
+  {
+   "deck": "marks-black-green",
+   "card": "tk-other-dongbai",
+   "copies": 4,
+   "asIs": 0.5609195402298851,
+   "replaced": 0.5413793103448276,
+   "replacement": "sd-give-it-the-better-one",
+   "worth": 1.9540229885057547
+  },
+  {
+   "deck": "marks-green-white",
+   "card": "cf-thorn-sprite",
+   "copies": 4,
+   "asIs": 0.5517241379310345,
+   "replaced": 0.5362068965517242,
+   "replacement": "cs2-orchard-harvest",
+   "worth": 1.551724137931032
+  },
+  {
+   "deck": "charms-blue-red",
+   "card": "tk-wu-xiaoqiao",
+   "copies": 3,
+   "asIs": 0.5885057471264368,
+   "replaced": 0.5813686026451984,
+   "replacement": "sd-claw-prow-signaler",
+   "worth": 0.7137144481238367
+  },
+  {
+   "deck": "ramp-blue-green",
+   "card": "bc-wind-up-pigeon",
+   "copies": 3,
+   "asIs": 0.5971264367816091,
+   "replaced": 0.5908045977011495,
+   "replacement": "tk-wu-xiaoqiao",
+   "worth": 0.632183908045969
+  },
+  {
+   "deck": "ramp-blue-green",
+   "card": "bc-pocket-watch-beetle",
+   "copies": 3,
+   "asIs": 0.5971264367816091,
+   "replaced": 0.5936781609195402,
+   "replacement": "tk-wu-xiaoqiao",
+   "worth": 0.34482758620689724
+  },
+  {
+   "deck": "marks-black-green",
+   "card": "bs-whole-clan-pays",
+   "copies": 4,
+   "asIs": 0.5609195402298851,
+   "replaced": 0.5597701149425287,
+   "replacement": "cs2-dragon-banner",
+   "worth": 0.11494252873563982
+  },
+  {
+   "deck": "marks-black-green",
+   "card": "sd-paw-toll-taker",
+   "copies": 3,
+   "asIs": 0.5609195402298851,
+   "replaced": 0.5614942528735632,
+   "replacement": "bc-tin-alley-cat",
+   "worth": -0.057471264367814356
+  },
+  {
+   "deck": "blue-red",
+   "card": "bc-wind-up-pigeon",
+   "copies": 4,
+   "asIs": 0.6365727429557216,
+   "replaced": 0.6377228292121909,
+   "replacement": "tk-wu-xiaoqiao",
+   "worth": -0.11500862564692849
+  },
+  {
+   "deck": "blue-red",
+   "card": "in-undertow",
+   "copies": 3,
+   "asIs": 0.6365727429557216,
+   "replaced": 0.6385057471264368,
+   "replacement": "bs-petition-returned",
+   "worth": -0.19330041707151802
+  },
+  {
+   "deck": "blue-red",
+   "card": "dt-sea-glass-knife",
+   "copies": 4,
+   "asIs": 0.6365727429557216,
+   "replaced": 0.639080459770115,
+   "replacement": "tk-wu-xiaoqiao",
+   "worth": -0.2507716814393324
+  },
+  {
+   "deck": "charms-blue-red",
+   "card": "bc-wind-up-pigeon",
+   "copies": 3,
+   "asIs": 0.5885057471264368,
+   "replaced": 0.59401955146636,
+   "replacement": "sd-claw-prow-signaler",
+   "worth": -0.5513804339923212
+  },
+  {
+   "deck": "charms-blue-red",
+   "card": "sd-take-the-slow-channel",
+   "copies": 4,
+   "asIs": 0.5885057471264368,
+   "replaced": 0.5974698102357677,
+   "replacement": "sd-claw-prow-signaler",
+   "worth": -0.8964063109330955
+  },
+  {
+   "deck": "ramp-blue-green",
+   "card": "pp-island-was-a-whale",
+   "copies": 4,
+   "asIs": 0.5971264367816091,
+   "replaced": 0.6091954022988506,
+   "replacement": "dd-drowned-lighthouse-keeper",
+   "worth": -1.206896551724146
+  },
+  {
+   "deck": "blue-red",
+   "card": "pp-island-was-a-whale",
+   "copies": 3,
+   "asIs": 0.6365727429557216,
+   "replaced": 0.6488505747126436,
+   "replacement": "dd-drowned-lighthouse-keeper",
+   "worth": -1.2277831756921986
+  },
+  {
+   "deck": "charms-blue-red",
+   "card": "in-undertow",
+   "copies": 4,
+   "asIs": 0.5885057471264368,
+   "replaced": 0.6124209315698678,
+   "replacement": "sd-claw-prow-signaler",
+   "worth": -2.3915184443430992
+  },
+  {
+   "deck": "marks-black-green",
+   "card": "bs-magpie-with-a-twig",
+   "copies": 3,
+   "asIs": 0.5609195402298851,
+   "replaced": 0.5925287356321839,
+   "replacement": "sd-twice-buried-lancer",
+   "worth": -3.1609195402298784
+  },
+  {
+   "deck": "charms-blue-red",
+   "card": "pp-island-was-a-whale",
+   "copies": 3,
+   "asIs": 0.5885057471264368,
+   "replaced": 0.632183908045977,
+   "replacement": "cs2-eight-trigrams",
+   "worth": -4.367816091954024
+  }
+ ],
+ "used": [
+  {
+   "card": "bc-brass-crown",
+   "decks": 13,
+   "copies": 24
+  },
+  {
+   "card": "bc-wind-up-pigeon",
+   "decks": 9,
+   "copies": 28
+  },
+  {
+   "card": "sb-the-long-crossing",
+   "decks": 8,
+   "copies": 31
+  },
+  {
+   "card": "pp-island-was-a-whale",
+   "decks": 8,
+   "copies": 29
+  },
+  {
+   "card": "rg-verdant-seidr",
+   "decks": 7,
+   "copies": 28
+  },
+  {
+   "card": "in-undertow",
+   "decks": 7,
+   "copies": 25
+  },
+  {
+   "card": "pp-jeanne-de-clisson",
+   "decks": 7,
+   "copies": 24
+  },
+  {
+   "card": "tk-other-dongbai",
+   "decks": 7,
+   "copies": 24
+  },
+  {
+   "card": "bc-pocket-watch-beetle",
+   "decks": 7,
+   "copies": 19
+  },
+  {
+   "card": "bc-tin-alley-cat",
+   "decks": 7,
+   "copies": 18
+  },
+  {
+   "card": "sd-paw-toll-taker",
+   "decks": 7,
+   "copies": 16
+  },
+  {
+   "card": "bs-moon-rabbit-with-a-mortar",
+   "decks": 7,
+   "copies": 15
+  },
+  {
+   "card": "sd-burn-the-rope",
+   "decks": 6,
+   "copies": 19
+  },
+  {
+   "card": "sd-sand-pawed-guard",
+   "decks": 6,
+   "copies": 19
+  },
+  {
+   "card": "tk-wu-handang",
+   "decks": 6,
+   "copies": 16
+  },
+  {
+   "card": "sd-take-the-slow-channel",
+   "decks": 6,
+   "copies": 15
+  },
+  {
+   "card": "tk-wu-xiaoqiao",
+   "decks": 6,
+   "copies": 15
+  },
+  {
+   "card": "cs2-dragon-banner",
+   "decks": 6,
+   "copies": 13
+  },
+  {
+   "card": "bs-bridge-of-magpies",
+   "decks": 5,
+   "copies": 13
+  },
+  {
+   "card": "bs-conscript-spearwoman",
+   "decks": 5,
+   "copies": 13
+  },
+  {
+   "card": "yn-kitsune-neon-tyrant",
+   "decks": 5,
+   "copies": 10
+  },
+  {
+   "card": "bc-disqualified",
+   "decks": 5,
+   "copies": 7
+  },
+  {
+   "card": "bs-gate-clerk-of-heaven",
+   "decks": 5,
+   "copies": 7
+  },
+  {
+   "card": "bs-ladder-to-the-clouds",
+   "decks": 5,
+   "copies": 5
+  },
+  {
+   "card": "cs2-heavens-edict",
+   "decks": 4,
+   "copies": 11
+  },
+  {
+   "card": "pp-artemisia-of-halicarnassus",
+   "decks": 4,
+   "copies": 10
+  },
+  {
+   "card": "dd-storm-front",
+   "decks": 4,
+   "copies": 8
+  },
+  {
+   "card": "cs2-purge-of-jin",
+   "decks": 4,
+   "copies": 7
+  },
+  {
+   "card": "bc-crawling-leech-jar",
+   "decks": 3,
+   "copies": 10
+  },
+  {
+   "card": "bs-chang-e",
+   "decks": 3,
+   "copies": 8
+  },
+  {
+   "card": "bs-war-of-the-eight-princes",
+   "decks": 3,
+   "copies": 8
+  },
+  {
+   "card": "bs-whole-clan-pays",
+   "decks": 3,
+   "copies": 8
+  },
+  {
+   "card": "bc-debts-come-due",
+   "decks": 3,
+   "copies": 7
+  },
+  {
+   "card": "bc-main-gate-ticket-taker",
+   "decks": 3,
+   "copies": 7
+  },
+  {
+   "card": "bc-undertakers-workshop",
+   "decks": 3,
+   "copies": 7
+  },
+  {
+   "card": "pp-shrimp-spear-soldier",
+   "decks": 3,
+   "copies": 7
+  },
+  {
+   "card": "bc-gorse-hedgehog",
+   "decks": 3,
+   "copies": 6
+  },
+  {
+   "card": "bs-poisoned-letter",
+   "decks": 3,
+   "copies": 6
+  },
+  {
+   "card": "dd-wharf-rat",
+   "decks": 3,
+   "copies": 6
+  },
+  {
+   "card": "sd-sand-through-the-grate",
+   "decks": 3,
+   "copies": 6
+  },
+  {
+   "card": "sd-zahira-who-lights-the-prow",
+   "decks": 3,
+   "copies": 6
+  },
+  {
+   "card": "bc-creeping-rust",
+   "decks": 3,
+   "copies": 5
+  },
+  {
+   "card": "bc-phileas-fogg",
+   "decks": 3,
+   "copies": 4
+  },
+  {
+   "card": "bs-sudden-cloudbank",
+   "decks": 3,
+   "copies": 4
+  },
+  {
+   "card": "bs-sun-wukong",
+   "decks": 3,
+   "copies": 4
+  },
+  {
+   "card": "cs2-moon-palace-kitten",
+   "decks": 3,
+   "copies": 3
+  },
+  {
+   "card": "bs-magpies-over-the-capital",
+   "decks": 2,
+   "copies": 7
+  },
+  {
+   "card": "dt-sea-glass-knife",
+   "decks": 2,
+   "copies": 7
+  },
+  {
+   "card": "bs-three-legged-sun-crow",
+   "decks": 2,
+   "copies": 6
+  },
+  {
+   "card": "cf-thorn-sprite",
+   "decks": 2,
+   "copies": 6
+  },
+  {
+   "card": "bc-captain-nemo",
+   "decks": 2,
+   "copies": 5
+  },
+  {
+   "card": "bs-hot-headed-lieutenant",
+   "decks": 2,
+   "copies": 5
+  },
+  {
+   "card": "in-fire-attack",
+   "decks": 2,
+   "copies": 5
+  },
+  {
+   "card": "cs2-hebe",
+   "decks": 2,
+   "copies": 4
+  },
+  {
+   "card": "tk-shu-guanyu",
+   "decks": 2,
+   "copies": 4
+  },
+  {
+   "card": "yn-street-oni-scrapper",
+   "decks": 2,
+   "copies": 4
+  },
+  {
+   "card": "bc-professor-moriarty",
+   "decks": 2,
+   "copies": 3
+  },
+  {
+   "card": "bc-second-shift",
+   "decks": 2,
+   "copies": 3
+  },
+  {
+   "card": "bs-cloud-walking-shoes",
+   "decks": 2,
+   "copies": 3
+  },
+  {
+   "card": "bs-nezha",
+   "decks": 2,
+   "copies": 3
+  },
+  {
+   "card": "pp-calypso-of-ogygia",
+   "decks": 2,
+   "copies": 3
+  },
+  {
+   "card": "bc-yan-shi",
+   "decks": 2,
+   "copies": 2
+  },
+  {
+   "card": "bs-called-back-to-service",
+   "decks": 2,
+   "copies": 2
+  },
+  {
+   "card": "bs-confession",
+   "decks": 2,
+   "copies": 2
+  },
+  {
+   "card": "bs-heirloom-seal-of-the-realm",
+   "decks": 2,
+   "copies": 2
+  },
+  {
+   "card": "bs-junior-archivist",
+   "decks": 2,
+   "copies": 2
+  },
+  {
+   "card": "bs-matron-of-the-magpie-flock",
+   "decks": 2,
+   "copies": 2
+  },
+  {
+   "card": "cf-redcap-skirmisher",
+   "decks": 2,
+   "copies": 2
+  },
+  {
+   "card": "cs2-bronze-brazier",
+   "decks": 2,
+   "copies": 2
+  },
+  {
+   "card": "cs2-ghost-cat",
+   "decks": 2,
+   "copies": 2
+  },
+  {
+   "card": "gk-nike",
+   "decks": 2,
+   "copies": 2
+  },
+  {
+   "card": "sb-solar-flare-sovereign",
+   "decks": 2,
+   "copies": 2
+  },
+  {
+   "card": "bc-clockwork-terrier",
+   "decks": 1,
+   "copies": 4
+  },
+  {
+   "card": "bc-unpack-the-crates",
+   "decks": 1,
+   "copies": 4
+  },
+  {
+   "card": "bs-request-refused",
+   "decks": 1,
+   "copies": 4
+  },
+  {
+   "card": "cs2-judgment-of-hades",
+   "decks": 1,
+   "copies": 4
+  },
+  {
+   "card": "fd-sea-lizard",
+   "decks": 1,
+   "copies": 4
+  },
+  {
+   "card": "gm-midnight-bite",
+   "decks": 1,
+   "copies": 4
+  },
+  {
+   "card": "sd-give-it-the-better-one",
+   "decks": 1,
+   "copies": 4
+  },
+  {
+   "card": "bc-every-machine-at-its-post",
+   "decks": 1,
+   "copies": 3
+  },
+  {
+   "card": "bc-foundry-kennel-keeper",
+   "decks": 1,
+   "copies": 3
+  },
+  {
+   "card": "bc-industrial-fertilizer",
+   "decks": 1,
+   "copies": 3
+  },
+  {
+   "card": "bs-lead-rider-of-the-prince-of-ye",
+   "decks": 1,
+   "copies": 3
+  },
+  {
+   "card": "bs-magpie-with-a-twig",
+   "decks": 1,
+   "copies": 3
+  },
+  {
+   "card": "bs-zhang-hua",
+   "decks": 1,
+   "copies": 3
+  },
+  {
+   "card": "gm-choir-of-the-dead",
+   "decks": 1,
+   "copies": 3
+  },
+  {
+   "card": "ar-training-dummy",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "bc-boiler-gives-way",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "bc-casey-jones",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "bc-city-blackout",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "bc-court-locksmith",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "bc-grave-robbery",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "bc-open-the-kennels",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "bc-overheated-boiler",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "bc-robur-the-conqueror",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "bc-rope-ladder-acrobat",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "bc-vines-in-the-gears",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "bs-assassin-in-the-womens-quarters",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "bs-knife-behind-the-screen",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "bs-petition-returned",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "bs-star-maiden-of-the-loom",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "cf-clouded-memory",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "cf-dawn-torc",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "cf-fogbell-chime",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "cf-moundlight-midwife",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "cf-silver-branch-oracle",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "dd-salt-chapel",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "dt-thorn-fairy-uninvited",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "fdr-elders-verdict",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "pp-whole-fleet-answers",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "rg-valkyrie-scout",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "sb-signal-inversion",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "sd-bastet-mistress-of-the-ninth-return",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "sd-natron-kit-caller",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "sd-pride-root-warden",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "sd-twice-buried-lancer",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "so-muster-militia",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "tk-wei-chenqun",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "yn-alley-oni-collector",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "yn-quiet-the-street",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "yn-riot-lantern",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "yn-rootwall-charm",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "yn-skyline-yokai",
+   "decks": 1,
+   "copies": 2
+  },
+  {
+   "card": "ac-grail-procession",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bc-botanical-balloonist",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bc-brace-for-the-charge",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bc-climbing-clematis",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bc-coppelia",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bc-dr-watson",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bc-emperors-nightingale",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bc-fogged-goggles",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bc-fortune-teller-booth",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bc-funeral-music-box",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bc-great-palm-house",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bc-haunted-piano",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bc-jean-passepartout",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bc-lady-ludd",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bc-leather-flying-coat",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bc-pruning-shears",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bc-return-to-sender",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bc-scrapyard-harvest",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bc-sherlock-holmes",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bc-wind-up-line-foreman",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bc-wrench-in-the-works",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bk-batkin-duskwing",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bk-mermaid-chartsinger",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bk-mousekin-pantry-guard",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bk-nekomata-scout",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bs-bronze-armillary-sphere",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bs-cassia-bark-gatherer",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bs-cloud-stair-sentry",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bs-confined-to-quarters",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bs-gonggong",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bs-kua-fu",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bs-look-up-at-the-crack",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bs-lost-in-the-files",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bs-masked-messenger",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bs-officials-tablet",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bs-overconfident-alchemist",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bs-palace-gate-guard",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bs-palace-schemer",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bs-peach-harvest",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bs-peach-orchard-keeper",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bs-rebellion-put-down",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bs-recruiting-sergeant",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bs-scorched-fields",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bs-sima-ai",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bs-sima-ying",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bs-sima-yue",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bs-summoned-before-the-throne",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bs-village-levy",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "bs-weaver-girl",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "cs2-liang-raider",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "cs2-moon-gate-bell",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "cs2-return-to-the-wild",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "cs2-tide-seal",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "cs2-twelve-labours",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "cs2-wei-court-herald",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "dd-agathe-vane",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "dd-drowned-nun",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "dd-rite-of-the-false-beacon",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "dd-thing-in-the-cistern",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "dt-empress-of-the-mirror-shards",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "dt-midnight-coach",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "dt-rose-vine-snare",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "dt-satin-slipper",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "fd-glide-wing-ambush",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "fd-tahla-shepherdess",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "fdc-cliff-top-scout-preserve",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "fdr-hearth-shield-bulwark",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "gk-hera",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "gk-hestia",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "gm-tattered-invitation",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "in-blessed-respite",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "in-wild-surge",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "pp-becalmed",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "pp-false-bottomed-chest",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "pp-festival-dragon",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "pp-flagship-of-eight-hundred-sails",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "pp-mangrove-witch",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "pp-powder-deck-runner",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "sb-corpse-lantern",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "sb-splitlight-corsair",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "sd-barge-fire-brazier",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "sd-linen-processioner",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "sd-priestess-of-the-emptied-jar",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "so-parade-of-heroes",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "tk-jin-dengai",
+   "decks": 1,
+   "copies": 1
+  },
+  {
+   "card": "tk-wu-sunce",
+   "decks": 1,
+   "copies": 1
+  }
+ ],
+ "highestReadings": [
+  {
+   "card": "sd-bastet-mistress-of-the-ninth-return",
+   "reading": 20.2
+  },
+  {
+   "card": "yn-rain-circuit-sovereign",
+   "reading": 16.7
+  },
+  {
+   "card": "bc-robur-the-conqueror",
+   "reading": 15.1
+  },
+  {
+   "card": "pp-calypso-of-ogygia",
+   "reading": 14.7
+  },
+  {
+   "card": "cs2-hebe",
+   "reading": 13.7
+  },
+  {
+   "card": "bc-jeanne-villepreux-power",
+   "reading": 13.5
+  },
+  {
+   "card": "dt-abyssal-songstress",
+   "reading": 13.5
+  },
+  {
+   "card": "gk-gaia",
+   "reading": 13.5
+  },
+  {
+   "card": "sd-kesi-of-the-paired-knives",
+   "reading": 13.2
+  },
+  {
+   "card": "dd-drowned-lighthouse-keeper",
+   "reading": 13.1
+  },
+  {
+   "card": "sd-zahira-who-lights-the-prow",
+   "reading": 13.1
+  },
+  {
+   "card": "bc-galatea",
+   "reading": 12.9
+  },
+  {
+   "card": "cs2-twelve-labours",
+   "reading": 12.8
+  },
+  {
+   "card": "dt-bluebeards-last-bride",
+   "reading": 12.8
+  },
+  {
+   "card": "bs-gonggong",
+   "reading": 12.7
+  },
+  {
+   "card": "gm-lenore-velvet-saint",
+   "reading": 12.7
+  },
+  {
+   "card": "fd-vessa-great-horn",
+   "reading": 12.4
+  },
+  {
+   "card": "bs-chang-e",
+   "reading": 12.2
+  },
+  {
+   "card": "rg-skadi",
+   "reading": 12.1
+  },
+  {
+   "card": "dt-swan-lake-sovereign",
+   "reading": 12
+  },
+  {
+   "card": "sd-flood-fed-colossus",
+   "reading": 12
+  },
+  {
+   "card": "yn-kitsune-neon-tyrant",
+   "reading": 12
+  },
+  {
+   "card": "cs2-lady-gan",
+   "reading": 11.9
+  },
+  {
+   "card": "fd-sea-lizard",
+   "reading": 11.6
+  },
+  {
+   "card": "cs2-lady-bian",
+   "reading": 11.5
+  },
+  {
+   "card": "sb-constellation-matriarch",
+   "reading": 11.3
+  },
+  {
+   "card": "sb-eclipse-red-queen",
+   "reading": 11.3
+  },
+  {
+   "card": "fd-tahla-shepherdess",
+   "reading": 10.9
+  },
+  {
+   "card": "sb-abyssal-iris-regent",
+   "reading": 10.7
+  },
+  {
+   "card": "sb-solar-flare-sovereign",
+   "reading": 10.7
+  },
+  {
+   "card": "tk-shu-guanyu",
+   "reading": 10.7
+  },
+  {
+   "card": "gm-carmilla-crimson-host",
+   "reading": 10.6
+  },
+  {
+   "card": "ar-siege-juggernaut",
+   "reading": 10.3
+  },
+  {
+   "card": "bc-captain-nemo",
+   "reading": 10.1
+  },
+  {
+   "card": "dd-thing-in-the-cistern",
+   "reading": 9.9
+  },
+  {
+   "card": "rg-fenrir",
+   "reading": 9.8
+  },
+  {
+   "card": "cs2-circe",
+   "reading": 9.7
+  },
+  {
+   "card": "cs2-ghost-cat",
+   "reading": 9.6
+  },
+  {
+   "card": "pp-otohime",
+   "reading": 9.4
+  },
+  {
+   "card": "bc-brass-queen",
+   "reading": 9.3
+  },
+  {
+   "card": "tk-other-lubu",
+   "reading": 9.3
+  },
+  {
+   "card": "cf-aine-sunlit-bargain",
+   "reading": 9
+  },
+  {
+   "card": "bs-sima-ai",
+   "reading": 8.9
+  },
+  {
+   "card": "dd-the-reef-that-walks",
+   "reading": 8.9
+  },
+  {
+   "card": "fd-walking-mountain",
+   "reading": 8.9
+  },
+  {
+   "card": "sd-deep-flood-behemoth",
+   "reading": 8.9
+  },
+  {
+   "card": "pp-grace-omalley",
+   "reading": 8.8
+  },
+  {
+   "card": "bc-emperors-nightingale",
+   "reading": 8.7
+  },
+  {
+   "card": "bc-spring-in-the-iron-garden",
+   "reading": 8.7
+  },
+  {
+   "card": "gk-zeus",
+   "reading": 8.7
+  },
+  {
+   "card": "pp-kraken",
+   "reading": 8.7
+  },
+  {
+   "card": "sb-worldgarden-leviathan",
+   "reading": 8.5
+  },
+  {
+   "card": "sd-anuket-who-runs-the-cataracts",
+   "reading": 8.5
+  },
+  {
+   "card": "bc-brass-crown",
+   "reading": 8.4
+  },
+  {
+   "card": "bs-jade-emperor",
+   "reading": 8.4
+  },
+  {
+   "card": "dt-ice-crown-sovereign",
+   "reading": 8.4
+  },
+  {
+   "card": "dt-thorn-fairy-uninvited",
+   "reading": 8.4
+  },
+  {
+   "card": "sd-ra-helm-of-the-night-barge",
+   "reading": 8.4
+  },
+  {
+   "card": "bc-boiler-gives-way",
+   "reading": 8.3
+  },
+  {
+   "card": "gm-choir-of-the-dead",
+   "reading": 8.3
+  },
+  {
+   "card": "bc-verdigris",
+   "reading": 8.2
+  },
+  {
+   "card": "cs2-medusa",
+   "reading": 8.1
+  },
+  {
+   "card": "gm-white-chapel-witch",
+   "reading": 8.1
+  },
+  {
+   "card": "pp-ghost-orchid-of-ogygia",
+   "reading": 8.1
+  },
+  {
+   "card": "cf-morrigan-black-wing",
+   "reading": 8
+  },
+  {
+   "card": "bc-maria-sibylla-merian",
+   "reading": 7.9
+  },
+  {
+   "card": "gm-bride-storm-crowned",
+   "reading": 7.9
+  },
+  {
+   "card": "fd-long-neck-mother",
+   "reading": 7.8
+  },
+  {
+   "card": "cs2-purge-of-jin",
+   "reading": 7.7
+  },
+  {
+   "card": "dd-storm-front",
+   "reading": 7.5
+  },
+  {
+   "card": "dt-warrior-ballad-captain",
+   "reading": 7.5
+  },
+  {
+   "card": "pp-artemisia-of-halicarnassus",
+   "reading": 7.5
+  },
+  {
+   "card": "bs-sun-wukong",
+   "reading": 7.3
+  },
+  {
+   "card": "bs-xihe",
+   "reading": 7.3
+  },
+  {
+   "card": "sb-the-long-crossing",
+   "reading": 7.3
+  },
+  {
+   "card": "sd-granary-backbreaker",
+   "reading": 7.3
+  },
+  {
+   "card": "sd-osiris-green-after-burial",
+   "reading": 7.3
+  },
+  {
+   "card": "fd-sefa-first-fire",
+   "reading": 7.2
+  },
+  {
+   "card": "sd-tiaa-who-holds-the-lintel",
+   "reading": 7.2
+  },
+  {
+   "card": "bs-yang-xianrong",
+   "reading": 7.1
+  },
+  {
+   "card": "dd-lightkeepers-oath",
+   "reading": 7.1
+  },
+  {
+   "card": "yn-skyline-yokai",
+   "reading": 7.1
+  },
+  {
+   "card": "bc-disqualified",
+   "reading": 7
+  },
+  {
+   "card": "bc-talos",
+   "reading": 7
+  },
+  {
+   "card": "dd-the-lantern-watch",
+   "reading": 7
+  },
+  {
+   "card": "dd-vigil-bell",
+   "reading": 7
+  },
+  {
+   "card": "bs-sima-lun",
+   "reading": 6.9
+  },
+  {
+   "card": "bc-frankensteins-creature",
+   "reading": 6.8
+  },
+  {
+   "card": "bs-nongyu",
+   "reading": 6.8
+  },
+  {
+   "card": "cs2-wei-executioner",
+   "reading": 6.8
+  },
+  {
+   "card": "dt-bell-tower-dancer",
+   "reading": 6.8
+  },
+  {
+   "card": "pp-lady-of-seven-daggers",
+   "reading": 6.8
+  },
+  {
+   "card": "sb-chrome-violet-archon",
+   "reading": 6.8
+  },
+  {
+   "card": "sd-anubis-who-holds-the-scale",
+   "reading": 6.8
+  },
+  {
+   "card": "bs-look-up-at-the-crack",
+   "reading": 6.7
+  },
+  {
+   "card": "sb-hellion-of-the-redshift",
+   "reading": 6.7
+  },
+  {
+   "card": "yn-redline-queenpin",
+   "reading": 6.5
+  },
+  {
+   "card": "sd-silt-fat-behemoth",
+   "reading": 6.4
+  },
+  {
+   "card": "tk-wu-xiaoqiao",
+   "reading": 6.4
+  },
+  {
+   "card": "bs-nezha",
+   "reading": 6.3
+  },
+  {
+   "card": "dd-salt-fog",
+   "reading": 6.3
+  },
+  {
+   "card": "dt-thorn-palace-heiress",
+   "reading": 6.3
+  },
+  {
+   "card": "pp-ao-guang",
+   "reading": 6.3
+  },
+  {
+   "card": "ac-percival-clear-heart",
+   "reading": 6.1
+  },
+  {
+   "card": "fd-vyra-ember-sky",
+   "reading": 6.1
+  },
+  {
+   "card": "bc-tin-alley-cat",
+   "reading": 6
+  },
+  {
+   "card": "pp-jeanne-de-clisson",
+   "reading": 6
+  },
+  {
+   "card": "sb-splitlight-corsair",
+   "reading": 6
+  },
+  {
+   "card": "ac-mordred-bastard-star",
+   "reading": 5.9
+  },
+  {
+   "card": "fd-nyra-cliff-nests",
+   "reading": 5.9
+  },
+  {
+   "card": "gk-hera",
+   "reading": 5.9
+  },
+  {
+   "card": "bs-lead-rider-of-the-prince-of-ye",
+   "reading": 5.8
+  },
+  {
+   "card": "cs2-ariadne",
+   "reading": 5.8
+  },
+  {
+   "card": "cs2-nemesis",
+   "reading": 5.8
+  },
+  {
+   "card": "cs2-tide-seal",
+   "reading": 5.8
+  },
+  {
+   "card": "sb-voidflare-empress",
+   "reading": 5.8
+  },
+  {
+   "card": "sd-twice-buried-lancer",
+   "reading": 5.8
+  },
+  {
+   "card": "bc-tin-woodman",
+   "reading": 5.7
+  },
+  {
+   "card": "cs2-orchard-harvest",
+   "reading": 5.7
+  },
+  {
+   "card": "gk-persephone",
+   "reading": 5.7
+  },
+  {
+   "card": "sd-ashwake-twinblade",
+   "reading": 5.7
+  },
+  {
+   "card": "yn-queen-of-the-lanterned-roof",
+   "reading": 5.7
+  },
+  {
+   "card": "sd-keeper-of-the-salt-room",
+   "reading": 5.6
+  },
+  {
+   "card": "bc-rust-widow",
+   "reading": 5.5
+  },
+  {
+   "card": "bs-sima-yue",
+   "reading": 5.5
+  },
+  {
+   "card": "bs-summoned-before-the-throne",
+   "reading": 5.5
+  },
+  {
+   "card": "fd-scar-rite-elder",
+   "reading": 5.5
+  },
+  {
+   "card": "rg-xuchu",
+   "reading": 5.5
+  },
+  {
+   "card": "sd-flood-line-survivor",
+   "reading": 5.5
+  },
+  {
+   "card": "yn-ghost-net-archon",
+   "reading": 5.5
+  },
+  {
+   "card": "cs2-peach-banner-bearer",
+   "reading": 5.4
+  },
+  {
+   "card": "dt-glass-coffin-queen",
+   "reading": 5.4
+  },
+  {
+   "card": "fd-ember-crest-tyrant",
+   "reading": 5.4
+  },
+  {
+   "card": "bs-erlang-shen",
+   "reading": 5.3
+  },
+  {
+   "card": "bs-lady-restored-to-rank",
+   "reading": 5.3
+  },
+  {
+   "card": "dd-wharf-rat",
+   "reading": 5.3
+  },
+  {
+   "card": "pp-dragon-of-the-breaking-storm",
+   "reading": 5.3
+  },
+  {
+   "card": "sd-floodwall-matriarch",
+   "reading": 5.3
+  },
+  {
+   "card": "ac-castle-under-siege",
+   "reading": 5.2
+  },
+  {
+   "card": "cs2-bear-mauler",
+   "reading": 5.2
+  },
+  {
+   "card": "cs2-dionysus",
+   "reading": 5.2
+  },
+  {
+   "card": "dd-wrecker-lookout",
+   "reading": 5.2
+  },
+  {
+   "card": "dt-midnight-glass-runner",
+   "reading": 5.2
+  },
+  {
+   "card": "sd-debt-beetle-swarm",
+   "reading": 5.2
+  },
+  {
+   "card": "sd-keeper-of-the-last-mark",
+   "reading": 5.2
+  },
+  {
+   "card": "sd-silt-crowned-harvester",
+   "reading": 5.2
+  },
+  {
+   "card": "tk-shu-liubei",
+   "reading": 5.2
+  },
+  {
+   "card": "ac-ashwood-ranger",
+   "reading": 5.1
+  },
+  {
+   "card": "bs-three-legged-sun-crow",
+   "reading": 5.1
+  },
+  {
+   "card": "bs-yi",
+   "reading": 5.1
+  },
+  {
+   "card": "dd-salt-ward",
+   "reading": 5.1
+  },
+  {
+   "card": "sb-violet-eclipse-weaver",
+   "reading": 5.1
+  },
+  {
+   "card": "bc-casey-jones",
+   "reading": 5
+  },
+  {
+   "card": "cf-dawn-torc",
+   "reading": 5
+  },
+  {
+   "card": "cs2-tiangou",
+   "reading": 5
+  },
+  {
+   "card": "dd-cold-harbour",
+   "reading": 5
+  },
+  {
+   "card": "dd-salt-and-prayer",
+   "reading": 5
+  },
+  {
+   "card": "dd-salt-chapel",
+   "reading": 5
+  },
+  {
+   "card": "fd-grip-of-the-old-beast",
+   "reading": 5
+  },
+  {
+   "card": "fd-standing-stone",
+   "reading": 5
+  },
+  {
+   "card": "sd-sand-through-the-grate",
+   "reading": 5
+  },
+  {
+   "card": "yn-black-market-oni",
+   "reading": 5
+  },
+  {
+   "card": "ac-artoria-once-future",
+   "reading": 4.9
+  },
+  {
+   "card": "cs2-court-condemns",
+   "reading": 4.9
+  },
+  {
+   "card": "pp-turtle-who-carries-penglai",
+   "reading": 4.9
+  },
+  {
+   "card": "rg-valkyrie-vanguard",
+   "reading": 4.9
+  },
+  {
+   "card": "bc-debts-come-due",
+   "reading": 4.8
+  },
+  {
+   "card": "cs2-great-north-wolf",
+   "reading": 4.8
+  },
+  {
+   "card": "in-fire-attack",
+   "reading": 4.8
+  },
+  {
+   "card": "pp-mangrove-witch",
+   "reading": 4.8
+  },
+  {
+   "card": "tk-jin-dengai",
+   "reading": 4.8
+  },
+  {
+   "card": "bc-scrapyard-hydra",
+   "reading": 4.7
+  },
+  {
+   "card": "dt-bayou-lantern",
+   "reading": 4.7
+  },
+  {
+   "card": "gk-aphrodite",
+   "reading": 4.7
+  },
+  {
+   "card": "tk-shu-zhangfei",
+   "reading": 4.7
+  },
+  {
+   "card": "bc-great-palm-house",
+   "reading": 4.6
+  },
+  {
+   "card": "cf-moundlight-midwife",
+   "reading": 4.6
+  },
+  {
+   "card": "dt-banished-from-the-ball",
+   "reading": 4.6
+  },
+  {
+   "card": "sd-claw-prow-signaler",
+   "reading": 4.6
+  },
+  {
+   "card": "sd-dune-pawed-outrider",
+   "reading": 4.6
+  },
+  {
+   "card": "sd-paw-toll-taker",
+   "reading": 4.6
+  },
+  {
+   "card": "sd-the-weight-owed-in-full",
+   "reading": 4.6
+  },
+  {
+   "card": "yn-black-kitsune-broker",
+   "reading": 4.6
+  },
+  {
+   "card": "ac-fall-of-camelot",
+   "reading": 4.5
+  },
+  {
+   "card": "bc-paper-airships",
+   "reading": 4.5
+  },
+  {
+   "card": "pp-festival-dragon",
+   "reading": 4.5
+  },
+  {
+   "card": "rg-jotun-warleader",
+   "reading": 4.5
+  },
+  {
+   "card": "tk-wu-sunce",
+   "reading": 4.5
+  },
+  {
+   "card": "dt-poison-mirror-regent",
+   "reading": 4.4
+  },
+  {
+   "card": "sd-give-it-the-better-one",
+   "reading": 4.4
+  },
+  {
+   "card": "tk-other-menghuo",
+   "reading": 4.4
+  },
+  {
+   "card": "ac-lancelot-moonlit-shame",
+   "reading": 4.3
+  },
+  {
+   "card": "bc-furnace-hand",
+   "reading": 4.3
+  },
+  {
+   "card": "bc-hothouse-vine-mother",
+   "reading": 4.3
+  },
+  {
+   "card": "bk-dragonmaid",
+   "reading": 4.3
+  },
+  {
+   "card": "bk-nekomata-scout",
+   "reading": 4.3
+  },
+  {
+   "card": "cs2-dragon-banner",
+   "reading": 4.3
+  },
+  {
+   "card": "dt-sugar-cottage-witch",
+   "reading": 4.3
+  },
+  {
+   "card": "pp-judged-by-the-harbor-court",
+   "reading": 4.3
+  },
+  {
+   "card": "rg-barrow-wight",
+   "reading": 4.3
+  },
+  {
+   "card": "rg-freya",
+   "reading": 4.3
+  },
+  {
+   "card": "bc-ada-lovelace",
+   "reading": 4.2
+  },
+  {
+   "card": "bc-motor-hearse",
+   "reading": 4.2
+  },
+  {
+   "card": "bs-peach-harvest",
+   "reading": 4.2
+  },
+  {
+   "card": "cf-sidhe-silver-lancer",
+   "reading": 4.2
+  },
+  {
+   "card": "cs2-revel-of-dionysus",
+   "reading": 4.2
+  },
+  {
+   "card": "dd-tidepool-colossus",
+   "reading": 4.2
+  },
+  {
+   "card": "dt-forest-colors-diplomat",
+   "reading": 4.2
+  },
+  {
+   "card": "fdc-dawn-crest-fb",
+   "reading": 4.2
+  },
+  {
+   "card": "gk-hermes",
+   "reading": 4.2
+  },
+  {
+   "card": "sd-tomb-toll-veteran",
+   "reading": 4.2
+  },
+  {
+   "card": "sd-twice-wrapped-champion",
+   "reading": 4.2
+  },
+  {
+   "card": "tk-other-dongbai",
+   "reading": 4.2
+  },
+  {
+   "card": "yn-redline-oni-queen",
+   "reading": 4.2
+  },
+  {
+   "card": "bc-crawling-leech-jar",
+   "reading": 4.1
+  },
+  {
+   "card": "bs-kua-fu",
+   "reading": 4.1
+  },
+  {
+   "card": "bs-petition-returned",
+   "reading": 4.1
+  },
+  {
+   "card": "bs-sima-ying",
+   "reading": 4.1
+  },
+  {
+   "card": "gm-black-cat-familiar",
+   "reading": 4.1
+  },
+  {
+   "card": "rg-thanatos",
+   "reading": 4.1
+  },
+  {
+   "card": "tk-jin-zhangchunhua",
+   "reading": 4.1
+  },
+  {
+   "card": "yn-alley-oni-collector",
+   "reading": 4.1
+  },
+  {
+   "card": "yn-backdoor-recall",
+   "reading": 4.1
+  },
+  {
+   "card": "bc-mechanical-elephant",
+   "reading": 4
+  },
+  {
+   "card": "cs2-aegis-of-athena",
+   "reading": 4
+  },
+  {
+   "card": "cs2-shu-farmer-militia",
+   "reading": 4
+  },
+  {
+   "card": "sd-maret-keeper-of-the-high-flood",
+   "reading": 4
+  },
+  {
+   "card": "yn-ghost-market-bruiser",
+   "reading": 4
+  },
+  {
+   "card": "bc-sophie-blanchard",
+   "reading": 3.9
+  },
+  {
+   "card": "bc-warm-greenhouse",
+   "reading": 3.9
+  },
+  {
+   "card": "cs2-amazon-shield-sister",
+   "reading": 3.9
+  },
+  {
+   "card": "cs2-banner-of-rebellion",
+   "reading": 3.9
+  },
+  {
+   "card": "cs2-empty-fort",
+   "reading": 3.9
+  },
+  {
+   "card": "pp-smoke-pot-thrower",
+   "reading": 3.9
+  },
+  {
+   "card": "sb-deep-space-severance",
+   "reading": 3.9
+  },
+  {
+   "card": "sd-pride-root-warden",
+   "reading": 3.9
+  },
+  {
+   "card": "sd-renenutet-who-measures-the-flood",
+   "reading": 3.9
+  },
+  {
+   "card": "bs-elder-of-the-deer-herd",
+   "reading": 3.8
+  },
+  {
+   "card": "bs-giants-on-the-march",
+   "reading": 3.8
+  },
+  {
+   "card": "cs2-edict-of-rightful-rule",
+   "reading": 3.8
+  },
+  {
+   "card": "cs2-pillars-fall",
+   "reading": 3.8
+  },
+  {
+   "card": "bc-garden-season-ticket",
+   "reading": 3.7
+  },
+  {
+   "card": "bc-main-gate-ticket-taker",
+   "reading": 3.7
+  },
+  {
+   "card": "bs-newly-crowned-empress",
+   "reading": 3.7
+  },
+  {
+   "card": "fd-clan-hearth",
+   "reading": 3.7
+  },
+  {
+   "card": "fd-kree-wind-crest",
+   "reading": 3.7
+  },
+  {
+   "card": "gm-blood-opera-soloist",
+   "reading": 3.7
+  },
+  {
+   "card": "gm-luna-wolf-matriarch",
+   "reading": 3.7
+  },
+  {
+   "card": "pp-first-over-the-rail",
+   "reading": 3.7
+  },
+  {
+   "card": "rg-brunhild",
+   "reading": 3.7
+  },
+  {
+   "card": "rg-rune-of-insight",
+   "reading": 3.7
+  },
+  {
+   "card": "sd-copy-kept-in-resin",
+   "reading": 3.7
+  },
+  {
+   "card": "tk-wu-handang",
+   "reading": 3.7
+  },
+  {
+   "card": "yn-moonlit-data-duelist",
+   "reading": 3.7
+  },
+  {
+   "card": "yn-oni-precinct-captain",
+   "reading": 3.7
+  },
+  {
+   "card": "bk-mousekin-pantry-guard",
+   "reading": 3.6
+  },
+  {
+   "card": "cs2-jia-nanfeng",
+   "reading": 3.6
+  },
+  {
+   "card": "cs2-sworn-renewal",
+   "reading": 3.6
+  },
+  {
+   "card": "dd-gale-horror",
+   "reading": 3.6
+  },
+  {
+   "card": "dt-desert-wish-princess",
+   "reading": 3.6
+  },
+  {
+   "card": "in-undertow",
+   "reading": 3.6
+  },
+  {
+   "card": "rg-zhaoyun",
+   "reading": 3.6
+  },
+  {
+   "card": "sd-harvest-tide-keeper",
+   "reading": 3.6
+  },
+  {
+   "card": "yn-oni-underboss-of-rain",
+   "reading": 3.6
+  },
+  {
+   "card": "bc-every-machine-at-its-post",
+   "reading": 3.5
+  },
+  {
+   "card": "bs-moon-rabbit-with-a-mortar",
+   "reading": 3.5
+  },
+  {
+   "card": "bs-tigress-on-the-mountain-road",
+   "reading": 3.5
+  },
+  {
+   "card": "cf-cauldron-of-dagda",
+   "reading": 3.5
+  },
+  {
+   "card": "cf-clouded-memory",
+   "reading": 3.5
+  },
+  {
+   "card": "cs2-call-of-the-hunt",
+   "reading": 3.5
+  },
+  {
+   "card": "dt-frozen-to-the-floor",
+   "reading": 3.5
+  },
+  {
+   "card": "fdc-mammothkin-propagate",
+   "reading": 3.5
+  },
+  {
+   "card": "gk-nyx",
+   "reading": 3.5
+  },
+  {
+   "card": "sd-stop-the-procession",
+   "reading": 3.5
+  },
+  {
+   "card": "dd-agathe-vane",
+   "reading": 3.4
+  },
+  {
+   "card": "fd-blaze-crest",
+   "reading": 3.4
+  },
+  {
+   "card": "gm-chapel-exorcist",
+   "reading": 3.4
+  },
+  {
+   "card": "pp-island-was-a-whale",
+   "reading": 3.4
+  },
+  {
+   "card": "sb-ringworld-bloomkeeper",
+   "reading": 3.4
+  },
+  {
+   "card": "sb-signal-inversion",
+   "reading": 3.4
+  },
+  {
+   "card": "sd-ammit-under-the-scale",
+   "reading": 3.4
+  },
+  {
+   "card": "sd-ninth-step-duelist",
+   "reading": 3.4
+  },
+  {
+   "card": "bc-chess-automaton",
+   "reading": 3.3
+  },
+  {
+   "card": "bc-feathered-encore",
+   "reading": 3.3
+  },
+  {
+   "card": "cf-bog-banshee",
+   "reading": 3.3
+  },
+  {
+   "card": "cs2-hippolyta",
+   "reading": 3.3
+  },
+  {
+   "card": "cs2-moon-court-messenger",
+   "reading": 3.3
+  },
+  {
+   "card": "dd-drowned-bride",
+   "reading": 3.3
+  },
+  {
+   "card": "dd-lightkeeper",
+   "reading": 3.3
+  },
+  {
+   "card": "dt-brave-highland-archer",
+   "reading": 3.3
+  },
+  {
+   "card": "dt-lamp-lit-balcony",
+   "reading": 3.3
+  },
+  {
+   "card": "fd-wild-raptors",
+   "reading": 3.3
+  },
+  {
+   "card": "gm-black-veil-matron",
+   "reading": 3.3
+  },
+  {
+   "card": "sd-barge-fire-brazier",
+   "reading": 3.3
+  },
+  {
+   "card": "sd-one-clean-cut",
+   "reading": 3.3
+  },
+  {
+   "card": "yn-alleyway-sever",
+   "reading": 3.3
+  },
+  {
+   "card": "bc-polly-ann",
+   "reading": 3.2
+  },
+  {
+   "card": "dt-gilded-cage",
+   "reading": 3.2
+  },
+  {
+   "card": "dt-poisoned-comb",
+   "reading": 3.2
+  },
+  {
+   "card": "pp-raise-the-white-sail",
+   "reading": 3.2
+  },
+  {
+   "card": "pp-teuta",
+   "reading": 3.2
+  },
+  {
+   "card": "pp-twin-cutlass-captain",
+   "reading": 3.2
+  },
+  {
+   "card": "rg-dawn-valkyrie",
+   "reading": 3.2
+  },
+  {
+   "card": "sb-prism-chorister",
+   "reading": 3.2
+  },
+  {
+   "card": "sd-light-the-wake",
+   "reading": 3.2
+  },
+  {
+   "card": "ar-terracotta-soldier",
+   "reading": 3.1
+  },
+  {
+   "card": "bc-dr-watson",
+   "reading": 3.1
+  },
+  {
+   "card": "cs2-cassia-tree",
+   "reading": 3.1
+  },
+  {
+   "card": "cs2-dailai-dongzhu",
+   "reading": 3.1
+  },
+  {
+   "card": "cs2-gongsun-zan",
+   "reading": 3.1
+  },
+  {
+   "card": "cs2-spring-planting",
+   "reading": 3.1
+  },
+  {
+   "card": "dd-reef-bloom",
+   "reading": 3.1
+  },
+  {
+   "card": "dt-lantern-tower-witch",
+   "reading": 3.1
+  },
+  {
+   "card": "fd-bone-caller",
+   "reading": 3.1
+  },
+  {
+   "card": "pp-flagship-of-eight-hundred-sails",
+   "reading": 3.1
+  },
+  {
+   "card": "rg-berserkers-fury",
+   "reading": 3.1
+  },
+  {
+   "card": "sb-aurora-beastcaller",
+   "reading": 3.1
+  },
+  {
+   "card": "sd-sahira-helm-of-the-fire-wake",
+   "reading": 3.1
+  },
+  {
+   "card": "tk-shu-sword-dancer",
+   "reading": 3.1
+  },
+  {
+   "card": "bc-yan-shi",
+   "reading": 3
+  },
+  {
+   "card": "bs-star-maiden-of-the-loom",
+   "reading": 3
+  },
+  {
+   "card": "bs-whole-clan-pays",
+   "reading": 3
+  },
+  {
+   "card": "dd-cold-bargain",
+   "reading": 3
+  },
+  {
+   "card": "dd-false-lamp-bearer",
+   "reading": 3
+  },
+  {
+   "card": "dd-shallows-hunter",
+   "reading": 3
+  },
+  {
+   "card": "dt-briar-rose-lullaby",
+   "reading": 3
+  },
+  {
+   "card": "fd-korru-eldest-tracker",
+   "reading": 3
+  },
+  {
+   "card": "fdc-sabrekin-nine-lives",
+   "reading": 3
+  },
+  {
+   "card": "pp-powder-deck-runner",
+   "reading": 3
+  },
+  {
+   "card": "rg-verdant-seidr",
+   "reading": 3
+  },
+  {
+   "card": "sd-nebet-nine-times-risen",
+   "reading": 3
+  },
+  {
+   "card": "sd-the-gate-is-closed",
+   "reading": 3
+  },
+  {
+   "card": "yn-oni-of-the-last-exit",
+   "reading": 3
+  },
+  {
+   "card": "yn-quiet-the-street",
+   "reading": 3
+  },
+  {
+   "card": "yn-redline-kitsune",
+   "reading": 3
+  },
+  {
+   "card": "bc-snapping-orchid",
+   "reading": 2.9
+  },
+  {
+   "card": "bs-magpie-with-a-twig",
+   "reading": 2.9
+  },
+  {
+   "card": "bs-weaver-girl",
+   "reading": 2.9
+  },
+  {
+   "card": "cf-balor-evil-eye",
+   "reading": 2.9
+  },
+  {
+   "card": "dd-marsh-road-warden",
+   "reading": 2.9
+  },
+  {
+   "card": "dt-bayou-lamplighter",
+   "reading": 2.9
+  },
+  {
+   "card": "dt-empress-of-the-mirror-shards",
+   "reading": 2.9
+  },
+  {
+   "card": "dt-sandstorm-carpet-rider",
+   "reading": 2.9
+  },
+  {
+   "card": "tk-other-diaochan",
+   "reading": 2.9
+  },
+  {
+   "card": "yn-holo-lantern-adept",
+   "reading": 2.9
+  },
+  {
+   "card": "yn-jade-root-yokai",
+   "reading": 2.9
+  },
+  {
+   "card": "bc-jeanne-baret",
+   "reading": 2.8
+  },
+  {
+   "card": "bc-wind-up-pigeon",
+   "reading": 2.8
+  },
+  {
+   "card": "bs-crane-rider-of-the-milky-way",
+   "reading": 2.8
+  },
+  {
+   "card": "bs-regent-is-arrested",
+   "reading": 2.8
+  },
+  {
+   "card": "dd-drowned-druid",
+   "reading": 2.8
+  },
+  {
+   "card": "dt-apple-of-endless-sleep",
+   "reading": 2.8
+  },
+  {
+   "card": "fd-duel-on-the-ridge",
+   "reading": 2.8
+  },
+  {
+   "card": "fd-herd-guardian",
+   "reading": 2.8
+  },
+  {
+   "card": "fd-longneck-herd",
+   "reading": 2.8
+  },
+  {
+   "card": "gm-red-curtain-cut",
+   "reading": 2.8
+  },
+  {
+   "card": "gm-victorine-lightning-heir",
+   "reading": 2.8
+  },
+  {
+   "card": "sd-chart-keeper-of-the-two-ways",
+   "reading": 2.8
+  },
+  {
+   "card": "sd-crown-bearer-of-the-last-hall",
+   "reading": 2.8
+  },
+  {
+   "card": "sd-neith-who-weaves-the-shroud",
+   "reading": 2.8
+  },
+  {
+   "card": "tk-wei-yujin",
+   "reading": 2.8
+  },
+  {
+   "card": "yn-data-river-stalker",
+   "reading": 2.8
+  },
+  {
+   "card": "yn-glitchhorn-enforcer",
+   "reading": 2.8
+  },
+  {
+   "card": "yn-sanctum-of-many-masks",
+   "reading": 2.8
+  },
+  {
+   "card": "yn-street-oni-scrapper",
+   "reading": 2.8
+  },
+  {
+   "card": "ac-gawain-noonblade",
+   "reading": 2.7
+  },
+  {
+   "card": "bc-botanists-trunk",
+   "reading": 2.7
+  },
+  {
+   "card": "bc-gorse-hedgehog",
+   "reading": 2.7
+  },
+  {
+   "card": "bc-sarah-guppy",
+   "reading": 2.7
+  },
+  {
+   "card": "bc-sent-home-by-the-judges",
+   "reading": 2.7
+  },
+  {
+   "card": "bs-war-of-the-eight-princes",
+   "reading": 2.7
+  },
+  {
+   "card": "cf-glamour-of-the-hill",
+   "reading": 2.7
+  },
+  {
+   "card": "dd-gale-rider",
+   "reading": 2.7
+  },
+  {
+   "card": "dd-reach-raider",
+   "reading": 2.7
+  },
+  {
+   "card": "dd-storm-tide-horror",
+   "reading": 2.7
+  },
+  {
+   "card": "dt-apple-half-exchange",
+   "reading": 2.7
+  },
+  {
+   "card": "dt-cursed-rose",
+   "reading": 2.7
+  },
+  {
+   "card": "fd-sky-riders-pact",
+   "reading": 2.7
+  },
+  {
+   "card": "fdc-nirra-bo",
+   "reading": 2.7
+  },
+  {
+   "card": "in-valley-mist",
+   "reading": 2.7
+  },
+  {
+   "card": "pp-veiled-corsair-of-the-straits",
+   "reading": 2.7
+  },
+  {
+   "card": "sd-jackal-priest-of-the-long-count",
+   "reading": 2.7
+  },
+  {
+   "card": "sd-procession-halt",
+   "reading": 2.7
+  },
+  {
+   "card": "yn-canopy-spirit",
+   "reading": 2.7
+  },
+  {
+   "card": "ac-lance-of-dawn",
+   "reading": 2.6
+  },
+  {
+   "card": "bc-feed-the-garden",
+   "reading": 2.6
+  },
+  {
+   "card": "bc-hadaly",
+   "reading": 2.6
+  },
+  {
+   "card": "bc-machine-hall-riot",
+   "reading": 2.6
+  },
+  {
+   "card": "bs-giant-of-the-broken-pillar",
+   "reading": 2.6
+  },
+  {
+   "card": "bs-kua-fus-peach-grove",
+   "reading": 2.6
+  },
+  {
+   "card": "cf-raven-torc-envoy",
+   "reading": 2.6
+  },
+  {
+   "card": "cf-thorn-sprite",
+   "reading": 2.6
+  },
+  {
+   "card": "cs2-ancestral-shrine",
+   "reading": 2.6
+  },
+  {
+   "card": "cs2-great-elk-strider",
+   "reading": 2.6
+  },
+  {
+   "card": "cs2-signal-drum",
+   "reading": 2.6
+  },
+  {
+   "card": "dt-palace-steps",
+   "reading": 2.6
+  },
+  {
+   "card": "dt-wolf-path",
+   "reading": 2.6
+  },
+  {
+   "card": "fdc-scar-proud-initiate",
+   "reading": 2.6
+  },
+  {
+   "card": "gm-ravenloft-heiress",
+   "reading": 2.6
+  },
+  {
+   "card": "pp-ember-scaled-courtier",
+   "reading": 2.6
+  },
+  {
+   "card": "sb-lumen-warder",
+   "reading": 2.6
+  },
+  {
+   "card": "sd-blade-dancer",
+   "reading": 2.6
+  },
+  {
+   "card": "sd-merya-red-gate-spearwoman",
+   "reading": 2.6
+  },
+  {
+   "card": "tk-wu-lingtong",
+   "reading": 2.6
+  },
+  {
+   "card": "ac-candlelit-vigil",
+   "reading": 2.5
+  },
+  {
+   "card": "ac-oathbroken-knight",
+   "reading": 2.5
+  },
+  {
+   "card": "bc-careful-watering",
+   "reading": 2.5
+  },
+  {
+   "card": "bc-smog-leviathan",
+   "reading": 2.5
+  },
+  {
+   "card": "bc-undertakers-workshop",
+   "reading": 2.5
+  },
+  {
+   "card": "bs-herder-on-the-near-bank",
+   "reading": 2.5
+  },
+  {
+   "card": "cs2-heavens-edict",
+   "reading": 2.5
+  },
+  {
+   "card": "cs2-river-current",
+   "reading": 2.5
+  },
+  {
+   "card": "cs2-sworn-shieldwall",
+   "reading": 2.5
+  },
+  {
+   "card": "dd-salt-in-the-eyes",
+   "reading": 2.5
+  },
+  {
+   "card": "dd-shore-lantern",
+   "reading": 2.5
+  },
+  {
+   "card": "dt-eel-twin-of-the-sea-witch",
+   "reading": 2.5
+  },
+  {
+   "card": "dt-woodcutters-daughter",
+   "reading": 2.5
+  },
+  {
+   "card": "fd-wild-tyrant",
+   "reading": 2.5
+  },
+  {
+   "card": "gm-grave-soil-giant",
+   "reading": 2.5
+  },
+  {
+   "card": "sd-furrow-scale-bearer",
+   "reading": 2.5
+  },
+  {
+   "card": "sd-keeper-of-the-fifth-channel",
+   "reading": 2.5
+  },
+  {
+   "card": "sd-priestess-of-the-emptied-jar",
+   "reading": 2.5
+  },
+  {
+   "card": "sd-sand-pawed-guard",
+   "reading": 2.5
+  },
+  {
+   "card": "sd-silt-field-champion",
+   "reading": 2.5
+  },
+  {
+   "card": "tk-wei-wangyi",
+   "reading": 2.5
+  },
+  {
+   "card": "yn-moss-oni-guardian",
+   "reading": 2.5
+  },
+  {
+   "card": "yn-rainflash-duelist",
+   "reading": 2.5
+  },
+  {
+   "card": "ac-root-chapel-warden",
+   "reading": 2.4
+  },
+  {
+   "card": "bc-hertha-ayrton",
+   "reading": 2.4
+  },
+  {
+   "card": "bc-industrial-fertilizer",
+   "reading": 2.4
+  },
+  {
+   "card": "bc-lady-ludd",
+   "reading": 2.4
+  },
+  {
+   "card": "bc-overheating-engine",
+   "reading": 2.4
+  },
+  {
+   "card": "bc-professor-moriarty",
+   "reading": 2.4
+  },
+  {
+   "card": "bs-fight-at-the-well",
+   "reading": 2.4
+  },
+  {
+   "card": "cs2-mulu",
+   "reading": 2.4
+  },
+  {
+   "card": "cs2-nanman-war-elephant",
+   "reading": 2.4
+  },
+  {
+   "card": "cs2-tiger-cub",
+   "reading": 2.4
+  },
+  {
+   "card": "dd-drowned-choir-singer",
+   "reading": 2.4
+  },
+  {
+   "card": "dd-the-brood-below",
+   "reading": 2.4
+  },
+  {
+   "card": "gm-silver-bullet-duelist",
+   "reading": 2.4
+  },
+  {
+   "card": "pp-harbor-gate-warden",
+   "reading": 2.4
+  },
+  {
+   "card": "sb-eclipse-garden-devourer",
+   "reading": 2.4
+  },
+  {
+   "card": "sd-barge-sail-ascendant",
+   "reading": 2.4
+  },
+  {
+   "card": "sd-burn-the-rope",
+   "reading": 2.4
+  },
+  {
+   "card": "so-flame-lash",
+   "reading": 2.4
+  },
+  {
+   "card": "ac-green-knight-challenge",
+   "reading": 2.3
+  },
+  {
+   "card": "bc-menagerie-escape",
+   "reading": 2.3
+  },
+  {
+   "card": "bc-second-place-ribbon",
+   "reading": 2.3
+  },
+  {
+   "card": "bc-walking-lighthouse",
+   "reading": 2.3
+  },
+  {
+   "card": "bc-wind-up-tortoise",
+   "reading": 2.3
+  },
+  {
+   "card": "bs-cloud-walking-shoes",
+   "reading": 2.3
+  },
+  {
+   "card": "bs-minister-of-rain",
+   "reading": 2.3
+  },
+  {
+   "card": "cs2-hall-of-tribute",
+   "reading": 2.3
+  },
+  {
+   "card": "cs2-hua-tuo",
+   "reading": 2.3
+  },
+  {
+   "card": "dd-coral-graft",
+   "reading": 2.3
+  },
+  {
+   "card": "dd-gate-of-salt",
+   "reading": 2.3
+  },
+  {
+   "card": "dt-rose-cage-ballad",
+   "reading": 2.3
+  },
+  {
+   "card": "dt-sleeping-curse",
+   "reading": 2.3
+  },
+  {
+   "card": "fd-scar-knife",
+   "reading": 2.3
+  },
+  {
+   "card": "fdc-bone-wall-elder-bo",
+   "reading": 2.3
+  },
+  {
+   "card": "gk-poseidon",
+   "reading": 2.3
+  },
+  {
+   "card": "gk-selene",
+   "reading": 2.3
+  },
+  {
+   "card": "gm-crow-on-gate",
+   "reading": 2.3
+  },
+  {
+   "card": "in-wild-surge",
+   "reading": 2.3
+  },
+  {
+   "card": "pp-fruit-throwing-monkey",
+   "reading": 2.3
+  },
+  {
+   "card": "sb-orbital-cleansing",
+   "reading": 2.3
+  },
+  {
+   "card": "yn-burning-mask-of-the-void",
+   "reading": 2.3
+  },
+  {
+   "card": "yn-jade-kitsune-forager",
+   "reading": 2.3
+  },
+  {
+   "card": "bk-deerkin-grovekeeper",
+   "reading": 2.2
+  },
+  {
+   "card": "bs-cloud-clerk",
+   "reading": 2.2
+  },
+  {
+   "card": "bs-conscript-spearwoman",
+   "reading": 2.2
+  },
+  {
+   "card": "cf-bean-sidhe-keening",
+   "reading": 2.2
+  },
+  {
+   "card": "cf-fogbell-chime",
+   "reading": 2.2
+  },
+  {
+   "card": "cf-titania-silver-court",
+   "reading": 2.2
+  },
+  {
+   "card": "cs2-huodou",
+   "reading": 2.2
+  },
+  {
+   "card": "cs2-moon-gate-bell",
+   "reading": 2.2
+  },
+  {
+   "card": "dd-reef-horror",
+   "reading": 2.2
+  },
+  {
+   "card": "dd-reef-warden",
+   "reading": 2.2
+  },
+  {
+   "card": "fd-grave-fern-stalker",
+   "reading": 2.2
+  },
+  {
+   "card": "gk-nike",
+   "reading": 2.2
+  },
+  {
+   "card": "gm-bat-swarm",
+   "reading": 2.2
+  },
+  {
+   "card": "rg-jotun-earthshaker",
+   "reading": 2.2
+  },
+  {
+   "card": "sb-chrome-sunbreaker",
+   "reading": 2.2
+  },
+  {
+   "card": "sd-twinblade-at-the-prow",
+   "reading": 2.2
+  },
+  {
+   "card": "yn-mosswire-kitsune",
+   "reading": 2.2
+  },
+  {
+   "card": "yn-white-veil-collapse",
+   "reading": 2.2
+  },
+  {
+   "card": "bc-creeping-rust",
+   "reading": 2.1
+  },
+  {
+   "card": "bs-poisoned-letter",
+   "reading": 2.1
+  },
+  {
+   "card": "cf-laughing-pooka",
+   "reading": 2.1
+  },
+  {
+   "card": "cs2-shanjun",
+   "reading": 2.1
+  },
+  {
+   "card": "cs2-yutu",
+   "reading": 2.1
+  },
+  {
+   "card": "dt-pearl-foam-diver",
+   "reading": 2.1
+  },
+  {
+   "card": "pp-shrimp-court-page",
+   "reading": 2.1
+  },
+  {
+   "card": "pp-turtle-with-a-garden-on-her-back",
+   "reading": 2.1
+  },
+  {
+   "card": "rg-muspel-emberkin",
+   "reading": 2.1
+  },
+  {
+   "card": "sb-flareburst",
+   "reading": 2.1
+  },
+  {
+   "card": "sb-gravitic-bloom",
+   "reading": 2.1
+  },
+  {
+   "card": "yn-halo-wire-priestess",
+   "reading": 2.1
+  },
+  {
+   "card": "yn-old-growth-gridkeeper",
+   "reading": 2.1
+  },
+  {
+   "card": "bc-boiler-race-champion",
+   "reading": 2
+  },
+  {
+   "card": "bc-clockwork-terrier",
+   "reading": 2
+  },
+  {
+   "card": "bc-jean-passepartout",
+   "reading": 2
+  },
+  {
+   "card": "bc-scrapyard-harvest",
+   "reading": 2
+  },
+  {
+   "card": "bs-crane-of-huating",
+   "reading": 2
+  },
+  {
+   "card": "bs-general-without-a-prince",
+   "reading": 2
+  },
+  {
+   "card": "cf-briar-veil-banishing",
+   "reading": 2
+  },
+  {
+   "card": "cf-mistwing-pixie",
+   "reading": 2
+  },
+  {
+   "card": "dd-drowned-sailor",
+   "reading": 2
+  },
+  {
+   "card": "dd-mother-hydra",
+   "reading": 2
+  },
+  {
+   "card": "dd-salt-fire-lesser",
+   "reading": 2
+  },
+  {
+   "card": "dt-sea-witch-of-the-drowned-bargain",
+   "reading": 2
+  },
+  {
+   "card": "fd-great-drum",
+   "reading": 2
+  },
+  {
+   "card": "fd-meltwater",
+   "reading": 2
+  },
+  {
+   "card": "gk-hades",
+   "reading": 2
+  },
+  {
+   "card": "gm-fogged-window",
+   "reading": 2
+  },
+  {
+   "card": "in-stand-as-one",
+   "reading": 2
+  },
+  {
+   "card": "pp-island-gardener",
+   "reading": 2
+  },
+  {
+   "card": "rg-rune-of-hunger",
+   "reading": 2
+  },
+  {
+   "card": "sd-bend-of-the-river-seer",
+   "reading": 2
+  },
+  {
+   "card": "sd-censer-of-the-last-gate",
+   "reading": 2
+  },
+  {
+   "card": "sd-nadira-keeper-of-the-final-toll",
+   "reading": 2
+  },
+  {
+   "card": "sd-two-for-the-ferrywoman",
+   "reading": 2
+  },
+  {
+   "card": "yn-network-sprite",
+   "reading": 2
+  },
+  {
+   "card": "bc-aerial-mail-albatross",
+   "reading": 1.9
+  },
+  {
+   "card": "bc-condemned-building",
+   "reading": 1.9
+  },
+  {
+   "card": "bc-pocket-watch-beetle",
+   "reading": 1.9
+  },
+  {
+   "card": "bc-portable-boiler",
+   "reading": 1.9
+  },
+  {
+   "card": "bc-unscheduled-demolition",
+   "reading": 1.9
+  },
+  {
+   "card": "bc-vines-in-the-gears",
+   "reading": 1.9
+  },
+  {
+   "card": "bk-spiderkin-weaver",
+   "reading": 1.9
+  },
+  {
+   "card": "cf-glimmerdust-trick",
+   "reading": 1.9
+  },
+  {
+   "card": "cs2-altar-of-hades",
+   "reading": 1.9
+  },
+  {
+   "card": "cs2-moon-palace-kitten",
+   "reading": 1.9
+  },
+  {
+   "card": "cs2-peach-garden-oath",
+   "reading": 1.9
+  },
+  {
+   "card": "cs2-stampede-south",
+   "reading": 1.9
+  },
+  {
+   "card": "cs2-styx-shade",
+   "reading": 1.9
+  },
+  {
+   "card": "cs2-veiled-oracle",
+   "reading": 1.9
+  },
+  {
+   "card": "dd-net-mender-of-the-point",
+   "reading": 1.9
+  },
+  {
+   "card": "dt-ancestor-smoke",
+   "reading": 1.9
+  },
+  {
+   "card": "dt-goose-girl-of-the-wind-meadow",
+   "reading": 1.9
+  },
+  {
+   "card": "fd-test-of-the-hearth",
+   "reading": 1.9
+  },
+  {
+   "card": "fdr-hearth-shield-bulwark",
+   "reading": 1.9
+  },
+  {
+   "card": "pp-night-market-on-the-water",
+   "reading": 1.9
+  },
+  {
+   "card": "pp-shrimp-spear-soldier",
+   "reading": 1.9
+  },
+  {
+   "card": "sb-orbital-graft",
+   "reading": 1.9
+  },
+  {
+   "card": "sd-emberwake-runner",
+   "reading": 1.9
+  },
+  {
+   "card": "sd-sun-rope-charger",
+   "reading": 1.9
+  },
+  {
+   "card": "tk-other-dongzhuo",
+   "reading": 1.9
+  },
+  {
+   "card": "tk-wei-zhanghe",
+   "reading": 1.9
+  },
+  {
+   "card": "bc-caroline-herschel",
+   "reading": 1.8
+  },
+  {
+   "card": "bc-submarine-smuggler",
+   "reading": 1.8
+  },
+  {
+   "card": "bs-regents-food-taster",
+   "reading": 1.8
+  },
+  {
+   "card": "cf-apple-of-emain",
+   "reading": 1.8
+  },
+  {
+   "card": "cf-heatherblade-scout",
+   "reading": 1.8
+  },
+  {
+   "card": "cf-mushroom-ring-guard",
+   "reading": 1.8
+  },
+  {
+   "card": "cf-omen-raven",
+   "reading": 1.8
+  },
+  {
+   "card": "cs2-antler-doe",
+   "reading": 1.8
+  },
+  {
+   "card": "cs2-eight-trigrams",
+   "reading": 1.8
+  },
+  {
+   "card": "cs2-tigers-pounce",
+   "reading": 1.8
+  },
+  {
+   "card": "cs2-tigers-roar",
+   "reading": 1.8
+  },
+  {
+   "card": "dd-harbour-vigil",
+   "reading": 1.8
+  },
+  {
+   "card": "fd-cinder-crest",
+   "reading": 1.8
+  },
+  {
+   "card": "fd-egg-of-first-dawn",
+   "reading": 1.8
+  },
+  {
+   "card": "fd-long-tail-grazer",
+   "reading": 1.8
+  },
+  {
+   "card": "fd-magma-back",
+   "reading": 1.8
+  },
+  {
+   "card": "gm-madame-macabre",
+   "reading": 1.8
+  },
+  {
+   "card": "gm-manor-thrall",
+   "reading": 1.8
+  },
+  {
+   "card": "gm-nocturne-manor",
+   "reading": 1.8
+  },
+  {
+   "card": "gm-wolfbane-shot",
+   "reading": 1.8
+  },
+  {
+   "card": "pp-false-bottomed-chest",
+   "reading": 1.8
+  },
+  {
+   "card": "pp-knife-in-teeth-boarder",
+   "reading": 1.8
+  },
+  {
+   "card": "pp-zheng-yi-sao",
+   "reading": 1.8
+  },
+  {
+   "card": "rg-einherjar-champion",
+   "reading": 1.8
+  },
+  {
+   "card": "sb-starfall-barrage",
+   "reading": 1.8
+  },
+  {
+   "card": "sd-serpent-wake-raider",
+   "reading": 1.8
+  },
+  {
+   "card": "so-muster-militia",
+   "reading": 1.8
+  },
+  {
+   "card": "bc-tangled-in-the-rigging",
+   "reading": 1.7
+  },
+  {
+   "card": "cf-hazelwand-mystic",
+   "reading": 1.7
+  },
+  {
+   "card": "cf-wild-hunt-matriarch",
+   "reading": 1.7
+  },
+  {
+   "card": "cs2-hydra-venom",
+   "reading": 1.7
+  },
+  {
+   "card": "cs2-rebel-herald",
+   "reading": 1.7
+  },
+  {
+   "card": "dd-coral-mother-lesser",
+   "reading": 1.7
+  },
+  {
+   "card": "dd-lamp-oil-saint",
+   "reading": 1.7
+  },
+  {
+   "card": "dt-dream-prick",
+   "reading": 1.7
+  },
+  {
+   "card": "dt-frozen-heart-sister",
+   "reading": 1.7
+  },
+  {
+   "card": "dt-teller-of-a-thousand-nights",
+   "reading": 1.7
+  },
+  {
+   "card": "gm-batcloak-cutthroat",
+   "reading": 1.7
+  },
+  {
+   "card": "pp-all-hands",
+   "reading": 1.7
+  },
+  {
+   "card": "sb-ember-lane",
+   "reading": 1.7
+  },
+  {
+   "card": "sb-flarewing-raider",
+   "reading": 1.7
+  },
+  {
+   "card": "sb-solar-thruster-herald",
+   "reading": 1.7
+  },
+  {
+   "card": "sb-violet-thruster-ace",
+   "reading": 1.7
+  },
+  {
+   "card": "sd-alabaster-usher",
+   "reading": 1.7
+  },
+  {
+   "card": "sd-deeper-than-last-year",
+   "reading": 1.7
+  },
+  {
+   "card": "sd-heart-jar-attendant",
+   "reading": 1.7
+  },
+  {
+   "card": "sd-take-the-slow-channel",
+   "reading": 1.7
+  },
+  {
+   "card": "so-roadside-shrine",
+   "reading": 1.7
+  },
+  {
+   "card": "yn-vineglass-guardian",
+   "reading": 1.7
+  },
+  {
+   "card": "bc-leather-flying-coat",
+   "reading": 1.6
+  },
+  {
+   "card": "bc-pruning-shears",
+   "reading": 1.6
+  },
+  {
+   "card": "bs-captain-of-the-southern-gate",
+   "reading": 1.6
+  },
+  {
+   "card": "cs2-spear-of-the-amazon",
+   "reading": 1.6
+  },
+  {
+   "card": "cs2-tiger-stripe-reaver",
+   "reading": 1.6
+  },
+  {
+   "card": "dt-candle-in-window",
+   "reading": 1.6
+  },
+  {
+   "card": "dt-rose-red-of-the-winter-hearth",
+   "reading": 1.6
+  },
+  {
+   "card": "fd-bone-picker",
+   "reading": 1.6
+  },
+  {
+   "card": "in-empty-fort-stratagem",
+   "reading": 1.6
+  },
+  {
+   "card": "pp-black-spot",
+   "reading": 1.6
+  },
+  {
+   "card": "pp-scarlet-macaw-lookout",
+   "reading": 1.6
+  },
+  {
+   "card": "rg-oathbound-cleric",
+   "reading": 1.6
+  },
+  {
+   "card": "sb-radiant-moss-mender",
+   "reading": 1.6
+  },
+  {
+   "card": "sb-void-blood-scavenger",
+   "reading": 1.6
+  },
+  {
+   "card": "sd-ash-coil-prowler",
+   "reading": 1.6
+  },
+  {
+   "card": "sd-current-bend-navigator",
+   "reading": 1.6
+  },
+  {
+   "card": "sd-granary-of-rising-years",
+   "reading": 1.6
+  },
+  {
+   "card": "tk-wei-caoren",
+   "reading": 1.6
+  },
+  {
+   "card": "tk-wei-yuejin",
+   "reading": 1.6
+  },
+  {
+   "card": "tk-wu-zhugeke",
+   "reading": 1.6
+  },
+  {
+   "card": "ac-bramble-chapel",
+   "reading": 1.5
+  },
+  {
+   "card": "bc-clockwork-tea-server",
+   "reading": 1.5
+  },
+  {
+   "card": "bc-dance-hall-partner",
+   "reading": 1.5
+  },
+  {
+   "card": "bc-night-coal-shoveler",
+   "reading": 1.5
+  },
+  {
+   "card": "bc-rocket-backpack",
+   "reading": 1.5
+  },
+  {
+   "card": "bc-sold-for-scrap",
+   "reading": 1.5
+  },
+  {
+   "card": "bk-crowkin-shrike",
+   "reading": 1.5
+  },
+  {
+   "card": "bs-chieftains-bodyguard",
+   "reading": 1.5
+  },
+  {
+   "card": "cf-fade-beyond-veil",
+   "reading": 1.5
+  },
+  {
+   "card": "cs2-wu-kite-flyer",
+   "reading": 1.5
+  },
+  {
+   "card": "dd-horror-in-the-crib",
+   "reading": 1.5
+  },
+  {
+   "card": "dt-glass-stair-duelist",
+   "reading": 1.5
+  },
+  {
+   "card": "dt-tower-braid-escape",
+   "reading": 1.5
+  },
+  {
+   "card": "fd-glide-wing-ambush",
+   "reading": 1.5
+  },
+  {
+   "card": "fd-herd-wall",
+   "reading": 1.5
+  },
+  {
+   "card": "fd-kesh-raptor-rider",
+   "reading": 1.5
+  },
+  {
+   "card": "fd-spear-and-fang",
+   "reading": 1.5
+  },
+  {
+   "card": "rg-einherjar-shieldbearer",
+   "reading": 1.5
+  },
+  {
+   "card": "sb-drydock-carapace",
+   "reading": 1.5
+  },
+  {
+   "card": "sd-river-returns-the-answer",
+   "reading": 1.5
+  },
+  {
+   "card": "sd-sealed-doorway",
+   "reading": 1.5
+  },
+  {
+   "card": "sd-white-crown-marshal",
+   "reading": 1.5
+  },
+  {
+   "card": "tk-wei-xiahoudun",
+   "reading": 1.5
+  },
+  {
+   "card": "yn-burn-the-billboard",
+   "reading": 1.5
+  },
+  {
+   "card": "bc-giant-venus-flytrap",
+   "reading": 1.4
+  },
+  {
+   "card": "bc-junior-patent-clerk",
+   "reading": 1.4
+  },
+  {
+   "card": "bk-bunny-vanguard",
+   "reading": 1.4
+  },
+  {
+   "card": "bs-heirloom-seal-of-the-realm",
+   "reading": 1.4
+  },
+  {
+   "card": "bs-liu-an",
+   "reading": 1.4
+  },
+  {
+   "card": "cf-redcap-blood-host",
+   "reading": 1.4
+  },
+  {
+   "card": "cf-silver-thread",
+   "reading": 1.4
+  },
+  {
+   "card": "cs2-moon-palace-cat",
+   "reading": 1.4
+  },
+  {
+   "card": "cs2-sentence-of-death",
+   "reading": 1.4
+  },
+  {
+   "card": "dd-cellar-witch",
+   "reading": 1.4
+  },
+  {
+   "card": "dd-reef-growth",
+   "reading": 1.4
+  },
+  {
+   "card": "dt-hearth-ember-dancer",
+   "reading": 1.4
+  },
+  {
+   "card": "dt-sea-cave",
+   "reading": 1.4
+  },
+  {
+   "card": "en-wings-of-dawn",
+   "reading": 1.4
+  },
+  {
+   "card": "in-char",
+   "reading": 1.4
+  },
+  {
+   "card": "rg-dianwei",
+   "reading": 1.4
+  },
+  {
+   "card": "rg-tidecaller-vanir",
+   "reading": 1.4
+  },
+  {
+   "card": "sb-red-solar-lash",
+   "reading": 1.4
+  },
+  {
+   "card": "sd-bakhet-gate-warden-of-the-lower-city",
+   "reading": 1.4
+  },
+  {
+   "card": "sd-root-through-the-ruin",
+   "reading": 1.4
+  },
+  {
+   "card": "tk-other-zhurong",
+   "reading": 1.4
+  },
+  {
+   "card": "tk-shu-baosanniang",
+   "reading": 1.4
+  },
+  {
+   "card": "ar-bronze-colossus",
+   "reading": 1.3
+  },
+  {
+   "card": "bc-brass-rhinoceros",
+   "reading": 1.3
+  },
+  {
+   "card": "bc-commemorative-plate",
+   "reading": 1.3
+  },
+  {
+   "card": "bc-pickpocket-automaton",
+   "reading": 1.3
+  },
+  {
+   "card": "bk-batkin-duskwing",
+   "reading": 1.3
+  },
+  {
+   "card": "bs-cloud-stair-sentry",
+   "reading": 1.3
+  },
+  {
+   "card": "bs-knife-behind-the-screen",
+   "reading": 1.3
+  },
+  {
+   "card": "bs-matron-of-the-magpie-flock",
+   "reading": 1.3
+  },
+  {
+   "card": "cf-thorn-crown-geas",
+   "reading": 1.3
+  },
+  {
+   "card": "cs2-maogui",
+   "reading": 1.3
+  },
+  {
+   "card": "dd-old-growth-horror",
+   "reading": 1.3
+  },
+  {
+   "card": "dd-watch-and-tide",
+   "reading": 1.3
+  },
+  {
+   "card": "dt-ball-before-midnight",
+   "reading": 1.3
+  },
+  {
+   "card": "dt-frog-pond-bride",
+   "reading": 1.3
+  },
+  {
+   "card": "dt-mirror-hall-illusion",
+   "reading": 1.3
+  },
+  {
+   "card": "fd-ember-tongue",
+   "reading": 1.3
+  },
+  {
+   "card": "fd-raptor-pack",
+   "reading": 1.3
+  },
+  {
+   "card": "fd-sun-stare",
+   "reading": 1.3
+  },
+  {
+   "card": "gm-funeral-bell",
+   "reading": 1.3
+  },
+  {
+   "card": "pp-coconut-grove-castaway",
+   "reading": 1.3
+  },
+  {
+   "card": "pp-harbor-festival",
+   "reading": 1.3
+  },
+  {
+   "card": "pp-roc-of-the-high-nest",
+   "reading": 1.3
+  },
+  {
+   "card": "rg-hel",
+   "reading": 1.3
+  },
+  {
+   "card": "sb-brood-communion",
+   "reading": 1.3
+  },
+  {
+   "card": "yn-moonwire-mask",
+   "reading": 1.3
+  },
+  {
+   "card": "yn-neon-gate-warden",
+   "reading": 1.3
+  },
+  {
+   "card": "yn-rootwall-charm",
+   "reading": 1.3
+  },
+  {
+   "card": "ac-novice-squire",
+   "reading": 1.2
+  },
+  {
+   "card": "ac-paired-blade-errant",
+   "reading": 1.2
+  },
+  {
+   "card": "bc-hot-metal-spill",
+   "reading": 1.2
+  },
+  {
+   "card": "bc-runaway-traction-engine",
+   "reading": 1.2
+  },
+  {
+   "card": "bk-wolfkin-raider",
+   "reading": 1.2
+  },
+  {
+   "card": "cs2-jin-assassin-initiate",
+   "reading": 1.2
+  },
+  {
+   "card": "cs2-sacred-orchard",
+   "reading": 1.2
+  },
+  {
+   "card": "dd-deep-one-midwife",
+   "reading": 1.2
+  },
+  {
+   "card": "dd-harbour-mermaid",
+   "reading": 1.2
+  },
+  {
+   "card": "dd-lamp-bearer",
+   "reading": 1.2
+  },
+  {
+   "card": "dd-rite-of-the-wreckers",
+   "reading": 1.2
+  },
+  {
+   "card": "dd-storm-surge",
+   "reading": 1.2
+  },
+  {
+   "card": "dd-storm-tide-brute",
+   "reading": 1.2
+  },
+  {
+   "card": "dt-canoe-carver-of-the-reef",
+   "reading": 1.2
+  },
+  {
+   "card": "dt-pumpkin-attendant",
+   "reading": 1.2
+  },
+  {
+   "card": "dt-reflection-sword",
+   "reading": 1.2
+  },
+  {
+   "card": "dt-sea-glass-knife",
+   "reading": 1.2
+  },
+  {
+   "card": "fd-great-horn-herder",
+   "reading": 1.2
+  },
+  {
+   "card": "fdc-cliff-top-scout-preserve",
+   "reading": 1.2
+  },
+  {
+   "card": "fdc-tar-pit-lurker-tithe",
+   "reading": 1.2
+  },
+  {
+   "card": "gm-chapel-guard",
+   "reading": 1.2
+  },
+  {
+   "card": "gm-stitched-footman",
+   "reading": 1.2
+  },
+  {
+   "card": "in-grave-chill",
+   "reading": 1.2
+  },
+  {
+   "card": "rg-flame-jotun",
+   "reading": 1.2
+  },
+  {
+   "card": "rg-mist-seer",
+   "reading": 1.2
+  },
+  {
+   "card": "sb-corpse-lantern",
+   "reading": 1.2
+  },
+  {
+   "card": "sb-gullet-of-the-hive",
+   "reading": 1.2
+  },
+  {
+   "card": "sb-orchard-of-stars-keeper",
+   "reading": 1.2
+  },
+  {
+   "card": "sb-overcanopy",
+   "reading": 1.2
+  },
+  {
+   "card": "sd-second-wrapping",
+   "reading": 1.2
+  },
+  {
+   "card": "so-nurture",
+   "reading": 1.2
+  },
+  {
+   "card": "tk-other-huaxiong",
+   "reading": 1.2
+  },
+  {
+   "card": "tk-other-zuoci",
+   "reading": 1.2
+  },
+  {
+   "card": "ac-borderland-huntress",
+   "reading": 1.1
+  },
+  {
+   "card": "bc-icarus",
+   "reading": 1.1
+  },
+  {
+   "card": "bs-liu-yuan",
+   "reading": 1.1
+  },
+  {
+   "card": "cf-selkie-runner",
+   "reading": 1.1
+  },
+  {
+   "card": "cf-sidhe-page",
+   "reading": 1.1
+  },
+  {
+   "card": "cs2-amazon-warband",
+   "reading": 1.1
+  },
+  {
+   "card": "cs2-bronze-sparrow-terrace",
+   "reading": 1.1
+  },
+  {
+   "card": "cs2-ember-of-red-cliffs",
+   "reading": 1.1
+  },
+  {
+   "card": "cs2-mortar-keeper",
+   "reading": 1.1
+  },
+  {
+   "card": "cs2-nanman-fire-dancer",
+   "reading": 1.1
+  },
+  {
+   "card": "dd-drowned-gardener",
+   "reading": 1.1
+  },
+  {
+   "card": "dd-drowned-grove",
+   "reading": 1.1
+  },
+  {
+   "card": "dd-reef-warden-lesser",
+   "reading": 1.1
+  },
+  {
+   "card": "dt-beast-manor-belle",
+   "reading": 1.1
+  },
+  {
+   "card": "dt-frost-sleigh-maiden",
+   "reading": 1.1
+  },
+  {
+   "card": "dt-gilded-stepmother",
+   "reading": 1.1
+  },
+  {
+   "card": "dt-huntress-who-spared-her",
+   "reading": 1.1
+  },
+  {
+   "card": "dt-swallow-borne-bride",
+   "reading": 1.1
+  },
+  {
+   "card": "gm-porcelain-queen",
+   "reading": 1.1
+  },
+  {
+   "card": "sb-marrow-eviction",
+   "reading": 1.1
+  },
+  {
+   "card": "sb-white-comet-aide",
+   "reading": 1.1
+  },
+  {
+   "card": "sd-natron-claw-keeper",
+   "reading": 1.1
+  },
+  {
+   "card": "sd-navigator-of-the-last-channel",
+   "reading": 1.1
+  },
+  {
+   "card": "sd-route-beyond-the-gate",
+   "reading": 1.1
+  },
+  {
+   "card": "tk-wu-huanggai",
+   "reading": 1.1
+  },
+  {
+   "card": "yn-bastion-lantern",
+   "reading": 1.1
+  },
+  {
+   "card": "ac-chapel-questant",
+   "reading": 1
+  },
+  {
+   "card": "ac-lantern-in-fog",
+   "reading": 1
+  },
+  {
+   "card": "ar-training-dummy",
+   "reading": 1
+  },
+  {
+   "card": "bc-conservatory-tiger",
+   "reading": 1
+  },
+  {
+   "card": "bc-mechanical-dragonfly",
+   "reading": 1
+  },
+  {
+   "card": "bc-more-coal",
+   "reading": 1
+  },
+  {
+   "card": "bs-gate-clerk-of-heaven",
+   "reading": 1
+  },
+  {
+   "card": "bs-horse-thief-of-the-north",
+   "reading": 1
+  },
+  {
+   "card": "bs-junior-archivist",
+   "reading": 1
+  },
+  {
+   "card": "cf-hill-feast",
+   "reading": 1
+  },
+  {
+   "card": "cs2-grey-wolf-tracker",
+   "reading": 1
+  },
+  {
+   "card": "cs2-oath-on-the-styx",
+   "reading": 1
+  },
+  {
+   "card": "cs2-red-wolf-pack-leader",
+   "reading": 1
+  },
+  {
+   "card": "cs2-tiger-hills-wolf",
+   "reading": 1
+  },
+  {
+   "card": "dd-drowned-chapel-bell",
+   "reading": 1
+  },
+  {
+   "card": "dd-marsh-brute",
+   "reading": 1
+  },
+  {
+   "card": "dd-reef-shaman",
+   "reading": 1
+  },
+  {
+   "card": "dd-rite-of-the-false-beacon",
+   "reading": 1
+  },
+  {
+   "card": "dt-honor-blade-captain",
+   "reading": 1
+  },
+  {
+   "card": "dt-pea-mattress-sentry",
+   "reading": 1
+  },
+  {
+   "card": "dt-rose-vine-snare",
+   "reading": 1
+  },
+  {
+   "card": "fd-fern-crest-raptor",
+   "reading": 1
+  },
+  {
+   "card": "fd-tar-fossil-seeker",
+   "reading": 1
+  },
+  {
+   "card": "in-doom-bolt",
+   "reading": 1
+  },
+  {
+   "card": "pp-catch-of-the-day",
+   "reading": 1
+  },
+  {
+   "card": "rg-plaguebearer-draugr",
+   "reading": 1
+  },
+  {
+   "card": "sb-bloomdrive-surge",
+   "reading": 1
+  },
+  {
+   "card": "sb-worldroot-shipmind",
+   "reading": 1
+  },
+  {
+   "card": "sd-furrow-water-tender",
+   "reading": 1
+  },
+  {
+   "card": "sd-waterclock-pilot",
+   "reading": 1
+  },
+  {
+   "card": "tk-other-lulingqi",
+   "reading": 1
+  },
+  {
+   "card": "tk-wei-guojia",
+   "reading": 1
+  },
+  {
+   "card": "yn-ghostwood-growth",
+   "reading": 1
+  },
+  {
+   "card": "bc-automatic-orchestra",
+   "reading": 0.9
+  },
+  {
+   "card": "bc-high-beam-riveter",
+   "reading": 0.9
+  },
+  {
+   "card": "bc-sherlock-holmes",
+   "reading": 0.9
+  },
+  {
+   "card": "bk-lamia-nightblade",
+   "reading": 0.9
+  },
+  {
+   "card": "bs-ambitious-regent",
+   "reading": 0.9
+  },
+  {
+   "card": "bs-assassin-in-the-womens-quarters",
+   "reading": 0.9
+  },
+  {
+   "card": "bs-cavalry-captain",
+   "reading": 0.9
+  },
+  {
+   "card": "cf-fae-spark",
+   "reading": 0.9
+  },
+  {
+   "card": "cf-torclight-envoy",
+   "reading": 0.9
+  },
+  {
+   "card": "cs2-otters-slip",
+   "reading": 0.9
+  },
+  {
+   "card": "cs2-winged-sandals",
+   "reading": 0.9
+  },
+  {
+   "card": "dd-breakwater-veteran",
+   "reading": 0.9
+  },
+  {
+   "card": "dd-deep-one-hierophant",
+   "reading": 0.9
+  },
+  {
+   "card": "dd-lightning-on-the-water",
+   "reading": 0.9
+  },
+  {
+   "card": "dd-wrecker-captain-lesser",
+   "reading": 0.9
+  },
+  {
+   "card": "dt-jade-dragon-scale",
+   "reading": 0.9
+  },
+  {
+   "card": "dt-poisoned-courtier",
+   "reading": 0.9
+  },
+  {
+   "card": "dt-tide-sister-of-the-deep",
+   "reading": 0.9
+  },
+  {
+   "card": "fdc-ash-cat-nine-lives",
+   "reading": 0.9
+  },
+  {
+   "card": "fdc-grave-mourner-rite",
+   "reading": 0.9
+  },
+  {
+   "card": "rg-flamecaller-jotun",
+   "reading": 0.9
+  },
+  {
+   "card": "rg-warband-leader",
+   "reading": 0.9
+  },
+  {
+   "card": "sb-chrome-veil-admiral",
+   "reading": 0.9
+  },
+  {
+   "card": "sb-prism-void-comet",
+   "reading": 0.9
+  },
+  {
+   "card": "sb-voidcurrent-conjurer",
+   "reading": 0.9
+  },
+  {
+   "card": "sd-canopic-cartouche",
+   "reading": 0.9
+  },
+  {
+   "card": "sd-flood-gauge-runner",
+   "reading": 0.9
+  },
+  {
+   "card": "sd-reed-bound-canopic",
+   "reading": 0.9
+  },
+  {
+   "card": "so-warcry",
+   "reading": 0.9
+  },
+  {
+   "card": "bc-giant-mechanical-hand",
+   "reading": 0.8
+  },
+  {
+   "card": "bc-leonardo-da-vinci",
+   "reading": 0.8
+  },
+  {
+   "card": "bc-loose-rivet",
+   "reading": 0.8
+  },
+  {
+   "card": "bc-penny-farthing-racer",
+   "reading": 0.8
+  },
+  {
+   "card": "bk-foxfire-priestess",
+   "reading": 0.8
+  },
+  {
+   "card": "bk-mermaid-chartsinger",
+   "reading": 0.8
+  },
+  {
+   "card": "bs-bridge-of-magpies",
+   "reading": 0.8
+  },
+  {
+   "card": "bs-sudden-cloudbank",
+   "reading": 0.8
+  },
+  {
+   "card": "cf-moorland-guide",
+   "reading": 0.8
+  },
+  {
+   "card": "cf-tithe-of-seasons",
+   "reading": 0.8
+  },
+  {
+   "card": "cs2-bronze-shield",
+   "reading": 0.8
+  },
+  {
+   "card": "cs2-canglang",
+   "reading": 0.8
+  },
+  {
+   "card": "cs2-peach-sworn-sister",
+   "reading": 0.8
+  },
+  {
+   "card": "dd-drowned-saint",
+   "reading": 0.8
+  },
+  {
+   "card": "dd-drowned-scrivener",
+   "reading": 0.8
+  },
+  {
+   "card": "dd-old-growth",
+   "reading": 0.8
+  },
+  {
+   "card": "dd-tide-worn-brute",
+   "reading": 0.8
+  },
+  {
+   "card": "dt-ink-black-carriage",
+   "reading": 0.8
+  },
+  {
+   "card": "fd-calf-guard",
+   "reading": 0.8
+  },
+  {
+   "card": "gm-moon-doll-orchestra",
+   "reading": 0.8
+  },
+  {
+   "card": "in-reapers-due",
+   "reading": 0.8
+  },
+  {
+   "card": "pp-ao-bing",
+   "reading": 0.8
+  },
+  {
+   "card": "pp-ball-balancing-seal",
+   "reading": 0.8
+  },
+  {
+   "card": "pp-friendly-cabin-ghost",
+   "reading": 0.8
+  },
+  {
+   "card": "sb-comet-kick-marauder",
+   "reading": 0.8
+  },
+  {
+   "card": "sd-archivist-of-the-fourth-hall",
+   "reading": 0.8
+  },
+  {
+   "card": "sd-break-the-coil",
+   "reading": 0.8
+  },
+  {
+   "card": "sd-lion-gate-sentry",
+   "reading": 0.8
+  },
+  {
+   "card": "tk-shu-weiyan",
+   "reading": 0.8
+  },
+  {
+   "card": "yn-street-shrine-compact",
+   "reading": 0.8
+  },
+  {
+   "card": "ac-court-archer",
+   "reading": 0.7
+  },
+  {
+   "card": "bc-copper-beech-dryad",
+   "reading": 0.7
+  },
+  {
+   "card": "bc-cut-wires",
+   "reading": 0.7
+  },
+  {
+   "card": "bk-holstaur-milkmaid",
+   "reading": 0.7
+  },
+  {
+   "card": "bk-kitsune-dreamweaver",
+   "reading": 0.7
+  },
+  {
+   "card": "bs-chief-thunder-drummer",
+   "reading": 0.7
+  },
+  {
+   "card": "bs-hot-headed-lieutenant",
+   "reading": 0.7
+  },
+  {
+   "card": "cf-cairnlight-adept",
+   "reading": 0.7
+  },
+  {
+   "card": "cs2-fallen-court-seal",
+   "reading": 0.7
+  },
+  {
+   "card": "cs2-jin-court-clerk",
+   "reading": 0.7
+  },
+  {
+   "card": "cs2-lantern-boat-smuggler",
+   "reading": 0.7
+  },
+  {
+   "card": "cs2-shade-of-lethe",
+   "reading": 0.7
+  },
+  {
+   "card": "dd-lamp-oil-bargain",
+   "reading": 0.7
+  },
+  {
+   "card": "dd-rage-of-the-reach",
+   "reading": 0.7
+  },
+  {
+   "card": "dt-briar-hedge-matriarch",
+   "reading": 0.7
+  },
+  {
+   "card": "dt-carpet-escape",
+   "reading": 0.7
+  },
+  {
+   "card": "dt-glass-coffin-sleeper",
+   "reading": 0.7
+  },
+  {
+   "card": "dt-lagoon-current",
+   "reading": 0.7
+  },
+  {
+   "card": "fd-challenge-the-beast",
+   "reading": 0.7
+  },
+  {
+   "card": "fdc-elder-of-embers-bo",
+   "reading": 0.7
+  },
+  {
+   "card": "fdc-fire-runner-fb",
+   "reading": 0.7
+  },
+  {
+   "card": "in-boar-rush",
+   "reading": 0.7
+  },
+  {
+   "card": "in-read-the-ruse",
+   "reading": 0.7
+  },
+  {
+   "card": "rg-chooser-of-the-slain",
+   "reading": 0.7
+  },
+  {
+   "card": "rg-rune-of-warding",
+   "reading": 0.7
+  },
+  {
+   "card": "sb-redshift-corsair",
+   "reading": 0.7
+  },
+  {
+   "card": "sd-give-the-field-its-due",
+   "reading": 0.7
+  },
+  {
+   "card": "sd-queen-of-the-last-procession",
+   "reading": 0.7
+  },
+  {
+   "card": "yn-jade-rain-brawler",
+   "reading": 0.7
+  },
+  {
+   "card": "yn-sirens-and-sparks",
+   "reading": 0.7
+  },
+  {
+   "card": "bc-wrench-in-the-works",
+   "reading": 0.6
+  },
+  {
+   "card": "bk-bearkin-guardian",
+   "reading": 0.6
+  },
+  {
+   "card": "bs-new-robes-of-office",
+   "reading": 0.6
+  },
+  {
+   "card": "bs-princess-at-the-head-of-the-column",
+   "reading": 0.6
+  },
+  {
+   "card": "cf-fae-ring-initiate",
+   "reading": 0.6
+  },
+  {
+   "card": "cs2-asphodel-garden",
+   "reading": 0.6
+  },
+  {
+   "card": "cs2-black-cat-curse",
+   "reading": 0.6
+  },
+  {
+   "card": "cs2-fire-ship-beacon",
+   "reading": 0.6
+  },
+  {
+   "card": "cs2-moon-seal-elder",
+   "reading": 0.6
+  },
+  {
+   "card": "cs2-return-to-the-wild",
+   "reading": 0.6
+  },
+  {
+   "card": "cs2-styx-oathsworn",
+   "reading": 0.6
+  },
+  {
+   "card": "dd-cinderjaw",
+   "reading": 0.6
+  },
+  {
+   "card": "dd-storm-horror",
+   "reading": 0.6
+  },
+  {
+   "card": "dd-widows-walk",
+   "reading": 0.6
+  },
+  {
+   "card": "fd-blood-horn-brute",
+   "reading": 0.6
+  },
+  {
+   "card": "gk-eos",
+   "reading": 0.6
+  },
+  {
+   "card": "gk-iris",
+   "reading": 0.6
+  },
+  {
+   "card": "in-shieldwall",
+   "reading": 0.6
+  },
+  {
+   "card": "pp-crab-general-of-the-coral-gate",
+   "reading": 0.6
+  },
+  {
+   "card": "pp-cut-the-purse-strings",
+   "reading": 0.6
+  },
+  {
+   "card": "rg-berserker-chieftain",
+   "reading": 0.6
+  },
+  {
+   "card": "rg-fate-reader",
+   "reading": 0.6
+  },
+  {
+   "card": "sd-khenut-who-pays-before-the-asking",
+   "reading": 0.6
+  },
+  {
+   "card": "tk-jin-wangyuanji",
+   "reading": 0.6
+  },
+  {
+   "card": "tk-wei-lidian",
+   "reading": 0.6
+  },
+  {
+   "card": "bc-city-blackout",
+   "reading": 0.5
+  },
+  {
+   "card": "bc-open-the-kennels",
+   "reading": 0.5
+  },
+  {
+   "card": "bc-sudden-growth-spurt",
+   "reading": 0.5
+  },
+  {
+   "card": "bc-tin-of-assorted-screws",
+   "reading": 0.5
+  },
+  {
+   "card": "bk-boarkin-rioter",
+   "reading": 0.5
+  },
+  {
+   "card": "bs-palace-schemer",
+   "reading": 0.5
+  },
+  {
+   "card": "cf-silver-apple-shot",
+   "reading": 0.5
+  },
+  {
+   "card": "cs2-lamia",
+   "reading": 0.5
+  },
+  {
+   "card": "dd-jar-witch",
+   "reading": 0.5
+  },
+  {
+   "card": "dd-salt-stair-guard",
+   "reading": 0.5
+  },
+  {
+   "card": "dd-storm-witch-lesser",
+   "reading": 0.5
+  },
+  {
+   "card": "dd-tide-priestess",
+   "reading": 0.5
+  },
+  {
+   "card": "dt-apple-basket",
+   "reading": 0.5
+  },
+  {
+   "card": "dt-plaid-arrow",
+   "reading": 0.5
+  },
+  {
+   "card": "dt-ragged-ballgown",
+   "reading": 0.5
+  },
+  {
+   "card": "fd-ring-of-embers",
+   "reading": 0.5
+  },
+  {
+   "card": "fd-thorn-hide-armourback",
+   "reading": 0.5
+  },
+  {
+   "card": "fd-trial-by-ember",
+   "reading": 0.5
+  },
+  {
+   "card": "fd-tusk-and-claw",
+   "reading": 0.5
+  },
+  {
+   "card": "pp-barnacle-armor",
+   "reading": 0.5
+  },
+  {
+   "card": "pp-no-bananas-aboard",
+   "reading": 0.5
+  },
+  {
+   "card": "pp-red-sails-at-sunrise",
+   "reading": 0.5
+  },
+  {
+   "card": "rg-elder-jotun",
+   "reading": 0.5
+  },
+  {
+   "card": "sb-chrome-meteorist",
+   "reading": 0.5
+  },
+  {
+   "card": "sb-ion-bloom-scout",
+   "reading": 0.5
+  },
+  {
+   "card": "sb-lance-of-two-suns",
+   "reading": 0.5
+  },
+  {
+   "card": "sb-radiant-deckhand",
+   "reading": 0.5
+  },
+  {
+   "card": "sd-lapis-route-seer",
+   "reading": 0.5
+  },
+  {
+   "card": "sd-lintel-paw-warden",
+   "reading": 0.5
+  },
+  {
+   "card": "sd-natron-censer-bearer",
+   "reading": 0.5
+  },
+  {
+   "card": "sd-riverbank-overseer",
+   "reading": 0.5
+  },
+  {
+   "card": "tk-shu-guansuo",
+   "reading": 0.5
+  },
+  {
+   "card": "tk-wei-xiahouyuan",
+   "reading": 0.5
+  },
+  {
+   "card": "ac-questing-beast-maiden",
+   "reading": 0.4
+  },
+  {
+   "card": "ac-raven-of-camlann",
+   "reading": 0.4
+  },
+  {
+   "card": "ar-imperial-jade-seal",
+   "reading": 0.4
+  },
+  {
+   "card": "bc-clockwork-pegasus",
+   "reading": 0.4
+  },
+  {
+   "card": "bc-cloud-pier-harbormaster",
+   "reading": 0.4
+  },
+  {
+   "card": "bc-condemned-machinery",
+   "reading": 0.4
+  },
+  {
+   "card": "bc-footman-automaton",
+   "reading": 0.4
+  },
+  {
+   "card": "bc-orangery-python",
+   "reading": 0.4
+  },
+  {
+   "card": "cf-badb-cathas-warning",
+   "reading": 0.4
+  },
+  {
+   "card": "cs2-judgment-of-hades",
+   "reading": 0.4
+  },
+  {
+   "card": "cs2-wu-marine",
+   "reading": 0.4
+  },
+  {
+   "card": "dd-drowned-druid-lesser",
+   "reading": 0.4
+  },
+  {
+   "card": "dd-false-beacon",
+   "reading": 0.4
+  },
+  {
+   "card": "dd-fire-on-the-point",
+   "reading": 0.4
+  },
+  {
+   "card": "dd-mermaid-of-the-shallows",
+   "reading": 0.4
+  },
+  {
+   "card": "dd-reach-tide-caller",
+   "reading": 0.4
+  },
+  {
+   "card": "dd-something-under-the-wharf",
+   "reading": 0.4
+  },
+  {
+   "card": "dd-tidepool-bloom",
+   "reading": 0.4
+  },
+  {
+   "card": "dt-grandmothers-remedy",
+   "reading": 0.4
+  },
+  {
+   "card": "en-battle-fervor",
+   "reading": 0.4
+  },
+  {
+   "card": "fd-bone-heap",
+   "reading": 0.4
+  },
+  {
+   "card": "fd-stubborn-armourback",
+   "reading": 0.4
+  },
+  {
+   "card": "gm-lab-annex",
+   "reading": 0.4
+  },
+  {
+   "card": "in-skysweeper-gale",
+   "reading": 0.4
+  },
+  {
+   "card": "pp-ghost-crew-rower",
+   "reading": 0.4
+  },
+  {
+   "card": "pp-island-that-moves-at-night",
+   "reading": 0.4
+  },
+  {
+   "card": "rg-dire-pup",
+   "reading": 0.4
+  },
+  {
+   "card": "sb-aurora-line-captain",
+   "reading": 0.4
+  },
+  {
+   "card": "sb-overcharge-the-hull",
+   "reading": 0.4
+  },
+  {
+   "card": "sb-star-reader",
+   "reading": 0.4
+  },
+  {
+   "card": "sd-claw-thread-lancer",
+   "reading": 0.4
+  },
+  {
+   "card": "sd-cut-the-wrappings",
+   "reading": 0.4
+  },
+  {
+   "card": "sd-high-water-cultivator",
+   "reading": 0.4
+  },
+  {
+   "card": "sd-sand-pawed-skirmisher",
+   "reading": 0.4
+  },
+  {
+   "card": "tk-shu-masu",
+   "reading": 0.4
+  },
+  {
+   "card": "tk-wei-chenqun",
+   "reading": 0.4
+  },
+  {
+   "card": "yn-dead-channel-ransom",
+   "reading": 0.4
+  },
+  {
+   "card": "yn-oni-neon-marshal",
+   "reading": 0.4
+  },
+  {
+   "card": "bc-foundry-kennel-keeper",
+   "reading": 0.3
+  },
+  {
+   "card": "bc-hold-that-pose",
+   "reading": 0.3
+  },
+  {
+   "card": "bc-loading-bay-brawl",
+   "reading": 0.3
+  },
+  {
+   "card": "bc-spring-boots",
+   "reading": 0.3
+  },
+  {
+   "card": "bs-masked-messenger",
+   "reading": 0.3
+  },
+  {
+   "card": "bs-thirsty-giant",
+   "reading": 0.3
+  },
+  {
+   "card": "cs2-bronze-brazier",
+   "reading": 0.3
+  },
+  {
+   "card": "cs2-girdle-of-hippolyta",
+   "reading": 0.3
+  },
+  {
+   "card": "cs2-nanman-beast-tamer",
+   "reading": 0.3
+  },
+  {
+   "card": "cs2-poisoned-blade",
+   "reading": 0.3
+  },
+  {
+   "card": "cs2-strength-of-the-grove",
+   "reading": 0.3
+  },
+  {
+   "card": "cs2-temple-acolyte",
+   "reading": 0.3
+  },
+  {
+   "card": "dd-lamp-lit-vigil",
+   "reading": 0.3
+  },
+  {
+   "card": "dd-low-street-mourner",
+   "reading": 0.3
+  },
+  {
+   "card": "dd-tide-worn-giant",
+   "reading": 0.3
+  },
+  {
+   "card": "dd-tithe-of-the-wharf",
+   "reading": 0.3
+  },
+  {
+   "card": "fd-bitter-blood",
+   "reading": 0.3
+  },
+  {
+   "card": "gm-retold-by-candlelight",
+   "reading": 0.3
+  },
+  {
+   "card": "gm-wolfbitten-hunter",
+   "reading": 0.3
+  },
+  {
+   "card": "pp-black-sail-raider",
+   "reading": 0.3
+  },
+  {
+   "card": "pp-crows-nest-phantom",
+   "reading": 0.3
+  },
+  {
+   "card": "pp-raider-of-the-moonless-cove",
+   "reading": 0.3
+  },
+  {
+   "card": "pp-walk-the-plank",
+   "reading": 0.3
+  },
+  {
+   "card": "rg-corpse-taker",
+   "reading": 0.3
+  },
+  {
+   "card": "sd-djetra-who-counts-the-ninth-step",
+   "reading": 0.3
+  },
+  {
+   "card": "sd-pridewall-runner",
+   "reading": 0.3
+  },
+  {
+   "card": "sd-rite-fed-jackal",
+   "reading": 0.3
+  },
+  {
+   "card": "sd-siltfield-forager",
+   "reading": 0.3
+  },
+  {
+   "card": "so-dirge-of-loss",
+   "reading": 0.3
+  },
+  {
+   "card": "so-lava-axe",
+   "reading": 0.3
+  },
+  {
+   "card": "tk-other-chengong",
+   "reading": 0.3
+  },
+  {
+   "card": "yn-lantern-court-usher",
+   "reading": 0.3
+  },
+  {
+   "card": "yn-paper-ward-signal",
+   "reading": 0.3
+  },
+  {
+   "card": "yn-vineyard-exorcist",
+   "reading": 0.3
+  },
+  {
+   "card": "ac-chapel-mender",
+   "reading": 0.2
+  },
+  {
+   "card": "bc-bare-knuckle-boxer",
+   "reading": 0.2
+  },
+  {
+   "card": "bc-opening-day-of-the-exposition",
+   "reading": 0.2
+  },
+  {
+   "card": "bc-powered-stilts",
+   "reading": 0.2
+  },
+  {
+   "card": "bc-silver-swan",
+   "reading": 0.2
+  },
+  {
+   "card": "bc-sky-pirate-boarder",
+   "reading": 0.2
+  },
+  {
+   "card": "bk-boarkin-rootbreaker",
+   "reading": 0.2
+  },
+  {
+   "card": "bk-kitsune-matriarch",
+   "reading": 0.2
+  },
+  {
+   "card": "bs-palace-gate-guard",
+   "reading": 0.2
+  },
+  {
+   "card": "bs-storm-the-capital",
+   "reading": 0.2
+  },
+  {
+   "card": "cf-cold-iron-nail",
+   "reading": 0.2
+  },
+  {
+   "card": "cf-green-knoll-champion",
+   "reading": 0.2
+  },
+  {
+   "card": "cs2-black-cat-raider",
+   "reading": 0.2
+  },
+  {
+   "card": "cs2-shu-granary",
+   "reading": 0.2
+  },
+  {
+   "card": "cs2-siren-of-the-rocks",
+   "reading": 0.2
+  },
+  {
+   "card": "cs2-slip-the-current",
+   "reading": 0.2
+  },
+  {
+   "card": "cs2-sun-luban",
+   "reading": 0.2
+  },
+  {
+   "card": "dd-tide-clerk",
+   "reading": 0.2
+  },
+  {
+   "card": "dt-lullaby-refrain",
+   "reading": 0.2
+  },
+  {
+   "card": "dt-tower-chatelaine",
+   "reading": 0.2
+  },
+  {
+   "card": "fd-egg-snatcher",
+   "reading": 0.2
+  },
+  {
+   "card": "fdc-tar-fang-raptor-preserve",
+   "reading": 0.2
+  },
+  {
+   "card": "pp-rain-general-of-the-southern-palace",
+   "reading": 0.2
+  },
+  {
+   "card": "rg-berserker-initiate",
+   "reading": 0.2
+  },
+  {
+   "card": "rg-yggdrasils-verdict",
+   "reading": 0.2
+  },
+  {
+   "card": "sb-chrome-choir-envoy",
+   "reading": 0.2
+  },
+  {
+   "card": "sd-the-long-drying",
+   "reading": 0.2
+  },
+  {
+   "card": "so-raise-dead",
+   "reading": 0.2
+  },
+  {
+   "card": "tk-shu-madai",
+   "reading": 0.2
+  },
+  {
+   "card": "ac-rallying-horn",
+   "reading": 0.1
+  },
+  {
+   "card": "bc-glass-harmonica-player",
+   "reading": 0.1
+  },
+  {
+   "card": "bc-grandmother-clock",
+   "reading": 0.1
+  },
+  {
+   "card": "bc-pulled-for-parts",
+   "reading": 0.1
+  },
+  {
+   "card": "bs-giants-stride",
+   "reading": 0.1
+  },
+  {
+   "card": "bs-lu-ji",
+   "reading": 0.1
+  },
+  {
+   "card": "cs2-shu-village-guard",
+   "reading": 0.1
+  },
+  {
+   "card": "cs2-wolf-pup-raider",
+   "reading": 0.1
+  },
+  {
+   "card": "dd-black-water",
+   "reading": 0.1
+  },
+  {
+   "card": "dd-reach-fire-witch",
+   "reading": 0.1
+  },
+  {
+   "card": "dd-shore-heron",
+   "reading": 0.1
+  },
+  {
+   "card": "dd-tide-gate",
+   "reading": 0.1
+  },
+  {
+   "card": "dd-tidepool-warden",
+   "reading": 0.1
+  },
+  {
+   "card": "dt-desert-rooftop",
+   "reading": 0.1
+  },
+  {
+   "card": "dt-laced-too-tight",
+   "reading": 0.1
+  },
+  {
+   "card": "dt-red-cloak-runner",
+   "reading": 0.1
+  },
+  {
+   "card": "fd-reed-wall-keeper",
+   "reading": 0.1
+  },
+  {
+   "card": "fd-tracker-long-grass",
+   "reading": 0.1
+  },
+  {
+   "card": "fdr-elders-verdict",
+   "reading": 0.1
+  },
+  {
+   "card": "gm-candelabra-of-souls",
+   "reading": 0.1
+  },
+  {
+   "card": "gm-tattered-invitation",
+   "reading": 0.1
+  },
+  {
+   "card": "in-comet-blast",
+   "reading": 0.1
+  },
+  {
+   "card": "pp-cannon-riding-daredevil",
+   "reading": 0.1
+  },
+  {
+   "card": "pp-ferry-turtle-of-the-outer-islands",
+   "reading": 0.1
+  },
+  {
+   "card": "pp-sea-chest",
+   "reading": 0.1
+  },
+  {
+   "card": "pp-storm-glass-navigator",
+   "reading": 0.1
+  },
+  {
+   "card": "sb-prism-current",
+   "reading": 0.1
+  },
+  {
+   "card": "sb-prismatic-fleet-marshal",
+   "reading": 0.1
+  },
+  {
+   "card": "sd-natron-kit-caller",
+   "reading": 0.1
+  },
+  {
+   "card": "so-the-wilds-take-it-back",
+   "reading": 0.1
+  },
+  {
+   "card": "tk-shu-huangzhong",
+   "reading": 0.1
+  },
+  {
+   "card": "yn-lantern-fixer",
+   "reading": 0.1
+  },
+  {
+   "card": "yn-neon-bloodhound",
+   "reading": 0.1
+  },
+  {
+   "card": "ac-red-dragon-banner",
+   "reading": 0
+  },
+  {
+   "card": "bc-brass-palace-guard",
+   "reading": 0
+  },
+  {
+   "card": "bc-coppelia",
+   "reading": 0
+  },
+  {
+   "card": "bc-prize-giving",
+   "reading": 0
+  },
+  {
+   "card": "bc-rope-ladder-acrobat",
+   "reading": 0
+  },
+  {
+   "card": "bc-trophy-cabinet",
+   "reading": 0
+  },
+  {
+   "card": "cf-redcap-skirmisher",
+   "reading": 0
+  },
+  {
+   "card": "cs2-cerberus",
+   "reading": 0
+  },
+  {
+   "card": "cs2-chain-of-ships",
+   "reading": 0
+  },
+  {
+   "card": "cs2-nuwa",
+   "reading": 0
+  },
+  {
+   "card": "cs2-sima-yan",
+   "reading": 0
+  },
+  {
+   "card": "cs2-wei-muster-captain",
+   "reading": 0
+  },
+  {
+   "card": "dd-current-reader",
+   "reading": 0
+  },
+  {
+   "card": "dd-deep-one-acolyte",
+   "reading": 0
+  },
+  {
+   "card": "dd-undertow",
+   "reading": 0
+  },
+  {
+   "card": "dt-once-more-with-magic",
+   "reading": 0
+  },
+  {
+   "card": "dt-wave-skiff-runner",
+   "reading": 0
+  },
+  {
+   "card": "gk-hestia",
+   "reading": 0
+  },
+  {
+   "card": "gm-grave-gardener",
+   "reading": 0
+  },
+  {
+   "card": "pp-carried-out-with-the-tide",
+   "reading": 0
+  },
+  {
+   "card": "pp-fruit-for-the-whole-crew",
+   "reading": 0
+  },
+  {
+   "card": "pp-honor-guard-of-the-coral-gate",
+   "reading": 0
+  },
+  {
+   "card": "pp-moonlit-smuggler",
+   "reading": 0
+  },
+  {
+   "card": "pp-storm-in-a-glass-jar",
+   "reading": 0
+  },
+  {
+   "card": "pp-thunderhead-dragon",
+   "reading": 0
+  },
+  {
+   "card": "pp-whistle-up-a-wind",
+   "reading": 0
+  },
+  {
+   "card": "sb-hullwake-overdrive",
+   "reading": 0
+  },
+  {
+   "card": "sb-stargrave-leech",
+   "reading": 0
+  },
+  {
+   "card": "sb-violet-thrust-engineer",
+   "reading": 0
+  },
+  {
+   "card": "sd-collar-field-herder",
+   "reading": 0
+  },
+  {
+   "card": "sd-delta-bull",
+   "reading": 0
+  },
+  {
+   "card": "sd-lapis-funerary-mask",
+   "reading": 0
+  },
+  {
+   "card": "sd-tomb-seal",
+   "reading": 0
+  },
+  {
+   "card": "tk-jin-guanqiujian",
+   "reading": 0
+  },
+  {
+   "card": "tk-shu-yueying",
+   "reading": 0
+  },
+  {
+   "card": "ac-lowland-fort",
+   "reading": -0.1
+  },
+  {
+   "card": "ac-round-table-vow",
+   "reading": -0.1
+  },
+  {
+   "card": "bc-topiary-stag",
+   "reading": -0.1
+  },
+  {
+   "card": "bk-kitsune-illusionist",
+   "reading": -0.1
+  },
+  {
+   "card": "bs-junior-star-maiden",
+   "reading": -0.1
+  },
+  {
+   "card": "cf-brigid-ember-blessing",
+   "reading": -0.1
+  },
+  {
+   "card": "cf-salt-the-barrow",
+   "reading": -0.1
+  },
+  {
+   "card": "cf-thornmaze-patrol",
+   "reading": -0.1
+  },
+  {
+   "card": "cs2-foxfire-flash",
+   "reading": -0.1
+  },
+  {
+   "card": "dd-breakwater-warden",
+   "reading": -0.1
+  },
+  {
+   "card": "dd-cold-water-diver",
+   "reading": -0.1
+  },
+  {
+   "card": "dd-deep-envoy-lesser",
+   "reading": -0.1
+  },
+  {
+   "card": "dd-drowned-forge-hand",
+   "reading": -0.1
+  },
+  {
+   "card": "dd-drowned-nun",
+   "reading": -0.1
+  },
+  {
+   "card": "dd-marsh-wight-lesser",
+   "reading": -0.1
+  },
+  {
+   "card": "dd-storm-front-lesser",
+   "reading": -0.1
+  },
+  {
+   "card": "dt-hearth-cinders",
+   "reading": -0.1
+  },
+  {
+   "card": "dt-pumpkin-shell-lantern",
+   "reading": -0.1
+  },
+  {
+   "card": "dt-rose-thorn-parry",
+   "reading": -0.1
+  },
+  {
+   "card": "dt-wolf-at-the-door",
+   "reading": -0.1
+  },
+  {
+   "card": "fd-frost-rime-wall",
+   "reading": -0.1
+  },
+  {
+   "card": "fd-tar-flat-grave",
+   "reading": -0.1
+  },
+  {
+   "card": "gk-hoplite",
+   "reading": -0.1
+  },
+  {
+   "card": "pp-marooned",
+   "reading": -0.1
+  },
+  {
+   "card": "pp-topsail-jumper",
+   "reading": -0.1
+  },
+  {
+   "card": "pp-trouble-at-the-watering-hole",
+   "reading": -0.1
+  },
+  {
+   "card": "sb-redline-supernova",
+   "reading": -0.1
+  },
+  {
+   "card": "sb-solar-arc",
+   "reading": -0.1
+  },
+  {
+   "card": "sb-solar-riot-engineer",
+   "reading": -0.1
+  },
+  {
+   "card": "sd-channel-turns-back",
+   "reading": -0.1
+  },
+  {
+   "card": "sd-channel-watch-diver",
+   "reading": -0.1
+  },
+  {
+   "card": "sd-ember-maned-lioness",
+   "reading": -0.1
+  },
+  {
+   "card": "sd-heart-jar-sentinel",
+   "reading": -0.1
+  },
+  {
+   "card": "yn-chrome-tailed-raider",
+   "reading": -0.1
+  },
+  {
+   "card": "yn-echo-fox-informant",
+   "reading": -0.1
+  },
+  {
+   "card": "yn-jade-crown-elder",
+   "reading": -0.1
+  },
+  {
+   "card": "ac-wounded-oath",
+   "reading": -0.2
+  },
+  {
+   "card": "bc-errand-automaton",
+   "reading": -0.2
+  },
+  {
+   "card": "bc-fogged-goggles",
+   "reading": -0.2
+  },
+  {
+   "card": "bc-lily-pond-frog",
+   "reading": -0.2
+  },
+  {
+   "card": "bc-suffragette-gardener",
+   "reading": -0.2
+  },
+  {
+   "card": "bk-harpy-skirmisher",
+   "reading": -0.2
+  },
+  {
+   "card": "bk-rhinokin-charger",
+   "reading": -0.2
+  },
+  {
+   "card": "cf-bitter-geas",
+   "reading": -0.2
+  },
+  {
+   "card": "cf-mossy-ring",
+   "reading": -0.2
+  },
+  {
+   "card": "cs2-thunder-anvil",
+   "reading": -0.2
+  },
+  {
+   "card": "cs2-toll-of-the-styx",
+   "reading": -0.2
+  },
+  {
+   "card": "dd-breakwater-brawler",
+   "reading": -0.2
+  },
+  {
+   "card": "dd-cellar-jar",
+   "reading": -0.2
+  },
+  {
+   "card": "dd-marsh-widow",
+   "reading": -0.2
+  },
+  {
+   "card": "dd-salt-fire-witch",
+   "reading": -0.2
+  },
+  {
+   "card": "dd-salt-marsh-bargain",
+   "reading": -0.2
+  },
+  {
+   "card": "dd-salt-marsh-horror",
+   "reading": -0.2
+  },
+  {
+   "card": "dt-elder-stepsister",
+   "reading": -0.2
+  },
+  {
+   "card": "dt-fairy-godmother-noir",
+   "reading": -0.2
+  },
+  {
+   "card": "dt-glass-slipper-at-midnight",
+   "reading": -0.2
+  },
+  {
+   "card": "dt-midnight-coach",
+   "reading": -0.2
+  },
+  {
+   "card": "dt-verdant-heart-voyage",
+   "reading": -0.2
+  },
+  {
+   "card": "fd-thunder-of-hooves",
+   "reading": -0.2
+  },
+  {
+   "card": "gm-midnight-bite",
+   "reading": -0.2
+  },
+  {
+   "card": "pp-volunteers-from-the-harbor",
+   "reading": -0.2
+  },
+  {
+   "card": "rg-draugr-raider",
+   "reading": -0.2
+  },
+  {
+   "card": "sb-starborne-apotheosis",
+   "reading": -0.2
+  },
+  {
+   "card": "sb-void-halo-assassin",
+   "reading": -0.2
+  },
+  {
+   "card": "sd-barge-pawed-spearwoman",
+   "reading": -0.2
+  },
+  {
+   "card": "sd-deep-channel-cartographer",
+   "reading": -0.2
+  },
+  {
+   "card": "sd-fire-toll-runner",
+   "reading": -0.2
+  },
+  {
+   "card": "sd-sandwake-dasher",
+   "reading": -0.2
+  },
+  {
+   "card": "sd-the-debt-is-called",
+   "reading": -0.2
+  },
+  {
+   "card": "tk-jin-simazhao",
+   "reading": -0.2
+  },
+  {
+   "card": "tk-shu-fazheng",
+   "reading": -0.2
+  },
+  {
+   "card": "tk-wu-quancong",
+   "reading": -0.2
+  },
+  {
+   "card": "bc-magnetic-crane",
+   "reading": -0.3
+  },
+  {
+   "card": "bc-music-hall-magician",
+   "reading": -0.3
+  },
+  {
+   "card": "bc-trellis-climber",
+   "reading": -0.3
+  },
+  {
+   "card": "bk-wolfqueen",
+   "reading": -0.3
+  },
+  {
+   "card": "bs-apprentice-thunder-drummer",
+   "reading": -0.3
+  },
+  {
+   "card": "bs-buzhou-mountain-giant",
+   "reading": -0.3
+  },
+  {
+   "card": "bs-informer-turned-minister",
+   "reading": -0.3
+  },
+  {
+   "card": "cf-mist-over-tara",
+   "reading": -0.3
+  },
+  {
+   "card": "cs2-amazon-recruit",
+   "reading": -0.3
+  },
+  {
+   "card": "cs2-antiope",
+   "reading": -0.3
+  },
+  {
+   "card": "cs2-artemis-huntress",
+   "reading": -0.3
+  },
+  {
+   "card": "cs2-bamboo-bruiser",
+   "reading": -0.3
+  },
+  {
+   "card": "cs2-duelists-edge",
+   "reading": -0.3
+  },
+  {
+   "card": "cs2-strangle-in-the-night",
+   "reading": -0.3
+  },
+  {
+   "card": "cs2-tiger-hills-raider",
+   "reading": -0.3
+  },
+  {
+   "card": "dd-chapel-ward",
+   "reading": -0.3
+  },
+  {
+   "card": "dd-fog-that-stays",
+   "reading": -0.3
+  },
+  {
+   "card": "dd-kelp-shade",
+   "reading": -0.3
+  },
+  {
+   "card": "dd-lamp-relay",
+   "reading": -0.3
+  },
+  {
+   "card": "dd-point-sentinel",
+   "reading": -0.3
+  },
+  {
+   "card": "dd-tide-warden",
+   "reading": -0.3
+  },
+  {
+   "card": "dd-wharf-rat-queen",
+   "reading": -0.3
+  },
+  {
+   "card": "dd-what-the-lamps-saw",
+   "reading": -0.3
+  },
+  {
+   "card": "dt-ash-maiden",
+   "reading": -0.3
+  },
+  {
+   "card": "dt-thorn-castle-warden",
+   "reading": -0.3
+  },
+  {
+   "card": "gk-thanatos",
+   "reading": -0.3
+  },
+  {
+   "card": "gm-haunted-doll",
+   "reading": -0.3
+  },
+  {
+   "card": "gm-kicked-door",
+   "reading": -0.3
+  },
+  {
+   "card": "rg-great-stag",
+   "reading": -0.3
+  },
+  {
+   "card": "rg-rune-of-fury",
+   "reading": -0.3
+  },
+  {
+   "card": "rg-shieldwall-maiden",
+   "reading": -0.3
+  },
+  {
+   "card": "sb-black-starving-orbit",
+   "reading": -0.3
+  },
+  {
+   "card": "sb-collapse-the-lane",
+   "reading": -0.3
+  },
+  {
+   "card": "sb-night-orbit-duelist",
+   "reading": -0.3
+  },
+  {
+   "card": "sb-prism-deflection",
+   "reading": -0.3
+  },
+  {
+   "card": "sb-root-of-light",
+   "reading": -0.3
+  },
+  {
+   "card": "sb-void-choir-reclaimer",
+   "reading": -0.3
+  },
+  {
+   "card": "sd-charted-crossing-guide",
+   "reading": -0.3
+  },
+  {
+   "card": "sd-salt-and-linen",
+   "reading": -0.3
+  },
+  {
+   "card": "sd-toll-of-the-heavier-jar",
+   "reading": -0.3
+  },
+  {
+   "card": "sd-waterclock-watcher",
+   "reading": -0.3
+  },
+  {
+   "card": "tk-other-zhangjiao",
+   "reading": -0.3
+  },
+  {
+   "card": "tk-wei-caocao",
+   "reading": -0.3
+  },
+  {
+   "card": "tk-wu-ganning",
+   "reading": -0.3
+  },
+  {
+   "card": "yn-bloodline-tollkeeper",
+   "reading": -0.3
+  },
+  {
+   "card": "yn-ghostline-diviner",
+   "reading": -0.3
+  },
+  {
+   "card": "yn-ghostwire-charm",
+   "reading": -0.3
+  },
+  {
+   "card": "yn-oni-tollboss",
+   "reading": -0.3
+  },
+  {
+   "card": "bc-branding-iron",
+   "reading": -0.4
+  },
+  {
+   "card": "bc-coin-operated-newsstand",
+   "reading": -0.4
+  },
+  {
+   "card": "bc-dueling-clockmaker",
+   "reading": -0.4
+  },
+  {
+   "card": "bc-grinder-sparks",
+   "reading": -0.4
+  },
+  {
+   "card": "bc-jack-in-the-box-bomber",
+   "reading": -0.4
+  },
+  {
+   "card": "bc-race-timekeeper",
+   "reading": -0.4
+  },
+  {
+   "card": "bc-second-shift",
+   "reading": -0.4
+  },
+  {
+   "card": "bs-fledgling-sun-crow",
+   "reading": -0.4
+  },
+  {
+   "card": "bs-hold-the-walls",
+   "reading": -0.4
+  },
+  {
+   "card": "bs-overconfident-alchemist",
+   "reading": -0.4
+  },
+  {
+   "card": "cs2-banished-frontier",
+   "reading": -0.4
+  },
+  {
+   "card": "cs2-hecatomb",
+   "reading": -0.4
+  },
+  {
+   "card": "cs2-mandate-tally-stone",
+   "reading": -0.4
+  },
+  {
+   "card": "cs2-seal-of-office",
+   "reading": -0.4
+  },
+  {
+   "card": "dd-bell-ringer-abbess",
+   "reading": -0.4
+  },
+  {
+   "card": "dt-clockwork-coachwoman",
+   "reading": -0.4
+  },
+  {
+   "card": "dt-rose-petal-shield",
+   "reading": -0.4
+  },
+  {
+   "card": "dt-satin-slipper",
+   "reading": -0.4
+  },
+  {
+   "card": "fd-bone-totem",
+   "reading": -0.4
+  },
+  {
+   "card": "fdc-spear-sister-fb",
+   "reading": -0.4
+  },
+  {
+   "card": "pp-anne-bonny",
+   "reading": -0.4
+  },
+  {
+   "card": "pp-compass-rose",
+   "reading": -0.4
+  },
+  {
+   "card": "pp-every-port-has-a-price",
+   "reading": -0.4
+  },
+  {
+   "card": "pp-land-on-the-horizon",
+   "reading": -0.4
+  },
+  {
+   "card": "pp-lucky-black-ships-cat",
+   "reading": -0.4
+  },
+  {
+   "card": "pp-pearl-on-a-bamboo-pole",
+   "reading": -0.4
+  },
+  {
+   "card": "rg-deaths-herald",
+   "reading": -0.4
+  },
+  {
+   "card": "sb-redline-salvage",
+   "reading": -0.4
+  },
+  {
+   "card": "sb-severance-priestess",
+   "reading": -0.4
+  },
+  {
+   "card": "sb-void-lament",
+   "reading": -0.4
+  },
+  {
+   "card": "sd-barge-fire-warcaller",
+   "reading": -0.4
+  },
+  {
+   "card": "sd-flood-measure-vessel",
+   "reading": -0.4
+  },
+  {
+   "card": "sd-harvest-cobra",
+   "reading": -0.4
+  },
+  {
+   "card": "sd-linen-processioner",
+   "reading": -0.4
+  },
+  {
+   "card": "so-stampede-season",
+   "reading": -0.4
+  },
+  {
+   "card": "yn-null-route",
+   "reading": -0.4
+  },
+  {
+   "card": "yn-silver-moon-duelist",
+   "reading": -0.4
+  },
+  {
+   "card": "ac-castle-blackguard",
+   "reading": -0.5
+  },
+  {
+   "card": "bc-balloon-fireworks",
+   "reading": -0.5
+  },
+  {
+   "card": "bc-knight-in-borrowed-armor",
+   "reading": -0.5
+  },
+  {
+   "card": "bc-potting-shed-tinkerer",
+   "reading": -0.5
+  },
+  {
+   "card": "bc-rootbound-exosuit",
+   "reading": -0.5
+  },
+  {
+   "card": "bc-unpack-the-crates",
+   "reading": -0.5
+  },
+  {
+   "card": "cs2-antler-crown",
+   "reading": -0.5
+  },
+  {
+   "card": "cs2-jin-poison-cup",
+   "reading": -0.5
+  },
+  {
+   "card": "cs2-moon-rabbit-courier",
+   "reading": -0.5
+  },
+  {
+   "card": "cs2-otter-thief",
+   "reading": -0.5
+  },
+  {
+   "card": "dd-bell-that-will-not-ring",
+   "reading": -0.5
+  },
+  {
+   "card": "dd-coral-mother",
+   "reading": -0.5
+  },
+  {
+   "card": "dd-drowned-bell-choir",
+   "reading": -0.5
+  },
+  {
+   "card": "dd-drowned-horror",
+   "reading": -0.5
+  },
+  {
+   "card": "dd-rite-of-the-lamp-fire",
+   "reading": -0.5
+  },
+  {
+   "card": "dd-rite-of-the-salt-gate",
+   "reading": -0.5
+  },
+  {
+   "card": "dd-storm-surge-lesser",
+   "reading": -0.5
+  },
+  {
+   "card": "fd-pack-caller",
+   "reading": -0.5
+  },
+  {
+   "card": "fd-swallowed-by-tar",
+   "reading": -0.5
+  },
+  {
+   "card": "fdr-bring-down-the-beast",
+   "reading": -0.5
+  },
+  {
+   "card": "in-tidal-slip",
+   "reading": -0.5
+  },
+  {
+   "card": "pp-dragon-daughter-of-dongting",
+   "reading": -0.5
+  },
+  {
+   "card": "pp-turtle-envoy-of-the-eastern-sea",
+   "reading": -0.5
+  },
+  {
+   "card": "rg-honored-footman",
+   "reading": -0.5
+  },
+  {
+   "card": "sd-flame-beneath-the-pan",
+   "reading": -0.5
+  },
+  {
+   "card": "sd-marked-at-the-gate",
+   "reading": -0.5
+  },
+  {
+   "card": "sd-nine-marked-vanguard",
+   "reading": -0.5
+  },
+  {
+   "card": "sd-sun-rope-hauler",
+   "reading": -0.5
+  },
+  {
+   "card": "sd-ward-the-floodgate",
+   "reading": -0.5
+  },
+  {
+   "card": "yn-blackout-vigil",
+   "reading": -0.5
+  },
+  {
+   "card": "yn-magenta-kitsune-runner",
+   "reading": -0.5
+  },
+  {
+   "card": "yn-tunnel-fire-dancer",
+   "reading": -0.5
+  },
+  {
+   "card": "ac-galahad-silver-oath",
+   "reading": -0.6
+  },
+  {
+   "card": "ac-tilting-lance",
+   "reading": -0.6
+  },
+  {
+   "card": "bc-botanical-balloonist",
+   "reading": -0.6
+  },
+  {
+   "card": "bc-first-aid-nurse",
+   "reading": -0.6
+  },
+  {
+   "card": "bc-parade-drummer",
+   "reading": -0.6
+  },
+  {
+   "card": "bc-shift-whistle",
+   "reading": -0.6
+  },
+  {
+   "card": "bc-street-barrel-organ",
+   "reading": -0.6
+  },
+  {
+   "card": "bs-a-star-falls-on-the-camp",
+   "reading": -0.6
+  },
+  {
+   "card": "bs-soldier-who-went-back",
+   "reading": -0.6
+  },
+  {
+   "card": "cf-bargain-unwound",
+   "reading": -0.6
+  },
+  {
+   "card": "cf-nimue-before-the-lake",
+   "reading": -0.6
+  },
+  {
+   "card": "cf-raven-stone",
+   "reading": -0.6
+  },
+  {
+   "card": "cs2-boar-charger",
+   "reading": -0.6
+  },
+  {
+   "card": "cs2-ma-yunlu",
+   "reading": -0.6
+  },
+  {
+   "card": "cs2-penthesilea",
+   "reading": -0.6
+  },
+  {
+   "card": "dd-deep-one-bride",
+   "reading": -0.6
+  },
+  {
+   "card": "dd-salt-marsh-ghoul",
+   "reading": -0.6
+  },
+  {
+   "card": "dd-widows-lantern",
+   "reading": -0.6
+  },
+  {
+   "card": "dd-wreck-runner",
+   "reading": -0.6
+  },
+  {
+   "card": "dt-red-hood-wolfslayer",
+   "reading": -0.6
+  },
+  {
+   "card": "en-clouded-mind",
+   "reading": -0.6
+  },
+  {
+   "card": "fd-tar-skin-brute",
+   "reading": -0.6
+  },
+  {
+   "card": "gk-demeter",
+   "reading": -0.6
+  },
+  {
+   "card": "gm-blood-drop-initiate",
+   "reading": -0.6
+  },
+  {
+   "card": "gm-red-moon-rampage",
+   "reading": -0.6
+  },
+  {
+   "card": "gm-stitched-hound",
+   "reading": -0.6
+  },
+  {
+   "card": "pp-chain-shot",
+   "reading": -0.6
+  },
+  {
+   "card": "pp-fencing-mistress-of-the-quay",
+   "reading": -0.6
+  },
+  {
+   "card": "rg-berserker-duelist",
+   "reading": -0.6
+  },
+  {
+   "card": "sb-blue-echo-array",
+   "reading": -0.6
+  },
+  {
+   "card": "sb-hullplate-bastion",
+   "reading": -0.6
+  },
+  {
+   "card": "sb-null-orbit-array",
+   "reading": -0.6
+  },
+  {
+   "card": "sb-signal-recall",
+   "reading": -0.6
+  },
+  {
+   "card": "sb-solar-canopy-guardian",
+   "reading": -0.6
+  },
+  {
+   "card": "sd-nefru-keeper-of-the-white-gate",
+   "reading": -0.6
+  },
+  {
+   "card": "sd-warden-of-the-heavy-jar",
+   "reading": -0.6
+  },
+  {
+   "card": "tk-jin-xiahouhui",
+   "reading": -0.6
+  },
+  {
+   "card": "tk-wu-sunshangxiang",
+   "reading": -0.6
+  },
+  {
+   "card": "bc-corroded-joints",
+   "reading": -0.7
+  },
+  {
+   "card": "bc-exhibition-fireworks",
+   "reading": -0.7
+  },
+  {
+   "card": "bc-funeral-music-box",
+   "reading": -0.7
+  },
+  {
+   "card": "bc-glass-eel",
+   "reading": -0.7
+  },
+  {
+   "card": "bc-hired-mourner",
+   "reading": -0.7
+  },
+  {
+   "card": "bc-rag-fair-queen",
+   "reading": -0.7
+  },
+  {
+   "card": "bc-soot-winged-raven",
+   "reading": -0.7
+  },
+  {
+   "card": "bc-walking-scaffold",
+   "reading": -0.7
+  },
+  {
+   "card": "bc-winged-harness",
+   "reading": -0.7
+  },
+  {
+   "card": "bs-cassia-bark-gatherer",
+   "reading": -0.7
+  },
+  {
+   "card": "bs-newly-risen-maiden",
+   "reading": -0.7
+  },
+  {
+   "card": "cf-oak-shield-vow",
+   "reading": -0.7
+  },
+  {
+   "card": "cs2-imperial-decree",
+   "reading": -0.7
+  },
+  {
+   "card": "cs2-shade-of-tartarus",
+   "reading": -0.7
+  },
+  {
+   "card": "dd-watch-recruit",
+   "reading": -0.7
+  },
+  {
+   "card": "dd-wrecker",
+   "reading": -0.7
+  },
+  {
+   "card": "dt-seafoam-messenger",
+   "reading": -0.7
+  },
+  {
+   "card": "dt-seven-shadow-miners",
+   "reading": -0.7
+  },
+  {
+   "card": "dt-swan-feather-scout",
+   "reading": -0.7
+  },
+  {
+   "card": "fd-horned-herd",
+   "reading": -0.7
+  },
+  {
+   "card": "fd-hurled-firebrand",
+   "reading": -0.7
+  },
+  {
+   "card": "fd-sky-herder",
+   "reading": -0.7
+  },
+  {
+   "card": "fdc-thick-hide-source",
+   "reading": -0.7
+  },
+  {
+   "card": "gm-candlelit-seance",
+   "reading": -0.7
+  },
+  {
+   "card": "pp-boarding-rope-swinger",
+   "reading": -0.7
+  },
+  {
+   "card": "rg-idun",
+   "reading": -0.7
+  },
+  {
+   "card": "rg-rune-of-the-hunt",
+   "reading": -0.7
+  },
+  {
+   "card": "sb-ivory-orbit-vanguard",
+   "reading": -0.7
+  },
+  {
+   "card": "sb-moonlit-hull-repairer",
+   "reading": -0.7
+  },
+  {
+   "card": "sb-propagation-choir",
+   "reading": -0.7
+  },
+  {
+   "card": "sb-violet-medica",
+   "reading": -0.7
+  },
+  {
+   "card": "sd-prow-fire-lioness",
+   "reading": -0.7
+  },
+  {
+   "card": "sd-river-silt-giant",
+   "reading": -0.7
+  },
+  {
+   "card": "sd-strike-the-lintel",
+   "reading": -0.7
+  },
+  {
+   "card": "tk-shu-jiangwei",
+   "reading": -0.7
+  },
+  {
+   "card": "tk-wei-caopi",
+   "reading": -0.7
+  },
+  {
+   "card": "tk-wu-daqiao",
+   "reading": -0.7
+  },
+  {
+   "card": "yn-neon-oni-brawler",
+   "reading": -0.7
+  },
+  {
+   "card": "ac-squire-to-champion",
+   "reading": -0.8
+  },
+  {
+   "card": "ac-training-yard",
+   "reading": -0.8
+  },
+  {
+   "card": "ac-treasonous-glance",
+   "reading": -0.8
+  },
+  {
+   "card": "bc-clockmakers-union",
+   "reading": -0.8
+  },
+  {
+   "card": "bc-full-speed-ahead",
+   "reading": -0.8
+  },
+  {
+   "card": "bc-ghostly-night-guard",
+   "reading": -0.8
+  },
+  {
+   "card": "bc-iron-ward-nurse",
+   "reading": -0.8
+  },
+  {
+   "card": "bc-melted-for-scrap",
+   "reading": -0.8
+  },
+  {
+   "card": "bc-parade-of-machines",
+   "reading": -0.8
+  },
+  {
+   "card": "bc-read-the-obituaries",
+   "reading": -0.8
+  },
+  {
+   "card": "bs-falcon-trainer",
+   "reading": -0.8
+  },
+  {
+   "card": "bs-recruiting-sergeant",
+   "reading": -0.8
+  },
+  {
+   "card": "cs2-athena-temple-guard",
+   "reading": -0.8
+  },
+  {
+   "card": "cs2-bear-clan-stampede",
+   "reading": -0.8
+  },
+  {
+   "card": "cs2-bronze-automaton",
+   "reading": -0.8
+  },
+  {
+   "card": "cs2-liang-raider",
+   "reading": -0.8
+  },
+  {
+   "card": "cs2-rifled-letters",
+   "reading": -0.8
+  },
+  {
+   "card": "dd-drowned-forge-master",
+   "reading": -0.8
+  },
+  {
+   "card": "dd-fire-on-the-water",
+   "reading": -0.8
+  },
+  {
+   "card": "dd-low-street-witch",
+   "reading": -0.8
+  },
+  {
+   "card": "dd-mermaid-of-the-cold-water",
+   "reading": -0.8
+  },
+  {
+   "card": "dd-storm-rider",
+   "reading": -0.8
+  },
+  {
+   "card": "dt-brass-lamp-charm",
+   "reading": -0.8
+  },
+  {
+   "card": "dt-palace-market-chase",
+   "reading": -0.8
+  },
+  {
+   "card": "dt-paper-ballerina",
+   "reading": -0.8
+  },
+  {
+   "card": "fd-cave-bearkin",
+   "reading": -0.8
+  },
+  {
+   "card": "fd-tusk-rage",
+   "reading": -0.8
+  },
+  {
+   "card": "gm-stormglass-golem",
+   "reading": -0.8
+  },
+  {
+   "card": "pp-ghost-ship-gives-one-back",
+   "reading": -0.8
+  },
+  {
+   "card": "pp-otter-rope-thief",
+   "reading": -0.8
+  },
+  {
+   "card": "rg-mist-wraith",
+   "reading": -0.8
+  },
+  {
+   "card": "rg-valkyrie-scout",
+   "reading": -0.8
+  },
+  {
+   "card": "sb-mycelial-star-gardener",
+   "reading": -0.8
+  },
+  {
+   "card": "sb-orbitroot-matriarch",
+   "reading": -0.8
+  },
+  {
+   "card": "sb-queen-of-the-living-hull",
+   "reading": -0.8
+  },
+  {
+   "card": "sd-censer-bearer-of-the-low-hall",
+   "reading": -0.8
+  },
+  {
+   "card": "sd-lion-flood-surveyor",
+   "reading": -0.8
+  },
+  {
+   "card": "yn-oni-bounty-agent",
+   "reading": -0.8
+  },
+  {
+   "card": "ac-black-chapel-curse",
+   "reading": -0.9
+  },
+  {
+   "card": "ac-woodland-errand",
+   "reading": -0.9
+  },
+  {
+   "card": "bc-clock-tower-gargoyle",
+   "reading": -0.9
+  },
+  {
+   "card": "bc-foundry-stoker",
+   "reading": -0.9
+  },
+  {
+   "card": "bc-rubber-diving-suit",
+   "reading": -0.9
+  },
+  {
+   "card": "bc-scrap-walker",
+   "reading": -0.9
+  },
+  {
+   "card": "bs-commander-of-the-palace-guard",
+   "reading": -0.9
+  },
+  {
+   "card": "bs-confession",
+   "reading": -0.9
+  },
+  {
+   "card": "bs-eighth-month-raft",
+   "reading": -0.9
+  },
+  {
+   "card": "bs-roots-of-the-peach-tree",
+   "reading": -0.9
+  },
+  {
+   "card": "bs-wu-gang",
+   "reading": -0.9
+  },
+  {
+   "card": "cs2-river-court-diver",
+   "reading": -0.9
+  },
+  {
+   "card": "cs2-unheeded-warning",
+   "reading": -0.9
+  },
+  {
+   "card": "dd-cold-water-horror",
+   "reading": -0.9
+  },
+  {
+   "card": "dd-shore-patrol",
+   "reading": -0.9
+  },
+  {
+   "card": "dd-still-harbour",
+   "reading": -0.9
+  },
+  {
+   "card": "dd-tide-glass",
+   "reading": -0.9
+  },
+  {
+   "card": "dd-what-the-nets-remember",
+   "reading": -0.9
+  },
+  {
+   "card": "dd-wrecker-queen",
+   "reading": -0.9
+  },
+  {
+   "card": "dt-snowflake-gate",
+   "reading": -0.9
+  },
+  {
+   "card": "dt-spindle-prick",
+   "reading": -0.9
+  },
+  {
+   "card": "en-persephones-return",
+   "reading": -0.9
+  },
+  {
+   "card": "en-vow-of-peace",
+   "reading": -0.9
+  },
+  {
+   "card": "fd-ember-pot",
+   "reading": -0.9
+  },
+  {
+   "card": "gm-dracula-ball-invite",
+   "reading": -0.9
+  },
+  {
+   "card": "pp-across-the-bow",
+   "reading": -0.9
+  },
+  {
+   "card": "pp-fog-bell-navigator",
+   "reading": -0.9
+  },
+  {
+   "card": "sb-echo-burst",
+   "reading": -0.9
+  },
+  {
+   "card": "sb-starfire-lancer",
+   "reading": -0.9
+  },
+  {
+   "card": "sd-almoner-of-the-white-crown",
+   "reading": -0.9
+  },
+  {
+   "card": "sd-hollow-jar-attendant",
+   "reading": -0.9
+  },
+  {
+   "card": "sd-sahra-keeper-of-the-last-channel",
+   "reading": -0.9
+  },
+  {
+   "card": "sd-salt-room-attendant",
+   "reading": -0.9
+  },
+  {
+   "card": "sd-tomb-toll-taker",
+   "reading": -0.9
+  },
+  {
+   "card": "tk-wei-dianwei",
+   "reading": -0.9
+  },
+  {
+   "card": "tk-wu-lusu",
+   "reading": -0.9
+  },
+  {
+   "card": "yn-signal-smuggler",
+   "reading": -0.9
+  },
+  {
+   "card": "ac-courtly-betrayal",
+   "reading": -1
+  },
+  {
+   "card": "ac-red-tournament-ground",
+   "reading": -1
+  },
+  {
+   "card": "bc-furnace-golem",
+   "reading": -1
+  },
+  {
+   "card": "bs-ox-by-the-river",
+   "reading": -1
+  },
+  {
+   "card": "bs-raft-traveler",
+   "reading": -1
+  },
+  {
+   "card": "bs-restless-giant",
+   "reading": -1
+  },
+  {
+   "card": "bs-thunder-from-a-clear-sky",
+   "reading": -1
+  },
+  {
+   "card": "cf-ember-of-brigid",
+   "reading": -1
+  },
+  {
+   "card": "cf-selkie-tide-queen",
+   "reading": -1
+  },
+  {
+   "card": "cs2-lanlan",
+   "reading": -1
+  },
+  {
+   "card": "cs2-panda-grove-keeper",
+   "reading": -1
+  },
+  {
+   "card": "cs2-spring-ascent",
+   "reading": -1
+  },
+  {
+   "card": "cs2-straw-boats",
+   "reading": -1
+  },
+  {
+   "card": "dd-black-tide-rising",
+   "reading": -1
+  },
+  {
+   "card": "dd-chapel-sister",
+   "reading": -1
+  },
+  {
+   "card": "dd-deep-one-cultist",
+   "reading": -1
+  },
+  {
+   "card": "dd-kelp-shade-warden",
+   "reading": -1
+  },
+  {
+   "card": "dd-reef-lantern",
+   "reading": -1
+  },
+  {
+   "card": "dt-ice-lace-gloves",
+   "reading": -1
+  },
+  {
+   "card": "en-call-of-the-wilds",
+   "reading": -1
+  },
+  {
+   "card": "fd-fern-and-fire",
+   "reading": -1
+  },
+  {
+   "card": "pp-feast-on-the-whales-back",
+   "reading": -1
+  },
+  {
+   "card": "pp-moonlight-raid-rower",
+   "reading": -1
+  },
+  {
+   "card": "sd-bring-two-leave-one",
+   "reading": -1
+  },
+  {
+   "card": "sd-claw-handed-embalmer",
+   "reading": -1
+  },
+  {
+   "card": "sd-collar-bound-warden",
+   "reading": -1
+  },
+  {
+   "card": "sd-paw-path-ferrywoman",
+   "reading": -1
+  },
+  {
+   "card": "sd-silt-crown-guardian",
+   "reading": -1
+  },
+  {
+   "card": "sd-war-priestess",
+   "reading": -1
+  },
+  {
+   "card": "sd-whisker-count-scout",
+   "reading": -1
+  },
+  {
+   "card": "tk-jin-xinxianying",
+   "reading": -1
+  },
+  {
+   "card": "ac-grail-procession",
+   "reading": -1.1
+  },
+  {
+   "card": "ac-lakeblade-initiate",
+   "reading": -1.1
+  },
+  {
+   "card": "ac-mirror-lake",
+   "reading": -1.1
+  },
+  {
+   "card": "bc-brass-snail",
+   "reading": -1.1
+  },
+  {
+   "card": "bc-heron-of-alexandria",
+   "reading": -1.1
+  },
+  {
+   "card": "bc-loading-dock-lifter",
+   "reading": -1.1
+  },
+  {
+   "card": "bc-night-shift-drafter",
+   "reading": -1.1
+  },
+  {
+   "card": "bc-winding-key",
+   "reading": -1.1
+  },
+  {
+   "card": "bs-cavalry-charge",
+   "reading": -1.1
+  },
+  {
+   "card": "bs-ladder-to-the-clouds",
+   "reading": -1.1
+  },
+  {
+   "card": "bs-rampart-captain",
+   "reading": -1.1
+  },
+  {
+   "card": "bs-siege-engineer-of-ye",
+   "reading": -1.1
+  },
+  {
+   "card": "bs-toad-on-the-moon",
+   "reading": -1.1
+  },
+  {
+   "card": "cf-hollow-hill-gatekeeper",
+   "reading": -1.1
+  },
+  {
+   "card": "cs2-glimpse-of-delphi",
+   "reading": -1.1
+  },
+  {
+   "card": "cs2-hephaestus",
+   "reading": -1.1
+  },
+  {
+   "card": "cs2-otter-reed-diver",
+   "reading": -1.1
+  },
+  {
+   "card": "cs2-shield-line-hoplite",
+   "reading": -1.1
+  },
+  {
+   "card": "cs2-wind-at-red-cliffs",
+   "reading": -1.1
+  },
+  {
+   "card": "dd-salt-in-the-wound",
+   "reading": -1.1
+  },
+  {
+   "card": "dd-what-was-promised",
+   "reading": -1.1
+  },
+  {
+   "card": "dt-star-chart-navigator",
+   "reading": -1.1
+  },
+  {
+   "card": "dt-wicked-step",
+   "reading": -1.1
+  },
+  {
+   "card": "fd-grazing-hornback",
+   "reading": -1.1
+  },
+  {
+   "card": "fd-horn-bearer",
+   "reading": -1.1
+  },
+  {
+   "card": "fd-rise-from-tar",
+   "reading": -1.1
+  },
+  {
+   "card": "fd-wall-kin",
+   "reading": -1.1
+  },
+  {
+   "card": "fdr-ambush-at-the-river",
+   "reading": -1.1
+  },
+  {
+   "card": "gm-glasshouse-monster",
+   "reading": -1.1
+  },
+  {
+   "card": "gm-grave-rose-garden",
+   "reading": -1.1
+  },
+  {
+   "card": "pp-brass-cannon-crew",
+   "reading": -1.1
+  },
+  {
+   "card": "pp-dockside-cutthroat",
+   "reading": -1.1
+  },
+  {
+   "card": "pp-map-with-a-missing-piece",
+   "reading": -1.1
+  },
+  {
+   "card": "pp-paymaster-of-the-ghost-ship",
+   "reading": -1.1
+  },
+  {
+   "card": "rg-alpha-of-the-hunt",
+   "reading": -1.1
+  },
+  {
+   "card": "sb-cosmic-shieldmaiden",
+   "reading": -1.1
+  },
+  {
+   "card": "sb-eclipse-broodhunter",
+   "reading": -1.1
+  },
+  {
+   "card": "sb-green-propagation-chorus",
+   "reading": -1.1
+  },
+  {
+   "card": "sb-warhead-glint",
+   "reading": -1.1
+  },
+  {
+   "card": "sd-flood-before-noon",
+   "reading": -1.1
+  },
+  {
+   "card": "sd-hollow-the-chest",
+   "reading": -1.1
+  },
+  {
+   "card": "sd-lion-sand-vanguard",
+   "reading": -1.1
+  },
+  {
+   "card": "sd-warcry-at-noon",
+   "reading": -1.1
+  },
+  {
+   "card": "tk-jin-wenyang",
+   "reading": -1.1
+  },
+  {
+   "card": "tk-wei-zhenji",
+   "reading": -1.1
+  },
+  {
+   "card": "yn-gravewire-kitsune",
+   "reading": -1.1
+  },
+  {
+   "card": "yn-greenline-bruiser",
+   "reading": -1.1
+  },
+  {
+   "card": "ac-white-horse",
+   "reading": -1.2
+  },
+  {
+   "card": "bc-back-to-the-drawing-board",
+   "reading": -1.2
+  },
+  {
+   "card": "bc-climbing-clematis",
+   "reading": -1.2
+  },
+  {
+   "card": "bc-gasworks-accident",
+   "reading": -1.2
+  },
+  {
+   "card": "bk-sheepkin-dreamherd",
+   "reading": -1.2
+  },
+  {
+   "card": "bs-letter-of-safe-passage",
+   "reading": -1.2
+  },
+  {
+   "card": "bs-rooftop-archer",
+   "reading": -1.2
+  },
+  {
+   "card": "cs2-fog-on-the-river",
+   "reading": -1.2
+  },
+  {
+   "card": "cs2-hare-guard",
+   "reading": -1.2
+  },
+  {
+   "card": "cs2-hero-of-the-shore",
+   "reading": -1.2
+  },
+  {
+   "card": "cs2-seeds-of-the-south",
+   "reading": -1.2
+  },
+  {
+   "card": "cs2-shade-of-asphodel",
+   "reading": -1.2
+  },
+  {
+   "card": "cs2-strike-down-attacker",
+   "reading": -1.2
+  },
+  {
+   "card": "cs2-white-horse-rally",
+   "reading": -1.2
+  },
+  {
+   "card": "cs2-wolf-pack-howler",
+   "reading": -1.2
+  },
+  {
+   "card": "dd-current-caller",
+   "reading": -1.2
+  },
+  {
+   "card": "dd-deep-spawn-tender",
+   "reading": -1.2
+  },
+  {
+   "card": "dd-horror-in-the-well",
+   "reading": -1.2
+  },
+  {
+   "card": "dd-what-the-jars-hold",
+   "reading": -1.2
+  },
+  {
+   "card": "dt-glass-mountain-knight",
+   "reading": -1.2
+  },
+  {
+   "card": "dt-shadow-miners-dirge",
+   "reading": -1.2
+  },
+  {
+   "card": "fd-ashka-fire-walker",
+   "reading": -1.2
+  },
+  {
+   "card": "fd-ember-flick",
+   "reading": -1.2
+  },
+  {
+   "card": "gk-hecate",
+   "reading": -1.2
+  },
+  {
+   "card": "gm-moonlit-werewolf",
+   "reading": -1.2
+  },
+  {
+   "card": "gm-stitchwork-guardian",
+   "reading": -1.2
+  },
+  {
+   "card": "in-dream-fracture",
+   "reading": -1.2
+  },
+  {
+   "card": "pp-buried-powder-keg",
+   "reading": -1.2
+  },
+  {
+   "card": "rg-angrboda",
+   "reading": -1.2
+  },
+  {
+   "card": "sb-eclipse-tithe",
+   "reading": -1.2
+  },
+  {
+   "card": "sb-living-hull-seedling",
+   "reading": -1.2
+  },
+  {
+   "card": "sd-fourth-weighing",
+   "reading": -1.2
+  },
+  {
+   "card": "sd-noon-serpent-judgment",
+   "reading": -1.2
+  },
+  {
+   "card": "sd-verdict-under-resin",
+   "reading": -1.2
+  },
+  {
+   "card": "so-creeping-malaise",
+   "reading": -1.2
+  },
+  {
+   "card": "so-rampant-growth",
+   "reading": -1.2
+  },
+  {
+   "card": "tk-jin-simashi",
+   "reading": -1.2
+  },
+  {
+   "card": "tk-wu-chengpu",
+   "reading": -1.2
+  },
+  {
+   "card": "tk-wu-sunjian",
+   "reading": -1.2
+  },
+  {
+   "card": "tk-wu-zhuran",
+   "reading": -1.2
+  },
+  {
+   "card": "yn-hauntlink-apex",
+   "reading": -1.2
+  },
+  {
+   "card": "yn-lantern-court-regent",
+   "reading": -1.2
+  },
+  {
+   "card": "ac-bitter-court-rumor",
+   "reading": -1.3
+  },
+  {
+   "card": "ac-prophecy-attendant",
+   "reading": -1.3
+  },
+  {
+   "card": "ac-second-muster",
+   "reading": -1.3
+  },
+  {
+   "card": "ac-velvet-court-spy",
+   "reading": -1.3
+  },
+  {
+   "card": "bc-brass-doorkeeper",
+   "reading": -1.3
+  },
+  {
+   "card": "bc-brass-porter",
+   "reading": -1.3
+  },
+  {
+   "card": "bc-entrance-turnstile",
+   "reading": -1.3
+  },
+  {
+   "card": "bc-failed-prototype",
+   "reading": -1.3
+  },
+  {
+   "card": "bc-first-engine",
+   "reading": -1.3
+  },
+  {
+   "card": "bc-plague-doctor-automaton",
+   "reading": -1.3
+  },
+  {
+   "card": "bc-rag-and-bone-collector",
+   "reading": -1.3
+  },
+  {
+   "card": "bc-spiked-exoskeleton",
+   "reading": -1.3
+  },
+  {
+   "card": "bc-trial-by-exhibition",
+   "reading": -1.3
+  },
+  {
+   "card": "bc-whistling-imp",
+   "reading": -1.3
+  },
+  {
+   "card": "bc-wind-tunnel",
+   "reading": -1.3
+  },
+  {
+   "card": "bs-chief-palace-attendant",
+   "reading": -1.3
+  },
+  {
+   "card": "bs-cloud-ferry-pilot",
+   "reading": -1.3
+  },
+  {
+   "card": "bs-listener-at-the-screen",
+   "reading": -1.3
+  },
+  {
+   "card": "bs-princes-champion",
+   "reading": -1.3
+  },
+  {
+   "card": "cs2-hollow-nekomata",
+   "reading": -1.3
+  },
+  {
+   "card": "cs2-last-rites",
+   "reading": -1.3
+  },
+  {
+   "card": "cs2-myrmidon-charge",
+   "reading": -1.3
+  },
+  {
+   "card": "cs2-spear-the-charger",
+   "reading": -1.3
+  },
+  {
+   "card": "cs2-tide-nymph",
+   "reading": -1.3
+  },
+  {
+   "card": "cs2-usurper-raider",
+   "reading": -1.3
+  },
+  {
+   "card": "dd-cold-current",
+   "reading": -1.3
+  },
+  {
+   "card": "dd-drowned-fisherman",
+   "reading": -1.3
+  },
+  {
+   "card": "dd-drowned-nurse",
+   "reading": -1.3
+  },
+  {
+   "card": "dt-castle-scullery",
+   "reading": -1.3
+  },
+  {
+   "card": "dt-clock-strikes-twelve",
+   "reading": -1.3
+  },
+  {
+   "card": "dt-gingerbread-crumb-girl",
+   "reading": -1.3
+  },
+  {
+   "card": "dt-sunrise-over-the-ballroom",
+   "reading": -1.3
+  },
+  {
+   "card": "dt-windblown-leaf-paint",
+   "reading": -1.3
+  },
+  {
+   "card": "fd-oru-tyrant-queen",
+   "reading": -1.3
+  },
+  {
+   "card": "gm-holy-water-vial",
+   "reading": -1.3
+  },
+  {
+   "card": "gm-screaming-staircase",
+   "reading": -1.3
+  },
+  {
+   "card": "gm-silver-knife",
+   "reading": -1.3
+  },
+  {
+   "card": "gm-velvet-coffin",
+   "reading": -1.3
+  },
+  {
+   "card": "pp-loose-the-deck-guns",
+   "reading": -1.3
+  },
+  {
+   "card": "pp-poisoned-rum",
+   "reading": -1.3
+  },
+  {
+   "card": "rg-memory-thief",
+   "reading": -1.3
+  },
+  {
+   "card": "rg-read-the-runes",
+   "reading": -1.3
+  },
+  {
+   "card": "sd-sunfire-warcaller",
+   "reading": -1.3
+  },
+  {
+   "card": "so-ember-squall",
+   "reading": -1.3
+  },
+  {
+   "card": "tk-other-yuanshao",
+   "reading": -1.3
+  },
+  {
+   "card": "tk-wei-chengyu",
+   "reading": -1.3
+  },
+  {
+   "card": "tk-wei-jiaxu",
+   "reading": -1.3
+  },
+  {
+   "card": "yn-canal-root-surge",
+   "reading": -1.3
+  },
+  {
+   "card": "ac-moonlit-joust",
+   "reading": -1.4
+  },
+  {
+   "card": "bc-bone-saw-automaton",
+   "reading": -1.4
+  },
+  {
+   "card": "bc-brace-for-the-charge",
+   "reading": -1.4
+  },
+  {
+   "card": "bc-phileas-fogg",
+   "reading": -1.4
+  },
+  {
+   "card": "bc-slow-leak",
+   "reading": -1.4
+  },
+  {
+   "card": "bc-victoria-frankenstein",
+   "reading": -1.4
+  },
+  {
+   "card": "bs-elixir-furnace",
+   "reading": -1.4
+  },
+  {
+   "card": "bs-kitchen-spy",
+   "reading": -1.4
+  },
+  {
+   "card": "bs-magpies-over-the-capital",
+   "reading": -1.4
+  },
+  {
+   "card": "bs-officials-tablet",
+   "reading": -1.4
+  },
+  {
+   "card": "bs-peach-orchard-keeper",
+   "reading": -1.4
+  },
+  {
+   "card": "bs-rebellion-put-down",
+   "reading": -1.4
+  },
+  {
+   "card": "bs-sent-away-from-court",
+   "reading": -1.4
+  },
+  {
+   "card": "cs2-bakeneko-lantern",
+   "reading": -1.4
+  },
+  {
+   "card": "dd-glass-eyed-drowned",
+   "reading": -1.4
+  },
+  {
+   "card": "dt-bayou-star-proprietor",
+   "reading": -1.4
+  },
+  {
+   "card": "dt-crescent-cookpot",
+   "reading": -1.4
+  },
+  {
+   "card": "dt-ember-lantern-toss",
+   "reading": -1.4
+  },
+  {
+   "card": "dt-mirror-apple-curse",
+   "reading": -1.4
+  },
+  {
+   "card": "dt-winter-bridge",
+   "reading": -1.4
+  },
+  {
+   "card": "fd-fire-pit",
+   "reading": -1.4
+  },
+  {
+   "card": "fd-hearth-tender",
+   "reading": -1.4
+  },
+  {
+   "card": "fd-resin-cast",
+   "reading": -1.4
+  },
+  {
+   "card": "gm-lab-sparkmage",
+   "reading": -1.4
+  },
+  {
+   "card": "pp-sold-twice",
+   "reading": -1.4
+  },
+  {
+   "card": "rg-valkyrie-captain",
+   "reading": -1.4
+  },
+  {
+   "card": "sb-ember-orbit-exarch",
+   "reading": -1.4
+  },
+  {
+   "card": "sb-relay-bloom",
+   "reading": -1.4
+  },
+  {
+   "card": "sb-voidvine-tender",
+   "reading": -1.4
+  },
+  {
+   "card": "sd-name-the-gate",
+   "reading": -1.4
+  },
+  {
+   "card": "sd-river-sky-reader",
+   "reading": -1.4
+  },
+  {
+   "card": "tk-jin-zhonghui",
+   "reading": -1.4
+  },
+  {
+   "card": "tk-wei-caiwenji",
+   "reading": -1.4
+  },
+  {
+   "card": "tk-wei-xunyu",
+   "reading": -1.4
+  },
+  {
+   "card": "yn-signal-bridge",
+   "reading": -1.4
+  },
+  {
+   "card": "yn-signal-kitsune",
+   "reading": -1.4
+  },
+  {
+   "card": "ar-terracotta-guardian",
+   "reading": -1.5
+  },
+  {
+   "card": "bc-factory-agitator",
+   "reading": -1.5
+  },
+  {
+   "card": "bc-overheated-boiler",
+   "reading": -1.5
+  },
+  {
+   "card": "bc-runaway-hedge",
+   "reading": -1.5
+  },
+  {
+   "card": "bc-steam-lawn-mower",
+   "reading": -1.5
+  },
+  {
+   "card": "bs-called-back-to-service",
+   "reading": -1.5
+  },
+  {
+   "card": "bs-confined-to-quarters",
+   "reading": -1.5
+  },
+  {
+   "card": "bs-ten-suns-at-once",
+   "reading": -1.5
+  },
+  {
+   "card": "cs2-arrow-of-artemis",
+   "reading": -1.5
+  },
+  {
+   "card": "cs2-grove-of-artemis",
+   "reading": -1.5
+  },
+  {
+   "card": "cs2-nanman-elephant-calf",
+   "reading": -1.5
+  },
+  {
+   "card": "dd-bell-hand",
+   "reading": -1.5
+  },
+  {
+   "card": "dd-father-dagon",
+   "reading": -1.5
+  },
+  {
+   "card": "dd-forge-lamp",
+   "reading": -1.5
+  },
+  {
+   "card": "dd-reef-crab",
+   "reading": -1.5
+  },
+  {
+   "card": "dd-reef-tender",
+   "reading": -1.5
+  },
+  {
+   "card": "dt-briar-sentinel",
+   "reading": -1.5
+  },
+  {
+   "card": "dt-gerda-of-the-long-road",
+   "reading": -1.5
+  },
+  {
+   "card": "fd-tar-drowned",
+   "reading": -1.5
+  },
+  {
+   "card": "fd-tidal-lizard",
+   "reading": -1.5
+  },
+  {
+   "card": "gm-thorned-cemetery",
+   "reading": -1.5
+  },
+  {
+   "card": "pp-galley-cat",
+   "reading": -1.5
+  },
+  {
+   "card": "pp-storm-chasing-sea-dragon",
+   "reading": -1.5
+  },
+  {
+   "card": "rg-draugr-jarl",
+   "reading": -1.5
+  },
+  {
+   "card": "sb-propagation-engine",
+   "reading": -1.5
+  },
+  {
+   "card": "sb-relay-station",
+   "reading": -1.5
+  },
+  {
+   "card": "sb-rootlight-broodmother",
+   "reading": -1.5
+  },
+  {
+   "card": "sd-altar-of-the-fourth-hall",
+   "reading": -1.5
+  },
+  {
+   "card": "sd-barge-oar-fitting",
+   "reading": -1.5
+  },
+  {
+   "card": "sd-fire-along-the-barge",
+   "reading": -1.5
+  },
+  {
+   "card": "sd-flood-mark-shaman",
+   "reading": -1.5
+  },
+  {
+   "card": "sd-run-the-deck",
+   "reading": -1.5
+  },
+  {
+   "card": "sd-two-jars-one-heart",
+   "reading": -1.5
+  },
+  {
+   "card": "sd-white-gate-adjudicator",
+   "reading": -1.5
+  },
+  {
+   "card": "yn-riot-lantern",
+   "reading": -1.5
+  },
+  {
+   "card": "ac-fallen-banner",
+   "reading": -1.6
+  },
+  {
+   "card": "ac-keep-watchwoman",
+   "reading": -1.6
+  },
+  {
+   "card": "bc-coal-cart-bull",
+   "reading": -1.6
+  },
+  {
+   "card": "bc-poison-ring-heiress",
+   "reading": -1.6
+  },
+  {
+   "card": "bc-wind-up-line-foreman",
+   "reading": -1.6
+  },
+  {
+   "card": "bs-light-rain-maiden",
+   "reading": -1.6
+  },
+  {
+   "card": "bs-lost-in-the-files",
+   "reading": -1.6
+  },
+  {
+   "card": "bs-northern-horsewoman",
+   "reading": -1.6
+  },
+  {
+   "card": "bs-registrar-of-heaven",
+   "reading": -1.6
+  },
+  {
+   "card": "bs-scorched-fields",
+   "reading": -1.6
+  },
+  {
+   "card": "cf-ash-and-mistletoe",
+   "reading": -1.6
+  },
+  {
+   "card": "cf-fae-court-tokenmaker",
+   "reading": -1.6
+  },
+  {
+   "card": "cs2-ambrosia-cup",
+   "reading": -1.6
+  },
+  {
+   "card": "cs2-clay-soldier",
+   "reading": -1.6
+  },
+  {
+   "card": "cs2-delphic-acolyte",
+   "reading": -1.6
+  },
+  {
+   "card": "cs2-guan-xing",
+   "reading": -1.6
+  },
+  {
+   "card": "cs2-jin-court-edict",
+   "reading": -1.6
+  },
+  {
+   "card": "cs2-shu-sworn-farmer",
+   "reading": -1.6
+  },
+  {
+   "card": "cs2-star-chart",
+   "reading": -1.6
+  },
+  {
+   "card": "cs2-usurp-the-seal",
+   "reading": -1.6
+  },
+  {
+   "card": "cs2-veterans-mark",
+   "reading": -1.6
+  },
+  {
+   "card": "cs2-wolf-clan-raider",
+   "reading": -1.6
+  },
+  {
+   "card": "cs2-yu-ji-curse-doll",
+   "reading": -1.6
+  },
+  {
+   "card": "dd-drowned-child",
+   "reading": -1.6
+  },
+  {
+   "card": "dd-kelp-wall",
+   "reading": -1.6
+  },
+  {
+   "card": "dd-net-mender",
+   "reading": -1.6
+  },
+  {
+   "card": "dt-bookmark-charm",
+   "reading": -1.6
+  },
+  {
+   "card": "dt-silver-fishbone",
+   "reading": -1.6
+  },
+  {
+   "card": "fd-old-bull",
+   "reading": -1.6
+  },
+  {
+   "card": "fd-tar-skin-wall",
+   "reading": -1.6
+  },
+  {
+   "card": "gm-thunderclap",
+   "reading": -1.6
+  },
+  {
+   "card": "gm-widow-of-the-west-wing",
+   "reading": -1.6
+  },
+  {
+   "card": "pp-climber-of-the-diamond-valley",
+   "reading": -1.6
+  },
+  {
+   "card": "pp-moon-tide-smuggler",
+   "reading": -1.6
+  },
+  {
+   "card": "sb-blooming-satellite",
+   "reading": -1.6
+  },
+  {
+   "card": "sb-deepfield-lands",
+   "reading": -1.6
+  },
+  {
+   "card": "sb-ion-storm-brawler",
+   "reading": -1.6
+  },
+  {
+   "card": "sb-orbit-breaker",
+   "reading": -1.6
+  },
+  {
+   "card": "sb-violet-maw",
+   "reading": -1.6
+  },
+  {
+   "card": "sd-palm-root-warden",
+   "reading": -1.6
+  },
+  {
+   "card": "sd-pay-before-the-asking",
+   "reading": -1.6
+  },
+  {
+   "card": "sd-the-heavier-offering",
+   "reading": -1.6
+  },
+  {
+   "card": "sd-warding-of-the-first-furrow",
+   "reading": -1.6
+  },
+  {
+   "card": "yn-bluewire-illusionist",
+   "reading": -1.6
+  },
+  {
+   "card": "yn-night-market-price",
+   "reading": -1.6
+  },
+  {
+   "card": "yn-parasite-mask",
+   "reading": -1.6
+  },
+  {
+   "card": "yn-rain-garden-tender",
+   "reading": -1.6
+  },
+  {
+   "card": "ac-pennant-carrier",
+   "reading": -1.7
+  },
+  {
+   "card": "bc-boiler-room-matron",
+   "reading": -1.7
+  },
+  {
+   "card": "bc-crowd-control-barriers",
+   "reading": -1.7
+  },
+  {
+   "card": "bk-turtlekin-bulwark",
+   "reading": -1.7
+  },
+  {
+   "card": "cs2-herald-of-heaven",
+   "reading": -1.7
+  },
+  {
+   "card": "cs2-night-market-cat",
+   "reading": -1.7
+  },
+  {
+   "card": "dd-the-price",
+   "reading": -1.7
+  },
+  {
+   "card": "dd-widow-of-the-reach",
+   "reading": -1.7
+  },
+  {
+   "card": "dt-hearth-blessing",
+   "reading": -1.7
+  },
+  {
+   "card": "fd-fern-crown-tyrant",
+   "reading": -1.7
+  },
+  {
+   "card": "fd-plated-grazer",
+   "reading": -1.7
+  },
+  {
+   "card": "fd-thaw-old-bones",
+   "reading": -1.7
+  },
+  {
+   "card": "fd-war-painted",
+   "reading": -1.7
+  },
+  {
+   "card": "fdc-carved-tusk-hauntlink",
+   "reading": -1.7
+  },
+  {
+   "card": "gk-apollo",
+   "reading": -1.7
+  },
+  {
+   "card": "gm-rose-thorn-snare",
+   "reading": -1.7
+  },
+  {
+   "card": "pp-red-sash-duelist",
+   "reading": -1.7
+  },
+  {
+   "card": "pp-whole-fleet-answers",
+   "reading": -1.7
+  },
+  {
+   "card": "sd-drowned-cartographer",
+   "reading": -1.7
+  },
+  {
+   "card": "sd-prowfire-volley",
+   "reading": -1.7
+  },
+  {
+   "card": "sd-resin-archive",
+   "reading": -1.7
+  },
+  {
+   "card": "ac-hunt-the-boar",
+   "reading": -1.8
+  },
+  {
+   "card": "ac-merlin-crow-clock",
+   "reading": -1.8
+  },
+  {
+   "card": "ac-quest-marker",
+   "reading": -1.8
+  },
+  {
+   "card": "bc-last-of-the-steam",
+   "reading": -1.8
+  },
+  {
+   "card": "bc-suit-of-armor",
+   "reading": -1.8
+  },
+  {
+   "card": "bk-squirrelkin-hoarder",
+   "reading": -1.8
+  },
+  {
+   "card": "bs-defender-of-luoyang",
+   "reading": -1.8
+  },
+  {
+   "card": "cs2-nanman-vine-warrior",
+   "reading": -1.8
+  },
+  {
+   "card": "dd-breakwater-brute",
+   "reading": -1.8
+  },
+  {
+   "card": "dd-drowned-fire-lesser",
+   "reading": -1.8
+  },
+  {
+   "card": "dd-marsh-wight",
+   "reading": -1.8
+  },
+  {
+   "card": "dd-wreckfire",
+   "reading": -1.8
+  },
+  {
+   "card": "dt-lost-in-library",
+   "reading": -1.8
+  },
+  {
+   "card": "dt-second-verse",
+   "reading": -1.8
+  },
+  {
+   "card": "dt-winter-palace-duchess",
+   "reading": -1.8
+  },
+  {
+   "card": "fd-fern-nest-raider",
+   "reading": -1.8
+  },
+  {
+   "card": "fd-scorch-tail",
+   "reading": -1.8
+  },
+  {
+   "card": "fd-woolly-rhinokin",
+   "reading": -1.8
+  },
+  {
+   "card": "gm-cellar-door",
+   "reading": -1.8
+  },
+  {
+   "card": "pp-anchored-to-the-dock",
+   "reading": -1.8
+  },
+  {
+   "card": "pp-captains-spyglass",
+   "reading": -1.8
+  },
+  {
+   "card": "pp-red-flag-bosun",
+   "reading": -1.8
+  },
+  {
+   "card": "pp-sayyida-al-hurra",
+   "reading": -1.8
+  },
+  {
+   "card": "pp-shrimp-drill-company",
+   "reading": -1.8
+  },
+  {
+   "card": "rg-ember-valkyrie",
+   "reading": -1.8
+  },
+  {
+   "card": "sb-burning-hull-runner",
+   "reading": -1.8
+  },
+  {
+   "card": "sb-emerald-bloom-mother",
+   "reading": -1.8
+  },
+  {
+   "card": "sb-ignition-hymn",
+   "reading": -1.8
+  },
+  {
+   "card": "sd-empty-every-jar",
+   "reading": -1.8
+  },
+  {
+   "card": "yn-circuit-foretelling",
+   "reading": -1.8
+  },
+  {
+   "card": "ac-recant-the-vow",
+   "reading": -1.9
+  },
+  {
+   "card": "bc-exposition-fencing-master",
+   "reading": -1.9
+  },
+  {
+   "card": "bc-steam-drill",
+   "reading": -1.9
+  },
+  {
+   "card": "bc-toymakers-window",
+   "reading": -1.9
+  },
+  {
+   "card": "cf-black-dog-of-lane",
+   "reading": -1.9
+  },
+  {
+   "card": "cs2-amazon-war-horn",
+   "reading": -1.9
+  },
+  {
+   "card": "cs2-forge-fire",
+   "reading": -1.9
+  },
+  {
+   "card": "dd-shore-mother",
+   "reading": -1.9
+  },
+  {
+   "card": "dd-the-marsh-remembers",
+   "reading": -1.9
+  },
+  {
+   "card": "dd-tithe-to-the-deep",
+   "reading": -1.9
+  },
+  {
+   "card": "dt-balcony-leap-runner",
+   "reading": -1.9
+  },
+  {
+   "card": "dt-singing-shell",
+   "reading": -1.9
+  },
+  {
+   "card": "dt-training-yard-dawn",
+   "reading": -1.9
+  },
+  {
+   "card": "fd-nest-caller",
+   "reading": -1.9
+  },
+  {
+   "card": "gm-hunters-writ",
+   "reading": -1.9
+  },
+  {
+   "card": "pp-sea-grape-tender",
+   "reading": -1.9
+  },
+  {
+   "card": "rg-bog-lurker",
+   "reading": -1.9
+  },
+  {
+   "card": "rg-hungry-shade",
+   "reading": -1.9
+  },
+  {
+   "card": "sb-quiet-orbit",
+   "reading": -1.9
+  },
+  {
+   "card": "sd-harvest-line-shaman",
+   "reading": -1.9
+  },
+  {
+   "card": "sd-hold-the-crossing",
+   "reading": -1.9
+  },
+  {
+   "card": "tk-shu-machao",
+   "reading": -1.9
+  },
+  {
+   "card": "bc-haunted-piano",
+   "reading": -2
+  },
+  {
+   "card": "bc-head-gardener",
+   "reading": -2
+  },
+  {
+   "card": "bc-self-steering-glider",
+   "reading": -2
+  },
+  {
+   "card": "bs-mutinous-halberdier",
+   "reading": -2
+  },
+  {
+   "card": "bs-office-of-cloud-records",
+   "reading": -2
+  },
+  {
+   "card": "cf-barrow-whisper",
+   "reading": -2
+  },
+  {
+   "card": "cs2-ares-berserker",
+   "reading": -2
+  },
+  {
+   "card": "cs2-jackal-grave-digger",
+   "reading": -2
+  },
+  {
+   "card": "cs2-unheard-prophecy",
+   "reading": -2
+  },
+  {
+   "card": "dd-cold-current-horror",
+   "reading": -2
+  },
+  {
+   "card": "dd-jar-of-eyes",
+   "reading": -2
+  },
+  {
+   "card": "dd-last-lamp",
+   "reading": -2
+  },
+  {
+   "card": "dt-black-glass-raven",
+   "reading": -2
+  },
+  {
+   "card": "dt-forest-grandmother",
+   "reading": -2
+  },
+  {
+   "card": "fd-fire-brand-initiate",
+   "reading": -2
+  },
+  {
+   "card": "fd-nest-guard",
+   "reading": -2
+  },
+  {
+   "card": "fdc-twin-claw-raptor",
+   "reading": -2
+  },
+  {
+   "card": "in-blessed-respite",
+   "reading": -2
+  },
+  {
+   "card": "pp-refused-at-the-palace-gate",
+   "reading": -2
+  },
+  {
+   "card": "pp-vine-swinging-castaway",
+   "reading": -2
+  },
+  {
+   "card": "sb-darkside-landing",
+   "reading": -2
+  },
+  {
+   "card": "sb-rootlight-navigator",
+   "reading": -2
+  },
+  {
+   "card": "sb-tidewalk-analyst",
+   "reading": -2
+  },
+  {
+   "card": "sd-ember-spear-caller",
+   "reading": -2
+  },
+  {
+   "card": "sd-whisker-watch-archer",
+   "reading": -2
+  },
+  {
+   "card": "so-parade-of-heroes",
+   "reading": -2
+  },
+  {
+   "card": "tk-shu-zhaoyun",
+   "reading": -2
+  },
+  {
+   "card": "tk-wei-zhangliao",
+   "reading": -2
+  },
+  {
+   "card": "yn-hauntlink-signal-lure",
+   "reading": -2
+  },
+  {
+   "card": "yn-white-noise-exorcist",
+   "reading": -2
+  },
+  {
+   "card": "ac-lake-attendant",
+   "reading": -2.1
+  },
+  {
+   "card": "ac-shieldwall-call",
+   "reading": -2.1
+  },
+  {
+   "card": "bc-crowd-marshal",
+   "reading": -2.1
+  },
+  {
+   "card": "bs-court-astronomer",
+   "reading": -2.1
+  },
+  {
+   "card": "bs-night-watch-captain",
+   "reading": -2.1
+  },
+  {
+   "card": "cf-cold-iron-taboo",
+   "reading": -2.1
+  },
+  {
+   "card": "cs2-raid-the-granary",
+   "reading": -2.1
+  },
+  {
+   "card": "dd-net-full-of-stars",
+   "reading": -2.1
+  },
+  {
+   "card": "dt-dragon-gem-guardian",
+   "reading": -2.1
+  },
+  {
+   "card": "fd-hot-blooded",
+   "reading": -2.1
+  },
+  {
+   "card": "gm-wolfsbane-ward",
+   "reading": -2.1
+  },
+  {
+   "card": "pp-glass-fishing-float",
+   "reading": -2.1
+  },
+  {
+   "card": "pp-saint-elmos-fire",
+   "reading": -2.1
+  },
+  {
+   "card": "rg-hels-handmaiden",
+   "reading": -2.1
+  },
+  {
+   "card": "sb-astral-reef-singer",
+   "reading": -2.1
+  },
+  {
+   "card": "sb-static-reef",
+   "reading": -2.1
+  },
+  {
+   "card": "sd-crossing-memory-keeper",
+   "reading": -2.1
+  },
+  {
+   "card": "sd-resin-wrapped-beetle",
+   "reading": -2.1
+  },
+  {
+   "card": "sd-silt-bank-pilot",
+   "reading": -2.1
+  },
+  {
+   "card": "yn-hotwire-retort",
+   "reading": -2.1
+  },
+  {
+   "card": "yn-kitsune-night-fixer",
+   "reading": -2.1
+  },
+  {
+   "card": "yn-rootcode-monk",
+   "reading": -2.1
+  },
+  {
+   "card": "yn-street-rush",
+   "reading": -2.1
+  },
+  {
+   "card": "bc-armored-diving-bell",
+   "reading": -2.2
+  },
+  {
+   "card": "bc-brass-hive-beekeeper",
+   "reading": -2.2
+  },
+  {
+   "card": "bc-damages-owed",
+   "reading": -2.2
+  },
+  {
+   "card": "bc-judges-final-decision",
+   "reading": -2.2
+  },
+  {
+   "card": "bc-nellie-bly",
+   "reading": -2.2
+  },
+  {
+   "card": "bc-notes-in-the-margin",
+   "reading": -2.2
+  },
+  {
+   "card": "bc-racing-zeppelin-captain",
+   "reading": -2.2
+  },
+  {
+   "card": "bc-universal-repair-unit",
+   "reading": -2.2
+  },
+  {
+   "card": "bc-vaucansons-duck",
+   "reading": -2.2
+  },
+  {
+   "card": "bs-border-beacon",
+   "reading": -2.2
+  },
+  {
+   "card": "cf-cold-moon-archer",
+   "reading": -2.2
+  },
+  {
+   "card": "cf-mist-road",
+   "reading": -2.2
+  },
+  {
+   "card": "cf-otter-familiar",
+   "reading": -2.2
+  },
+  {
+   "card": "cf-willow-wisp-guide",
+   "reading": -2.2
+  },
+  {
+   "card": "cs2-sworn-defiance",
+   "reading": -2.2
+  },
+  {
+   "card": "cs2-wu-scout-kite",
+   "reading": -2.2
+  },
+  {
+   "card": "dd-drowned-lantern",
+   "reading": -2.2
+  },
+  {
+   "card": "dd-marsh-grave-risen",
+   "reading": -2.2
+  },
+  {
+   "card": "dd-salt-fire",
+   "reading": -2.2
+  },
+  {
+   "card": "dd-the-morning-count",
+   "reading": -2.2
+  },
+  {
+   "card": "dd-tidewife",
+   "reading": -2.2
+  },
+  {
+   "card": "dt-glass-mouse",
+   "reading": -2.2
+  },
+  {
+   "card": "fd-bone-whistle",
+   "reading": -2.2
+  },
+  {
+   "card": "fd-tar-bubbles",
+   "reading": -2.2
+  },
+  {
+   "card": "in-cleanse-the-shrine",
+   "reading": -2.2
+  },
+  {
+   "card": "sb-aurora-habitat",
+   "reading": -2.2
+  },
+  {
+   "card": "sb-chrome-medallion",
+   "reading": -2.2
+  },
+  {
+   "card": "sd-book-of-the-two-ways",
+   "reading": -2.2
+  },
+  {
+   "card": "sd-prideclaw-skirmisher",
+   "reading": -2.2
+  },
+  {
+   "card": "sd-still-standing-at-dusk",
+   "reading": -2.2
+  },
+  {
+   "card": "tk-wu-lumeng",
+   "reading": -2.2
+  },
+  {
+   "card": "yn-white-lantern-vanguard",
+   "reading": -2.2
+  },
+  {
+   "card": "ac-grail-hermit",
+   "reading": -2.3
+  },
+  {
+   "card": "ac-torchbearer-knight",
+   "reading": -2.3
+  },
+  {
+   "card": "bc-steam-plow",
+   "reading": -2.3
+  },
+  {
+   "card": "cf-bog-lantern-witch",
+   "reading": -2.3
+  },
+  {
+   "card": "cs2-themis",
+   "reading": -2.3
+  },
+  {
+   "card": "cs2-wei-inquisitor",
+   "reading": -2.3
+  },
+  {
+   "card": "dd-harbour-looter",
+   "reading": -2.3
+  },
+  {
+   "card": "dd-low-tide-grave",
+   "reading": -2.3
+  },
+  {
+   "card": "dd-the-deep-collects",
+   "reading": -2.3
+  },
+  {
+   "card": "dt-drown-the-pages",
+   "reading": -2.3
+  },
+  {
+   "card": "dt-frog-prince-bargain",
+   "reading": -2.3
+  },
+  {
+   "card": "dt-ocean-wayfinder",
+   "reading": -2.3
+  },
+  {
+   "card": "en-withering-curse",
+   "reading": -2.3
+  },
+  {
+   "card": "fd-ice-wall-denial",
+   "reading": -2.3
+  },
+  {
+   "card": "fd-spear-thrower",
+   "reading": -2.3
+  },
+  {
+   "card": "gm-howling-gallery",
+   "reading": -2.3
+  },
+  {
+   "card": "gm-moor-path",
+   "reading": -2.3
+  },
+  {
+   "card": "in-sudden-insight",
+   "reading": -2.3
+  },
+  {
+   "card": "pp-becalmed",
+   "reading": -2.3
+  },
+  {
+   "card": "pp-dead-calm",
+   "reading": -2.3
+  },
+  {
+   "card": "sb-flare-orbit-captain",
+   "reading": -2.3
+  },
+  {
+   "card": "sb-star-orchard-keeper",
+   "reading": -2.3
+  },
+  {
+   "card": "sd-empty-heart-jar",
+   "reading": -2.3
+  },
+  {
+   "card": "sd-resin-handed-embalmer",
+   "reading": -2.3
+  },
+  {
+   "card": "sd-row-against-the-hour",
+   "reading": -2.3
+  },
+  {
+   "card": "sd-standard-bearer",
+   "reading": -2.3
+  },
+  {
+   "card": "sd-weigh-the-room",
+   "reading": -2.3
+  },
+  {
+   "card": "tk-wu-luxun",
+   "reading": -2.3
+  },
+  {
+   "card": "tk-wu-taishici",
+   "reading": -2.3
+  },
+  {
+   "card": "yn-azure-oni-broker",
+   "reading": -2.3
+  },
+  {
+   "card": "yn-cold-boot-mask",
+   "reading": -2.3
+  },
+  {
+   "card": "yn-concrete-forest-stalker",
+   "reading": -2.3
+  },
+  {
+   "card": "yn-thorn-spirit-mask",
+   "reading": -2.3
+  },
+  {
+   "card": "ac-grail-glimpse",
+   "reading": -2.4
+  },
+  {
+   "card": "ac-tournament-favorite",
+   "reading": -2.4
+  },
+  {
+   "card": "bc-knife-throwing-automaton",
+   "reading": -2.4
+  },
+  {
+   "card": "bc-spyglass-pendant",
+   "reading": -2.4
+  },
+  {
+   "card": "bc-wind-up-lancer",
+   "reading": -2.4
+  },
+  {
+   "card": "cs2-holstaur-herdswoman",
+   "reading": -2.4
+  },
+  {
+   "card": "cs2-jin-chronicler",
+   "reading": -2.4
+  },
+  {
+   "card": "dd-drowned-forge",
+   "reading": -2.4
+  },
+  {
+   "card": "dd-gate-warden",
+   "reading": -2.4
+  },
+  {
+   "card": "dd-kelp-shade-swarm",
+   "reading": -2.4
+  },
+  {
+   "card": "dd-marsh-lamp-lure",
+   "reading": -2.4
+  },
+  {
+   "card": "dd-reef-glass-oracle",
+   "reading": -2.4
+  },
+  {
+   "card": "dd-tidepool-wall",
+   "reading": -2.4
+  },
+  {
+   "card": "dd-wharf-watch",
+   "reading": -2.4
+  },
+  {
+   "card": "dd-whitecap-rider",
+   "reading": -2.4
+  },
+  {
+   "card": "dt-casita-door-charm",
+   "reading": -2.4
+  },
+  {
+   "card": "dt-duchess-of-the-lost-winter",
+   "reading": -2.4
+  },
+  {
+   "card": "dt-tide-reader-of-the-far-reef",
+   "reading": -2.4
+  },
+  {
+   "card": "fd-cold-refusal",
+   "reading": -2.4
+  },
+  {
+   "card": "fd-ice-speaker",
+   "reading": -2.4
+  },
+  {
+   "card": "fd-moss-hide-hornback",
+   "reading": -2.4
+  },
+  {
+   "card": "fd-oshka-tar-mother",
+   "reading": -2.4
+  },
+  {
+   "card": "fd-rage-kin-brawler",
+   "reading": -2.4
+  },
+  {
+   "card": "fd-scar-singer",
+   "reading": -2.4
+  },
+  {
+   "card": "pp-dragon-palace",
+   "reading": -2.4
+  },
+  {
+   "card": "rg-wolf-pack-runner",
+   "reading": -2.4
+  },
+  {
+   "card": "sd-deeper-flood-channel",
+   "reading": -2.4
+  },
+  {
+   "card": "sd-pridehall-drillmaster",
+   "reading": -2.4
+  },
+  {
+   "card": "sd-silt-reading",
+   "reading": -2.4
+  },
+  {
+   "card": "sd-tollgate-of-the-fourth-hall",
+   "reading": -2.4
+  },
+  {
+   "card": "sd-whisker-field-reaper",
+   "reading": -2.4
+  },
+  {
+   "card": "ac-guinevere-court-sun",
+   "reading": -2.5
+  },
+  {
+   "card": "bc-digging-harness",
+   "reading": -2.5
+  },
+  {
+   "card": "bs-bronze-armillary-sphere",
+   "reading": -2.5
+  },
+  {
+   "card": "bs-tax-chest",
+   "reading": -2.5
+  },
+  {
+   "card": "cf-queen-mab-midnight",
+   "reading": -2.5
+  },
+  {
+   "card": "cs2-burning-chain",
+   "reading": -2.5
+  },
+  {
+   "card": "cs2-cats-theft",
+   "reading": -2.5
+  },
+  {
+   "card": "cs2-funeral-mask",
+   "reading": -2.5
+  },
+  {
+   "card": "dd-deep-spawn-hatchery",
+   "reading": -2.5
+  },
+  {
+   "card": "dd-drowned-cartographers-mate",
+   "reading": -2.5
+  },
+  {
+   "card": "dd-fog-bank",
+   "reading": -2.5
+  },
+  {
+   "card": "dd-marsh-gate",
+   "reading": -2.5
+  },
+  {
+   "card": "dd-wrecker-lantern",
+   "reading": -2.5
+  },
+  {
+   "card": "dt-casita-hearth",
+   "reading": -2.5
+  },
+  {
+   "card": "dt-mirror-shard",
+   "reading": -2.5
+  },
+  {
+   "card": "dt-rose-petal-knight",
+   "reading": -2.5
+  },
+  {
+   "card": "en-wild-blessing",
+   "reading": -2.5
+  },
+  {
+   "card": "fd-drum-keeper",
+   "reading": -2.5
+  },
+  {
+   "card": "fd-frozen-looter",
+   "reading": -2.5
+  },
+  {
+   "card": "fd-plated-longneck",
+   "reading": -2.5
+  },
+  {
+   "card": "gk-ares",
+   "reading": -2.5
+  },
+  {
+   "card": "pp-conch-trumpet",
+   "reading": -2.5
+  },
+  {
+   "card": "pp-message-in-a-bottle",
+   "reading": -2.5
+  },
+  {
+   "card": "rg-frost-jotun",
+   "reading": -2.5
+  },
+  {
+   "card": "rg-norn-seeress",
+   "reading": -2.5
+  },
+  {
+   "card": "rg-shu-deathless-guard",
+   "reading": -2.5
+  },
+  {
+   "card": "sb-darkmatter-harvester",
+   "reading": -2.5
+  },
+  {
+   "card": "sd-skyline-ferrywoman",
+   "reading": -2.5
+  },
+  {
+   "card": "tk-shu-zhangbao",
+   "reading": -2.5
+  },
+  {
+   "card": "yn-black-lantern-cutpurse",
+   "reading": -2.5
+  },
+  {
+   "card": "bs-burn-the-supply-carts",
+   "reading": -2.6
+  },
+  {
+   "card": "cf-dance-under-mound",
+   "reading": -2.6
+  },
+  {
+   "card": "cf-hounds-of-annwn",
+   "reading": -2.6
+  },
+  {
+   "card": "cs2-usurpers-tribute",
+   "reading": -2.6
+  },
+  {
+   "card": "cs2-wu-copyist",
+   "reading": -2.6
+  },
+  {
+   "card": "dd-drowned-sexton-lesser",
+   "reading": -2.6
+  },
+  {
+   "card": "dd-still-water",
+   "reading": -2.6
+  },
+  {
+   "card": "dt-princess-of-thorns",
+   "reading": -2.6
+  },
+  {
+   "card": "gm-red-roof-village",
+   "reading": -2.6
+  },
+  {
+   "card": "pp-dragon-of-the-lantern-reef",
+   "reading": -2.6
+  },
+  {
+   "card": "pp-hermit-of-the-sea-cave",
+   "reading": -2.6
+  },
+  {
+   "card": "pp-rescue-rope",
+   "reading": -2.6
+  },
+  {
+   "card": "sb-cometroot-grafter",
+   "reading": -2.6
+  },
+  {
+   "card": "sb-orbit-guard",
+   "reading": -2.6
+  },
+  {
+   "card": "sb-solar-flare-bruiser",
+   "reading": -2.6
+  },
+  {
+   "card": "sd-barge-deck-raider",
+   "reading": -2.6
+  },
+  {
+   "card": "sd-levee-foot-scout",
+   "reading": -2.6
+  },
+  {
+   "card": "tk-shu-liushan",
+   "reading": -2.6
+  },
+  {
+   "card": "tk-wei-manchong",
+   "reading": -2.6
+  },
+  {
+   "card": "yn-alleywave-tactician",
+   "reading": -2.6
+  },
+  {
+   "card": "yn-shrine-debt-enforcer",
+   "reading": -2.6
+  },
+  {
+   "card": "yn-underpass-reclaimer",
+   "reading": -2.6
+  },
+  {
+   "card": "ac-court-of-whispers",
+   "reading": -2.7
+  },
+  {
+   "card": "bc-air-route-surveyor",
+   "reading": -2.7
+  },
+  {
+   "card": "bc-bronze-garden-bear",
+   "reading": -2.7
+  },
+  {
+   "card": "bc-loose-floorboard",
+   "reading": -2.7
+  },
+  {
+   "card": "bk-packmother",
+   "reading": -2.7
+  },
+  {
+   "card": "bs-bronze-thunder-drum",
+   "reading": -2.7
+  },
+  {
+   "card": "bs-fire-cart-driver",
+   "reading": -2.7
+  },
+  {
+   "card": "bs-imperial-pardon",
+   "reading": -2.7
+  },
+  {
+   "card": "bs-rebel-cavalry",
+   "reading": -2.7
+  },
+  {
+   "card": "cs2-moonlit-huntress",
+   "reading": -2.7
+  },
+  {
+   "card": "dd-salt-stair-captain",
+   "reading": -2.7
+  },
+  {
+   "card": "dt-foam-silk-siren",
+   "reading": -2.7
+  },
+  {
+   "card": "dt-thirteenth-spindle",
+   "reading": -2.7
+  },
+  {
+   "card": "fd-kindler",
+   "reading": -2.7
+  },
+  {
+   "card": "fd-tar-flat-ambusher",
+   "reading": -2.7
+  },
+  {
+   "card": "gm-broken-mirror",
+   "reading": -2.7
+  },
+  {
+   "card": "gm-catacomb-ratcatcher",
+   "reading": -2.7
+  },
+  {
+   "card": "pp-rocket-smuggler",
+   "reading": -2.7
+  },
+  {
+   "card": "pp-storm-drum-dragon",
+   "reading": -2.7
+  },
+  {
+   "card": "rg-twice-chosen-shieldmaiden",
+   "reading": -2.7
+  },
+  {
+   "card": "sd-gatekeeper-judge",
+   "reading": -2.7
+  },
+  {
+   "card": "sd-read-the-two-ways",
+   "reading": -2.7
+  },
+  {
+   "card": "sd-reed-path-ferrywoman",
+   "reading": -2.7
+  },
+  {
+   "card": "sd-white-crown-sentinel",
+   "reading": -2.7
+  },
+  {
+   "card": "tk-jin-zhugedan",
+   "reading": -2.7
+  },
+  {
+   "card": "tk-shu-pangtong",
+   "reading": -2.7
+  },
+  {
+   "card": "yn-foresee-the-fall",
+   "reading": -2.7
+  },
+  {
+   "card": "yn-grow-the-grove",
+   "reading": -2.7
+  },
+  {
+   "card": "yn-thorncode-matriarch",
+   "reading": -2.7
+  },
+  {
+   "card": "ac-mirror-of-avalon",
+   "reading": -2.8
+  },
+  {
+   "card": "ac-steel-prayer",
+   "reading": -2.8
+  },
+  {
+   "card": "bc-glider-stuntwoman",
+   "reading": -2.8
+  },
+  {
+   "card": "bc-lecture-hall-lightning",
+   "reading": -2.8
+  },
+  {
+   "card": "bs-loom-of-the-milky-way",
+   "reading": -2.8
+  },
+  {
+   "card": "cf-blackthorn-duelist",
+   "reading": -2.8
+  },
+  {
+   "card": "cs2-huntress-of-taygetus",
+   "reading": -2.8
+  },
+  {
+   "card": "cs2-muster-militia",
+   "reading": -2.8
+  },
+  {
+   "card": "cs2-supply-cart",
+   "reading": -2.8
+  },
+  {
+   "card": "cs2-talos-sentry",
+   "reading": -2.8
+  },
+  {
+   "card": "dd-drowned-forge-fire",
+   "reading": -2.8
+  },
+  {
+   "card": "dd-drowned-ledger",
+   "reading": -2.8
+  },
+  {
+   "card": "dd-kelp-shade-elder",
+   "reading": -2.8
+  },
+  {
+   "card": "dd-marsh-root-warden",
+   "reading": -2.8
+  },
+  {
+   "card": "fdr-ash-rite",
+   "reading": -2.8
+  },
+  {
+   "card": "gm-elizabeth-blood-mirror",
+   "reading": -2.8
+  },
+  {
+   "card": "gm-silvered-rapier",
+   "reading": -2.8
+  },
+  {
+   "card": "pp-box-that-must-stay-shut",
+   "reading": -2.8
+  },
+  {
+   "card": "pp-crab-general-of-the-left-gate",
+   "reading": -2.8
+  },
+  {
+   "card": "pp-lighthouse-keeper",
+   "reading": -2.8
+  },
+  {
+   "card": "pp-pearl-tray-attendant",
+   "reading": -2.8
+  },
+  {
+   "card": "pp-xu-fu",
+   "reading": -2.8
+  },
+  {
+   "card": "tk-wei-xuchu",
+   "reading": -2.8
+  },
+  {
+   "card": "yn-motorbike-ronin",
+   "reading": -2.8
+  },
+  {
+   "card": "ac-queen-regents-command",
+   "reading": -2.9
+  },
+  {
+   "card": "bc-blown-fuse",
+   "reading": -2.9
+  },
+  {
+   "card": "bc-pressure-gauge",
+   "reading": -2.9
+  },
+  {
+   "card": "bc-queens-own-halberdier",
+   "reading": -2.9
+  },
+  {
+   "card": "bc-return-to-sender",
+   "reading": -2.9
+  },
+  {
+   "card": "cs2-black-ram-rite",
+   "reading": -2.9
+  },
+  {
+   "card": "cs2-refuse-the-omen",
+   "reading": -2.9
+  },
+  {
+   "card": "dt-cursed-ball-invite",
+   "reading": -2.9
+  },
+  {
+   "card": "dt-haunted-storybook",
+   "reading": -2.9
+  },
+  {
+   "card": "fd-coal-thrower",
+   "reading": -2.9
+  },
+  {
+   "card": "fd-sky-harrier",
+   "reading": -2.9
+  },
+  {
+   "card": "fdc-river-snapper-un",
+   "reading": -2.9
+  },
+  {
+   "card": "gm-chapel-yard",
+   "reading": -2.9
+  },
+  {
+   "card": "gm-porcelain-governess",
+   "reading": -2.9
+  },
+  {
+   "card": "gm-raven-courier",
+   "reading": -2.9
+  },
+  {
+   "card": "pp-signal-flags",
+   "reading": -2.9
+  },
+  {
+   "card": "sb-cometary-verdict",
+   "reading": -2.9
+  },
+  {
+   "card": "sb-mirrorblade-consort",
+   "reading": -2.9
+  },
+  {
+   "card": "sb-night-market-bargain",
+   "reading": -2.9
+  },
+  {
+   "card": "sb-pale-nebula",
+   "reading": -2.9
+  },
+  {
+   "card": "sd-harvest-after-rain",
+   "reading": -2.9
+  },
+  {
+   "card": "yn-ember-mask",
+   "reading": -2.9
+  },
+  {
+   "card": "yn-tidepool-seer",
+   "reading": -2.9
+  },
+  {
+   "card": "bc-copper-helmet-diver",
+   "reading": -3
+  },
+  {
+   "card": "bc-fortune-teller-booth",
+   "reading": -3
+  },
+  {
+   "card": "bc-rag-market-reanimator",
+   "reading": -3
+  },
+  {
+   "card": "bs-request-refused",
+   "reading": -3
+  },
+  {
+   "card": "cs2-luoyang-grave-robber",
+   "reading": -3
+  },
+  {
+   "card": "cs2-moon-gate-warden",
+   "reading": -3
+  },
+  {
+   "card": "dd-drowned-chapel-warden",
+   "reading": -3
+  },
+  {
+   "card": "dt-raven-mother-of-the-mirror",
+   "reading": -3
+  },
+  {
+   "card": "fd-horn-crest-charger",
+   "reading": -3
+  },
+  {
+   "card": "pp-gate-crab-of-the-coral-wall",
+   "reading": -3
+  },
+  {
+   "card": "pp-ghost-of-the-kind-captain",
+   "reading": -3
+  },
+  {
+   "card": "sb-chromelight-lattice",
+   "reading": -3
+  },
+  {
+   "card": "sb-hullsong",
+   "reading": -3
+  },
+  {
+   "card": "sd-floodgate-warden",
+   "reading": -3
+  },
+  {
+   "card": "sd-measure-the-silt",
+   "reading": -3
+  },
+  {
+   "card": "sd-the-hall-clears",
+   "reading": -3
+  },
+  {
+   "card": "sd-waterclock-diviner",
+   "reading": -3
+  },
+  {
+   "card": "so-divination",
+   "reading": -3
+  },
+  {
+   "card": "tk-wei-pangde",
+   "reading": -3
+  },
+  {
+   "card": "yn-sanctuary-sweep",
+   "reading": -3
+  },
+  {
+   "card": "yn-shrine-vine-warden",
+   "reading": -3
+  },
+  {
+   "card": "ac-secret-of-avalon",
+   "reading": -3.1
+  },
+  {
+   "card": "bc-fake-medium",
+   "reading": -3.1
+  },
+  {
+   "card": "bc-grave-robbery",
+   "reading": -3.1
+  },
+  {
+   "card": "bc-imported-seeds",
+   "reading": -3.1
+  },
+  {
+   "card": "bs-wasting-illness",
+   "reading": -3.1
+  },
+  {
+   "card": "cf-bargain-for-time",
+   "reading": -3.1
+  },
+  {
+   "card": "cs2-fire-ship-captain",
+   "reading": -3.1
+  },
+  {
+   "card": "cs2-kirin-calf",
+   "reading": -3.1
+  },
+  {
+   "card": "dt-riverbend-trail",
+   "reading": -3.1
+  },
+  {
+   "card": "fd-sea-lizard-wake",
+   "reading": -3.1
+  },
+  {
+   "card": "gk-artemis",
+   "reading": -3.1
+  },
+  {
+   "card": "gm-lantern-patrol",
+   "reading": -3.1
+  },
+  {
+   "card": "gm-moonlit-prowl",
+   "reading": -3.1
+  },
+  {
+   "card": "rg-ragnarok",
+   "reading": -3.1
+  },
+  {
+   "card": "sb-tideglass-archivist",
+   "reading": -3.1
+  },
+  {
+   "card": "sd-keeper-of-the-sealed-jar",
+   "reading": -3.1
+  },
+  {
+   "card": "tk-jin-yang-huiyu",
+   "reading": -3.1
+  },
+  {
+   "card": "tk-wu-xusheng",
+   "reading": -3.1
+  },
+  {
+   "card": "bs-fallen-sky-stone",
+   "reading": -3.2
+  },
+  {
+   "card": "bs-greedy-quartermaster",
+   "reading": -3.2
+  },
+  {
+   "card": "bs-night-star-counter",
+   "reading": -3.2
+  },
+  {
+   "card": "bs-seized-by-the-guards",
+   "reading": -3.2
+  },
+  {
+   "card": "cs2-red-cliffs-strategist",
+   "reading": -3.2
+  },
+  {
+   "card": "cs2-southern-fire-hound",
+   "reading": -3.2
+  },
+  {
+   "card": "cs2-yu-ji",
+   "reading": -3.2
+  },
+  {
+   "card": "dd-bell-below",
+   "reading": -3.2
+  },
+  {
+   "card": "dd-harbourmaster",
+   "reading": -3.2
+  },
+  {
+   "card": "dd-reed-caller",
+   "reading": -3.2
+  },
+  {
+   "card": "dd-tithe-collector",
+   "reading": -3.2
+  },
+  {
+   "card": "fd-ash-witch-drain",
+   "reading": -3.2
+  },
+  {
+   "card": "fd-frost-bitten-seer",
+   "reading": -3.2
+  },
+  {
+   "card": "fd-herd-caller-hornback",
+   "reading": -3.2
+  },
+  {
+   "card": "fdc-tar-fang-whispers",
+   "reading": -3.2
+  },
+  {
+   "card": "gm-cathedral-of-bats",
+   "reading": -3.2
+  },
+  {
+   "card": "pp-eel-poisoner-of-the-court",
+   "reading": -3.2
+  },
+  {
+   "card": "pp-hail-the-wrong-ship",
+   "reading": -3.2
+  },
+  {
+   "card": "pp-harbor-gull-lookout",
+   "reading": -3.2
+  },
+  {
+   "card": "sb-chrome-aurora-commandant",
+   "reading": -3.2
+  },
+  {
+   "card": "sd-natron-crowned-canopic",
+   "reading": -3.2
+  },
+  {
+   "card": "sd-the-copy-kept-in-linen",
+   "reading": -3.2
+  },
+  {
+   "card": "so-judgment-of-heaven",
+   "reading": -3.2
+  },
+  {
+   "card": "tk-wei-wanglang",
+   "reading": -3.2
+  },
+  {
+   "card": "bc-garden-plow-horse",
+   "reading": -3.3
+  },
+  {
+   "card": "bc-wind-up-vending-machine",
+   "reading": -3.3
+  },
+  {
+   "card": "cf-lake-mirror-vow",
+   "reading": -3.3
+  },
+  {
+   "card": "cf-veil-touched-hart",
+   "reading": -3.3
+  },
+  {
+   "card": "cs2-bronze-lantern",
+   "reading": -3.3
+  },
+  {
+   "card": "dd-deep-one-warrior",
+   "reading": -3.3
+  },
+  {
+   "card": "dd-rite-of-the-lamp",
+   "reading": -3.3
+  },
+  {
+   "card": "dt-wayfinder-oar",
+   "reading": -3.3
+  },
+  {
+   "card": "fd-rage-horn",
+   "reading": -3.3
+  },
+  {
+   "card": "sd-reedway-surveyor",
+   "reading": -3.3
+  },
+  {
+   "card": "sd-warden-of-the-kept",
+   "reading": -3.3
+  },
+  {
+   "card": "tk-wu-dingfeng",
+   "reading": -3.3
+  },
+  {
+   "card": "yn-subway-oracle",
+   "reading": -3.3
+  },
+  {
+   "card": "ac-lion-standard",
+   "reading": -3.4
+  },
+  {
+   "card": "bc-coal-catapult",
+   "reading": -3.4
+  },
+  {
+   "card": "bc-guard-turns-out",
+   "reading": -3.4
+  },
+  {
+   "card": "bc-stage-mannequin",
+   "reading": -3.4
+  },
+  {
+   "card": "bc-wind-up-factory",
+   "reading": -3.4
+  },
+  {
+   "card": "bs-mist-robed-attendant",
+   "reading": -3.4
+  },
+  {
+   "card": "cs2-imperial-edict-scroll",
+   "reading": -3.4
+  },
+  {
+   "card": "cs2-travelling-shrine",
+   "reading": -3.4
+  },
+  {
+   "card": "dd-memory-of-the-drowned",
+   "reading": -3.4
+  },
+  {
+   "card": "dd-storm-witch",
+   "reading": -3.4
+  },
+  {
+   "card": "fd-obsidian-knife",
+   "reading": -3.4
+  },
+  {
+   "card": "gm-stormtower-resurrection",
+   "reading": -3.4
+  },
+  {
+   "card": "pp-gunners-lucky-match",
+   "reading": -3.4
+  },
+  {
+   "card": "pp-whale-with-a-beach-on-her-back",
+   "reading": -3.4
+  },
+  {
+   "card": "sb-cinder-nebula-raider",
+   "reading": -3.4
+  },
+  {
+   "card": "sd-wrong-door",
+   "reading": -3.4
+  },
+  {
+   "card": "yn-wardlight-broker",
+   "reading": -3.4
+  },
+  {
+   "card": "ac-knights-breakfast",
+   "reading": -3.5
+  },
+  {
+   "card": "cf-silver-branch-oracle",
+   "reading": -3.5
+  },
+  {
+   "card": "cs2-shu-field-herald",
+   "reading": -3.5
+  },
+  {
+   "card": "dd-drowned-bell",
+   "reading": -3.5
+  },
+  {
+   "card": "dd-isolde-marrow",
+   "reading": -3.5
+  },
+  {
+   "card": "dd-wreck-diver",
+   "reading": -3.5
+  },
+  {
+   "card": "dt-midnight-road",
+   "reading": -3.5
+  },
+  {
+   "card": "dt-tower-window-seer",
+   "reading": -3.5
+  },
+  {
+   "card": "fd-egg-clutch",
+   "reading": -3.5
+  },
+  {
+   "card": "fdc-trial-of-first-scars",
+   "reading": -3.5
+  },
+  {
+   "card": "gk-pan",
+   "reading": -3.5
+  },
+  {
+   "card": "gm-waxwork-double",
+   "reading": -3.5
+  },
+  {
+   "card": "pp-crab-shield-guard",
+   "reading": -3.5
+  },
+  {
+   "card": "pp-prize-crew-officer",
+   "reading": -3.5
+  },
+  {
+   "card": "pp-sworn-deckhand",
+   "reading": -3.5
+  },
+  {
+   "card": "rg-worldroot-tender",
+   "reading": -3.5
+  },
+  {
+   "card": "sb-quasar-cartographer",
+   "reading": -3.5
+  },
+  {
+   "card": "sd-bastet-gate-chorus",
+   "reading": -3.5
+  },
+  {
+   "card": "sd-bend-of-the-river-pilot",
+   "reading": -3.5
+  },
+  {
+   "card": "tk-shu-wangping",
+   "reading": -3.5
+  },
+  {
+   "card": "tk-shu-zhugeliang",
+   "reading": -3.5
+  },
+  {
+   "card": "tk-wu-lianshi",
+   "reading": -3.5
+  },
+  {
+   "card": "yn-raincode-savant",
+   "reading": -3.5
+  },
+  {
+   "card": "yn-shrine-circuit-medic",
+   "reading": -3.5
+  },
+  {
+   "card": "ac-campfire-tale",
+   "reading": -3.6
+  },
+  {
+   "card": "ac-morgan-thorn-crown",
+   "reading": -3.6
+  },
+  {
+   "card": "cs2-jin-dispatches",
+   "reading": -3.6
+  },
+  {
+   "card": "dd-bell-tower-sentry",
+   "reading": -3.6
+  },
+  {
+   "card": "dd-low-street-looter",
+   "reading": -3.6
+  },
+  {
+   "card": "dd-reckoning-below",
+   "reading": -3.6
+  },
+  {
+   "card": "dt-ink-contract-clerk",
+   "reading": -3.6
+  },
+  {
+   "card": "dt-page-torn-free",
+   "reading": -3.6
+  },
+  {
+   "card": "dt-snowcourt-attendant",
+   "reading": -3.6
+  },
+  {
+   "card": "dt-twelve-dancing-heiresses",
+   "reading": -3.6
+  },
+  {
+   "card": "en-banner-of-the-hegemon",
+   "reading": -3.6
+  },
+  {
+   "card": "fd-tall-grass-tracker",
+   "reading": -3.6
+  },
+  {
+   "card": "pp-bowsprit-gull",
+   "reading": -3.6
+  },
+  {
+   "card": "pp-down-into-the-diamond-valley",
+   "reading": -3.6
+  },
+  {
+   "card": "sb-sky-map",
+   "reading": -3.6
+  },
+  {
+   "card": "sb-velvet-void-cartographer",
+   "reading": -3.6
+  },
+  {
+   "card": "sb-white-signal-bastion",
+   "reading": -3.6
+  },
+  {
+   "card": "sd-silence-after-the-verdict",
+   "reading": -3.6
+  },
+  {
+   "card": "tk-wu-zhoutai",
+   "reading": -3.6
+  },
+  {
+   "card": "yn-rootcode-ranger",
+   "reading": -3.6
+  },
+  {
+   "card": "bc-tighten-every-bolt",
+   "reading": -3.7
+  },
+  {
+   "card": "bs-drink-the-river-dry",
+   "reading": -3.7
+  },
+  {
+   "card": "bs-riding-the-wind",
+   "reading": -3.7
+  },
+  {
+   "card": "cf-ogham-fate-stones",
+   "reading": -3.7
+  },
+  {
+   "card": "cs2-moon-pestle",
+   "reading": -3.7
+  },
+  {
+   "card": "cs2-ridge-tiger-raider",
+   "reading": -3.7
+  },
+  {
+   "card": "dt-ash-sweep",
+   "reading": -3.7
+  },
+  {
+   "card": "dt-masquerade-chaperone",
+   "reading": -3.7
+  },
+  {
+   "card": "fd-guard-the-nest",
+   "reading": -3.7
+  },
+  {
+   "card": "pp-sinbad-of-the-seven-voyages",
+   "reading": -3.7
+  },
+  {
+   "card": "sd-granary-sentinel",
+   "reading": -3.7
+  },
+  {
+   "card": "tk-shu-guanping",
+   "reading": -3.7
+  },
+  {
+   "card": "ac-lady-of-lilies",
+   "reading": -3.8
+  },
+  {
+   "card": "bc-weather-station-keeper",
+   "reading": -3.8
+  },
+  {
+   "card": "cf-moon-pool-selkie",
+   "reading": -3.8
+  },
+  {
+   "card": "cs2-demeter-bounty",
+   "reading": -3.8
+  },
+  {
+   "card": "cs2-night-road-jackal",
+   "reading": -3.8
+  },
+  {
+   "card": "cs2-zhuxiong",
+   "reading": -3.8
+  },
+  {
+   "card": "dd-horror-garden",
+   "reading": -3.8
+  },
+  {
+   "card": "dd-marsh-mother-horror",
+   "reading": -3.8
+  },
+  {
+   "card": "dd-net-of-glass",
+   "reading": -3.8
+  },
+  {
+   "card": "dd-tidewater-scholar",
+   "reading": -3.8
+  },
+  {
+   "card": "en-peach-garden-oath",
+   "reading": -3.8
+  },
+  {
+   "card": "fd-brow-plate",
+   "reading": -3.8
+  },
+  {
+   "card": "pp-chief-of-the-castaways",
+   "reading": -3.8
+  },
+  {
+   "card": "sd-noon-judgment",
+   "reading": -3.8
+  },
+  {
+   "card": "sd-scribe-of-the-second-gate",
+   "reading": -3.8
+  },
+  {
+   "card": "sd-wrapped-against-the-season",
+   "reading": -3.8
+  },
+  {
+   "card": "bc-piston-boxer",
+   "reading": -3.9
+  },
+  {
+   "card": "cf-crowbone-prophet",
+   "reading": -3.9
+  },
+  {
+   "card": "cs2-fire-ships-loosed",
+   "reading": -3.9
+  },
+  {
+   "card": "cs2-temple-of-delphi",
+   "reading": -3.9
+  },
+  {
+   "card": "dd-lamp-and-ledger",
+   "reading": -3.9
+  },
+  {
+   "card": "dd-old-marrow",
+   "reading": -3.9
+  },
+  {
+   "card": "dt-undersea-bargain",
+   "reading": -3.9
+  },
+  {
+   "card": "gm-lightning-rod-spire",
+   "reading": -3.9
+  },
+  {
+   "card": "pp-dockside-arm-wrestler",
+   "reading": -3.9
+  },
+  {
+   "card": "pp-signal-to-attack",
+   "reading": -3.9
+  },
+  {
+   "card": "tk-wu-sunquan",
+   "reading": -3.9
+  },
+  {
+   "card": "yn-ember-link-chain",
+   "reading": -3.9
+  },
+  {
+   "card": "yn-silk-rope-enforcer",
+   "reading": -3.9
+  },
+  {
+   "card": "ac-quest-for-the-grail",
+   "reading": -4
+  },
+  {
+   "card": "bs-keeper-of-the-imperial-seal",
+   "reading": -4
+  },
+  {
+   "card": "bs-officer-who-changed-sides",
+   "reading": -4
+  },
+  {
+   "card": "bs-village-levy",
+   "reading": -4
+  },
+  {
+   "card": "cf-fomorian-raider",
+   "reading": -4
+  },
+  {
+   "card": "cs2-jin-grand-secretary",
+   "reading": -4
+  },
+  {
+   "card": "dt-drowned-library",
+   "reading": -4
+  },
+  {
+   "card": "dt-forked-road-choice",
+   "reading": -4
+  },
+  {
+   "card": "fd-nest-warden",
+   "reading": -4
+  },
+  {
+   "card": "pp-coral-gallery-dragon",
+   "reading": -4
+  },
+  {
+   "card": "sd-ember-signal",
+   "reading": -4
+  },
+  {
+   "card": "yn-rain-soaked-ronin",
+   "reading": -4
+  },
+  {
+   "card": "bc-perpetual-motion-machine",
+   "reading": -4.1
+  },
+  {
+   "card": "cs2-foxfire-wisp-dancer",
+   "reading": -4.1
+  },
+  {
+   "card": "cs2-revel-berserker",
+   "reading": -4.1
+  },
+  {
+   "card": "sd-scale-weight",
+   "reading": -4.1
+  },
+  {
+   "card": "tk-jin-jiachong",
+   "reading": -4.1
+  },
+  {
+   "card": "yn-sever-the-signal",
+   "reading": -4.1
+  },
+  {
+   "card": "bc-court-locksmith",
+   "reading": -4.2
+  },
+  {
+   "card": "cf-thornsnare",
+   "reading": -4.2
+  },
+  {
+   "card": "cs2-atalanta",
+   "reading": -4.2
+  },
+  {
+   "card": "cs2-otter-ferry-runner",
+   "reading": -4.2
+  },
+  {
+   "card": "cs2-usurpers-agent",
+   "reading": -4.2
+  },
+  {
+   "card": "dd-tide-that-turns",
+   "reading": -4.2
+  },
+  {
+   "card": "fd-fern-back-grazer",
+   "reading": -4.2
+  },
+  {
+   "card": "pp-crab-halberdier",
+   "reading": -4.2
+  },
+  {
+   "card": "sb-astral-biomancer",
+   "reading": -4.2
+  },
+  {
+   "card": "sb-signal-drown",
+   "reading": -4.2
+  },
+  {
+   "card": "tk-other-warband-captain",
+   "reading": -4.2
+  },
+  {
+   "card": "cs2-wei-court-herald",
+   "reading": -4.3
+  },
+  {
+   "card": "dd-deep-one-envoy",
+   "reading": -4.3
+  },
+  {
+   "card": "dt-palace-masquerade",
+   "reading": -4.3
+  },
+  {
+   "card": "rg-call-the-einherjar",
+   "reading": -4.3
+  },
+  {
+   "card": "cf-gold-ring-bargain",
+   "reading": -4.4
+  },
+  {
+   "card": "fd-fossil-dreamer",
+   "reading": -4.4
+  },
+  {
+   "card": "sb-ossuary-gate",
+   "reading": -4.4
+  },
+  {
+   "card": "sd-natron-vault",
+   "reading": -4.4
+  },
+  {
+   "card": "tk-shu-xingcai",
+   "reading": -4.4
+  },
+  {
+   "card": "tk-wei-xuhuang",
+   "reading": -4.4
+  },
+  {
+   "card": "tk-wu-zhouyu",
+   "reading": -4.4
+  },
+  {
+   "card": "ac-questing-map",
+   "reading": -4.5
+  },
+  {
+   "card": "bc-queens-umbrella",
+   "reading": -4.5
+  },
+  {
+   "card": "cs2-jin-herald",
+   "reading": -4.5
+  },
+  {
+   "card": "cs2-rabbits-leap",
+   "reading": -4.5
+  },
+  {
+   "card": "dd-marsh-road",
+   "reading": -4.5
+  },
+  {
+   "card": "dt-seafoam-dagger",
+   "reading": -4.5
+  },
+  {
+   "card": "dt-wind-painted-scout",
+   "reading": -4.5
+  },
+  {
+   "card": "rg-charon-ferryman",
+   "reading": -4.5
+  },
+  {
+   "card": "sd-bookside-ferrywoman",
+   "reading": -4.5
+  },
+  {
+   "card": "so-strategic-planning",
+   "reading": -4.5
+  },
+  {
+   "card": "ac-excalibur-from-lake",
+   "reading": -4.6
+  },
+  {
+   "card": "dd-undertow-charm",
+   "reading": -4.6
+  },
+  {
+   "card": "fd-nest-mother",
+   "reading": -4.6
+  },
+  {
+   "card": "fd-ridge-raptor",
+   "reading": -4.6
+  },
+  {
+   "card": "gm-iron-gate-sentinel",
+   "reading": -4.6
+  },
+  {
+   "card": "rg-raiding-shieldmaiden",
+   "reading": -4.6
+  },
+  {
+   "card": "sb-eclipse-blood-artist",
+   "reading": -4.6
+  },
+  {
+   "card": "sd-lion-gate-standard",
+   "reading": -4.6
+  },
+  {
+   "card": "sd-the-map-argues-back",
+   "reading": -4.6
+  },
+  {
+   "card": "sd-the-offering-table",
+   "reading": -4.6
+  },
+  {
+   "card": "yn-unanswered-signal",
+   "reading": -4.6
+  },
+  {
+   "card": "ac-riverford-guard",
+   "reading": -4.7
+  },
+  {
+   "card": "cs2-cassandra",
+   "reading": -4.7
+  },
+  {
+   "card": "dd-watch-sergeant",
+   "reading": -4.7
+  },
+  {
+   "card": "dt-ice-palace-architect",
+   "reading": -4.7
+  },
+  {
+   "card": "pp-keeper-of-the-pearl-ledger",
+   "reading": -4.7
+  },
+  {
+   "card": "rg-runecarver",
+   "reading": -4.7
+  },
+  {
+   "card": "sd-the-book-opens-twice",
+   "reading": -4.7
+  },
+  {
+   "card": "bc-difference-engine",
+   "reading": -4.8
+  },
+  {
+   "card": "bc-jurys-report",
+   "reading": -4.8
+  },
+  {
+   "card": "bc-machine-archive-librarian",
+   "reading": -4.8
+  },
+  {
+   "card": "dd-marsh-horror",
+   "reading": -4.8
+  },
+  {
+   "card": "sb-appetite-of-the-void",
+   "reading": -4.8
+  },
+  {
+   "card": "sd-devourers-retainer",
+   "reading": -4.8
+  },
+  {
+   "card": "sd-two-harvests",
+   "reading": -4.8
+  },
+  {
+   "card": "dd-wrecker-lantern-bearer",
+   "reading": -4.9
+  },
+  {
+   "card": "dt-handmaid-who-woke-twice",
+   "reading": -4.9
+  },
+  {
+   "card": "en-olympus-ascendant",
+   "reading": -4.9
+  },
+  {
+   "card": "bc-late-night-sketches",
+   "reading": -5
+  },
+  {
+   "card": "bc-workbench-prototype",
+   "reading": -5
+  },
+  {
+   "card": "cs2-suanni",
+   "reading": -5
+  },
+  {
+   "card": "dd-deep-one-scout",
+   "reading": -5
+  },
+  {
+   "card": "gk-athena",
+   "reading": -5
+  },
+  {
+   "card": "pp-dragon-court-convenes",
+   "reading": -5
+  },
+  {
+   "card": "sb-halo-motherboard",
+   "reading": -5
+  },
+  {
+   "card": "sd-canopic-grave-warden",
+   "reading": -5
+  },
+  {
+   "card": "sd-keeper-of-the-long-debt",
+   "reading": -5
+  },
+  {
+   "card": "sd-silt-pool-reader",
+   "reading": -5
+  },
+  {
+   "card": "sd-sitra-ferrywoman-of-two-rivers",
+   "reading": -5
+  },
+  {
+   "card": "dd-storm-choir",
+   "reading": -5.1
+  },
+  {
+   "card": "gm-black-lace-pact",
+   "reading": -5.1
+  },
+  {
+   "card": "gm-thunder-lab-assistant",
+   "reading": -5.1
+  },
+  {
+   "card": "tk-jin-simayi",
+   "reading": -5.1
+  },
+  {
+   "card": "cs2-echo-of-the-sibyl",
+   "reading": -5.2
+  },
+  {
+   "card": "cs2-wei-gatewarden",
+   "reading": -5.2
+  },
+  {
+   "card": "cs2-tide-seal-pup",
+   "reading": -5.3
+  },
+  {
+   "card": "dd-lantern-wisp-caller",
+   "reading": -5.3
+  },
+  {
+   "card": "fd-pack-runner",
+   "reading": -5.3
+  },
+  {
+   "card": "fd-stampede-long-grass",
+   "reading": -5.3
+  },
+  {
+   "card": "fdc-frost-glare-un",
+   "reading": -5.3
+  },
+  {
+   "card": "sb-lumen-refit",
+   "reading": -5.3
+  },
+  {
+   "card": "ac-sword-test-stone",
+   "reading": -5.4
+  },
+  {
+   "card": "bs-zhang-hua",
+   "reading": -5.4
+  },
+  {
+   "card": "cs2-taoist-curse-weaver",
+   "reading": -5.4
+  },
+  {
+   "card": "dt-bayou-masquerade",
+   "reading": -5.4
+  },
+  {
+   "card": "fd-tar-rite",
+   "reading": -5.5
+  },
+  {
+   "card": "so-night-extortion",
+   "reading": -5.5
+  },
+  {
+   "card": "yn-blue-ghost-broadcaster",
+   "reading": -5.5
+  },
+  {
+   "card": "dd-kelp-shade-caller",
+   "reading": -5.6
+  },
+  {
+   "card": "dt-beast-library",
+   "reading": -5.6
+  },
+  {
+   "card": "gm-midnight-autopsy",
+   "reading": -5.6
+  },
+  {
+   "card": "ac-camelot-banneret",
+   "reading": -5.7
+  },
+  {
+   "card": "bs-chen-zhuo",
+   "reading": -5.7
+  },
+  {
+   "card": "bs-copy-out-the-records",
+   "reading": -5.7
+  },
+  {
+   "card": "dd-brenna-gale",
+   "reading": -5.7
+  },
+  {
+   "card": "yn-paper-mask-sentinel",
+   "reading": -5.7
+  },
+  {
+   "card": "sb-violet-wake-beacon",
+   "reading": -5.8
+  },
+  {
+   "card": "bc-patent-office",
+   "reading": -5.9
+  },
+  {
+   "card": "bc-product-recall",
+   "reading": -5.9
+  },
+  {
+   "card": "dd-horror-lord",
+   "reading": -5.9
+  },
+  {
+   "card": "dd-storm-caller-lesser",
+   "reading": -5.9
+  },
+  {
+   "card": "fd-ice-and-tar",
+   "reading": -5.9
+  },
+  {
+   "card": "sd-the-last-chart-of-the-duat",
+   "reading": -5.9
+  },
+  {
+   "card": "sb-interstellar-crossing",
+   "reading": -6
+  },
+  {
+   "card": "sd-channel-archive-keeper",
+   "reading": -6
+  },
+  {
+   "card": "sd-hall-usher-captain",
+   "reading": -6
+  },
+  {
+   "card": "dd-tide-reader",
+   "reading": -6.1
+  },
+  {
+   "card": "fd-fern-shadow-stalker",
+   "reading": -6.1
+  },
+  {
+   "card": "gm-graveyard-waltz",
+   "reading": -6.1
+  },
+  {
+   "card": "tk-shu-guanyinping",
+   "reading": -6.1
+  },
+  {
+   "card": "ac-court-minstrel",
+   "reading": -6.2
+  },
+  {
+   "card": "dd-drowned-orchard",
+   "reading": -6.2
+  },
+  {
+   "card": "dd-what-the-sea-wants",
+   "reading": -6.3
+  },
+  {
+   "card": "fd-drum-beater",
+   "reading": -6.3
+  },
+  {
+   "card": "fd-ice-lens",
+   "reading": -6.4
+  },
+  {
+   "card": "in-ram-the-gates",
+   "reading": -6.4
+  },
+  {
+   "card": "so-echos-refrain",
+   "reading": -6.4
+  },
+  {
+   "card": "cs2-annals-of-jin",
+   "reading": -6.5
+  },
+  {
+   "card": "cs2-celestial-orrery",
+   "reading": -6.5
+  },
+  {
+   "card": "sb-starborne-relay",
+   "reading": -6.5
+  },
+  {
+   "card": "dd-charts-of-the-drowned-coast",
+   "reading": -6.6
+  },
+  {
+   "card": "fd-ice-keeper",
+   "reading": -6.6
+  },
+  {
+   "card": "cf-night-market-bargain",
+   "reading": -6.7
+  },
+  {
+   "card": "cs2-guan-lu",
+   "reading": -6.7
+  },
+  {
+   "card": "cs2-jiuwei",
+   "reading": -6.7
+  },
+  {
+   "card": "dt-storybook-of-ashes",
+   "reading": -6.7
+  },
+  {
+   "card": "rg-well-keeper",
+   "reading": -6.7
+  },
+  {
+   "card": "dd-drowned-scholar",
+   "reading": -6.8
+  },
+  {
+   "card": "dd-drowned-deacon",
+   "reading": -6.9
+  },
+  {
+   "card": "dd-glass-that-came-back",
+   "reading": -6.9
+  },
+  {
+   "card": "sb-signal-cathedral",
+   "reading": -6.9
+  },
+  {
+   "card": "fd-shield-crest",
+   "reading": -7.1
+  },
+  {
+   "card": "fd-glacier-memory",
+   "reading": -7.2
+  },
+  {
+   "card": "pp-raft-racing-islander",
+   "reading": -7.3
+  },
+  {
+   "card": "sb-umbral-antenna",
+   "reading": -7.5
+  },
+  {
+   "card": "sd-read-the-sky-over-the-barge",
+   "reading": -7.7
+  },
+  {
+   "card": "ac-errant-duelist",
+   "reading": -7.8
+  },
+  {
+   "card": "sd-hena-who-rows-against-the-hour",
+   "reading": -7.8
+  },
+  {
+   "card": "dt-casita-miracle-keeper",
+   "reading": -7.9
+  },
+  {
+   "card": "dt-sea-witch-contract",
+   "reading": -7.9
+  },
+  {
+   "card": "gm-blood-candle",
+   "reading": -8
+  },
+  {
+   "card": "ac-grail-radiant-secret",
+   "reading": -8.2
+  },
+  {
+   "card": "pp-mary-read",
+   "reading": -8.5
+  },
+  {
+   "card": "fd-blaze-horn-charge",
+   "reading": -8.7
+  },
+  {
+   "card": "fd-long-neck-matriarch",
+   "reading": -8.7
+  },
+  {
+   "card": "rg-norns",
+   "reading": -8.8
+  },
+  {
+   "card": "ac-nimue-lake-sovereign",
+   "reading": -9.2
+  },
+  {
+   "card": "dd-kelp-cathedral",
+   "reading": -9.2
+  },
+  {
+   "card": "bs-night-at-the-observatory",
+   "reading": -9.7
+  },
+  {
+   "card": "sd-heart-scale-reliquary",
+   "reading": -10.3
+  },
+  {
+   "card": "dt-chart-the-reef-road",
+   "reading": -10.5
+  },
+  {
+   "card": "dd-tide-that-remembers",
+   "reading": -12.8
+  }
+ ],
+ "flaggedDecks": [],
+ "flaggedCards": []
+}
