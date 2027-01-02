@@ -304,7 +304,7 @@ Every line from sections 1 to 8 of the expansion checklist. **In** means 2.3 inc
 | Every card scored, then a balance lab | In | You approve any card changes |
 | Theme deck against the older shop decks | In |  |
 | Each boss at 200 seeds | In | The harder one takes rung 34 |
-| Quick sweep, two passes | In | With decks built around both mechanics |
+| Quick sweep, two passes | In | With decks built around both mechanics. Done on January 2, 2027: nothing was flagged and no card changes ([roadmap](../../roadmap.md#planned)) |
 | Progression run at the new pool size | In |  |
 
 ### 8. Release day
